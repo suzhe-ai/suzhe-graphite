@@ -9,7 +9,7 @@
 <p align="center">
 <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
 <img alt="Google Antigravity 主题" src="https://img.shields.io/badge/Antigravity-Theme-1d1d1f">
-<img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-6e6e73">
+<img alt="Version 1.0.2" src="https://img.shields.io/badge/version-1.0.2-6e6e73">
 </p>
 
 # 苏哲 Graphite（suzhe-graphite）
@@ -17,6 +17,11 @@
 **苏哲 Graphite** 是 [苏哲 AI](https://suzhe.ai) 为 Google Antigravity 桌面端打造的「石墨」深色设计层：克制的中性配色、清晰的系统字体排版、细腻的交互动效，以及一组经过实测的渲染性能修复。
 
 装一次，Antigravity 就是这个样子和手感；一条命令就能还原。
+
+<p align="center">
+<img src="docs/compare.png" alt="同一个应用、同一段对话。左：Antigravity 默认；右：装了苏哲 Graphite。" width="100%">
+<br><sub>同一个应用、同一段对话。左：Antigravity 默认；右：装了苏哲 Graphite。图中为演示内容。</sub>
+</p>
 
 **本项目与 Google、Anthropic 均无关联。** 设计语言参考了当下主流 AI 桌面客户端（如 Claude 桌面版）的克制风格，所有样式与脚本均为原创实现，不包含任何第三方字体、图标或品牌素材。
 

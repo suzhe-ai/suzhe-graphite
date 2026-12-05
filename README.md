@@ -9,7 +9,7 @@
 <p align="center">
 <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
 <img alt="Google Antigravity theme" src="https://img.shields.io/badge/Antigravity-Theme-1d1d1f">
-<img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-6e6e73">
+<img alt="Version 1.0.2" src="https://img.shields.io/badge/version-1.0.2-6e6e73">
 </p>
 
 # suzhe-graphite
@@ -17,6 +17,11 @@
 **suzhe-graphite** is a graphite dark design layer for the Google Antigravity desktop app, made by [Suzhe AI](https://suzhe.ai). It brings a restrained neutral palette, crisp system typography, subtle motion and a set of measured rendering-performance fixes.
 
 Install it once and Antigravity looks and feels this way. One command puts everything back.
+
+<p align="center">
+<img src="docs/compare.png" alt="Same app, same conversation. Left: Antigravity default. Right: with suzhe-graphite." width="100%">
+<br><sub>Same app, same conversation. Left: Antigravity default. Right: with suzhe-graphite. Demo content.</sub>
+</p>
 
 **Not affiliated with Google or Anthropic.** The design language follows the restrained style of today's leading AI desktop clients, such as Claude Desktop. Every style and script is original; no third-party fonts, icons or brand assets are included.
 
