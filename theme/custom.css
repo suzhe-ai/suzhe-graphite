@@ -654,6 +654,10 @@ html:is(#cd#cd#cd, *) body.dark .agy-shell > .shrink-0 > .min-w-0 {
   ) !important;
 }
 
+html:is(#cd#cd#cd, *) body.dark [data-testid="legacy-window-controls-reserve"] {
+  background-color: var(--cd-canvas) !important;
+}
+
 html:is(#cd#cd#cd, *) body.dark [data-side-panel-body] {
   border-left: 1px solid var(--cd-line) !important;
 }
