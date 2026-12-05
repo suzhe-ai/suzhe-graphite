@@ -88,7 +88,7 @@ for (const name of managedFiles) {
 }
 fs.writeFileSync(
   path.join(backupDir, "manifest.json"),
-  JSON.stringify({ tool: "antigravity-graphite", version: pkg.version, createdAt: new Date().toISOString(), files: backedUp }, null, 2) + "\n"
+  JSON.stringify({ tool: "suzhe-graphite", version: pkg.version, createdAt: new Date().toISOString(), files: backedUp }, null, 2) + "\n"
 );
 
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.css"), path.join(userDir, "custom.css"));
