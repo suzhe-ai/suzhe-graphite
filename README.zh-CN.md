@@ -1,4 +1,8 @@
 <p align="center">
+<img src="docs/banner.png" alt="苏哲 Graphite：石墨配色 · 清晰排版 · 实测性能" width="100%">
+</p>
+
+<p align="center">
 <a href="README.md">English</a> · <b>简体中文</b>
 </p>
 
