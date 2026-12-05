@@ -1,9 +1,18 @@
 {
-  "name": "antigravity-graphite",
-  "version": "1.0.0",
-  "description": "A refined graphite dark design layer for Google Antigravity: typography, motion and performance fixes, installed on top of the chuanban theme patch.",
+  "name": "suzhe-graphite",
+  "version": "1.0.1",
+  "description": "Graphite for Google Antigravity: a refined dark design layer with crisp typography, subtle motion and measured rendering-performance fixes, installed on top of the chuanban theme patch.",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
+  "author": "Suzhe AI (https://suzhe.ai)",
+  "homepage": "https://github.com/suzhe-ai/suzhe-graphite",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suzhe-ai/suzhe-graphite.git"
+  },
+  "bugs": {
+    "url": "https://github.com/suzhe-ai/suzhe-graphite/issues"
+  },
   "engines": {
     "node": ">=22"
   },
@@ -14,6 +23,7 @@
   },
   "keywords": [
     "antigravity",
+    "google-antigravity",
     "theme",
     "dark-theme",
     "ui",

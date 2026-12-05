@@ -1,107 +1,134 @@
-# Graphite for Antigravity
+<p align="center">
+<b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-一套为 Google Antigravity 桌面端打造的「石墨」深色设计层：克制的中性配色、清晰的系统字体排版、细腻的交互动效，以及一组经过实测的渲染性能修复。
+<p align="center">
+<a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
+<img alt="Google Antigravity theme" src="https://img.shields.io/badge/Antigravity-Theme-1d1d1f">
+<img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-6e6e73">
+</p>
 
-> English summary: Graphite is a refined dark design layer for Google Antigravity. It ships a neutral graphite palette, crisp system typography, subtle motion, and measured rendering-performance fixes. It installs on top of the open-source chuanban theme patch and can be removed with one command.
+# suzhe-graphite
 
-**本项目与 Google、Anthropic 均无关联。** 设计语言参考了当下主流 AI 桌面客户端（如 Claude 桌面版）的克制风格，所有样式与脚本均为原创实现，不包含任何第三方字体、图标或品牌素材。
+**suzhe-graphite** is a graphite dark design layer for the Google Antigravity desktop app, made by [Suzhe AI](https://suzhe.ai). It brings a restrained neutral palette, crisp system typography, subtle motion and a set of measured rendering-performance fixes.
 
----
+Install it once and Antigravity looks and feels this way. One command puts everything back.
 
-## 特性
+**Not affiliated with Google or Anthropic.** The design language follows the restrained style of today's leading AI desktop clients, such as Claude Desktop. Every style and script is original; no third-party fonts, icons or brand assets are included.
 
-**设计**
-- 中性石墨配色：画布 `#191919`、侧栏 `#1F1F1F`、输入框 `#303030`，层级只靠明度区分，没有偏色。
-- 系统字体排版：Segoe UI 加微软雅黑，正文 15px、行高 21px、段距 11px，Windows 下由 ClearType 渲染，清晰锐利。
-- 侧栏重排：对话与分组标题左对齐，分组标签加折叠箭头，去掉时间戳；悬停、选中、按下各有一种实色，状态不混淆。
-- 新建页采用居中布局：衬线问候语配品牌标记，输入框紧随其下。
-- 设置页只保留真正生效的选项，并配有入场与遮罩动效。
+## Features
 
-**动效**
-- 发送时，你的消息气泡以轻微弹簧曲线升起；回复区域随后淡入。
-- 菜单从触发按钮的位置缩放淡入；提示框淡入。
-- 所有动画只改 `transform` 和 `opacity`，由合成器线程完成；系统开启「减少动态效果」时自动关闭。
+### Design
 
-**性能**（详见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)）
-- 移除三类会让整页样式失效的 CSS 规则：页面任何位置插入元素，从最高 40ms 降到 1ms 以内。
-- Markdown 内联样式全局只保留一份，新回复不再往文档里添加样式表。
-- 空闲时零样式重算。
-- 自带性能预算检查工具，每一版都能量化对比。
+- **Neutral graphite palette.** Canvas `#191919`, sidebar `#1F1F1F`, composer `#303030`. Layers differ by lightness only, with no colour cast.
+- **System typography.** Segoe UI with Microsoft YaHei: 15px body, 21px line height, 11px paragraph spacing, rendered by ClearType on Windows.
+- **Reworked sidebar.** Conversations line up with group titles, groups get a disclosure chevron, timestamps are gone. Hover, selected and pressed each have their own solid colour.
+- **Centred new-chat page.** A serif greeting with the brand mark, and the composer right below it.
+- **Only settings that work.** Options that have no effect under this design are hidden; the dialog gets entrance and backdrop motion.
 
-## 环境要求
+### Motion
 
-- Google Antigravity 2.34 或更高版本（已在 2.38 上验证）
-- [chuanban Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)（MIT）已安装。本项目是它的设计扩展层。
-- Node.js 22 或更高版本
+- When you send, your message bubble rises on a gentle spring, then the reply area fades in.
+- Menus scale and fade in from their trigger; tooltips fade in.
+- Every animation touches only `transform` and `opacity`, so it runs on the compositor thread. Motion turns off when the system asks for reduced motion.
 
-## 安装
+### Performance ([docs/PERFORMANCE.md](docs/PERFORMANCE.md))
 
-1. 先按上游说明安装主题补丁，确认 Antigravity 已经能加载主题。
-2. 下载本仓库（Code → Download ZIP，或 `git clone`）。
-3. 运行安装器：
+- Removes three kinds of CSS rules that invalidate style for the whole page. Inserting an element anywhere drops from up to 40ms to under 1ms.
+- Markdown inline styles are kept once, globally; new replies no longer add style sheets to the document.
+- Zero style recalculation while idle.
+- A built-in performance-budget checker, so every release can be measured against the last.
+
+## Requirements
+
+- Google Antigravity 2.34 or later (verified on 2.38)
+- The [chuanban Antigravity theme patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (MIT). suzhe-graphite is a design layer on top of it.
+- Node.js 22 or later
+
+## Install
+
+1. Install the theme patch by following its own instructions, and make sure Antigravity loads themes.
+2. Download this repository (**Code → Download ZIP**, or `git clone https://github.com/suzhe-ai/suzhe-graphite.git`).
+3. Run the installer:
+
+   Windows:
 
    ```powershell
    .\install.bat
    ```
 
-   macOS / Linux：
+   macOS / Linux:
 
    ```sh
    sh ./install.sh
    ```
 
-4. 在 Antigravity 中打开「设置 → 外观」，选择深色主题，并关闭「跟随系统」。
+4. In Antigravity, open **Settings → Appearance**, choose the dark theme and turn off **Follow system**.
 
-安装器会先把你现有的 `custom.css`、`custom.js` 和 `config.json` 备份到 `~/.gemini/antigravity/theme-backups/graphite-<时间>/`，再写入 Graphite。它只合并必要的配置项，你自己的其他设置都会保留。主题补丁几秒内就会热加载，不需要重启。
+The installer first backs up your current `custom.css`, `custom.js` and `config.json` to `~/.gemini/antigravity/theme-backups/graphite-<time>/`, then writes Graphite. It merges only the config keys it needs and keeps the rest of your settings. The theme patch reloads within a few seconds; no restart needed.
 
-只想看看会改什么，可以先演练：
+To see what would change without touching anything:
 
 ```sh
 node scripts/install.mjs --dry-run
 ```
 
-## 卸载
+## Uninstall
+
+Windows:
 
 ```powershell
 .\uninstall.bat
 ```
 
-macOS / Linux：
+macOS / Linux:
 
 ```sh
 sh ./uninstall.sh
 ```
 
-卸载会从安装时的备份完整还原原来的文件和配置。
+Uninstalling restores your original files and settings from the backup made at install time.
 
-## 兼容性
+## Compatibility
 
-- **会在输入框底栏注入指标的插件**（如 Agy Capsule、Agy Powertools 的指标胶囊）会和 Graphite 的底栏设计冲突，也会显著增加每次样式重算的成本。建议停用。
-- Graphite 目前只提供深色主题。
-- Antigravity 更新后，如果页面结构有变，个别样式可能暂时不生效。表现为那一处恢复原样，不会影响功能。欢迎提 Issue。
+- **Plugins that inject metrics into the composer footer**, such as Agy Capsule or the Agy Powertools metrics pill, clash with Graphite's footer design and make every style recalculation noticeably more expensive. Turn them off.
+- Graphite is dark-only for now.
+- If an Antigravity update changes the page structure, an individual style may stop applying until the next release. That spot falls back to the original look; nothing breaks. Issues are welcome.
 
-## 项目结构
+## What's inside
 
-```
+```text
 theme/
-  custom.css               设计系统：配色、排版、布局、组件、动效
-  custom.js                交互与性能层：动效编排、CSS 失效规则修补、样式去重、状态标记
-  config.recommended.json  安装时合并进主题补丁的推荐配置
-scripts/                   安装与卸载
-tools/perf/bench.mjs       性能预算检查
-docs/                      架构、设计规范、性能报告
+├── custom.css               Design system: palette, typography, layout, components, motion
+├── custom.js                Interaction and performance layer: motion, CSS invalidation fixes, style dedupe, state markers
+└── config.recommended.json  Recommended config merged into the theme patch at install time
+scripts/                     Installer and uninstaller
+tools/perf/bench.mjs         Performance-budget checker
+docs/                        Architecture, design spec and performance report (Chinese)
 ```
 
-## 参与改进
+## Contributing
 
-- 设计规范见 [docs/DESIGN.md](docs/DESIGN.md)，架构与约束见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
-- 提交前请在 Antigravity 运行时执行 `node tools/perf/bench.mjs`，确保所有预算达标（退出码为 0）。
-- 前端文件不写注释，说明写进提交信息和文档。
+- The design spec is in [docs/DESIGN.md](docs/DESIGN.md); architecture and constraints are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Before you submit, run `node tools/perf/bench.mjs` while Antigravity is running and make sure every budget passes (exit code 0).
+- Front-end files carry no comments. Put explanations in commit messages and docs.
 
-## 许可证
+## Community
 
-[MIT](LICENSE)
+| | |
+|---|---|
+| Website | [suzhe.ai](https://suzhe.ai) |
+| Telegram group | [t.me/suzheaichat](https://t.me/suzheaichat) |
+| Telegram channel | [t.me/suzheaichannel](https://t.me/suzheaichannel) |
+| Contact Suzhe on Telegram | [@RJ_HeatDeath](https://t.me/RJ_HeatDeath) |
+| QQ group | 1131825420 |
 
-## 致谢
+Issues and pull requests are welcome.
 
-- [chuanban Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)：提供运行时注入、热重载和中文本地化，Graphite 构建在它的 `user/` 扩展层之上。
+## License
+
+[Apache License 2.0](LICENSE). The Suzhe AI names and logo are not covered by the license; see [NOTICE](NOTICE).
+
+## Acknowledgements
+
+- [chuanban Antigravity theme patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch): runtime injection, hot reload and Chinese localisation. Graphite is built on its `user/` extension layer.
