@@ -1,0 +1,14 @@
+{
+  "darkPreset": "forest-night",
+  "darkThemeVars": {},
+  "modules": {
+    "customCss": true,
+    "customJs": true,
+    "metrics": false,
+    "quotaBar": false,
+    "tokenAnalytics": false,
+    "updateCheck": false,
+    "composerWaxSeal": false,
+    "googleFonts": false
+  }
+}
