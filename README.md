@@ -66,6 +66,12 @@ node scripts/install.mjs --dry-run
 .\uninstall.bat
 ```
 
+macOS / Linux：
+
+```sh
+sh ./uninstall.sh
+```
+
 卸载会从安装时的备份完整还原原来的文件和配置。
 
 ## 兼容性
