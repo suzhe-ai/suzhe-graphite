@@ -1,0 +1,22 @@
+{
+  "name": "antigravity-graphite",
+  "version": "1.0.0",
+  "description": "A refined graphite dark design layer for Google Antigravity: typography, motion and performance fixes, installed on top of the chuanban theme patch.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "install-theme": "node scripts/install.mjs",
+    "uninstall-theme": "node scripts/uninstall.mjs",
+    "bench": "node tools/perf/bench.mjs"
+  },
+  "keywords": [
+    "antigravity",
+    "theme",
+    "dark-theme",
+    "ui",
+    "performance"
+  ]
+}
