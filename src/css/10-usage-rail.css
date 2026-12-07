@@ -1,0 +1,458 @@
+/* ---------- Right usage rail (Claude-desktop style) ---------- */
+html body .cd-rail {
+  --cdr-fg: var(--cd-fg, var(--foreground));
+  --cdr-fg-2: var(--cd-fg-2, var(--secondary-foreground));
+  --cdr-fg-3: var(--cd-fg-3, var(--muted-foreground));
+  --cdr-fg-4: var(--cd-fg-4, var(--muted-foreground));
+  --cdr-line: var(--cd-line, var(--border));
+  --cdr-hover: var(--cd-hover, rgba(127, 127, 127, 0.08));
+  --cdr-track: rgba(255, 255, 255, 0.08);
+  --cdr-accent: #8A8A8A;
+  --cdr-instr: #575757;
+  --cdr-good: #8C9990;
+  --cdr-warn: #A6967B;
+  --cdr-bad: #A37E7A;
+  order: 99;
+  contain: strict;
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 327px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-left: 1px solid var(--cdr-line);
+  background-color: var(--cd-canvas, var(--background));
+  color: var(--cdr-fg);
+  font-family: var(--cd-sans, inherit);
+  transition: none;
+}
+
+@keyframes cd-rail-enter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html[data-cd-rail="closed"] body .cd-rail {
+  width: 0;
+  border-left-width: 0;
+  border-left-color: transparent;
+  pointer-events: none;
+}
+
+html[data-cd-rail="closed"] body .cd-rail .cd-rail-inner {
+  opacity: 0;
+}
+
+html[data-cd-rail="open"] body .cd-rail[data-cd-anim="in"] .cd-rail-inner {
+  animation: cd-rail-enter var(--cd-dur-ui, 160ms) var(--cd-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+}
+
+html body .cd-rail[data-cd-narrow] {
+  display: none;
+}
+
+html body .cd-rail .cd-rail-inner {
+  width: 327px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 10px 10px 24px;
+  background-color: var(--cd-canvas, var(--background));
+  scrollbar-width: thin;
+  scrollbar-color: rgba(127, 127, 127, 0.28) transparent;
+}
+
+html body .cd-rail .cd-sec {
+  margin: 0 0 12px;
+}
+
+html body .cd-rail .cd-sec-hd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cdr-fg-3);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), color 120ms var(--cd-ease, ease);
+}
+
+html body .cd-rail .cd-sec-hd:hover {
+  background-color: var(--cdr-hover);
+  color: var(--cdr-fg-2);
+}
+
+html body .cd-rail .cd-chev {
+  display: inline-flex;
+  opacity: 0;
+  transform: rotate(90deg);
+  transition: transform var(--cd-dur-ui, 160ms) var(--cd-ease), opacity var(--cd-dur-instant, 90ms) var(--cd-ease);
+}
+
+html body .cd-rail .cd-sec-hd:hover .cd-chev,
+html body .cd-rail .cd-sec[data-collapsed] .cd-chev {
+  opacity: 0.9;
+}
+
+html body .cd-rail .cd-sec[data-collapsed] .cd-chev {
+  transform: none;
+}
+
+html body .cd-rail .cd-sec[data-collapsed] .cd-sec-bd {
+  display: none;
+}
+
+html body .cd-rail .cd-sec-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--cdr-fg-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+html body .cd-rail .cd-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 18px;
+  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease);
+}
+
+html body .cd-rail .cd-row:hover {
+  background-color: var(--cdr-hover);
+}
+
+html body .cd-rail .cd-row-ic {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--cdr-fg-2);
+}
+
+html body .cd-rail .cd-row-lbl {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--cdr-fg);
+}
+
+html body .cd-rail .cd-row-val {
+  flex-shrink: 0;
+  max-width: 176px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--cdr-fg-3);
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+html body .cd-rail .cd-row-val b {
+  color: var(--cdr-fg);
+  font-weight: 500;
+}
+
+html body .cd-rail .cd-row.cd-row-multi {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px 6px;
+}
+
+html body .cd-rail .cd-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+html body .cd-rail .cd-sub {
+  margin: 0;
+  padding: 0 0 0 26px;
+  color: var(--cdr-fg-4);
+  font-size: 12px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+html body .cd-rail .cd-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 2px;
+}
+
+html body:not(.dark) .cd-rail {
+  --cdr-track: rgba(0, 0, 0, 0.08);
+  --cdr-accent: #6E6A63;
+  --cdr-instr: #A6A095;
+  --cdr-good: #627066;
+  --cdr-warn: #87785E;
+  --cdr-bad: #8A6662;
+}
+
+html body .cd-rail .cd-swatch-instr {
+  background-color: var(--cdr-instr);
+}
+
+html body .cd-rail .cd-swatch-conv {
+  background-color: var(--cdr-accent);
+}
+
+html body .cd-rail .cd-swatch-free {
+  background-color: var(--cdr-track);
+}
+
+html body .cd-rail .cd-stack {
+  position: relative;
+  height: 5px;
+  margin: 2px 8px 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--cdr-track);
+}
+
+html body .cd-rail .cd-stack > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transition: transform var(--cd-dur-enter, 250ms) var(--cd-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+html body .cd-rail .cd-seg-conv {
+  z-index: 1;
+  background-color: var(--cdr-accent);
+}
+
+html body .cd-rail .cd-seg-instr {
+  z-index: 2;
+  background-color: var(--cdr-instr);
+}
+
+html body .cd-rail .cd-ctx-warn .cd-seg-conv,
+html body .cd-rail .cd-ctx-warn .cd-swatch-conv,
+html body .cd-rail .cd-minibar.cd-ctx-warn > i {
+  background-color: var(--cdr-warn);
+}
+
+html body .cd-rail .cd-ctx-crit .cd-seg-conv,
+html body .cd-rail .cd-ctx-crit .cd-swatch-conv,
+html body .cd-rail .cd-minibar.cd-ctx-crit > i {
+  background-color: var(--cdr-bad);
+}
+
+html body .cd-rail .cd-minibar {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 28px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--cdr-track);
+}
+
+html body .cd-rail .cd-minibar > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  transform-origin: left center;
+  background-color: var(--cdr-accent);
+  transition: transform var(--cd-dur-enter, 250ms) var(--cd-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+html body .cd-rail .cd-minibar.cd-tier-good > i {
+  background-color: var(--cdr-good);
+}
+
+html body .cd-rail .cd-minibar.cd-tier-fair > i,
+html body .cd-rail .cd-minibar.cd-tier-low > i {
+  background-color: var(--cdr-warn);
+}
+
+html body .cd-rail .cd-minibar.cd-tier-bad > i {
+  background-color: var(--cdr-bad);
+}
+
+html body .cd-rail .cd-tier-txt-good {
+  color: var(--cdr-good);
+}
+
+html body .cd-rail .cd-tier-txt-fair,
+html body .cd-rail .cd-tier-txt-low {
+  color: var(--cdr-warn);
+}
+
+html body .cd-rail .cd-tier-txt-bad {
+  color: var(--cdr-bad);
+}
+
+html body .cd-rail .cd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html body .cd-rail .cd-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--cdr-fg-4);
+}
+
+html body .cd-rail .cd-dot.cd-live {
+  background-color: var(--cdr-fg-2, #A8A8A8);
+  will-change: opacity;
+  animation: cd-rail-pulse 1.6s ease-in-out infinite;
+}
+
+html[data-ag-window-hidden="1"] body .cd-rail .cd-dot.cd-live {
+  animation-play-state: paused !important;
+}
+
+@keyframes cd-rail-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+html body .cd-rail .cd-empty {
+  padding: 6px 8px;
+  color: var(--cdr-fg-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html body .cd-rail .cd-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 0;
+  color: var(--cdr-fg-4);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+html body .cd-rail .cd-lang-btn {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cdr-fg-4);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), color 120ms var(--cd-ease, ease);
+}
+
+html body .cd-rail .cd-lang-btn:hover {
+  background-color: var(--cdr-hover);
+  color: var(--cdr-fg-2);
+}
+
+html body .cd-rail-btn.cd-rail-btn-on {
+  color: var(--cd-fg, var(--foreground)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .cd-rail,
+  html body .cd-rail .cd-stack > span {
+    transition: none;
+  }
+
+  html body .cd-rail .cd-dot.cd-live {
+    animation: none;
+  }
+}
+
+/* ---------- Sidebar row action fade: follow the real row colour ---------- */
+/* Tailwind's layered `hover:![--row-bg:...]` beats unlayered !important, so the fade
+   behind the row icons uses its own variable that nothing else writes. */
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"],
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
+  --cd-row-fill: #1F1F1F;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover,
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
+  --cd-row-fill: #2C2C2C;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"],
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"],
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:hover,
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"]:hover {
+  --cd-row-fill: #353535;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active {
+  --cd-row-fill: #3B3B3B;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary],
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary]:hover {
+  --cd-row-fill: #2D2D2D;
+}
+
+html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-actions::before,
+html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-shortcut-badge::before {
+  background: var(--cd-row-fill) !important;
+  top: 1px !important;
+  bottom: 1px !important;
+  transition: background-color 110ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-actions::before,
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-shortcut-badge::before {
+  transition-duration: 0ms !important;
+}
+
+/* ---------- Native Overview popover opens beside the usage rail, not over it ---------- */
+html[data-cd-rail="open"] body [data-testid="overview-panel-host"][data-cd-rail-host] > .animate-overview-panel {
+  margin-right: 327px !important;
+}
+

@@ -21,6 +21,24 @@
   };
   const onClean = (fn) => _bus.cleanups.push(fn);
 
+  // One-shot platform tag + custom window-controls detector (enables macOS safe-area parity without per-frame vars)
+  const _rootEl = document.documentElement;
+  const _platRaw = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
+  const _cdOs = /mac/i.test(_platRaw) ? "mac" : /win/i.test(_platRaw) ? "win" : "linux";
+  if (_rootEl.getAttribute("data-cd-os") !== _cdOs) _rootEl.setAttribute("data-cd-os", _cdOs);
+  const _syncWinControls = () => {
+    const ctrl = document.querySelector('[data-testid="custom-window-controls"]');
+    const visible = !!(ctrl && ctrl.getClientRects().length > 0 && ctrl.getBoundingClientRect().width > 0);
+    const next = visible ? "1" : "0";
+    if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
+  };
+  _syncWinControls();
+  _bus.slowTicks.push(_syncWinControls);
+  onClean(() => {
+    _rootEl.removeAttribute("data-cd-os");
+    _rootEl.removeAttribute("data-cd-win-controls");
+  });
+
 (function initGraphite() {
   const patchedSheets = new WeakSet();
   const isGlobalInvalidator = (selector) =>
@@ -1296,12 +1314,47 @@
       if (addBtn.getAttribute("data-cd-comp-add") !== "1") addBtn.setAttribute("data-cd-comp-add", "1");
       if (modelWrap.getAttribute("data-cd-comp-model") !== "1") modelWrap.setAttribute("data-cd-comp-model", "1");
       if (actionsWrap.getAttribute("data-cd-comp-actions") !== "1") actionsWrap.setAttribute("data-cd-comp-actions", "1");
+      const trig = modelWrap.getAttribute("data-testid") === "model-selector-trigger"
+        ? modelWrap
+        : modelWrap.querySelector('[data-testid="model-selector-trigger"]');
+      syncModelIconFallback(trig);
     });
+  };
+
+  // Offline fallback for [data-testid="model-selector-icon"] when external gstatic.com fails and React unmounts <img>
+  const watchedIcons = new WeakSet();
+  const syncModelIconFallback = (trigger) => {
+    if (!trigger) return;
+    const icon = trigger.querySelector('[data-testid="model-selector-icon"], img[data-icon]');
+    if (icon && icon.tagName === "IMG") {
+      if (!watchedIcons.has(icon)) {
+        watchedIcons.add(icon);
+        const resync = () => syncModelIconFallback(trigger);
+        icon.addEventListener("load", resync, { once: true });
+        icon.addEventListener("error", resync, { once: true });
+      }
+      if (icon.complete && icon.naturalWidth > 0) {
+        if (trigger.hasAttribute("data-cd-model-fallback")) trigger.removeAttribute("data-cd-model-fallback");
+        return;
+      }
+      if (!icon.complete) return;
+    } else if (icon) {
+      if (trigger.hasAttribute("data-cd-model-fallback")) trigger.removeAttribute("data-cd-model-fallback");
+      return;
+    }
+    const label = (trigger.getAttribute("data-model-label") || trigger.textContent || "").trim();
+    const kind = /gemini/i.test(label) ? "gemini" : "";
+    if (kind) {
+      if (trigger.getAttribute("data-cd-model-fallback") !== kind) trigger.setAttribute("data-cd-model-fallback", kind);
+    } else if (trigger.hasAttribute("data-cd-model-fallback")) {
+      trigger.removeAttribute("data-cd-model-fallback");
+    }
   };
 
   const scan = () => {
     if (document.hidden) return;
     try {
+      _syncWinControls();
       tagComposers();
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
         const region = view.lastElementChild;
@@ -1370,7 +1423,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

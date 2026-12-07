@@ -1,0 +1,25 @@
+{
+  "css": [
+    "css/00-base-and-settings.css",
+    "css/10-usage-rail.css",
+    "css/20-composer-and-scroll.css",
+    "css/30-motion-and-indicators.css",
+    "css/40-typography-and-markdown.css",
+    "css/50-light-theme.css",
+    "css/60-timeline-and-step-plan.css",
+    "css/70-composer-pill-and-home.css",
+    "css/80-titlebar-and-calibration.css"
+  ],
+  "js": [
+    "js/00-bus.js",
+    "js/10-graphite-core.js",
+    "js/20-usage-rail.js",
+    "js/30-layout-fixes.js",
+    "js/40-selector-optimizer.js",
+    "js/50-focus-modality.js",
+    "js/60-status-stages.js",
+    "js/70-tooltip-and-observer.js",
+    "js/80-new-divider.js",
+    "js/90-cleanup.js"
+  ]
+}

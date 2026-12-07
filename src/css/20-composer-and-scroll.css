@@ -1,0 +1,88 @@
+/* ---------- Claude-style floating composer: the chat scroll area (and its scrollbar) runs to the bottom ---------- */
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 > .w-full {
+  pointer-events: auto;
+}
+
+/* P0 fix: Keep bottom composer reserve INSIDE AutoScroll contentRef (.mx-auto > div) instead of viewport ::after
+   so vp.scrollHeight === contentRef.offsetHeight for native WN/ykd observers, and clear stale ykd min-height floors. */
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"]::after {
+  content: none !important;
+  display: none !important;
+  height: 0 !important;
+}
+
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div {
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
+}
+
+/* Remove native 75cqh (~670px) last-turn push spacer & duplicate 48px tail spacer while leaving .h-px pagination sentinel untouched */
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .gap-y-3 > div[style*="cqh"] {
+  min-height: 0 !important;
+}
+
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .gap-y-3 + .h-px + div:not([data-testid]) {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Suppress only the model-selector hover/focus tooltip (pre-emptive html flag + dynamic per-node tag so shared BaseUI portal still works for other buttons with zero 1-frame fade ghost) */
+html:is(#cd#cd#cd#cd, *) body [data-cd-suppress-tip="1"],
+html:is(#cd#cd#cd#cd, *)[data-cd-model-tip-off="1"] body [role="tooltip"]:not(#ag-theme-btn-tooltip),
+html:is(#cd#cd#cd#cd, *)[data-cd-model-tip-off="1"] body .compact-tooltip:not(#ag-theme-btn-tooltip) {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  animation: none !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
+/* Suppress duplicate 48px native bottom fade (veiled the running status line); compHost::before provides the clean 22px fade skirt */
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
+  display: none !important;
+  bottom: var(--cd-composer-h, 98px) !important;
+}
+
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-autoscroll-overlay-host] > button {
+  margin-bottom: var(--cd-composer-h, 98px) !important;
+}
+
+/* ---------- Code blocks: one surface instead of a box inside a box ---------- */
+html:is(#cd#cd#cd, *) body [data-markdown-root] pre[data-cd-code-host] {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* ---------- Inline widget "Open in tab": sit in the gutter instead of on top of the widget's own controls ---------- */
+[data-testid="agent-embed"][data-cd-gutter] > [data-testid="agent-embed-open-button"] {
+  top: 0 !important;
+  right: -38px !important;
+}
+
+[data-testid="agent-embed"][data-cd-gutter]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -40px;
+  width: 40px;
+  height: 36px;
+}
+

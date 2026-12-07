@@ -3835,8 +3835,8 @@ html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-com
   flex-shrink: 0 !important;
 }
 
-/* ---------- P1: Slim, quiet top menu bar (eliminates "double forehead" feel while preserving drag & caption controls) ---------- */
-html:is(#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
+/* ---------- P1: Slim, quiet top menu bar (Windows/Linux only; never alter macOS native safe-area row) ---------- */
+html:not([data-cd-os="mac"]):is(#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
   height: 24px !important;
   min-height: 24px !important;
   max-height: 24px !important;
@@ -4113,16 +4113,23 @@ html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="autoscrol
 }
 
 /* ============================================================================
-   Claude-style single 43px title row: hide the Antigravity / Workspace / View / Window
-   menu row, make the header the window drag region, dock window controls into it
+   Platform-aware single 43px title row:
+   - Windows / Linux: collapse native menu row & dock custom window controls
+   - macOS: preserve native traffic-light safe-area, blend surface bg (no black bar),
+     and skip the 104px right-hand reserve when no custom window controls exist
    ============================================================================ */
-html:is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
+html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
   height: 0 !important;
   min-height: 0 !important;
   overflow: visible !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="title-menu-bar"] {
+html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell,
+html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
+  background-color: var(--cd-surface-0, #191919) !important;
+}
+
+html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body [data-testid="title-menu-bar"] {
   display: none !important;
 }
 
@@ -4134,6 +4141,9 @@ html:is(#cd#cd#cd#cd, *) body [data-main-content-header] {
 
 html:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
   min-height: 43px !important;
+}
+
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
   padding-right: 104px !important;
 }
 
@@ -4169,14 +4179,41 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
   align-items: center !important;
 }
 
-/* Native "Toggle Side Panel" cluster is a direct child of .agy-inset-shell: dock left of window controls */
+/* Native "Toggle Side Panel" cluster is a direct child of .agy-inset-shell */
 html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
-  right: 104px !important;
   top: 0 !important;
   height: 43px !important;
   align-items: center !important;
 }
 
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
+  right: 104px !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 > div {
   background-color: transparent !important;
+}
+
+/* Offline geometric 4-point star fallback when remote model-selector-icon (gstatic.com) fails to load */
+html:is(#cd#cd#cd#cd, *) body [data-testid="model-selector-trigger"][data-cd-model-fallback="gemini"]::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 14px 14px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23EA4335'/%3E%3Cstop offset='34%25' stop-color='%23FBBC05'/%3E%3Cstop offset='66%25' stop-color='%2334A853'/%3E%3Cstop offset='100%25' stop-color='%234285F4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M8 0.6C8.55 4.8 11.2 7.45 15.4 8C11.2 8.55 8.55 11.2 8 15.4C7.45 11.2 4.8 8.55 0.6 8C4.8 7.45 7.45 4.8 8 0.6Z'/%3E%3C/svg%3E") !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="model-selector-trigger"][data-cd-model-fallback="gemini"] > img[data-testid="model-selector-icon"] {
+  display: none !important;
+}
+
+/* Preserve smooth Retina font smoothing on macOS HiDPI without touching Windows 96 DPI ClearType */
+@media (min-resolution: 1.5dppx) {
+  html[data-cd-os="mac"] body {
+    -webkit-font-smoothing: antialiased !important;
+  }
 }

@@ -1,0 +1,358 @@
+/* ============================================================================
+   P2: Quiet Timeline Rail, Refined Composer Focus & Baseline, Right Rail 3-KPI
+   ============================================================================ */
+
+/* ---------- 1. Conversation flow hierarchy & quiet Timeline Rail ---------- */
+/* Active in-progress rows (tagged [data-cd-active-step="1"] by JS) stay prominent 15px/22px */
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]),
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]),
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]),
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]),
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"]:not([data-cd-active-step="1"]) {
+  font-size: 14px !important;
+  line-height: 20px !important;
+  min-height: 28px !important;
+  padding: 2px 8px 2px 6px !important;
+  border-radius: 6px !important;
+  color: var(--cd-ink-3) !important;
+  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), color var(--cd-dur-instant, 90ms) var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]):hover,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]):hover,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]):hover,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]):hover,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"]:not([data-cd-active-step="1"]):hover {
+  background-color: var(--cd-surface-hover) !important;
+  color: var(--cd-ink-2) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"] {
+  font-size: 13px !important;
+  line-height: 20px !important;
+  color: var(--cd-ink-4) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Active running collapsible stays clear, 15px/22px */
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-cd-active-step="1"] {
+  font-size: 15px !important;
+  line-height: 22px !important;
+  min-height: 34px !important;
+}
+
+/* Subtle vertical Timeline Rail guide when a tool/thought/subagent group is expanded */
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"][aria-expanded="true"] + div,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"][aria-expanded="true"] + div,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"][aria-expanded="true"] + div,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"][aria-expanded="true"] + div {
+  margin-left: 10px !important;
+  padding-left: 14px !important;
+  margin-top: 2px !important;
+  margin-bottom: 6px !important;
+  border-left: 1px solid var(--cd-border-subtle) !important;
+  font-size: 13px !important;
+  line-height: 19px !important;
+}
+
+/* ---------- 2. Composer refinement: zero focus jump (identical resting & focused frame) + uniform 28px baseline ---------- */
+html:is(#cd#cd#cd, *) body.dark [id="antigravity.agentSidePanelInputBox"]:focus-within,
+html:is(#cd#cd#cd, *) body.dark .surface-composer:focus-within {
+  border-color: #454545 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [id="antigravity.agentSidePanelInputBox"]:focus-within,
+html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer:focus-within {
+  border-color: var(--cd-composer-line) !important;
+  box-shadow: var(--cd-shadow-composer) !important;
+}
+
+/* Guarantee crisp white composer text area in warm-paper light mode */
+html:is(#cd#cd#cd, *) body:not(.dark) [id="antigravity.agentSidePanelInputBox"] [data-lexical-editor="true"],
+html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer .surface-composer-card [data-lexical-editor="true"] {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: var(--cd-ink-1) !important;
+  box-shadow: none !important;
+}
+
+/* Uniform 28px baseline & zero horizontal jitter on composer footer controls */
+html:is(#cd#cd#cd, *) body .agy-composer-footer {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 32px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-composer-footer button {
+  height: 28px !important;
+  min-height: 28px !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  box-sizing: border-box !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-live-pill"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-start-button"] {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="send-button"],
+html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="input-cancel-button"] {
+  width: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  flex: 0 0 28px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+/* ============================================================================
+   P2+: Top-Aligned Sidebar Scrollbar, Sharp Checklist Icons, Claude Pill Composer
+   ============================================================================ */
+
+/* ---------- Item 1: Top-aligned left sidebar scrollbar (starts right next to + New Conversation) ---------- */
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] {
+  position: relative !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-nav="1"] {
+  position: absolute !important;
+  top: var(--cd-sb-top, 40px) !important;
+  left: 0 !important;
+  right: 10px !important;
+  z-index: 15 !important;
+  background-color: var(--cd-surface-1, #1F1F1F) !important;
+  padding: 0 4px 12px 8px !important;
+  box-sizing: border-box !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-sep="1"] {
+  display: none !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+  z-index: auto !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] {
+  padding-top: var(--cd-sb-nav-h, 122px) !important;
+  padding-right: 12px !important;
+  padding-bottom: 12px !important;
+  box-sizing: border-box !important;
+  scroll-padding-top: calc(var(--cd-sb-nav-h, 122px) + 52px) !important;
+}
+
+/* Native TanStack sticky section headers use inline style="position: sticky; top: 0px;" — keep solid opaque background + generous bottom buffer so scrolled rows never touch or slice into Pinned/Projects text */
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] > div > div[data-sidebar-section-drop-id$="section-header"],
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] > div > div[style*="sticky"],
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] .sticky {
+  background-color: var(--cd-surface-1, #1F1F1F) !important;
+  padding-top: 18px !important;
+  padding-bottom: 8px !important;
+  box-sizing: border-box !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] > div > div[style*="sticky"],
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] .sticky {
+  top: 0px !important;
+  z-index: 20 !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] > div > div[style*="sticky"] > div,
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conversation-list-sidebar"] > div > div[style*="sticky"] > div > div {
+  background-color: var(--cd-surface-1, #1F1F1F) !important;
+}
+
+/* Bottom Settings bar: subtle 1px solid #2A2A2A top separator & matching hover capsule */
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px {
+  background-color: #2A2A2A !important;
+  opacity: 1 !important;
+  height: 1px !important;
+  margin: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px {
+  background-color: var(--cd-border-default) !important;
+  opacity: 1 !important;
+  height: 1px !important;
+  margin: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div {
+  background-color: var(--cd-surface-1, #1F1F1F) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div a,
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div button {
+  background-color: #1F1F1F !important;
+  color: #E2E2E2 !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  transition: background-color 110ms var(--cd-ease), color 110ms var(--cd-ease), box-shadow 110ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div a:hover,
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div button:hover {
+  background-color: #2C2C2C !important;
+  color: #F7F7F7 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div a:active,
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div button:active {
+  background-color: #3B3B3B !important;
+  transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="overlay-scrollbar"] {
+  top: 2px !important;
+  bottom: 2px !important;
+  right: 2px !important;
+  z-index: 30 !important;
+}
+
+/* ---------- Item 3: Unified quiet 3-state step-plan card & icons ---------- */
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"] {
+  background-color: var(--cd-surface-0) !important;
+  border: 1px solid var(--cd-border-default) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  padding: 10px 14px !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"] {
+  background-color: #191919 !important;
+  border-color: #262626 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"] > span:first-child {
+  position: relative !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex: 0 0 16px !important;
+  opacity: 1 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child > svg,
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child > svg {
+  display: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child::before,
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 16px 16px;
+  mask-size: 16px 16px;
+}
+
+/* Done: low-contrast soft gray solid circle with clean dark knocked-out checkmark */
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child {
+  color: #ABA59A !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done"] > span:first-child {
+  color: #525252 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Ccircle cx='8' cy='8' r='6.2' fill='white'/%3E%3Cpath d='M5.1 8.15L7.05 10.05L10.95 6.05' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='16' height='16' fill='black' mask='url(%23m)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Ccircle cx='8' cy='8' r='6.2' fill='white'/%3E%3Cpath d='M5.1 8.15L7.05 10.05L10.95 6.05' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='16' height='16' fill='black' mask='url(%23m)'/%3E%3C/svg%3E");
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:nth-child(2) {
+  color: #7D786F !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done"] > span:nth-child(2) {
+  color: #7E7E7E !important;
+}
+
+/* Pending: ultra-thin dashed hollow circle (stroke-dasharray 2.4 2.2, r=5.86 => 8 exact symmetric dashes) */
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child {
+  color: rgba(36, 35, 32, 0.28) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="pending"] > span:first-child {
+  color: rgba(255, 255, 255, 0.28) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Ccircle cx='8' cy='8' r='5.86' fill='none' stroke='black' stroke-width='1.25' stroke-dasharray='2.4 2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Ccircle cx='8' cy='8' r='5.86' fill='none' stroke='black' stroke-width='1.25' stroke-dasharray='2.4 2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
+  color: #7D786F !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
+  color: #8E8E8E !important;
+}
+
+/* In progress: softened 2.0s thin spinner + crisp bright white label */
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
+  opacity: 1 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] > span:nth-child(2) {
+  color: #1C1B18 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="in_progress"] > span:nth-child(2) {
+  color: #ECECEC !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="skipped"] > span:first-child > svg {
+  opacity: 1 !important;
+  color: var(--cd-ink-4) !important;
+}
+

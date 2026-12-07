@@ -1,0 +1,594 @@
+/* ---------- Item 4: Claude Desktop composer layout (single-row pill + outside bottom-right meta, model LOGO kept) ---------- */
+html:is(#cd#cd#cd, *) body [id="antigravity.agentSidePanelInputBox"][data-cd-comp-shell="1"],
+html:is(#cd#cd#cd, *) body .surface-composer[data-cd-comp-shell="1"],
+html:is(#cd#cd#cd, *) body [id="antigravity.agentSidePanelInputBox"][data-cd-comp-shell="1"]:focus-within,
+html:is(#cd#cd#cd, *) body .surface-composer[data-cd-comp-shell="1"]:focus-within {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 38px minmax(0, 1fr) minmax(76px, auto) 28px !important;
+  grid-template-rows: auto minmax(46px, auto) 28px !important;
+  column-gap: 4px !important;
+  row-gap: 0 !important;
+  align-items: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* Pill capsule backdrop spanning optional attachment row (1) + input row (2) — soft border, zero white top highlight */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"]::before {
+  content: "";
+  grid-column: 1 / -1;
+  grid-row: 1 / 3;
+  align-self: stretch;
+  justify-self: stretch;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 15px;
+  box-sizing: border-box;
+  background-color: var(--cd-composer, #FFFFFF);
+  border: 1px solid var(--cd-composer-line, #D8D2C6);
+  box-shadow: var(--cd-shadow-composer);
+  transition: border-color var(--cd-dur-instant, 90ms) var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"]::before {
+  background-color: #303030;
+  border: 1px solid #373737;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer[data-cd-comp-shell="1"]:focus-within .surface-composer-card[data-cd-comp-card="1"]::before {
+  background-color: #303030;
+  border: 1px solid #454545;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer[data-cd-comp-shell="1"]:focus-within .surface-composer-card[data-cd-comp-card="1"]::before {
+  background-color: #FFFFFF;
+  border: 1px solid #D8D2C6;
+  box-shadow: var(--cd-shadow-composer);
+}
+
+/* Optional attachments / chips row inside top of pill */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-att="1"] {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  position: relative !important;
+  z-index: 1 !important;
+  padding: 8px 12px 0 !important;
+}
+
+/* Text input editor inside Row 2 Col 2 */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  position: relative !important;
+  z-index: 1 !important;
+  min-width: 0 !important;
+  align-self: center !important;
+  padding: 5px 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] {
+  min-height: 36px !important;
+  padding: 6px 6px !important;
+  line-height: 24px !important;
+  font-size: 15px !important;
+  border-radius: 8px !important;
+  box-sizing: border-box !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-placeholder="true"],
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] ~ p.pointer-events-none {
+  top: 6px !important;
+  left: 6px !important;
+  right: 6px !important;
+  line-height: 24px !important;
+  font-size: 15px !important;
+  color: var(--cd-ink-3) !important;
+  opacity: 1 !important;
+}
+
+/* Flatten footer wrappers via display: contents without moving React DOM nodes */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > .agy-composer-footer,
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-flat="1"] {
+  display: contents !important;
+}
+
+/* Left + button inside Row 2 Col 1 of pill */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"] {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  position: relative !important;
+  z-index: 1 !important;
+  align-self: end !important;
+  justify-self: start !important;
+  margin: 0 0 9px 9px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+  color: var(--cd-ink-2) !important;
+}
+
+/* Right mic / voice / send-or-cancel cluster inside Row 2 Col 3..4 of pill */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-actions="1"] {
+  grid-column: 3 / 5 !important;
+  grid-row: 2 !important;
+  position: relative !important;
+  z-index: 1 !important;
+  align-self: end !important;
+  justify-self: end !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 0 9px 9px 6px !important;
+  height: 28px !important;
+}
+
+/* Outside bottom-right meta bar (Row 3, tight 6px gap below pill, restrained low-contrast ink) */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-model="1"] {
+  grid-column: 1 / 3 !important;
+  grid-row: 3 !important;
+  justify-self: end !important;
+  align-self: end !important;
+  margin-top: 6px !important;
+  margin-right: 6px !important;
+  height: 22px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  background-color: var(--cd-surface-0) !important;
+  border-radius: 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"] {
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 5px !important;
+  gap: 5px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  color: #1F1E1B !important;
+  opacity: 1 !important;
+  background-color: var(--cd-surface-0) !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"] :is(.opacity-70, .text-muted-foreground, svg:not([data-testid="model-selector-icon"])) {
+  color: #4A4740 !important;
+  opacity: 1 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"] {
+  color: #F5F5F5 !important;
+  background-color: #191919 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"] :is(.opacity-70, .text-muted-foreground, svg:not([data-testid="model-selector-icon"])) {
+  color: #CFCFCF !important;
+  opacity: 1 !important;
+}
+
+/* Native full-colour model LOGO (Gemini 4-star / Claude / GPT) */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-icon"],
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"]:hover [data-testid="model-selector-icon"] {
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  filter: none !important;
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"]:hover,
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"]:hover,
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="context-usage-indicator"]:hover {
+  background-color: var(--cd-surface-hover) !important;
+  color: var(--cd-ink-1) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"]:hover,
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"][aria-expanded="true"],
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"]:hover,
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="context-usage-indicator"]:hover {
+  background-color: #282828 !important;
+  color: #F5F5F5 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
+  grid-column: 3 !important;
+  grid-row: 3 !important;
+  justify-self: end !important;
+  align-self: end !important;
+  margin-top: 6px !important;
+  margin-right: 2px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 5px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  color: #4A4740 !important;
+  background-color: var(--cd-surface-0) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
+  color: #CFCFCF !important;
+  background-color: #191919 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] :is(.opacity-70, .text-muted-foreground, svg) {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="context-usage-indicator"] {
+  grid-column: 4 !important;
+  grid-row: 3 !important;
+  justify-self: end !important;
+  align-self: end !important;
+  margin-top: 6px !important;
+  margin-right: 4px !important;
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #7D7970 !important;
+  background-color: var(--cd-surface-0) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="context-usage-indicator"] {
+  color: #8E8E8E !important;
+  background-color: #191919 !important;
+}
+
+/* Keep solid opaque fade skirt behind floating Row 3 meta text so ClearType stays crisp over scrolled chat */
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
+  padding-bottom: 10px !important;
+  background: var(--cd-surface-0, var(--background)) !important;
+  /* Own OPAQUE compositing layer (not squashed into the transparent native z-20 overlay) => LCD ClearType allowed.
+     will-change: opacity (NOT transform: cc disallows LCD text on will-change: transform layers). */
+  will-change: opacity;
+}
+
+/* Fade skirt lives on its own pseudo layer ABOVE the opaque composer host, so the host stays 100% opaque (LCD text) */
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -22px;
+  height: 22px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0, var(--cd-surface-0, var(--background)) 100%);
+  will-change: transform;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-editor="1"] > div,
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"],
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  transition: none !important;
+}
+
+/* ---------- Home Page Only (body[data-cd-page="home"]): Claude Desktop 680px double-row card & unified bottom toolbar ---------- */
+/* Strictly scoped to body[data-cd-page="home"] so conversation view keeps its compact 46px single-row pill untouched. */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="top"] {
+  flex: 0.92 1 0 !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 0 !important;
+  padding-bottom: 26px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="top"] > .shrink {
+  display: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="top"] > .mt-auto {
+  margin-top: 0 !important;
+  max-width: 680px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="bottom"] {
+  flex: 1.08 1 0 !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="bottom"] > * {
+  width: 100% !important;
+  max-width: 680px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="home-greeting"] {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 760px !important;
+  margin: 0 auto !important;
+  gap: 12px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="home-greeting"] .home-greeting-mark {
+  width: 30px !important;
+  height: 30px !important;
+  flex-shrink: 0 !important;
+  opacity: 0.92 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="home-greeting"] .home-greeting-title {
+  margin: 0 !important;
+  font-family: Georgia, "Source Han Serif SC", "Noto Serif SC", "Microsoft YaHei", serif !important;
+  font-size: 28px !important;
+  line-height: 36px !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--cd-ink-1, #EFEFEF) !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="agent-input-box"] {
+  width: 100% !important;
+  max-width: 680px !important;
+  margin: 0 auto !important;
+}
+
+/* Overlay workspace selector bar onto bottom-left of Row 4 (same horizontal row as bottom-right model & mode) */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"],
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [id="antigravity.agentSidePanelInputBox"][data-cd-comp-shell="1"] {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto !important;
+  width: 100% !important;
+  max-width: 680px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* Home double-row tall card: Row 1 attachments, Row 2 spacious editor (64px+), Row 3 inside toolbar (44px) -> 108px card; Row 4 outside unified bar (10px gap + 24px = 34px) */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  grid-template-rows: auto minmax(64px, auto) 44px 34px !important;
+  column-gap: 4px !important;
+  row-gap: 0 !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"]::before {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 / 4 !important;
+  border-radius: 16px !important;
+  background-color: var(--cd-composer, #FFFFFF) !important;
+  border: 1px solid var(--cd-composer-line, #D8D2C6) !important;
+  box-shadow: var(--cd-shadow-composer) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"]::before {
+  background-color: #303030 !important;
+  border: 1px solid #373737 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"]:focus-within .surface-composer-card[data-cd-comp-card="1"]::before {
+  background-color: #303030 !important;
+  border: 1px solid #454545 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* Optional attachments inside top of home card */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-att="1"] {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  padding: 12px 16px 0 !important;
+}
+
+/* Upper spacious input region (padding: 14px 16px 8px) */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  align-self: stretch !important;
+  padding: 14px 16px 8px !important;
+  min-height: 64px !important;
+  box-sizing: border-box !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] {
+  min-height: 42px !important;
+  padding: 0 !important;
+  line-height: 24px !important;
+  font-size: 15px !important;
+  border-radius: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-lexical-placeholder="true"],
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] ~ p.pointer-events-none {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  line-height: 24px !important;
+  font-size: 15px !important;
+}
+
+/* Inside bottom toolbar row (Row 3): left + button, right voice & send cluster (padding equiv 0 12px 10px) */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"] {
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+  align-self: center !important;
+  justify-self: start !important;
+  margin: 0 0 10px 12px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-actions="1"] {
+  grid-column: 3 !important;
+  grid-row: 3 !important;
+  align-self: center !important;
+  justify-self: end !important;
+  margin: 0 12px 10px 0 !important;
+  height: 30px !important;
+  gap: 6px !important;
+}
+
+/* Outside Row 4 right side: model & permissions flush with card right edge (4px inset, 10px below card) */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-model="1"] {
+  grid-column: 2 !important;
+  grid-row: 4 !important;
+  justify-self: end !important;
+  align-self: end !important;
+  position: relative !important;
+  z-index: 2 !important;
+  margin: 10px 6px 0 0 !important;
+  height: 24px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"] {
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 5px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
+  grid-column: 3 !important;
+  grid-row: 4 !important;
+  justify-self: end !important;
+  align-self: end !important;
+  position: relative !important;
+  z-index: 2 !important;
+  margin: 10px 4px 0 0 !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 5px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+
+/* Outside Row 4 left side: workspace selector bar (This Computer / Project / Local Checkout) aligned flush with card left edge (4px inset) */
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  align-self: end !important;
+  justify-self: start !important;
+  position: relative !important;
+  z-index: 3 !important;
+  width: auto !important;
+  max-width: calc(100% - 285px) !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  margin: 0 !important;
+  padding: 0 0 0 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) > div,
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) .h-fit,
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) .h-fit > div {
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) button,
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) a {
+  pointer-events: auto !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 5px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 400 !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+  background-color: var(--cd-surface-0) !important;
+  color: #6B6760 !important;
+  transition: background-color 110ms var(--cd-ease), color 110ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) button,
+html:is(#cd#cd#cd#cd, *) body.dark[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) a {
+  color: #9A9A9A !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) button:hover,
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) a:hover {
+  background-color: var(--cd-surface-hover) !important;
+  color: var(--cd-ink-1) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) button:active,
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) a:active {
+  transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer[data-cd-comp-shell="1"] > :not(.surface-composer-card) svg {
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0 !important;
+}
+

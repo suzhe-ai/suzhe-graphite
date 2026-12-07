@@ -1,7 +1,7 @@
 {
   "name": "suzhe-graphite",
-  "version": "1.1.0",
-  "description": "Graphite for Google Antigravity: a refined neutral design layer with single-row 43px title bar, ClearType typography, right-side usage rail, organic compositor motion and global collaboration prompt, installed on top of the chuanban theme patch.",
+  "version": "1.2.0",
+  "description": "Graphite design layer and rendering-performance patch for Google Antigravity Desktop: modular source build, single-row 43px title bar (Win/macOS/Linux aware), Windows ClearType calibration, right-side usage rail, compositor-thread motion, offline model-icon fallback, and opt-in GEMINI.md prompt.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Suzhe AI (https://suzhe.ai)",
@@ -17,7 +17,13 @@
     "node": ">=22"
   },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "lint": "node scripts/lint.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/build.mjs --check && node scripts/lint.mjs && node --test tests/*.test.mjs",
     "install-theme": "node scripts/install.mjs",
+    "install-full": "node scripts/install.mjs --with-prompt",
     "uninstall-theme": "node scripts/uninstall.mjs",
     "bench": "node tools/perf/bench.mjs"
   },
@@ -26,7 +32,9 @@
     "google-antigravity",
     "theme",
     "dark-theme",
+    "light-theme",
     "ui",
-    "performance"
+    "performance",
+    "cleartype"
   ]
 }

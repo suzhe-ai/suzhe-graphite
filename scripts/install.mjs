@@ -11,9 +11,25 @@ const option = (name) => {
   return index >= 0 ? args[index + 1] : undefined;
 };
 
+if (flag("--help") || flag("-h")) {
+  console.log(
+    [
+      "Usage: node scripts/install.mjs [options]",
+      "",
+      "Options:",
+      "  --with-prompt   Also install prompts/GEMINI.md to ~/.gemini/config/GEMINI.md (backs up existing file)",
+      "  --skip-prompt   Explicitly skip GEMINI.md installation (default behaviour)",
+      "  --dry-run       Preview merged config and target paths without writing any files",
+      "  --home <dir>    Target a custom home directory (useful for testing)",
+      "  -h, --help      Show this help message"
+    ].join("\n")
+  );
+  process.exit(0);
+}
+
 const home = path.resolve(option("--home") || os.homedir());
 const dryRun = flag("--dry-run");
-const skipPrompt = flag("--skip-prompt");
+const withPrompt = flag("--with-prompt") && !flag("--skip-prompt");
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 
@@ -24,7 +40,7 @@ const markerFile = path.join(userDir, ".graphite.json");
 const promptSource = path.join(repoRoot, "prompts", "GEMINI.md");
 const promptConfigDir = path.join(home, ".gemini", "config");
 const promptTarget = path.join(promptConfigDir, "GEMINI.md");
-const installPrompt = !skipPrompt && fs.existsSync(promptSource);
+const installPrompt = withPrompt && fs.existsSync(promptSource);
 
 const log = (message) => console.log(message);
 const fail = (message) => {
@@ -75,7 +91,7 @@ const nextConfig = {
 
 log(`[graphite] Installing Graphite ${pkg.version}`);
 log(`[graphite] Theme patch user folder: ${userDir}`);
-log(`[graphite] Global prompt: ${installPrompt ? promptTarget : "skipped (--skip-prompt)"}`);
+log(`[graphite] Global prompt: ${installPrompt ? promptTarget : "not touched (pass --with-prompt to install prompts/GEMINI.md)"}`);
 log(`[graphite] Backup folder: ${backupDir}`);
 
 if (dryRun) {
@@ -146,8 +162,10 @@ fs.writeFileSync(
 
 log("[graphite] Done. The theme patch reloads user files within a few seconds; no restart needed.");
 log("[graphite] Next steps:");
-log("  1. In Antigravity: Settings > Appearance, choose the Dark theme and turn off Follow System (Light is also styled).");
+log("  1. In Antigravity: Settings > Appearance, choose Dark and turn off Follow System (Light is also styled).");
 log("  2. Optional (exact 1080p proportions): drag the left sidebar to ~268px wide.");
 log("  3. Right-side usage rail toggle: Ctrl+Shift+U (or the chart icon in the top-right bar).");
-log("  4. Optional: remove third-party plugins that inject composer footer pills (see README, Compatibility).");
-log(`  5. To roll back at any time: node scripts/uninstall.mjs${home !== os.homedir() ? ` --home "${home}"` : ""}`);
+if (!installPrompt) {
+  log("  4. Optional: re-run with --with-prompt to also install our companion prompts/GEMINI.md (backs up yours first).");
+}
+log(`  ${installPrompt ? "4" : "5"}. To roll back at any time: node scripts/uninstall.mjs${home !== os.homedir() ? ` --home "${home}"` : ""}`);

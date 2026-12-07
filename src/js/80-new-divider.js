@@ -1,0 +1,309 @@
+  // ---------- Smart ------- New ------- unread divider (in-memory per data-cascade-id) ----------
+  // Shown ONLY after the user really left a conversation (switched to another one for >=300ms, or the
+  // document was hidden >=1s) and that conversation produced new Agent blocks meanwhile. Never fires
+  // inside the conversation the user is actively viewing / sending in. Max 1 divider; removed on send.
+  (function initNewDivider() {
+    const MAX_TRACKED = 60;
+    const SWITCH_DEBOUNCE = 300;
+    const seenMap = new Map();
+    let activeCid = "";
+    let activeEnteredAt = 0;
+    let candidateCid = null;
+    let candidateSince = 0;
+    let dividerShownCid = "";
+    let pendingCheck = null;
+    let hiddenCid = "";
+    let hiddenAt = 0;
+    let rafId = 0;
+    let recheckTimer = 0;
+
+    const isShown = (v) => v.isConnected && v.getClientRects().length > 0;
+
+    const getPrimaryView = () => {
+      const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      let fallback = null;
+      for (let i = 0; i < views.length; i++) {
+        const v = views[i];
+        if (!isShown(v)) continue;
+        if (!v.closest("[data-pane-unfocused]")) return v;
+        if (!fallback) fallback = v;
+      }
+      return fallback;
+    };
+
+    const getCid = (view) => (view ? (view.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "");
+
+    const remember = (cid, snap) => {
+      if (!cid || !snap) return;
+      if (seenMap.has(cid)) seenMap.delete(cid);
+      seenMap.set(cid, snap);
+      if (seenMap.size > MAX_TRACKED) {
+        const oldest = seenMap.keys().next().value;
+        if (oldest !== undefined) seenMap.delete(oldest);
+      }
+    };
+
+    const collectBlocks = (view) => {
+      const vp = view && view.querySelector('[data-testid="autoscroll-viewport"]');
+      const gap = vp && vp.querySelector('[data-quotable-root="true"] > .gap-y-3');
+      if (!gap) return { turnCount: 0, lastTurnUmFp: "", items: [], fps: [] };
+      const items = [];
+      const fps = [];
+      let turnCount = 0;
+      let lastTurnUmFp = "";
+      const kids = gap.children;
+      for (let i = 0; i < kids.length; i++) {
+        const turn = kids[i];
+        if (turn.hasAttribute("data-ag-plugin-ui")) continue;
+        const um = turn.querySelector('[data-testid="user-message-content"]');
+        const ar = turn.querySelector('[data-testid="agent-response"]');
+        if (!um && !ar) continue;
+        const tIdx = turnCount++;
+        const umFp = (um ? um.textContent || "" : "").trim().replace(/\s+/g, " ").slice(0, 32);
+        lastTurnUmFp = umFp;
+        if (!ar) continue;
+        const body = ar.querySelector(':scope > div:not([data-testid="turn-cards-container"])');
+        if (!body) continue;
+        const bKids = body.children;
+        for (let j = 0; j < bKids.length; j++) {
+          const el = bKids[j];
+          if (el.hasAttribute("data-ag-plugin-ui")) continue;
+          const txt = (el.textContent || "").trim().replace(/\s+/g, " ");
+          if (!txt) continue;
+          const tag = el.getAttribute("data-testid") || el.tagName;
+          const fp = umFp + "|" + tag + "|" + txt.slice(0, 40);
+          items.push({ el, parent: body, turnIdx: tIdx, fp });
+          fps.push(fp);
+        }
+      }
+      return { turnCount, lastTurnUmFp, items, fps };
+    };
+
+    const toSnap = (col) => ({ turnCount: col.turnCount, lastTurnUmFp: col.lastTurnUmFp, fps: col.fps.slice() });
+
+    const snapshotView = (view) => {
+      const cid = getCid(view);
+      if (!view || !cid) return;
+      if (dividerShownCid === cid && view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)')) return;
+      const col = collectBlocks(view);
+      if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+    };
+
+    const removeAllDividers = (root, smooth) => {
+      const nodes = (root || document).querySelectorAll('[data-cd-new-divider="1"]');
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        if (!smooth) {
+          el.remove();
+        } else if (!el.classList.contains("cd-new-leaving")) {
+          el.classList.add("cd-new-leaving");
+          window.setTimeout(() => {
+            if (el.isConnected) el.remove();
+          }, 195);
+        }
+      }
+    };
+
+    const clearNewDivider = (view, smooth) => {
+      const v = view || getPrimaryView();
+      const cid = getCid(v);
+      removeAllDividers(v || document, !!smooth);
+      if (!cid || dividerShownCid === cid) dividerShownCid = "";
+      if (pendingCheck && (!cid || pendingCheck.cid === cid)) pendingCheck = null;
+      if (v && cid && !document.hidden) {
+        const col = collectBlocks(v);
+        if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+      }
+    };
+
+    const makeDivider = () => {
+      const row = document.createElement("div");
+      row.className = "cd-new-divider";
+      row.setAttribute("data-cd-new-divider", "1");
+      row.setAttribute("data-ag-plugin-ui", "1");
+      row.setAttribute("data-ag-no-i18n", "1");
+      row.setAttribute("role", "separator");
+      row.setAttribute("aria-label", "New");
+      row.innerHTML =
+        '<span class="cd-new-line cd-new-line-l" aria-hidden="true"></span>' +
+        '<span class="cd-new-label">New</span>' +
+        '<span class="cd-new-line cd-new-line-r" aria-hidden="true"></span>';
+      return row;
+    };
+
+    const findFirstNewItem = (base, cur) => {
+      if (!base || !cur || cur.items.length === 0) return null;
+      if (base.fps.length === 0) return base.turnCount > 0 && cur.turnCount >= base.turnCount ? cur.items[0] : null;
+      if (cur.items.length <= base.fps.length && cur.turnCount <= base.turnCount) return null;
+      const probeMax = Math.min(3, base.fps.length);
+      for (let k = 0; k < probeMax; k++) {
+        const targetFp = base.fps[base.fps.length - 1 - k];
+        for (let i = cur.items.length - 1; i >= 0; i--) {
+          if (cur.items[i].fp === targetFp) {
+            const nextIdx = i + 1 + k;
+            if (nextIdx < cur.items.length) return cur.items[nextIdx];
+            if (k > 0 && i + 1 < cur.items.length) return cur.items[i + 1];
+            return null;
+          }
+        }
+      }
+      if (base.lastTurnUmFp && cur.lastTurnUmFp === base.lastTurnUmFp && cur.items.length > base.fps.length) {
+        return cur.items[base.fps.length];
+      }
+      if (cur.turnCount > base.turnCount) {
+        for (let i = 0; i < cur.items.length; i++) {
+          if (cur.items[i].turnIdx >= base.turnCount) return cur.items[i];
+        }
+      }
+      return null;
+    };
+
+    const scheduleRecheck = (ms) => {
+      if (recheckTimer) return;
+      recheckTimer = window.setTimeout(() => {
+        recheckTimer = 0;
+        scheduleEval();
+      }, ms);
+    };
+
+    const evaluate = () => {
+      rafId = 0;
+      if (document.hidden) return;
+      const view = getPrimaryView();
+      const cid = getCid(view);
+      const now = performance.now();
+
+      if (cid !== activeCid) {
+        // Debounce: transient re-mounts / pane focus flips while sending must never count as "leaving"
+        if (candidateCid !== cid) {
+          candidateCid = cid;
+          candidateSince = now;
+          scheduleRecheck(SWITCH_DEBOUNCE + 40);
+          return;
+        }
+        if (now - candidateSince < SWITCH_DEBOUNCE) {
+          scheduleRecheck(SWITCH_DEBOUNCE + 40 - (now - candidateSince));
+          return;
+        }
+        if (view) removeAllDividers(view, false);
+        dividerShownCid = "";
+        activeCid = cid;
+        activeEnteredAt = now;
+        candidateCid = null;
+        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 2600 } : null;
+      } else {
+        candidateCid = null;
+      }
+
+      if (!view || !cid) return;
+
+      const live = view.querySelectorAll('[data-cd-new-divider="1"]:not(.cd-new-leaving)');
+      for (let i = 0; i < live.length - 1; i++) live[i].remove();
+      const existing = live.length ? live[live.length - 1] : null;
+      if (existing && !existing.nextElementSibling) {
+        existing.remove();
+        dividerShownCid = "";
+      } else if (!existing && dividerShownCid === cid) {
+        dividerShownCid = "";
+      }
+
+      const col = collectBlocks(view);
+
+      if (pendingCheck && pendingCheck.cid === cid) {
+        if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) return;
+        const firstNew = findFirstNewItem(pendingCheck.base, col);
+        if (firstNew && firstNew.el.parentElement === firstNew.parent) {
+          removeAllDividers(view, false);
+          firstNew.parent.insertBefore(makeDivider(), firstNew.el);
+          dividerShownCid = cid;
+          pendingCheck = null;
+          return;
+        }
+        if ((col.fps.length >= pendingCheck.base.fps.length && now - activeEnteredAt > 450) || now >= pendingCheck.deadline) {
+          pendingCheck = null;
+          if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+        }
+        return;
+      }
+
+      // Actively viewing: keep the "seen" baseline fresh (frozen while an unread divider is displayed)
+      if (dividerShownCid !== cid && (col.turnCount > 0 || col.fps.length > 0)) remember(cid, toSnap(col));
+    };
+
+    const scheduleEval = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(evaluate);
+    };
+
+    const onVisChange = () => {
+      if (document.hidden) {
+        const view = getPrimaryView();
+        snapshotView(view);
+        hiddenCid = getCid(view);
+        hiddenAt = performance.now();
+        return;
+      }
+      const view = getPrimaryView();
+      const cid = getCid(view);
+      if (hiddenCid && cid === hiddenCid && performance.now() - hiddenAt >= 1000 && seenMap.has(cid)) {
+        if (!(view && view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)'))) {
+          pendingCheck = { cid, base: seenMap.get(cid), deadline: performance.now() + 1800 };
+        }
+      }
+      hiddenCid = "";
+      scheduleEval();
+    };
+
+    // Capture the exact "last seen" content the moment the user navigates away (before React swaps views)
+    const onPointerDownCapture = (ev) => {
+      const t = ev.target;
+      if (!t || !t.closest) return;
+      const view = getPrimaryView();
+      if (!view || view.contains(t)) return;
+      snapshotView(view);
+    };
+
+    const onComposerKey = (ev) => {
+      if (ev.key !== "Enter" || ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing) return;
+      const ed = ev.target && ev.target.closest && ev.target.closest('[data-lexical-editor="true"]');
+      if (ed && (ed.textContent || "").trim()) clearNewDivider(ed.closest('[data-testid="conversation-view"]') || getPrimaryView(), true);
+    };
+
+    const onSendClick = (ev) => {
+      const btn = ev.target && ev.target.closest && ev.target.closest('[data-testid="send-button"]:not(:disabled)');
+      if (btn) clearNewDivider(btn.closest('[data-testid="conversation-view"]') || getPrimaryView(), true);
+    };
+
+    document.addEventListener("visibilitychange", onVisChange);
+    document.addEventListener("pointerdown", onPointerDownCapture, true);
+    document.addEventListener("keydown", onComposerKey, true);
+    document.addEventListener("click", onSendClick, true);
+
+    _bus.clearNewDivider = clearNewDivider;
+    _bus.dividerKick = scheduleEval;
+    _bus.cascadeHandlers.push(scheduleEval);
+    _bus.slowTicks.push(scheduleEval);
+
+    window.__cdNewDivider = {
+      seen: () => seenMap.size,
+      active: () => activeCid,
+      pending: () => (pendingCheck ? pendingCheck.cid : "")
+    };
+
+    onClean(() => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (recheckTimer) window.clearTimeout(recheckTimer);
+      document.removeEventListener("visibilitychange", onVisChange);
+      document.removeEventListener("pointerdown", onPointerDownCapture, true);
+      document.removeEventListener("keydown", onComposerKey, true);
+      document.removeEventListener("click", onSendClick, true);
+      removeAllDividers(document, false);
+      seenMap.clear();
+      try {
+        delete window.__cdNewDivider;
+      } catch {}
+    });
+
+    scheduleEval();
+  })();
+

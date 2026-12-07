@@ -1,0 +1,225 @@
+(function initLayoutFixes() {
+  const viewState = new Map();
+  const seenEmbeds = new WeakSet();
+
+  const evalEmbeds = (root) => {
+    root.querySelectorAll('[data-testid="agent-embed"]').forEach((embed) => {
+      const vp = embed.closest('[data-testid="autoscroll-viewport"]');
+      if (!vp) return;
+      const room = vp.getBoundingClientRect().right - embed.getBoundingClientRect().right;
+      const ok = room >= 56;
+      if (ok !== embed.hasAttribute("data-cd-gutter")) {
+        if (ok) embed.setAttribute("data-cd-gutter", "");
+        else embed.removeAttribute("data-cd-gutter");
+      }
+      seenEmbeds.add(embed);
+    });
+  };
+
+  const regionObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const region = entry.target;
+      const view = region.parentElement;
+      if (!view) continue;
+      const box = entry.borderBoxSize && entry.borderBoxSize[0];
+      const h = Math.round(box ? box.blockSize : region.getBoundingClientRect().height);
+      const st = viewState.get(view);
+      if (!st || st.h === h) continue;
+      const prevH = st.h;
+      const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+      const atBottom = vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < 18;
+      view.style.setProperty("--cd-composer-h", h + "px");
+      st.h = h;
+      // Only assist keeping bottom on composer GROWTH (multi-line typing). Never slam scrollTop synchronously
+      // inside ResizeObserver on composer SHRINK (pressing Enter), which races native AutoScroll/ykd/lPb.
+      if (vp && atBottom && prevH > 0 && h > prevH) {
+        requestAnimationFrame(() => {
+          if (!vp.isConnected) return;
+          const dist = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
+          if (dist > 2 && dist <= h - prevH + 48) {
+            vp.scrollTo({ top: vp.scrollHeight, behavior: "instant" });
+          }
+        });
+      }
+    }
+  });
+  const viewportObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const vp = entry.target;
+      const view = vp.closest && vp.closest('[data-testid="conversation-view"]');
+      if (view) {
+        const box = entry.borderBoxSize && entry.borderBoxSize[0];
+        const w = Math.round(box ? box.inlineSize : vp.offsetWidth);
+        const odd = (w & 1) === 1;
+        if (odd !== (view.getAttribute("data-cd-odd-w") === "1")) {
+          if (odd) view.setAttribute("data-cd-odd-w", "1");
+          else view.removeAttribute("data-cd-odd-w");
+        }
+      }
+      evalEmbeds(vp);
+    }
+  });
+
+  const tagComposers = () => {
+    document.querySelectorAll('.surface-composer, [id="antigravity.agentSidePanelInputBox"]').forEach((shell) => {
+      const card = shell.querySelector(":scope > .surface-composer-card");
+      if (!card) return;
+      const footer = card.querySelector(":scope > .agy-composer-footer");
+      if (!footer || footer.children.length < 2) return;
+      const leftGrp = footer.children[0];
+      const rightGrp = footer.children[1];
+      let editorWrap = null;
+      const attWraps = [];
+      for (let i = 0; i < card.children.length; i++) {
+        const ch = card.children[i];
+        if (ch === footer) continue;
+        if (!editorWrap && ch.querySelector('[data-lexical-editor="true"]')) editorWrap = ch;
+        else attWraps.push(ch);
+      }
+      if (!editorWrap) return;
+      let addBtn = null;
+      let modelWrap = null;
+      for (let i = 0; i < leftGrp.children.length; i++) {
+        const ch = leftGrp.children[i];
+        if (!addBtn && ch.tagName === "BUTTON") addBtn = ch;
+        if (!modelWrap && (ch.getAttribute("data-testid") === "model-selector-trigger" || ch.querySelector('[data-testid="model-selector-trigger"]'))) {
+          modelWrap = ch;
+        }
+      }
+      let actionsWrap = null;
+      for (let i = 0; i < rightGrp.children.length; i++) {
+        const ch = rightGrp.children[i];
+        if (ch.id === "ag-live-metrics-pill") continue;
+        if (ch.querySelector('[data-testid="send-button"], [data-testid="input-cancel-button"], [data-testid="voice-live-pill"], button[aria-label*="voice" i], button[aria-label*="语音"]')) {
+          actionsWrap = ch;
+          break;
+        }
+      }
+      if (!addBtn || !modelWrap || !actionsWrap) return;
+      if (shell.getAttribute("data-cd-comp-shell") !== "1") shell.setAttribute("data-cd-comp-shell", "1");
+      if (card.getAttribute("data-cd-comp-card") !== "1") card.setAttribute("data-cd-comp-card", "1");
+      if (editorWrap.getAttribute("data-cd-comp-editor") !== "1") editorWrap.setAttribute("data-cd-comp-editor", "1");
+      for (const att of attWraps) {
+        if (att.getAttribute("data-cd-comp-att") !== "1") att.setAttribute("data-cd-comp-att", "1");
+      }
+      if (leftGrp.getAttribute("data-cd-comp-flat") !== "1") leftGrp.setAttribute("data-cd-comp-flat", "1");
+      if (rightGrp.getAttribute("data-cd-comp-flat") !== "1") rightGrp.setAttribute("data-cd-comp-flat", "1");
+      if (addBtn.getAttribute("data-cd-comp-add") !== "1") addBtn.setAttribute("data-cd-comp-add", "1");
+      if (modelWrap.getAttribute("data-cd-comp-model") !== "1") modelWrap.setAttribute("data-cd-comp-model", "1");
+      if (actionsWrap.getAttribute("data-cd-comp-actions") !== "1") actionsWrap.setAttribute("data-cd-comp-actions", "1");
+      const trig = modelWrap.getAttribute("data-testid") === "model-selector-trigger"
+        ? modelWrap
+        : modelWrap.querySelector('[data-testid="model-selector-trigger"]');
+      syncModelIconFallback(trig);
+    });
+  };
+
+  // Offline fallback for [data-testid="model-selector-icon"] when external gstatic.com fails and React unmounts <img>
+  const watchedIcons = new WeakSet();
+  const syncModelIconFallback = (trigger) => {
+    if (!trigger) return;
+    const icon = trigger.querySelector('[data-testid="model-selector-icon"], img[data-icon]');
+    if (icon && icon.tagName === "IMG") {
+      if (!watchedIcons.has(icon)) {
+        watchedIcons.add(icon);
+        const resync = () => syncModelIconFallback(trigger);
+        icon.addEventListener("load", resync, { once: true });
+        icon.addEventListener("error", resync, { once: true });
+      }
+      if (icon.complete && icon.naturalWidth > 0) {
+        if (trigger.hasAttribute("data-cd-model-fallback")) trigger.removeAttribute("data-cd-model-fallback");
+        return;
+      }
+      if (!icon.complete) return;
+    } else if (icon) {
+      if (trigger.hasAttribute("data-cd-model-fallback")) trigger.removeAttribute("data-cd-model-fallback");
+      return;
+    }
+    const label = (trigger.getAttribute("data-model-label") || trigger.textContent || "").trim();
+    const kind = /gemini/i.test(label) ? "gemini" : "";
+    if (kind) {
+      if (trigger.getAttribute("data-cd-model-fallback") !== kind) trigger.setAttribute("data-cd-model-fallback", kind);
+    } else if (trigger.hasAttribute("data-cd-model-fallback")) {
+      trigger.removeAttribute("data-cd-model-fallback");
+    }
+  };
+
+  const scan = () => {
+    if (document.hidden) return;
+    try {
+      _syncWinControls();
+      tagComposers();
+      document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
+        const region = view.lastElementChild;
+        const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        let st = viewState.get(view);
+        if (st && st.region === region && st.vp === vp) {
+          vp && vp.querySelectorAll('[data-testid="agent-embed"]').forEach((embed) => {
+            if (!seenEmbeds.has(embed)) evalEmbeds(embed.parentElement || vp);
+          });
+          return;
+        }
+        if (st) {
+          regionObserver.unobserve(st.region);
+          if (st.vp) viewportObserver.unobserve(st.vp);
+        }
+        if (!region || !region.classList.contains("flex-shrink-0")) {
+          viewState.delete(view);
+          return;
+        }
+        const initH = Math.round(region.getBoundingClientRect().height);
+        st = { region, vp, h: initH > 0 ? initH : -1 };
+        if (initH > 0) view.style.setProperty("--cd-composer-h", initH + "px");
+        if (vp) {
+          const w = Math.round(vp.offsetWidth);
+          if ((w & 1) === 1) view.setAttribute("data-cd-odd-w", "1");
+          else view.removeAttribute("data-cd-odd-w");
+          evalEmbeds(vp);
+        }
+        viewState.set(view, st);
+        regionObserver.observe(region);
+        if (vp) viewportObserver.observe(vp);
+      });
+      for (const [view, st] of viewState) {
+        if (!view.isConnected) {
+          regionObserver.unobserve(st.region);
+          if (st.vp) viewportObserver.unobserve(st.vp);
+          viewState.delete(view);
+        }
+      }
+    } catch {}
+  };
+
+  let scanQueued = false;
+  const queueScan = () => {
+    if (scanQueued || document.hidden) return;
+    scanQueued = true;
+    queueMicrotask(() => {
+      scanQueued = false;
+      scan();
+    });
+  };
+  scan();
+  queueMicrotask(scan);
+  _bus.layoutKick = queueScan;
+  _bus.tagComposers = tagComposers;
+  _bus.cascadeHandlers.push(queueScan);
+  _bus.visHandlers.push(scan);
+  _bus.slowTicks.push(scan);
+
+  onClean(() => {
+    regionObserver.disconnect();
+    viewportObserver.disconnect();
+    for (const view of viewState.keys()) {
+      view.style.removeProperty("--cd-composer-h");
+      view.removeAttribute("data-cd-odd-w");
+    }
+    viewState.clear();
+    document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
+    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback"].forEach((a) => {
+      document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
+    });
+  });
+})();
+
+

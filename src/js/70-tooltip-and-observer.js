@@ -1,0 +1,276 @@
+  // ---------- Suppress hover/focus tooltip ONLY for the model selector + sidebar Settings button ----------
+  // Preserves click dropdown ([role="menu"]/[role="listbox"]), Ctrl+/, and all other buttons' tooltips
+  // even when BaseUI reuses a single global [role="tooltip"] portal node.
+  const MODEL_TIP_RE = /^\s*(?:[Ss]elect [Mm]odel(?=$|[^a-z])|选择模型|切换模型|Settings(?=$|\s*Ctrl)|设置(?=$|\s*Ctrl))/;
+  const TIP_OFF_SEL = '[data-testid="model-selector-trigger"], [data-testid="settings-button"]';
+  const ROOT_EL = document.documentElement;
+  let modelHovered = false;
+  let modelFocusTip = false;
+  let lastSuppressedTip = false;
+  const setHtmlTipOff = (off) => {
+    if (off) {
+      if (ROOT_EL.getAttribute("data-cd-model-tip-off") !== "1") ROOT_EL.setAttribute("data-cd-model-tip-off", "1");
+    } else if (ROOT_EL.hasAttribute("data-cd-model-tip-off")) {
+      ROOT_EL.removeAttribute("data-cd-model-tip-off");
+    }
+  };
+  const setTipHidden = (tip, hide) => {
+    const wrap = tip.parentElement && tip.parentElement.getAttribute("role") === "presentation" ? tip.parentElement : null;
+    if (hide) {
+      if (tip.getAttribute("data-cd-suppress-tip") !== "1") tip.setAttribute("data-cd-suppress-tip", "1");
+      if (wrap && wrap.getAttribute("data-cd-suppress-tip") !== "1") wrap.setAttribute("data-cd-suppress-tip", "1");
+    } else {
+      if (tip.hasAttribute("data-cd-suppress-tip")) tip.removeAttribute("data-cd-suppress-tip");
+      if (wrap && wrap.hasAttribute("data-cd-suppress-tip")) wrap.removeAttribute("data-cd-suppress-tip");
+    }
+  };
+  const syncModelTooltip = () => {
+    const ids = new Set();
+    let anyHovered = modelHovered;
+    document.querySelectorAll(TIP_OFF_SEL).forEach((btn) => {
+      const desc = btn.getAttribute("aria-describedby");
+      if (desc) {
+        for (const tok of desc.trim().split(/\s+/)) if (tok) ids.add(tok);
+      }
+      if (!anyHovered && btn.matches && btn.matches(":hover")) anyHovered = true;
+    });
+    setHtmlTipOff(anyHovered || modelFocusTip || ids.size > 0);
+    const tips = document.querySelectorAll('[role="tooltip"], .compact-tooltip');
+    if (!tips.length) {
+      lastSuppressedTip = false;
+      return;
+    }
+    let suppressedAny = false;
+    for (let i = 0; i < tips.length; i++) {
+      const tip = tips[i];
+      if (tip.id === "ag-theme-btn-tooltip") continue;
+      const byId = !!(tip.id && ids.has(tip.id));
+      const byText = MODEL_TIP_RE.test(tip.textContent || "");
+      const hide = byId || byText;
+      if (hide) suppressedAny = true;
+      setTipHidden(tip, hide);
+    }
+    lastSuppressedTip = suppressedAny;
+  };
+  const onTipPointerOver = (ev) => {
+    const el = ev.target && ev.target.closest ? ev.target : null;
+    if (!el) return;
+    const t = el.closest(TIP_OFF_SEL);
+    if (t) {
+      modelHovered = true;
+      syncModelTooltip();
+    } else if ((modelHovered || modelFocusTip) && el.closest('button, [role="button"], [data-tooltip-id], a')) {
+      modelHovered = false;
+      modelFocusTip = false;
+      syncModelTooltip();
+    }
+  };
+  const onTipPointerOut = (ev) => {
+    const t = ev.target && ev.target.closest && ev.target.closest(TIP_OFF_SEL);
+    if (!t) return;
+    if (ev.relatedTarget && t.contains(ev.relatedTarget)) return;
+    modelHovered = false;
+    syncModelTooltip();
+  };
+  const onTipFocusIn = (ev) => {
+    const t = ev.target && ev.target.closest && ev.target.closest(TIP_OFF_SEL);
+    if (t) {
+      modelFocusTip = true;
+      syncModelTooltip();
+    } else if (modelFocusTip) {
+      modelFocusTip = false;
+      syncModelTooltip();
+    }
+  };
+  const onTipFocusOut = (ev) => {
+    const t = ev.target && ev.target.closest && ev.target.closest(TIP_OFF_SEL);
+    if (!t) return;
+    if (ev.relatedTarget && t.contains(ev.relatedTarget)) return;
+    modelFocusTip = false;
+    syncModelTooltip();
+  };
+  const onTipWinBlur = () => {
+    if (!modelHovered && !modelFocusTip) return;
+    modelHovered = false;
+    modelFocusTip = false;
+    syncModelTooltip();
+  };
+  document.addEventListener("pointerover", onTipPointerOver, { passive: true });
+  document.addEventListener("pointerout", onTipPointerOut, { passive: true });
+  document.addEventListener("focusin", onTipFocusIn, { passive: true });
+  document.addEventListener("focusout", onTipFocusOut, { passive: true });
+  window.addEventListener("blur", onTipWinBlur, { passive: true });
+  onClean(() => {
+    document.removeEventListener("pointerover", onTipPointerOver);
+    document.removeEventListener("pointerout", onTipPointerOut);
+    document.removeEventListener("focusin", onTipFocusIn);
+    document.removeEventListener("focusout", onTipFocusOut);
+    window.removeEventListener("blur", onTipWinBlur);
+    ROOT_EL.removeAttribute("data-cd-model-tip-off");
+    document.querySelectorAll("[data-cd-suppress-tip]").forEach((el) => el.removeAttribute("data-cd-suppress-tip"));
+  });
+
+  // ---------- Unified Root DOM Dispatcher (single root observer + single hidden-paused timer) ----------
+  const isStyleAdded = (node) =>
+    node.tagName === "STYLE" ||
+    node.tagName === "LINK" ||
+    (node.firstElementChild !== null && node.getElementsByTagName("style").length > 0);
+
+  const rootObserver = new MutationObserver((records) => {
+    let stylesChanged = false;
+    let splitChanged = false;
+    let cascadeChanged = false;
+    let langChanged = false;
+    let settingsChanged = false;
+    let layoutChanged = false;
+    let statusChanged = false;
+    let railChanged = false;
+    let tipChanged = false;
+    let sbSpinChanged = false;
+
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      const tgt = r.target;
+      if (r.type === "attributes") {
+        const attr = r.attributeName;
+        if (tgt === document.documentElement && (attr === "data-ag-lang" || attr === "lang")) {
+          langChanged = true;
+        } else if (attr === "data-selected" || attr === "data-pane-unfocused") {
+          splitChanged = true;
+        } else if (attr === "data-cascade-id") {
+          cascadeChanged = true;
+        } else if (attr === "aria-describedby") {
+          if (tgt && tgt.nodeType === 1 && (tgt.getAttribute("data-testid") === "model-selector-trigger" || lastSuppressedTip)) tipChanged = true;
+        } else if (attr === "class" && tgt && tgt.nodeType === 1) {
+          for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
+        }
+        continue;
+      }
+
+      if (tgt && tgt.tagName === "STYLE") {
+        stylesChanged = true;
+        continue;
+      }
+      let inMd = false;
+      if (tgt && tgt.nodeType === 1) {
+        if (tgt.closest("[data-ag-plugin-ui]") || tgt.closest('[data-lexical-editor="true"]')) continue;
+        inMd = !!tgt.closest("[data-markdown-root]");
+        if (!inMd && !settingsChanged && tgt.closest(".settings-modal-container")) settingsChanged = true;
+        if (!inMd && !layoutChanged && tgt.closest && tgt.closest(".surface-composer")) layoutChanged = true;
+        if (!inMd && !sbSpinChanged && tgt.closest && tgt.closest('[data-testid="conversation-list-sidebar"]')) sbSpinChanged = true;
+        if (!inMd && !tipChanged && (tgt.getAttribute("role") === "tooltip" || (tgt.classList && tgt.classList.contains("compact-tooltip")) || (tgt.closest && tgt.closest('[role="tooltip"], .compact-tooltip')))) tipChanged = true;
+      }
+
+      const added = r.addedNodes;
+      for (let k = 0; k < added.length; k++) {
+        const node = added[k];
+        if (node.nodeType !== 1) continue;
+        if (node.hasAttribute("data-ag-plugin-ui")) continue;
+        if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
+        if (node.classList && (node.classList.contains("md-code-surface") || node.tagName === "PRE")) {
+          _bus.tagCodeHosts && _bus.tagCodeHosts(node);
+        } else if (node.firstElementChild && node.getElementsByTagName("pre").length > 0) {
+          _bus.tagCodeHosts && _bus.tagCodeHosts(node);
+        }
+        if (inMd) continue;
+        if (node.classList) {
+          if (!settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
+          if (!layoutChanged && (node.classList.contains("surface-composer") || node.classList.contains("surface-composer-card") || node.classList.contains("agy-composer-footer"))) layoutChanged = true;
+          if (!statusChanged && node.classList.contains("animate-shimmer-text")) statusChanged = true;
+          if (!tipChanged && node.classList.contains("compact-tooltip")) tipChanged = true;
+        }
+        const role = node.getAttribute("role") || "";
+        if (!tipChanged && (role === "tooltip" || ((role === "presentation" || node.parentElement === document.body) && node.firstElementChild && node.querySelector('[role="tooltip"], .compact-tooltip')))) {
+          tipChanged = true;
+        }
+        const tid = node.getAttribute("data-testid") || "";
+        if (tid) {
+          if (tid === "user-message") {
+            _bus.turnCheck && _bus.turnCheck();
+            if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
+          } else if (tid === "home-greeting") {
+            _bus.tagHome && _bus.tagHome();
+          } else if (tid === "conversation-view" || tid === "agent-embed" || tid === "autoscroll-viewport") {
+            layoutChanged = true;
+            railChanged = true;
+            statusChanged = true;
+          } else if (tid === "overview-panel-host" || tid === "pane-titlebar-toolbar") {
+            railChanged = true;
+          } else if (
+            tid === "input-cancel-button" ||
+            tid === "send-button" ||
+            tid === "agent-loading" ||
+            tid === "ephemeral-tool-status" ||
+            tid === "status-loading-spinner" ||
+            tid === "agent-response"
+          ) {
+            statusChanged = true;
+            railChanged = true;
+          }
+        }
+        if (node.firstElementChild) {
+          if (!settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
+          if (node.querySelector('[data-testid="user-message"]')) {
+            _bus.turnCheck && _bus.turnCheck();
+            if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
+          }
+          if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="agent-embed"], .surface-composer-card')) layoutChanged = true;
+          if (!railChanged && node.querySelector('[data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"], [data-testid="input-cancel-button"]')) railChanged = true;
+          if (!statusChanged) statusChanged = true;
+        }
+        if (node.firstElementChild || tid) {
+          _bus.checkPendingResponse && _bus.checkPendingResponse(node);
+        }
+      }
+      if (!inMd && !statusChanged && r.removedNodes && r.removedNodes.length > 0) {
+        for (let k = 0; k < r.removedNodes.length; k++) {
+          const rn = r.removedNodes[k];
+          if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
+            const rtid = rn.getAttribute("data-testid") || "";
+            if (
+              rtid === "input-cancel-button" ||
+              rtid === "agent-loading" ||
+              rtid === "ephemeral-tool-status" ||
+              rtid === "status-loading-spinner" ||
+              (rn.classList && rn.classList.contains("animate-shimmer-text")) ||
+              rn.firstElementChild
+            ) {
+              statusChanged = true;
+              railChanged = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (tipChanged) syncModelTooltip();
+    if (sbSpinChanged && _bus.syncSbSpin) _bus.syncSbSpin();
+    if (langChanged) for (let i = 0; i < _bus.langHandlers.length; i++) _bus.langHandlers[i]();
+    if (splitChanged) for (let i = 0; i < _bus.splitHandlers.length; i++) _bus.splitHandlers[i]();
+    if (cascadeChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); for (let i = 0; i < _bus.cascadeHandlers.length; i++) _bus.cascadeHandlers[i](); }
+    if (settingsChanged && _bus.settingsKick) _bus.settingsKick();
+    if (layoutChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); if (_bus.layoutKick) _bus.layoutKick(); }
+    if (railChanged && _bus.railKick) _bus.railKick();
+    if (statusChanged && _bus.statusKick) _bus.statusKick();
+    if ((statusChanged || layoutChanged || cascadeChanged) && _bus.dividerKick) _bus.dividerKick();
+    if (stylesChanged) for (let i = 0; i < _bus.styleHandlers.length; i++) _bus.styleHandlers[i]();
+  });
+
+  rootObserver.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby"]
+  });
+
+  const fallbackTimer = window.setInterval(() => {
+    if (document.hidden) return;
+    for (let i = 0; i < _bus.slowTicks.length; i++) {
+      try {
+        _bus.slowTicks[i]();
+      } catch {}
+    }
+  }, 2000);
+

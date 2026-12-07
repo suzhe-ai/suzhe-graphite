@@ -1,0 +1,796 @@
+/* ============================================================================
+   P0: Semantic Design Tokens, Dual-Theme (Dark Graphite + Warm Paper Light),
+       Windows 1x ClearType Root Fix, and Publication-Grade Markdown Typography
+   ============================================================================ */
+
+:root {
+  --max-conversation-width: 733px !important;
+  --cd-sans: "Segoe UI", "Microsoft YaHei", "Microsoft YaHei UI", system-ui, sans-serif;
+  --cd-mono: Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
+  --cd-ease: cubic-bezier(0.2, 0, 0, 1);
+  --cd-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --cd-dur-instant: 90ms;
+  --cd-dur-ui: 160ms;
+  --cd-dur-enter: 250ms;
+  --cd-composer-h: 82px;
+  --cd-sidebar-w: 256px;
+}
+
+/* Instant 0ms :active press feedback on high-frequency controls */
+html body [data-testid="conversation-row-sidebar"]:active,
+html body [data-testid="send-button"]:active,
+html body .cd-rail .cd-row:active,
+html body .cd-rail .cd-sec-hd:active,
+html body .agy-composer-footer button:active {
+  transition-duration: 0ms !important;
+}
+
+/* Warm-Paper Light Theme Tokens */
+html:is(#cd#cd#cd, *) body:not(.dark) {
+  --cd-sans: "Segoe UI", "Microsoft YaHei", "Microsoft YaHei UI", system-ui, sans-serif;
+  --cd-mono: Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
+  --cd-surface-0: #FAF9F6;
+  --cd-surface-1: #F2F0EA;
+  --cd-surface-2: #ECE9E1;
+  --cd-surface-3: #FFFFFF;
+  --cd-surface-bubble: #ECE9E1;
+  --cd-surface-code: #F4F2EC;
+  --cd-surface-code-inline: #EBE8E0;
+  --cd-surface-hover: rgba(26, 25, 24, 0.05);
+  --cd-surface-hover-strong: rgba(26, 25, 24, 0.085);
+  --cd-surface-selected: #E4E0D6;
+  --cd-surface-split: #EBE7DE;
+  --cd-ink-1: #1A1918;
+  --cd-ink-2: #2E2C29;
+  --cd-ink-3: #6B6760;
+  --cd-ink-4: #8A867D;
+  --cd-ink-marker: #7D7970;
+  --cd-ink-quote: #524F49;
+  --cd-border-subtle: rgba(26, 25, 24, 0.08);
+  --cd-hr: rgba(26, 25, 24, 0.09);
+  --cd-border-default: #E2DDD3;
+  --cd-border-header: #E5E1D8;
+  --cd-border-strong: #CFC9BC;
+  --cd-border-quote: rgba(26, 25, 24, 0.18);
+  --cd-accent: #C6613F;
+  --cd-accent-hover: #B25232;
+  --cd-blue: #2563EB;
+  --cd-link: #1D5FA7;
+  --cd-link-hover: #144A86;
+  --cd-good: #2E7D4A;
+  --cd-warn: #B47514;
+  --cd-bad: #C43D38;
+  --cd-selection: rgba(37, 99, 235, 0.2);
+  --cd-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --cd-shadow-composer: var(--cd-highlight-top), 0 1px 4px rgba(26, 25, 24, 0.06);
+  --cd-shadow-popover: var(--cd-highlight-top), 0 10px 28px rgba(26, 25, 24, 0.12);
+  --cd-shadow-dialog: var(--cd-highlight-top), 0 22px 56px rgba(26, 25, 24, 0.16);
+
+  /* Compatibility aliases consumed by existing rules */
+  --cd-canvas: var(--cd-surface-0);
+  --cd-sidebar: var(--cd-surface-1);
+  --cd-raised: var(--cd-surface-2);
+  --cd-popover: var(--cd-surface-3);
+  --cd-bubble: var(--cd-surface-bubble);
+  --cd-composer: var(--cd-surface-3);
+  --cd-composer-line: #D8D2C6;
+  --cd-code: var(--cd-surface-code);
+  --cd-inline-code: var(--cd-surface-code-inline);
+  --cd-hover: var(--cd-surface-hover);
+  --cd-hover-strong: var(--cd-surface-hover-strong);
+  --cd-selected: var(--cd-surface-selected);
+  --cd-line: var(--cd-border-default);
+  --cd-line-header: var(--cd-border-header);
+  --cd-line-card: #E6E2D8;
+  --cd-line-strong: var(--cd-border-strong);
+  --cd-fg: var(--cd-ink-1);
+  --cd-fg-2: var(--cd-ink-2);
+  --cd-fg-3: var(--cd-ink-3);
+  --cd-fg-4: var(--cd-ink-4);
+
+  --font-sans: var(--cd-sans) !important;
+  --font-mono: var(--cd-mono) !important;
+  --background: var(--cd-surface-0) !important;
+  --body-background: var(--cd-surface-0) !important;
+  --content: var(--cd-surface-0) !important;
+  --shell: var(--cd-surface-1) !important;
+  --sidebar: var(--cd-surface-1) !important;
+  --sidebar-strong: var(--cd-surface-1) !important;
+  --sidebar-secondary: var(--cd-surface-selected) !important;
+  --sidebar-muted: #E9E5DC !important;
+  --foreground: var(--cd-ink-1) !important;
+  --secondary-foreground: var(--cd-ink-2) !important;
+  --muted-foreground: var(--cd-ink-3) !important;
+  --placeholder: var(--cd-ink-4) !important;
+  --card: var(--cd-surface-0) !important;
+  --card-strong: var(--cd-surface-2) !important;
+  --glass: var(--cd-surface-3) !important;
+  --popover: var(--cd-surface-3) !important;
+  --popover-foreground: var(--cd-ink-1) !important;
+  --border: var(--cd-border-default) !important;
+  --border-strong: var(--cd-border-strong) !important;
+  --sidebar-border: var(--cd-border-default) !important;
+  --card-border: var(--cd-border-default) !important;
+  --glass-border: var(--cd-border-default) !important;
+  --home-glow: transparent !important;
+  --success: var(--cd-good) !important;
+  --warning: var(--cd-warn) !important;
+  --error: var(--cd-bad) !important;
+  --link: var(--cd-link) !important;
+  --color-link: var(--cd-link) !important;
+  --ag-ink-shadow-xs: none !important;
+  --ag-ink-shadow-sm: none !important;
+  --ag-ink-shadow-md: none !important;
+  --ag-ink-shadow-prose: none !important;
+  --ag-ink-shadow-prose-bold: none !important;
+  background-color: var(--cd-surface-0) !important;
+  background-image: none !important;
+  color: var(--cd-ink-1) !important;
+  color-scheme: light !important;
+  font-family: var(--cd-sans) !important;
+}
+
+/* Dark Graphite Semantic Tokens — exact #191919 / #1F1F1F / #303030 ladder preserved */
+html:is(#cd#cd#cd, *) body.dark {
+  --cd-sans: "Segoe UI", "Microsoft YaHei", "Microsoft YaHei UI", system-ui, sans-serif;
+  --cd-mono: Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
+  --cd-surface-0: #191919;
+  --cd-surface-1: #1F1F1F;
+  --cd-surface-2: #222222;
+  --cd-surface-3: #262626;
+  --cd-surface-bubble: #252525;
+  --cd-bubble: #252525;
+  --cd-composer-line: #373737;
+  --cd-hr: #2A2A2A;
+  --cd-surface-code: #1F1F1F;
+  --cd-surface-code-inline: #282828;
+  --cd-surface-hover: rgba(255, 255, 255, 0.06);
+  --cd-surface-hover-strong: rgba(255, 255, 255, 0.09);
+  --cd-surface-selected: #404040;
+  --cd-surface-split: #303030;
+  --cd-ink-1: #F5F5F5;
+  --cd-ink-2: #E5E5E5;
+  --cd-ink-3: #9C9C9C;
+  --cd-ink-4: #7A7A7A;
+  --cd-ink-marker: #8E8E8E;
+  --cd-ink-quote: #BDBDBD;
+  --cd-border-subtle: rgba(255, 255, 255, 0.08);
+  --cd-border-default: #303030;
+  --cd-border-header: #353535;
+  --cd-border-strong: #3E3E3E;
+  --cd-border-quote: rgba(255, 255, 255, 0.18);
+  --cd-good: #5FB57A;
+  --cd-warn: #E0A43C;
+  --cd-bad: #E5655F;
+  --cd-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --cd-shadow-composer: 0 4px 14px rgba(0, 0, 0, 0.22);
+  --cd-shadow-popover: var(--cd-highlight-top), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --cd-shadow-dialog: var(--cd-highlight-top), 0 24px 64px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --font-sans: var(--cd-sans) !important;
+  --font-mono: var(--cd-mono) !important;
+}
+
+/* ---------- 1. Windows 1080p 1x ClearType root fix & serif-hijack override ---------- */
+html[data-ag-os="win32"],
+html[data-ag-os="win32"] body,
+html[data-ag-os="win32"] body[data-agy-font],
+html[data-ag-os="win32"] body[data-agy-theme],
+html[data-ag-os="win32"] .antialiased,
+html[data-ag-os="win32"] #ag-quota-tooltip,
+html[data-ag-os="win32"] #ag-titlebar-quota-pill,
+html[data-ag-os="win32"] button,
+html[data-ag-os="win32"] input,
+html[data-ag-os="win32"] textarea,
+html[data-ag-os="win32"] select,
+html[data-ag-os="win32"] nav,
+html[data-ag-os="win32"] header,
+html[data-ag-os="win32"] aside,
+html[data-ag-os="win32"] main,
+html[data-ag-os="win32"] [role="menu"],
+html[data-ag-os="win32"] [role="listbox"],
+html[data-ag-os="win32"] .settings-modal-container,
+html[data-ag-os="win32"] [data-markdown-root],
+html[data-ag-os="win32"] .cd-rail {
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  text-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root],
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"],
+html:is(#cd#cd#cd, *) body .agy-user-bubble,
+html:is(#cd#cd#cd, *) body .prose,
+html:is(#cd#cd#cd, *) body [data-markdown-root] p,
+html:is(#cd#cd#cd, *) body [data-markdown-root] li,
+html:is(#cd#cd#cd, *) body [data-markdown-root] span,
+html:is(#cd#cd#cd, *) body [data-markdown-root] td,
+html:is(#cd#cd#cd, *) body [data-markdown-root] th,
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h1,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h2,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h3,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h5,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h6,
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] p,
+html:is(#cd#cd#cd, *) body .prose p,
+html:is(#cd#cd#cd, *) body .prose li {
+  font-family: var(--cd-sans) !important;
+  letter-spacing: 0 !important;
+  font-variation-settings: normal !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] code,
+html:is(#cd#cd#cd, *) body [data-markdown-root] code span,
+html:is(#cd#cd#cd, *) body [data-markdown-root] pre,
+html:is(#cd#cd#cd, *) body [data-markdown-root] pre span,
+html:is(#cd#cd#cd, *) body [data-markdown-root] kbd,
+html:is(#cd#cd#cd, *) body [data-markdown-root] samp {
+  font-family: var(--cd-mono) !important;
+  letter-spacing: 0 !important;
+}
+
+/* Zero backdrop-filter: blur() across all high-frequency surfaces */
+html:is(#cd#cd#cd, *) body .surface-glass,
+html:is(#cd#cd#cd, *) body .surface-composer > .surface-composer-card,
+html:is(#cd#cd#cd, *) body .agy-overlay,
+html:is(#cd#cd#cd, *) body .compact-tooltip,
+html:is(#cd#cd#cd, *) body [role="menu"],
+html:is(#cd#cd#cd, *) body [role="listbox"],
+html:is(#cd#cd#cd, *) body .settings-modal-container,
+html:is(#cd#cd#cd, *) body .animate-overview-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Disable scroll-fade mask-image gradients so top prose and scrolled sidebar lines keep full LCD ClearType */
+html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"],
+html:is(#cd#cd#cd, *) body [data-sidebar-scroll-container="true"] {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+/* Opaque solid backgrounds on scroll containers (dark + light) — let turns paint straight into viewport backing layer without per-turn opaque cover boxes */
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"],
+html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"],
+html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] > .mx-auto,
+html:is(#cd#cd#cd, *) body .cd-rail,
+html:is(#cd#cd#cd, *) body .cd-rail .cd-rail-inner {
+  background-color: var(--cd-surface-0) !important;
+}
+
+/* Drop idle resting translateY(0px) on settled/streaming turns so Chromium enables DirectWrite LCD ClearType without flipping overflow */
+html:is(#cd#cd#cd, *) body [data-testid="agent-response"] .bleed-contain[style*="translateY(0px)"] {
+  transform: none !important;
+  transition: none !important;
+  border-radius: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body .bg-sidebar,
+html:is(#cd#cd#cd, *) body .bg-sidebar > [data-cd-sb-body="1"],
+html:is(#cd#cd#cd, *) body .bg-sidebar > [data-cd-sb-body="1"] > div,
+html:is(#cd#cd#cd, *) body .bg-sidebar > [data-cd-sb-body="1"] > div > div,
+html:is(#cd#cd#cd, *) body [data-sidebar-scroll-container="true"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-list-sidebar"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-list-sidebar"] > div,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-list-sidebar"] > div > div {
+  background-color: var(--cd-surface-1) !important;
+}
+
+/* Isolate animated spinner virtual rows above z-index:1 normal rows (below nav 15 / sticky 20 / scrollbar 30) so Blink never squashes subsequent rows into a grayscale Overlap layer */
+html:is(#cd#cd#cd, *) body [data-testid="conversation-list-sidebar"] > div > div[data-cd-spin-row="1"] {
+  z-index: var(--cd-spin-z, 5) !important;
+  background-color: var(--cd-surface-1) !important;
+  overflow: clip !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-lexical-editor="true"] {
+  background-color: var(--cd-composer) !important;
+}
+
+html:is(#cd#cd#cd, *) body .settings-modal-container {
+  background-color: var(--cd-surface-0) !important;
+}
+
+/* Replace opacity < 1 text dimming with crisp opaque solid grey values (preserves ClearType) */
+html:is(#cd#cd#cd, *) body [data-sidebar-scroll-container="true"] button.text-muted-foreground {
+  opacity: 1 !important;
+  color: var(--cd-ink-3) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-lexical-placeholder="true"] {
+  opacity: 1 !important;
+  color: var(--cd-ink-3) !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-composer-footer .opacity-70,
+html:is(#cd#cd#cd, *) body .agy-composer-footer .opacity-60 {
+  opacity: 1 !important;
+  color: var(--cd-ink-3) !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-hover-label.opacity-50,
+html:is(#cd#cd#cd, *) body .agy-hover-label.opacity-60,
+html:is(#cd#cd#cd, *) body .agy-hover-label.opacity-70 {
+  opacity: 1 !important;
+  color: var(--cd-ink-4) !important;
+}
+
+/* ---------- 2. Publication-grade Markdown typography (dark + light, 3-tier ink) ---------- */
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"],
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] > div,
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p {
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 22px !important;
+  color: var(--cd-ink-1) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p + p {
+  margin-top: 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-quotable-root="true"] > .gap-y-3 {
+  row-gap: 32px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] {
+  font-size: 15px !important;
+  line-height: 25px !important;
+  color: var(--cd-ink-2) !important;
+  font-weight: 400 !important;
+  gap: 0 !important;
+  row-gap: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] p {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li.task-checked > .task-checked-content {
+  opacity: 1 !important;
+  color: var(--cd-ink-3) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] p,
+html:is(#cd#cd#cd, *) body [data-markdown-root] li {
+  font-size: 15px !important;
+  line-height: 25px !important;
+  color: var(--cd-ink-2) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :first-child {
+  margin-top: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] > style:first-child + * {
+  margin-top: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :last-child {
+  margin-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + p,
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ul,
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ol,
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + blockquote,
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + pre,
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scroll {
+  margin-top: 16px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] h1,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h2,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h3,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
+  color: var(--cd-ink-1) !important;
+  font-weight: 600 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] h1 {
+  font-size: 20px !important;
+  line-height: 28px !important;
+  margin: 28px 0 12px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] h2 {
+  font-size: 18px !important;
+  line-height: 26px !important;
+  margin: 24px 0 10px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] h3 {
+  font-size: 16px !important;
+  line-height: 24px !important;
+  margin: 20px 0 8px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
+  font-size: 15px !important;
+  line-height: 22px !important;
+  margin: 16px 0 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + p,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + p,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + p,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4 + p,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + ul,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + ul,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + ul,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + ol,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + ol,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + ol {
+  margin-top: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] strong,
+html:is(#cd#cd#cd, *) body [data-markdown-root] b {
+  color: var(--cd-ink-1) !important;
+  font-weight: 600 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] a {
+  color: var(--cd-link) !important;
+  text-decoration: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] a:hover {
+  color: var(--cd-link-hover) !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px !important;
+}
+
+/* Hanging-indent editorial lists */
+html:is(#cd#cd#cd, *) body [data-markdown-root] ul,
+html:is(#cd#cd#cd, *) body [data-markdown-root] ol {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-inline-start: 24px !important;
+  padding-left: 24px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ul.contains-task-list,
+html:is(#cd#cd#cd, *) body [data-markdown-root] ol.contains-task-list {
+  padding-inline-start: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* Beat Tailwind v4 @layer utilities !important rules (CSS Cascade L5 reverses layer order for !important) */
+@layer base {
+  [data-markdown-root] ul:not(.contains-task-list),
+  [data-markdown-root] ol:not(.contains-task-list),
+  [data-markdown-root] > ul:not(.contains-task-list),
+  [data-markdown-root] > ol:not(.contains-task-list) {
+    padding-inline-start: 24px !important;
+    padding-left: 24px !important;
+  }
+
+  [data-markdown-root] li > ul:not(.contains-task-list),
+  [data-markdown-root] li > ol:not(.contains-task-list),
+  [data-markdown-root] blockquote ul:not(.contains-task-list),
+  [data-markdown-root] blockquote ol:not(.contains-task-list) {
+    padding-inline-start: 20px !important;
+    padding-left: 20px !important;
+  }
+
+  [data-markdown-root] h1 {
+    margin-top: 28px !important;
+    margin-bottom: 12px !important;
+  }
+
+  [data-markdown-root] h2 {
+    margin-top: 24px !important;
+    margin-bottom: 10px !important;
+  }
+
+  [data-markdown-root] h3 {
+    margin-top: 20px !important;
+    margin-bottom: 8px !important;
+  }
+
+  [data-markdown-root] h4 {
+    margin-top: 16px !important;
+    margin-bottom: 6px !important;
+  }
+
+  [data-markdown-root] > :first-child,
+  [data-markdown-root] > style:first-child + * {
+    margin-top: 0 !important;
+  }
+
+  [data-markdown-root] hr + h1,
+  [data-markdown-root] hr + h2,
+  [data-markdown-root] hr + h3,
+  [data-markdown-root] hr + h4,
+  [data-markdown-root] blockquote > :first-child {
+    margin-top: 0 !important;
+  }
+
+  [data-markdown-root] blockquote > :last-child {
+    margin-bottom: 0 !important;
+  }
+
+  [data-markdown-root] blockquote h3,
+  [data-markdown-root] blockquote h4 {
+    margin-top: 12px !important;
+    margin-bottom: 6px !important;
+  }
+
+  [data-markdown-root] blockquote > h3:first-child,
+  [data-markdown-root] blockquote > h4:first-child {
+    margin-top: 0 !important;
+  }
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li > ul,
+html:is(#cd#cd#cd, *) body [data-markdown-root] li > ol {
+  margin-top: 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li + li {
+  margin-top: 8px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li::marker {
+  color: var(--cd-ink-marker) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li ul > li::marker,
+html:is(#cd#cd#cd, *) body [data-markdown-root] li ol > li::marker,
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote li::marker {
+  color: #9A9488 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] li ul > li::marker,
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] li ol > li::marker,
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote li::marker {
+  color: #6E6E6E !important;
+}
+
+/* Cancel jagged fake oblique italics on Windows 1x Microsoft YaHei (preserve crisp tone emphasis) */
+html:is(#cd#cd#cd, *) body [data-markdown-root] em,
+html:is(#cd#cd#cd, *) body [data-markdown-root] i:not([class]) {
+  font-style: normal !important;
+  color: #5C5850 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] em,
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] i:not([class]) {
+  font-style: normal !important;
+  color: #B8B8B8 !important;
+}
+
+/* Editorial divider & refined micro-card blockquote (2px integer left bar, solid subtle tint) */
+html:is(#cd#cd#cd, *) body [data-markdown-root] hr {
+  border: 0 !important;
+  border-top: 1px solid var(--cd-hr, #2A2A2A) !important;
+  margin: 22px 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote {
+  border: 1px solid #E6E2D8 !important;
+  border-inline-start: 2px solid #C5BFB2 !important;
+  background-color: #F4F3EF !important;
+  color: var(--cd-ink-quote) !important;
+  border-radius: 0 8px 8px 0 !important;
+  padding: 12px 16px !important;
+  margin: 16px 0 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote {
+  border: 1px solid #282828 !important;
+  border-inline-start: 2px solid #3A3A3A !important;
+  background-color: #1F1F1F !important;
+  color: #C8C8C8 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > :first-child {
+  margin-top: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > :last-child {
+  margin-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote p {
+  color: inherit !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote h3,
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote h4 {
+  font-size: 15px !important;
+  line-height: 22px !important;
+  margin: 12px 0 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > h3:first-child,
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > h4:first-child {
+  margin-top: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote ul,
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote ol {
+  padding-inline-start: 20px !important;
+  padding-left: 20px !important;
+  margin-top: 6px !important;
+  margin-bottom: 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > ul:last-child,
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > ol:last-child {
+  margin-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote li + li {
+  margin-top: 5px !important;
+}
+
+/* Inline code — ultra-quiet borderless micro-tint (#242424 on #191919, #282828 inside #1F1F1F blockquote) */
+html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > code {
+  background-color: #ECEAE4 !important;
+  color: #2B2925 !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  padding: 1px 5px !important;
+  margin: 0 1px !important;
+  font-size: 13px !important;
+  line-height: normal !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
+  background-color: #E4E1D9 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code {
+  background-color: #242424 !important;
+  color: #DFDFDF !important;
+  border: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
+  background-color: #282828 !important;
+  color: #E4E4E4 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] :is(pre, .md-code-surface) code {
+  background-color: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  font-size: 13px !important;
+}
+
+/* Code blocks — single crisp surface + 1px top inset highlight */
+html:is(#cd#cd#cd, *) body [data-markdown-root] pre {
+  margin: 16px 0 !important;
+  background-color: var(--cd-surface-code) !important;
+  border: 1px solid var(--cd-border-default) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface {
+  margin: 16px 0 !important;
+  background-color: var(--cd-surface-code) !important;
+  border: 1px solid var(--cd-border-default) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--cd-highlight-top) !important;
+  overflow: hidden;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] pre > .md-code-surface {
+  margin: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface > .border-b {
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border-bottom: 1px solid var(--cd-border-subtle) !important;
+  border-radius: 0 !important;
+  background-color: var(--cd-surface-code) !important;
+  box-shadow: var(--cd-highlight-top) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface > .border-b > .font-sans {
+  color: var(--cd-ink-3) !important;
+  font-size: 12px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface > .p-3 {
+  padding: 14px 16px !important;
+  background-color: var(--cd-surface-code) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface .code-block,
+html:is(#cd#cd#cd, *) body [data-markdown-root] pre code {
+  font-size: 13px !important;
+  line-height: 20px !important;
+}
+
+/* Modern publication horizontal-rule (three-line) tables — no vertical lines */
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-scroll {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 16px 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-frame {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] table.md-table-el,
+html:is(#cd#cd#cd, *) body [data-markdown-root] table {
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 1px solid var(--cd-border-strong) !important;
+  border-bottom: 1px solid var(--cd-border-strong) !important;
+  background-color: var(--cd-surface-0) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] table th {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--cd-border-strong) !important;
+  background-color: var(--cd-surface-0) !important;
+  color: var(--cd-ink-1) !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  font-weight: 600 !important;
+  padding: 9px 12px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] table td {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--cd-border-subtle) !important;
+  background-color: var(--cd-surface-0) !important;
+  color: var(--cd-ink-2) !important;
+  font-size: 14px !important;
+  line-height: 22px !important;
+  padding: 9px 12px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+/* ---------- 3. Surface micro-craft: 1px top inset highlight on key dark surfaces ---------- */
+html:is(#cd#cd#cd, *) body.dark [id="antigravity.agentSidePanelInputBox"],
+html:is(#cd#cd#cd, *) body.dark .surface-composer {
+  box-shadow: var(--cd-shadow-composer) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .settings-modal-container {
+  box-shadow: var(--cd-shadow-dialog) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [role="menu"],
+html:is(#cd#cd#cd, *) body.dark [role="listbox"],
+html:is(#cd#cd#cd, *) body.dark .animate-overview-panel {
+  box-shadow: var(--cd-shadow-popover) !important;
+}
+

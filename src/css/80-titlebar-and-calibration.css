@@ -1,0 +1,382 @@
+/* ---------- P1: Slim, quiet top menu bar (Windows/Linux only; never alter macOS native safe-area row) ---------- */
+html:not([data-cd-os="mac"]):is(#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  background-color: var(--cd-surface-0, #191919) !important;
+  border-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="title-menu-bar"] {
+  height: 24px !important;
+  min-height: 24px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  gap: 1px !important;
+  background-color: var(--cd-surface-0, #191919) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="custom-window-controls"] {
+  height: 24px !important;
+  min-height: 24px !important;
+  background-color: var(--cd-surface-0, #191919) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
+  height: 24px !important;
+  min-height: 24px !important;
+  color: #555555 !important;
+  transition: color 140ms var(--cd-ease), background-color 110ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="custom-window-controls"] button {
+  color: #A8A298 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="custom-window-controls"]:hover button {
+  color: #D4D4D4 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="custom-window-controls"]:hover button {
+  color: #3D3B36 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar-item"] {
+  height: 20px !important;
+  min-height: 20px !important;
+  padding: 0 7px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 400 !important;
+  color: #424242 !important;
+  background-color: transparent !important;
+  border-radius: 4px !important;
+  transition: color 140ms var(--cd-ease), background-color 110ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar-item"] {
+  height: 20px !important;
+  min-height: 20px !important;
+  padding: 0 7px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 400 !important;
+  color: #BCB6AA !important;
+  background-color: transparent !important;
+  border-radius: 4px !important;
+  transition: color 140ms var(--cd-ease), background-color 110ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"]:hover [data-testid="title-menu-bar-item"],
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"]:focus-within [data-testid="title-menu-bar-item"] {
+  color: #B4B4B4 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:hover [data-testid="title-menu-bar-item"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:focus-within [data-testid="title-menu-bar-item"] {
+  color: #4D4A44 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]:hover,
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"]:hover [data-testid="title-menu-bar-item"]:hover,
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"]:focus-within [data-testid="title-menu-bar-item"]:hover,
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"][aria-expanded="true"],
+html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"][data-popup-open] {
+  color: #F0F0F0 !important;
+  background-color: #2A2A2A !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:hover [data-testid="title-menu-bar-item"]:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:focus-within [data-testid="title-menu-bar-item"]:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"][aria-expanded="true"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"][data-popup-open] {
+  color: #1A1918 !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+/* ============================================================================
+   Windows 1080p (96 DPI) ClearType alignment: real font faces only, zero synthetic
+   bold/italic, subpixel smoothing fallback, opaque composer interior surfaces
+   ============================================================================ */
+html[data-ag-os="win32"],
+html[data-ag-os="win32"] body {
+  font-synthesis: none !important;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-ag-os="win32"] body,
+html[data-ag-os="win32"] body .antialiased,
+html[data-ag-os="win32"] body [class*="antialiased"] {
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  -moz-osx-font-smoothing: auto !important;
+}
+
+html[data-ag-os="win32"] body [data-markdown-root],
+html[data-ag-os="win32"] body [data-testid="user-message-content"],
+html[data-ag-os="win32"] body .bg-sidebar,
+html[data-ag-os="win32"] body .cd-rail,
+html[data-ag-os="win32"] body .surface-composer-card {
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  font-variation-settings: normal !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] {
+  background-color: #303030 !important;
+}
+
+html body .cd-rail .cd-sec-hd,
+html body .cd-rail .cd-sec-hd * {
+  font-weight: 400 !important;
+  line-height: 18px !important;
+}
+
+html body .cd-rail .cd-sec-meta,
+html body .cd-rail .cd-sec-meta * {
+  line-height: 16px !important;
+}
+
+html body .cd-rail .cd-foot,
+html body .cd-rail .cd-foot * {
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+
+html body .cd-rail .cd-lang-btn {
+  font-weight: 400 !important;
+  line-height: 16px !important;
+}
+
+/* Disabled Turbo (while generating): crisp opaque dim colour instead of opacity 0.5 (keeps ClearType) */
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"][aria-disabled="true"] {
+  opacity: 1 !important;
+  color: #A39E94 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"][aria-disabled="true"] {
+  opacity: 1 !important;
+  color: #8A8A8A !important;
+}
+
+/* Typed text ClearType: a rounded editor background is not "known opaque" to Chromium's LCD-text
+   analysis, so square it off (it sits fully inside the rounded #303030 pill, corners are invisible). */
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] {
+  border-radius: 0 !important;
+}
+
+/* ============================================================================
+   Claude Desktop prose density (measured from Claude 1x screenshots):
+   16px text / 21px line pitch, ~11px paragraph gap, ~4px list-item gap, 16px user bubble
+   ============================================================================ */
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] p,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li {
+  font-size: 16px !important;
+  line-height: 21px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] p,
+html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] li {
+  color: #ECECEC !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + p,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ul,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ol,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + blockquote,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + pre,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scroll {
+  margin-top: 11px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li + li {
+  margin-top: 4px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ul,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ol {
+  margin-top: 4px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] > div,
+html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] p {
+  font-size: 16px !important;
+  line-height: 22px !important;
+}
+
+/* ---------- Claude Desktop composer geometry (measured): pill 765px wide = column + 2x19px, 43px tall ---------- */
+html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] {
+  width: calc(100% + 38px) !important;
+  margin-left: -19px !important;
+  grid-template-rows: auto minmax(43px, auto) 28px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] {
+  padding: 3px 0 !important;
+}
+
+/* Re-center 28px icons vertically inside the 43px single-row pill (cy matches placeholder 964.5) */
+html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"] {
+  margin: 0 0 7px 9px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-actions="1"] {
+  margin: 0 9px 7px 6px !important;
+}
+
+/* Fix dark-mode voice-live-pill SVG rendering black (#191919) with muddy shadow box on #303030 pill */
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: #C2C2C2 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"]:hover {
+  background-color: var(--cd-hover-strong) !important;
+  color: #EFEFEF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] span,
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] button,
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg {
+  color: inherit !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg g,
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg path,
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg rect,
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg circle {
+  color: inherit !important;
+  fill: currentColor !important;
+}
+
+html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-testid="context-usage-indicator"] {
+  margin-right: 18px !important;
+}
+
+/* Pixel-matched to Claude Desktop @1920x1032: pill 547..1312 x 943..986, meta row centred at y=1009,
+   prose text-left 569 / user-bubble right 1294 (column optically centred like Claude) */
+html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] {
+  width: calc(100% + 32px) !important;
+  margin-left: -18px !important;
+  grid-template-rows: auto minmax(43px, auto) 34px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
+  padding-bottom: 12px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="autoscroll-viewport"] > .mx-auto {
+  position: relative !important;
+  left: -4px !important;
+}
+
+/* ============================================================================
+   Platform-aware single 43px title row:
+   - Windows / Linux: collapse native menu row & dock custom window controls
+   - macOS: preserve native traffic-light safe-area, blend surface bg (no black bar),
+     and skip the 104px right-hand reserve when no custom window controls exist
+   ============================================================================ */
+html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell,
+html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
+  background-color: var(--cd-surface-0, #191919) !important;
+}
+
+html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body [data-testid="title-menu-bar"] {
+  display: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] {
+  height: 43px !important;
+  min-height: 43px !important;
+  -webkit-app-region: drag;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
+  min-height: 43px !important;
+}
+
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
+  padding-right: 104px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] :is(button, a, input, select, textarea, [role="button"], [role="menuitem"], [contenteditable="true"], [data-no-drag]) {
+  -webkit-app-region: no-drag;
+}
+
+/* Sidebar top spacer row & native left overlay cluster align with the 43px header baseline (cy=21.5px) */
+html:is(#cd#cd#cd#cd, *) body .bg-sidebar > .shrink-0.flex.items-center:first-child {
+  height: 43px !important;
+  -webkit-app-region: drag;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.left-0.top-0.z-50 {
+  height: 43px !important;
+  align-items: center !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] {
+  height: 43px !important;
+  min-height: 43px !important;
+  align-items: center !important;
+  padding-right: 4px !important;
+  background-color: transparent !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  align-self: center !important;
+  align-items: center !important;
+}
+
+/* Native "Toggle Side Panel" cluster is a direct child of .agy-inset-shell */
+html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
+  top: 0 !important;
+  height: 43px !important;
+  align-items: center !important;
+}
+
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
+  right: 104px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 > div {
+  background-color: transparent !important;
+}
+
+/* Offline geometric 4-point star fallback when remote model-selector-icon (gstatic.com) fails to load */
+html:is(#cd#cd#cd#cd, *) body [data-testid="model-selector-trigger"][data-cd-model-fallback="gemini"]::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 14px 14px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23EA4335'/%3E%3Cstop offset='34%25' stop-color='%23FBBC05'/%3E%3Cstop offset='66%25' stop-color='%2334A853'/%3E%3Cstop offset='100%25' stop-color='%234285F4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M8 0.6C8.55 4.8 11.2 7.45 15.4 8C11.2 8.55 8.55 11.2 8 15.4C7.45 11.2 4.8 8.55 0.6 8C4.8 7.45 7.45 4.8 8 0.6Z'/%3E%3C/svg%3E") !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="model-selector-trigger"][data-cd-model-fallback="gemini"] > img[data-testid="model-selector-icon"] {
+  display: none !important;
+}
+
+/* Preserve smooth Retina font smoothing on macOS HiDPI without touching Windows 96 DPI ClearType */
+@media (min-resolution: 1.5dppx) {
+  html[data-cd-os="mac"] body {
+    -webkit-font-smoothing: antialiased !important;
+  }
+}

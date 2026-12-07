@@ -1,5 +1,21 @@
 # 更新日志
 
+## 1.2.0
+
+工程化重构与跨平台兼容性修复版本：拆分模块化源码与零依赖构建/检查管线，补齐 9 项自动化测试与三系统 GitHub Actions CI，将全局提示词改为安全显式启用（opt-in），并修复 macOS 顶栏黑条与离线模型图标缺失问题。
+
+- **平台自适应单行 `43px` 顶栏（`data-cd-os` / `data-cd-win-controls`）**：
+  - 运行时一次性标记 `html[data-cd-os="win|mac|linux"]`，并同步探测 `[data-testid="custom-window-controls"]` 写入 `html[data-cd-win-controls="1|0"]`（热重载自动清理）。
+  - 仅在非 macOS 平台折叠原生 `.agy-shell > .shrink-0.flex` 与隐藏 `[data-testid="title-menu-bar"]`；macOS 保留原生红绿灯安全区，并将 `.agy-shell` 与顶部容器背景统一为 `var(--cd-surface-0)`，修复 macOS 顶部黑条问题。
+  - 仅在存在自定义窗口按钮（`data-cd-win-controls="1"`）时为顶栏与右上角按钮组保留 `104px` 右侧空位，macOS / 无自定义三键环境下不再留白错位。
+  - 在 `@media (min-resolution: 1.5dppx)` 下为 macOS 保留 `-webkit-font-smoothing: antialiased`，不影响 Windows 96 DPI 1× ClearType 渲染。
+- **模型选择器离线图标回退**：上游 `[data-testid="model-selector-icon"]` 加载自远端 `gstatic.com`，网络不可达时 React `onError` 会静默卸载 `<img>` 导致图标空白。新增 `syncModelIconFallback`，仅在远端图标缺失或 `naturalWidth === 0` 且标签匹配 `gemini` 时，写入 `data-cd-model-fallback="gemini"` 并通过内联 `data:image/svg+xml` 渲染原创几何四角星回退图标；远端图标正常加载时完全不干预。
+- **模块化源码与零依赖构建管线**：将原先两个单文件无损拆分为 `src/css/`（9 个模块）与 `src/js/`（10 个模块），由 `src/manifest.json` 声明拼接顺序；新增 `scripts/build.mjs`（支持 `--check` 校验产物一致性）。构建后的 `theme/custom.css`（`4,220` 行 / `154.9 KB`）与 `theme/custom.js`（`2,993` 行 / `125.4 KB`）继续提交在仓库中，ZIP 下载与一键脚本保持零 `npm` 依赖可用。
+- **静态检查与透明指标（`scripts/lint.mjs`）**：自动校验 JSON 语法、源码与产物同步、`node --check`、CSS 花括号配平、硬约束（`:has() === 0`、生效 `backdrop-filter: blur() === 0`、`.5px` `font-size === 0`、`font-weight: 450 === 0`、`MutationObserver <= 1`、`setInterval <= 1`）、孤立源码文件、Markdown 链接、LF 换行规范（`*.bat` 为 CRLF）及隐私敏感模式，并输出透明统计（含非字号 `.5px` 边框/遮罩数、`!important` 与 `#cd` 优先级层级计数）。
+- **`GEMINI.md` 改为安全显式启用（opt-in）**：默认运行 `install.bat` / `install.sh` / `node scripts/install.mjs` **仅安装皮肤与推荐配置**，不再默认覆盖用户的 `~/.gemini/config/GEMINI.md`；需要同步安装配套协作提示词时传入 `--with-prompt`（或执行 `npm run install-full`），安装前仍自动备份并支持字节级还原。保留 `--skip-prompt` 向后兼容别名（同时传入时优先跳过），新增 `--help` / `-h`。
+- **自动化测试与三系统 CI**：新增 `tests/installer.test.mjs`（基于 `node:test` 的 9 项回归测试）与 `.github/workflows/ci.yml`（覆盖 `ubuntu-latest`、`macos-latest`、`windows-latest`，Node 22），自动运行 `build:check`、`lint` 与 `test`；新增 `.gitattributes` 统一换行符。
+- **Banner 与文档同步校准**：重绘 `docs/banner.png`（`2560×1280`）嵌入脱敏后的新版 UI 预览（单行 `43px` 顶栏、波浪 `New` 分隔线、右侧用量栏）；收敛中英文 README 的夸饰措辞，将徽章口径精确为 `0 .5px font-size`，新增 CI 状态徽章、多平台支持矩阵与静态透明度统计，并同步更新 `docs/ARCHITECTURE.md` 与 `docs/DESIGN.md`。
+
 ## 1.1.0
 
 全面同步当前主力版主题皮肤与全局协作提示词，新增 AI Agent 一键安装说明。

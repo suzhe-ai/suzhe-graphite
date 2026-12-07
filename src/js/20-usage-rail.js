@@ -1,0 +1,694 @@
+(function initUsageRail() {
+  const LS_OPEN = "cd.rail.open";
+  const LS_COLLAPSED = "cd.rail.collapsed";
+  const LS_LANG = "cd.rail.lang";
+  const RAIL_W = 280;
+  const MIN_CHAT_W = 600;
+  const sx = (pct) => (Math.max(0, Math.min(100, Number(pct) || 0)) / 100).toFixed(4);
+  const readUiZh = () => {
+    const agLang = (document.documentElement.getAttribute("data-ag-lang") || "").trim().toLowerCase();
+    if (agLang) return agLang.startsWith("zh");
+    if (typeof window.__ag_runtime_ui_lang === "string" && window.__ag_runtime_ui_lang) {
+      return window.__ag_runtime_ui_lang.toLowerCase().startsWith("zh");
+    }
+    const docLang = (document.documentElement.lang || "").trim().toLowerCase();
+    if (docLang) return docLang.startsWith("zh");
+    return !!(typeof ctx !== "undefined" && ctx && ctx.modules && ctx.modules.i18n);
+  };
+  let lastUiZh = readUiZh();
+  const detectZh = () => {
+    try {
+      const saved = localStorage.getItem(LS_LANG);
+      if (saved === "zh") return true;
+      if (saved === "en") return false;
+    } catch {}
+    return lastUiZh;
+  };
+  const DICT = {
+    zh: {
+      session: "会话", model: "模型", status: "状态", live: "生成中", idle: "空闲", turns: "轮次 / 调用",
+      context: "上下文", instr: "指令与工具", conv: "对话内容", free: "剩余可用", window: "窗口占用",
+      speed: "输出速度", stream: "流式速度", e2e: "端到端速度", ttft: "首字延迟", wait: "等待耗时", duration: "本次耗时",
+      cache: "缓存", hitLast: "本次命中", cacheRead: "缓存读取", newIn: "新增输入", hitSession: "会话命中", cacheSession: "会话缓存读取",
+      tokens: "Token 用量", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
+      think: "思考", resp: "正文", merged: "思考与正文合并计数", steps: "步", outUnit: "输出",
+      empty: "当前会话暂无用量数据，发送消息后会自动显示。", waiting: "正在读取用量数据…",
+      updated: "更新于", gen: "调用", toggle: "用量面板 (Ctrl+Shift+U)", switchLang: "EN", switchTitle: "Switch panel to English",
+      rawNote: "原始数据模式（数据格式变化后自动启用）",
+      usageKicker: "实时用量", kpiCtx: "上下文", kpiSpeed: "速度", kpiCache: "缓存",
+      collapseAll: "全部折叠", expandAll: "全部展开"
+    },
+    en: {
+      session: "Session", model: "Model", status: "Status", live: "Generating", idle: "Idle", turns: "Turns / calls",
+      context: "Context", instr: "Instructions & tools", conv: "Conversation", free: "Free", window: "Window",
+      speed: "Speed", stream: "Output speed", e2e: "End-to-end", ttft: "Time to first token", wait: "Wait", duration: "Call duration",
+      cache: "Cache", hitLast: "Hit rate (last call)", cacheRead: "Cache read", newIn: "New input", hitSession: "Hit rate (session)", cacheSession: "Cache read (session)",
+      tokens: "Tokens", inputLast: "Input (last call)", outLast: "Output (last call)", outTurn: "Output (this turn)", inSession: "New input (session)", outSession: "Output (session)", subagents: "Subagents",
+      think: "think", resp: "resp", merged: "think + resp merged", steps: "steps", outUnit: "out",
+      empty: "No usage data for this conversation yet. It appears after the next reply.", waiting: "Loading usage data…",
+      updated: "Updated", gen: "Call", toggle: "Usage panel (Ctrl+Shift+U)", switchLang: "中文", switchTitle: "切换面板为中文",
+      rawNote: "Raw mode (data format changed)",
+      usageKicker: "Usage", kpiCtx: "Context", kpiSpeed: "Speed", kpiCache: "Cache",
+      collapseAll: "Collapse all", expandAll: "Expand all"
+    }
+  };
+  let zh = detectZh();
+  let T = zh ? DICT.zh : DICT.en;
+  const locSub = (s) =>
+    !zh || !s
+      ? s
+      : String(s)
+          .replace(/\bSubagents\b/g, "子 Agent")
+          .replace(/\bsyncing\b/g, "同步中")
+          .replace(/\bcalls\b/g, "次调用")
+          .replace(/\bcall\b/g, "次调用")
+          .replace(/\bNew\b/g, "新增")
+          .replace(/\bCache\b/g, "缓存")
+          .replace(/\bOut\b/g, "输出")
+          .replace(/\bIndexing\b/g, "正在索引")
+          .replace(/\bsub-sessions/g, "个子会话");
+
+  const ICON = {
+    model: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+    status: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    turns: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    stream: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+    e2e: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+    ttft: '<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+    duration: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    hit: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    cache: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    input: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+    output: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    sigma: '<path d="M18 7V4H6l6 8-6 8h12v-3"/>',
+    layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+    sub: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    fold: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
+    unfold: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+    panel: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'
+  };
+  const svg = (name, size = 16) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+  const esc = (v) =>
+    String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  const toNum = (s) => {
+    if (s == null) return NaN;
+    const m = String(s).trim().match(/^([\d.,]+)\s*([kKmM]?)/);
+    if (!m) return NaN;
+    const n = parseFloat(m[1].replace(/,/g, ""));
+    const u = m[2].toLowerCase();
+    return u === "k" ? n * 1e3 : u === "m" ? n * 1e6 : n;
+  };
+  const fmtTok = (s) => {
+    const n = typeof s === "number" ? s : toNum(s);
+    if (!Number.isFinite(n)) return s == null ? "—" : String(s);
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + "M";
+    if (n >= 1e4) return Math.round(n / 1e3) + "k";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+    return String(Math.round(n));
+  };
+  const fmtSec = (s) => {
+    const n = parseFloat(s);
+    if (!Number.isFinite(n)) return "—";
+    if (n >= 59.95) {
+      const total = Math.round(n);
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      if (hrs > 0) return mins ? `${hrs}h ${mins}m` : `${hrs}h`;
+      return secs ? `${mins}m ${secs}s` : `${mins}m`;
+    }
+    return (n >= 10 ? n.toFixed(1) : n.toFixed(2)) + "s";
+  };
+  const pick = (text, re) => {
+    const m = text.match(re);
+    return m ? m[1] : null;
+  };
+  const tierOf = (pct) => (pct >= 95 ? "good" : pct >= 90 ? "fair" : pct >= 50 ? "low" : "bad");
+
+  const parseCache = new Map();
+  const parsePayload = (payload) => {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = payload.tooltipHtml || "";
+    const root = tpl.content;
+    const d = { extra: [] };
+    const meta = root.querySelector(".ag-tt-hdr:not(.ag-tt-sec) .ag-tt-hdr-meta");
+    if (meta) {
+      const t = meta.textContent;
+      d.ctxPct = parseInt(pick(t, /(\d+)\s*%/) || "", 10);
+      const m = t.match(/([\d.,]+\s*[kKmM]?)\s*\/\s*([\d.,]+\s*[kKmM]?)/);
+      if (m) {
+        d.ctxUsed = m[1].replace(/\s/g, "");
+        d.ctxLimit = m[2].replace(/\s/g, "");
+      }
+    }
+    const segInstr = root.querySelector(".ag-tt-ctx-seg-instr");
+    const segConv = root.querySelector(".ag-tt-ctx-seg-conv");
+    d.barInstr = segInstr ? parseFloat(segInstr.style.width) || 0 : 0;
+    d.barConv = segConv ? parseFloat(segConv.style.width) || 0 : 0;
+    d.ctxClass = segConv && segConv.classList.contains("ag-ctx-crit") ? "crit" : segConv && segConv.classList.contains("ag-ctx-warn") ? "warn" : "ok";
+    root.querySelectorAll(".ag-tt-leg-item").forEach((item) => {
+      const b = item.querySelector("b");
+      const val = b ? b.textContent.trim() : "";
+      if (item.querySelector(".ag-tt-swatch-instr")) d.legInstr = val;
+      else if (item.querySelector(".ag-tt-swatch-conv")) d.legConv = val;
+      else if (item.querySelector(".ag-tt-swatch-free")) d.legFree = val;
+    });
+    root.querySelectorAll(".ag-tt-sec").forEach((sec) => {
+      const t = sec.textContent;
+      const gen = pick(t, /#\s*(\d+)/);
+      if (gen) d.gen = gen;
+      const s = t.match(/\(\s*(\d+)[^/\d]*\/\s*(\d+)/);
+      if (s && !gen) {
+        d.turns = s[1];
+        d.calls = s[2];
+      }
+    });
+    root.querySelectorAll(".ag-tt-row").forEach((row) => {
+      const lblEl = row.querySelector(".ag-tt-lbl");
+      const valEl = row.querySelector(".ag-tt-val") || row.querySelector(".ag-tt-compact-right");
+      const lbl = lblEl ? lblEl.textContent.trim() : "";
+      const val = valEl ? valEl.textContent.replace(/\s+/g, " ").trim() : "";
+      // Every recognised row that fails to parse falls through to `extra`, so no value is ever dropped.
+      let ok = true;
+      if (/^(Throughput|生成速度)/.test(lbl)) {
+        d.tpsStream = pick(val, /(?:Stream|流式)\s*([\d.]+)\s*tok/);
+        d.tpsE2e = pick(val, /(?:E2E|端到端)[^\d]*([\d.]+)\s*tok/);
+        ok = !!(d.tpsStream || d.tpsE2e);
+      } else if (/^(Latency|响应耗时)/.test(lbl)) {
+        d.ttft = pick(val, /(?:TTFT|Wait|等待)\s*([\d.]+)s/);
+        d.isWait = /^(Wait|等待)/.test(val);
+        d.callDur = pick(val, /(?:Total|总计)\s*([\d.]+)s/);
+        ok = !!(d.ttft || d.callDur);
+      } else if (/^(Context|当前上下文)/.test(lbl)) {
+        const m = val.match(/([\d,]+)\s*\(\s*(?:New|新增)\s*([\d,]+)\s*\+\s*(?:Cache|缓存)\s*([\d,]+)\s*,\s*([\d.]+)%/);
+        if (m) {
+          d.inLast = m[1];
+          d.newLast = m[2];
+          d.cacheLast = m[3];
+          d.hitLast = parseFloat(m[4]);
+        }
+        ok = !!m;
+      } else if (/^(Step Output|本步输出量)/.test(lbl)) {
+        d.outLast = pick(val, /^([\d,]+)/);
+        d.outLastThink = pick(val, /(?:Think|思考链)\s*([\d,]+)/);
+        d.outLastResp = pick(val, /(?:Resp|正文\/工具)\s*([\d,]+)/);
+        ok = !!d.outLast;
+      } else if (/^(Turn Total|本轮合计)/.test(lbl)) {
+        d.turnSteps = pick(lbl, /(\d+)/);
+        d.outTurn = pick(val, /(?:Out|输出)\s*([\d,]+)/);
+        d.turnDur = pick(val, /([\d.]+)s\s*$/);
+        ok = !!d.outTurn;
+      } else if (/^(Total Input|累计输入量)/.test(lbl)) {
+        d.inSession = pick(val, /(?:New|新增)\s*([\d.,]+[kKmM]?)/);
+        d.cacheSession = pick(val, /(?:Cache|缓存读取)\s*([\d.,]+[kKmM]?)/);
+        const hit = pick(val, /([\d.]+)%/);
+        d.hitSession = hit == null ? NaN : parseFloat(hit);
+        ok = !!(d.inSession || d.cacheSession);
+      } else if (/^(Total Output|累计输出量)/.test(lbl)) {
+        d.outSession = pick(val, /(?:Total|总计)\s*([\d.,]+[kKmM]?)/);
+        d.outSessionThink = pick(val, /(?:Think|思考链)\s*([\d.,]+[kKmM]?)/);
+        d.outSessionResp = pick(val, /(?:Resp|正文\/工具)\s*([\d.,]+[kKmM]?)/);
+        d.outSessionSub = pick(val, /(?:Sub|子)\s*([\d.,]+[kKmM]?)/);
+        ok = !!d.outSession;
+      } else if (/^(Subagents|子 Agent)/.test(lbl)) {
+        d.subLabel = lbl;
+        d.subVal = val;
+      } else {
+        ok = false;
+      }
+      if (!ok && (lbl || val)) d.extra.push([lbl || "·", val]);
+    });
+    d.groups = rawGroups(root);
+    d.recognized = [d.ctxPct, d.tpsStream, d.tpsE2e, d.inLast, d.outLast, d.outTurn, d.inSession, d.outSession].filter(
+      (v) => v != null && v !== "" && !(typeof v === "number" && Number.isNaN(v))
+    ).length;
+    return d;
+  };
+  // Format-agnostic view of the tooltip: every header and every label/value pair, in order.
+  const rawGroups = (root) => {
+    const groups = [];
+    let cur = null;
+    const push = (lbl, val) => {
+      if (!cur) groups.push((cur = { title: "", rows: [] }));
+      if (lbl || val) cur.rows.push([lbl, val]);
+    };
+    root.querySelectorAll(".ag-tt-hdr, .ag-tt-row, .ag-tt-leg-item, .ag-tt-compact-note, .ag-tt-warn").forEach((el) => {
+      if (el.classList.contains("ag-tt-hdr")) {
+        const spans = el.querySelectorAll(":scope > span");
+        const title = (spans[0] || el).textContent.replace(/\s+/g, " ").trim();
+        const meta = spans.length > 1 ? spans[spans.length - 1].textContent.replace(/\s+/g, " ").trim() : "";
+        groups.push((cur = { title, meta, rows: [] }));
+      } else if (el.classList.contains("ag-tt-row")) {
+        const lblEl = el.querySelector(".ag-tt-lbl");
+        const lbl = lblEl ? lblEl.textContent.trim() : "";
+        const val = el.textContent.replace(/\s+/g, " ").trim().slice(lbl.length).trim();
+        push(lbl, val);
+      } else if (el.classList.contains("ag-tt-leg-item")) {
+        const b = el.querySelector("b");
+        const val = b ? b.textContent.trim() : "";
+        push(el.textContent.replace(val, "").replace(/\s+/g, " ").trim(), val);
+      } else {
+        push("", el.textContent.replace(/\s+/g, " ").trim());
+      }
+    });
+    return groups;
+  };
+  const inlineText = (payload) => {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = payload.inlineHtml || "";
+    return tpl.content.textContent.replace(/\s+/g, " ").trim();
+  };
+  const getParsed = (cid) => {
+    const store = window.__ag_metrics_by_id;
+    const payload = store && store[cid];
+    if (!payload) return { state: "waiting" };
+    if (!payload.hasData) return { state: payload.dbFound === false ? "waiting" : "empty" };
+    const sig = payload.sig || payload.tooltipHtml || "";
+    const cached = parseCache.get(cid);
+    if (cached && cached.sig === sig) return cached.res;
+    let data = null;
+    try {
+      data = parsePayload(payload);
+    } catch {}
+    let res;
+    if (data && data.recognized > 0) res = { state: "data", data, at: Date.now() };
+    else if (data && data.groups.length) res = { state: "raw", groups: data.groups, at: Date.now() };
+    else {
+      const text = inlineText(payload);
+      res = text ? { state: "raw", groups: [{ title: "", rows: [["", text]] }], at: Date.now() } : { state: "empty" };
+    }
+    parseCache.set(cid, { sig, res });
+    if (parseCache.size > 24) parseCache.delete(parseCache.keys().next().value);
+    return res;
+  };
+
+  const DEFAULT_COLLAPSED = { speed: true, cache: true, tokens: true };
+  let collapsed = { ...DEFAULT_COLLAPSED };
+  try {
+    const raw = localStorage.getItem(LS_COLLAPSED);
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+        collapsed = { ...DEFAULT_COLLAPSED, ...parsed };
+      }
+    }
+  } catch {}
+  const readOpen = () => {
+    try {
+      return localStorage.getItem(LS_OPEN) !== "0";
+    } catch {
+      return true;
+    }
+  };
+  let open = readOpen();
+  const syncOpenAttr = () => document.documentElement.setAttribute("data-cd-rail", open ? "open" : "closed");
+
+  const row = (icon, label, value, opts = {}) => {
+    const lead = opts.swatch ? `<i class="cd-swatch cd-swatch-${opts.swatch}"></i>` : `<span class="cd-row-ic">${svg(icon)}</span>`;
+    const bar =
+      opts.bar != null && Number.isFinite(opts.bar)
+        ? `<span class="cd-minibar cd-tier-${opts.tier || "ok"}"><i style="transform:scaleX(${sx(opts.bar)})"></i></span>`
+        : "";
+    const main = `${lead}<span class="cd-row-lbl">${esc(label)}</span>${bar}<span class="cd-row-val">${opts.valueHtml || esc(value)}</span>`;
+    if (opts.sub) {
+      return `<div class="cd-row cd-row-multi"${opts.title ? ` title="${esc(opts.title)}"` : ""}><div class="cd-row-main">${main}</div><div class="cd-sub">${esc(opts.sub)}</div></div>`;
+    }
+    return `<div class="cd-row"${opts.title ? ` title="${esc(opts.title)}"` : ""}>${main}</div>`;
+  };
+  const section = (key, title, metaHtml, bodyHtml, extraCls = "") => {
+    const isCollapsed = !!collapsed[key];
+    const cls = extraCls ? `cd-sec ${extraCls}` : "cd-sec";
+    return `<section class="${cls}" data-cd-sec="${key}"${isCollapsed ? " data-collapsed" : ""}><button type="button" class="cd-sec-hd" data-cd-toggle="${key}"><span class="cd-sec-title">${esc(title)}</span><span class="cd-chev">${svg("chev", 12)}</span><span class="cd-sec-meta">${metaHtml || ""}</span></button><div class="cd-sec-bd">${bodyHtml}</div></section>`;
+  };
+
+  const shortModel = (label) => (label || "").replace(/^Claude\s+/i, "").replace(/^Gemini\s+/i, "Gemini ").trim() || "—";
+
+  const buildHtml = (info) => {
+    const { res, model, live } = info;
+    const d = res.state === "data" ? res.data : null;
+    const parts = [];
+    const secKeys = [];
+    const addSec = (key, title, metaHtml, bodyHtml, extraCls = "") => {
+      secKeys.push(key);
+      parts.push(section(key, title, metaHtml, bodyHtml, extraCls));
+    };
+    const statusHtml = `<span class="cd-status"><i class="cd-dot${live ? " cd-live" : ""}"></i>${esc(live ? T.live : T.idle)}</span>`;
+    let sessionBody = row("model", T.model, shortModel(model), { title: model || "" });
+    sessionBody += row("status", T.status, "", { valueHtml: statusHtml });
+    if (d && d.calls) sessionBody += row("turns", T.turns, `${d.turns} / ${d.calls}`);
+    addSec("session", T.session, "", sessionBody);
+
+    if (!d) {
+      const ctxPct = info.officialCtxPct;
+      if (Number.isFinite(ctxPct)) {
+        addSec(
+          "context",
+          T.context,
+          `<span>${ctxPct}%</span><span class="cd-minibar cd-tier-ok"><i style="transform:scaleX(${sx(ctxPct)})"></i></span>`,
+          `<div class="cd-stack"><span class="cd-seg-conv" style="transform:scaleX(${sx(ctxPct)})"></span></div>`
+        );
+      }
+      if (res.state === "raw") {
+        res.groups.forEach((g, i) => {
+          const body = g.rows.map(([l, v]) => (l ? row("sigma", l, "", { sub: v }) : `<div class="cd-empty">${esc(v)}</div>`)).join("");
+          addSec("raw" + i, g.title || T.tokens, g.meta ? `<span>${esc(g.meta)}</span>` : "", body);
+        });
+        parts.push(`<div class="cd-foot"><span>${esc(T.rawNote)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(T.switchLang)}</button></div>`);
+        return parts.join("");
+      }
+      parts.push(`<div class="cd-empty">${esc(res.state === "waiting" ? T.waiting : T.empty)}</div>`);
+      parts.push(`<div class="cd-foot"><span></span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(T.switchLang)}</button></div>`);
+      return parts.join("");
+    }
+
+    const pct = Number.isFinite(d.ctxPct) ? d.ctxPct : null;
+    const ctxMeta =
+      pct == null
+        ? ""
+        : `<span>${pct}%</span><span class="cd-minibar cd-ctx-${d.ctxClass}"><i style="transform:scaleX(${sx(pct > 0 ? Math.max(4, pct) : 0)})"></i></span>`;
+    const instrPct = Math.max(0, Math.min(100, Number(d.barInstr) || 0));
+    const totalPct = Math.max(instrPct, Math.min(100, instrPct + Math.max(0, Number(d.barConv) || 0)));
+    let ctxBody = `<div class="cd-stack cd-ctx-${d.ctxClass}"><span class="cd-seg-conv" style="transform:scaleX(${sx(totalPct)})"></span><span class="cd-seg-instr" style="transform:scaleX(${sx(instrPct)})"></span></div>`;
+    if (d.legInstr) ctxBody += row(null, T.instr, d.legInstr, { swatch: "instr" });
+    if (d.legConv) ctxBody += row(null, T.conv, d.legConv, { swatch: "conv" });
+    if (d.legFree) ctxBody += row(null, T.free, d.legFree, { swatch: "free" });
+    if (d.ctxUsed) ctxBody += row("layers", T.window, "", { valueHtml: `<b>${esc(d.ctxUsed)}</b> / ${esc(d.ctxLimit)}` });
+    addSec("context", T.context, ctxMeta, ctxBody, `cd-ctx-${d.ctxClass}`);
+
+    let speedBody = "";
+    if (d.tpsStream) speedBody += row("stream", T.stream, "", { valueHtml: `<b>${esc(d.tpsStream)}</b> tok/s` });
+    if (d.tpsE2e) speedBody += row("e2e", T.e2e, "", { valueHtml: `<b>${esc(d.tpsE2e)}</b> tok/s` });
+    if (d.ttft) speedBody += row("ttft", d.isWait ? T.wait : T.ttft, fmtSec(d.ttft));
+    if (d.callDur) speedBody += row("duration", T.duration, fmtSec(d.callDur));
+    const speedHead = d.tpsStream || d.tpsE2e;
+    if (speedBody) addSec("speed", T.speed, speedHead ? `<span>${esc(Math.round(parseFloat(speedHead)))} tok/s</span>` : "", speedBody);
+
+    let cacheBody = "";
+    if (Number.isFinite(d.hitLast)) cacheBody += row("hit", T.hitLast, `${d.hitLast.toFixed(1)}%`, { bar: d.hitLast, tier: tierOf(d.hitLast) });
+    if (d.cacheLast) cacheBody += row("cache", T.cacheRead, fmtTok(d.cacheLast), { title: d.cacheLast });
+    if (d.newLast) cacheBody += row("plus", T.newIn, fmtTok(d.newLast), { title: d.newLast });
+    if (Number.isFinite(d.hitSession)) cacheBody += row("hit", T.hitSession, `${d.hitSession.toFixed(1)}%`, { bar: d.hitSession, tier: tierOf(d.hitSession) });
+    if (d.cacheSession) cacheBody += row("cache", T.cacheSession, fmtTok(d.cacheSession));
+    const cacheHead = Number.isFinite(d.hitLast) ? `<span class="cd-tier-txt-${tierOf(d.hitLast)}">${d.hitLast.toFixed(1)}%</span>` : "";
+    if (cacheBody) addSec("cache", T.cache, cacheHead, cacheBody);
+
+    let tokBody = "";
+    if (d.inLast) tokBody += row("input", T.inputLast, fmtTok(d.inLast), { title: d.inLast });
+    if (d.outLast) {
+      const sub = d.outLastThink ? `${T.think} ${fmtTok(d.outLastThink)} · ${T.resp} ${fmtTok(d.outLastResp)}` : "";
+      tokBody += row("output", T.outLast, fmtTok(d.outLast), { title: d.outLast, sub });
+    }
+    if (d.outTurn) {
+      const sub = [d.turnSteps ? `${d.turnSteps} ${T.steps}` : "", d.turnDur ? fmtSec(d.turnDur) : ""].filter(Boolean).join(" · ");
+      tokBody += row("output", T.outTurn, fmtTok(d.outTurn), { title: d.outTurn, sub });
+    }
+    if (d.inSession) tokBody += row("input", T.inSession, fmtTok(d.inSession));
+    if (d.outSession) {
+      const sub = d.outSessionThink ? `${T.think} ${fmtTok(d.outSessionThink)} · ${T.resp} ${fmtTok(d.outSessionResp)}` : "";
+      tokBody += row("sigma", T.outSession, fmtTok(d.outSession), { sub });
+    }
+    if (d.subVal) tokBody += row("sub", locSub(d.subLabel) || T.subagents, "", { sub: locSub(d.subVal), valueHtml: "" });
+    for (const [l, v] of d.extra) tokBody += row("sigma", l, "", { sub: v });
+    const tokHead = d.outSession ? `<span>${esc(fmtTok(d.outSession))} ${esc(T.outUnit)}</span>` : "";
+    if (tokBody) addSec("tokens", T.tokens, tokHead, tokBody);
+
+    const time = new Date(res.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: !zh });
+    parts.push(`<div class="cd-foot"><span>${esc(T.updated)} ${esc(time)}${d.gen ? ` · ${esc(T.gen)} #${esc(d.gen)}` : ""}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(T.switchLang)}</button></div>`);
+    return parts.join("");
+  };
+
+  const rails = new Map();
+  const onRailClick = (event) => {
+    const langBtn = event.target.closest && event.target.closest("[data-cd-lang]");
+    if (langBtn) {
+      zh = !zh;
+      T = zh ? DICT.zh : DICT.en;
+      try {
+        localStorage.setItem(LS_LANG, zh ? "zh" : "en");
+      } catch {}
+      toolbarButtons.forEach((b) => {
+        b.setAttribute("aria-label", T.toggle);
+        b.setAttribute("title", T.toggle);
+      });
+      for (const [host, state] of rails) {
+        state.rail.setAttribute("aria-label", T.toggle);
+        state.key = "";
+        if (open && !state.narrow) renderRail(host, state);
+      }
+      return;
+    }
+    const btn = event.target.closest && event.target.closest("[data-cd-toggle]");
+    if (!btn) return;
+    const key = btn.getAttribute("data-cd-toggle");
+    collapsed[key] = !collapsed[key];
+    try {
+      localStorage.setItem(LS_COLLAPSED, JSON.stringify(collapsed));
+    } catch {}
+    document.querySelectorAll(`.cd-rail [data-cd-sec="${key}"]`).forEach((sec) => {
+      if (collapsed[key]) sec.setAttribute("data-collapsed", "");
+      else sec.removeAttribute("data-collapsed");
+    });
+  };
+
+  const resizeObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const state = rails.get(entry.target);
+      if (!state) continue;
+      const narrow = entry.contentRect.width < RAIL_W + MIN_CHAT_W;
+      if (narrow !== state.narrow) {
+        state.narrow = narrow;
+        if (narrow) {
+          state.rail.setAttribute("data-cd-narrow", "");
+          entry.target.removeAttribute("data-cd-rail-host");
+        } else {
+          state.rail.removeAttribute("data-cd-narrow");
+          entry.target.setAttribute("data-cd-rail-host", "");
+        }
+      }
+    }
+  });
+
+  const mountRail = (host) => {
+    const rail = document.createElement("aside");
+    rail.className = "cd-rail";
+    rail.setAttribute("data-ag-plugin-ui", "1");
+    rail.setAttribute("data-ag-no-i18n", "1");
+    rail.setAttribute("aria-label", T.toggle);
+    const inner = document.createElement("div");
+    inner.className = "cd-rail-inner";
+    rail.appendChild(inner);
+    rail.addEventListener("click", onRailClick);
+    host.appendChild(rail);
+    host.setAttribute("data-cd-rail-host", "");
+    const state = { rail, inner, key: "", narrow: false };
+    rails.set(host, state);
+    resizeObserver.observe(host);
+    return state;
+  };
+
+  const officialCtxPct = (host) => {
+    const btn = host.querySelector('[data-testid="context-usage-indicator"]');
+    const label = btn && (btn.getAttribute("data-ag-orig-aria-label") || btn.getAttribute("aria-label"));
+    const m = label && label.match(/(\d+)\s*%/);
+    return m ? parseInt(m[1], 10) : NaN;
+  };
+
+  const renderRail = (host, state) => {
+    if (state.rail.parentElement !== host) host.appendChild(state.rail);
+    const view = host.querySelector('[data-testid="conversation-view"]');
+    const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
+    const res = cid ? getParsed(cid) : { state: "empty" };
+    const modelBtn = host.querySelector('[data-testid="model-selector-trigger"]');
+    const model = modelBtn ? modelBtn.getAttribute("data-model-label") || modelBtn.textContent.trim() : "";
+    const sidebarRow = cid ? document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}"]`) : null;
+    const live = !!(
+      host.querySelector('[data-testid="input-cancel-button"], [data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], .animate-shimmer-text') ||
+      (sidebarRow && sidebarRow.querySelector('[data-testid="status-loading-spinner"]'))
+    );
+    const ctxPct = res.state === "data" ? NaN : officialCtxPct(host);
+    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, zh ? 1 : 0].join("|");
+    if (key === state.key) return;
+    const sk = [cid, model, live ? 1 : 0, zh ? 1 : 0, res.state].join("|");
+    const nowMs = performance.now();
+    if (live && sk === state.sk && state.paintAt && nowMs - state.paintAt < 480) {
+      // Metrics tick while streaming: coalesce into one trailing paint (max ~2 rewrites/s)
+      if (!state.trail) {
+        state.trail = window.setTimeout(() => {
+          state.trail = 0;
+          if (rails.get(host) === state && host.isConnected) renderRail(host, state);
+        }, 480 - (nowMs - state.paintAt));
+      }
+      return;
+    }
+    if (state.trail) {
+      window.clearTimeout(state.trail);
+      state.trail = 0;
+    }
+    state.key = key;
+    state.sk = sk;
+    state.paintAt = nowMs;
+    const html = buildHtml({ res, model, live, officialCtxPct: ctxPct });
+    if (html !== state.html) {
+      state.html = html;
+      state.inner.innerHTML = html;
+    }
+  };
+
+  const toggleRailOpen = () => {
+    open = !open;
+    try {
+      localStorage.setItem(LS_OPEN, open ? "1" : "0");
+    } catch {}
+    syncOpenAttr();
+    updateToolbarButtons();
+    if (open) {
+      for (const [host, state] of rails) {
+        if (!state.narrow) {
+          state.rail.setAttribute("data-cd-anim", "in");
+          renderRail(host, state);
+          window.setTimeout(() => state.rail.removeAttribute("data-cd-anim"), 220);
+        }
+      }
+    }
+  };
+  const onRailShortcut = (event) => {
+    if (event.defaultPrevented || event.isComposing || event.altKey) return;
+    if (!(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
+    if ((event.key || "").toLowerCase() !== "u") return;
+    if (document.querySelector('[role="dialog"]')) return;
+    if (!rails.size) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggleRailOpen();
+  };
+  window.addEventListener("keydown", onRailShortcut, true);
+
+  const toolbarButtons = new Set();
+  const updateToolbarButtons = () => {
+    toolbarButtons.forEach((btn) => {
+      btn.setAttribute("aria-pressed", open ? "true" : "false");
+      btn.classList.toggle("cd-rail-btn-on", open);
+    });
+  };
+  const ensureToolbarButtons = () => {
+    document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]').forEach((bar) => {
+      if (bar.querySelector(".cd-rail-btn")) return;
+      const group = bar.firstElementChild || bar;
+      const ref = group.querySelector('[data-testid="toggle-overview-panel"]') || group.querySelector("button");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = (ref ? ref.className : "agy-button agy-button-icon-lg inline-flex items-center") + " cd-rail-btn";
+      btn.setAttribute("aria-label", T.toggle);
+      btn.setAttribute("title", T.toggle);
+      btn.setAttribute("data-no-drag", "");
+      btn.setAttribute("data-ag-no-i18n", "1");
+      btn.innerHTML = `<span class="relative flex items-center justify-center">${svg("panel", 18)}</span>`;
+      btn.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleRailOpen();
+      });
+      group.appendChild(btn);
+      toolbarButtons.add(btn);
+    });
+    toolbarButtons.forEach((btn) => {
+      if (!btn.isConnected) toolbarButtons.delete(btn);
+    });
+    updateToolbarButtons();
+  };
+
+  const tick = () => {
+    if (document.hidden) return;
+    try {
+      ensureToolbarButtons();
+      const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
+      const seen = new Set();
+      hosts.forEach((host) => {
+        if (!host.querySelector('[data-testid="conversation-view"]')) return;
+        seen.add(host);
+        const state = rails.get(host) || mountRail(host);
+        if (open && !state.narrow) renderRail(host, state);
+      });
+      for (const [host, state] of rails) {
+        if (!seen.has(host) || !host.isConnected) {
+          resizeObserver.unobserve(host);
+          host.removeAttribute("data-cd-rail-host");
+          state.rail.remove();
+          rails.delete(host);
+        }
+      }
+    } catch {}
+  };
+
+  let kickQueued = false;
+  const kick = () => {
+    if (kickQueued || document.hidden) return;
+    kickQueued = true;
+    requestAnimationFrame(() => {
+      kickQueued = false;
+      tick();
+    });
+  };
+  const syncUiLang = () => {
+    const nextUiZh = readUiZh();
+    if (nextUiZh === lastUiZh) return;
+    lastUiZh = nextUiZh;
+    try {
+      localStorage.removeItem(LS_LANG);
+    } catch {}
+    zh = nextUiZh;
+    T = zh ? DICT.zh : DICT.en;
+    toolbarButtons.forEach((b) => {
+      b.setAttribute("aria-label", T.toggle);
+      b.setAttribute("title", T.toggle);
+    });
+    for (const [host, state] of rails) {
+      state.rail.setAttribute("aria-label", T.toggle);
+      state.key = "";
+    }
+    kick();
+  };
+  let renderOrig = null;
+  const wrapRender = () => {
+    const fn = window.__ag_render_metrics;
+    if (typeof fn !== "function" || fn.__cdWrapped) return;
+    renderOrig = fn;
+    const wrapped = function () {
+      const out = fn.apply(this, arguments);
+      kick();
+      return out;
+    };
+    wrapped.__cdWrapped = true;
+    window.__ag_render_metrics = wrapped;
+  };
+
+  syncOpenAttr();
+  tick();
+  queueMicrotask(tick);
+  wrapRender();
+  _bus.railKick = kick;
+  _bus.cascadeHandlers.push(kick);
+  _bus.splitHandlers.push(kick);
+  _bus.langHandlers.push(syncUiLang);
+  _bus.visHandlers.push(tick);
+  _bus.slowTicks.push(() => { wrapRender(); tick(); });
+
+  onClean(() => {
+    window.removeEventListener("keydown", onRailShortcut, true);
+    if (renderOrig && window.__ag_render_metrics && window.__ag_render_metrics.__cdWrapped) window.__ag_render_metrics = renderOrig;
+    resizeObserver.disconnect();
+    for (const [host, state] of rails) {
+      state.rail.remove();
+      host.removeAttribute("data-cd-rail-host");
+    }
+    rails.clear();
+    toolbarButtons.forEach((btn) => btn.remove());
+    toolbarButtons.clear();
+    document.documentElement.removeAttribute("data-cd-rail");
+  });
+})();
+
