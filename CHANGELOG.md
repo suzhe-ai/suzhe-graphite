@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-07
+
+Softer dark sidebar hover polish, Blink adjacent-sibling scroll-performance fix, and bottom composer `Turbo` spacing fix.
+
+### Changed
+- **Softer dark sidebar hover**: Lowered dark sidebar `:hover` fill from `#2C2C2C` to opaque `#262626` (keeping Windows 1080p LCD ClearType intact), removed the double bright inset border (`0.08` + `0.05` → `box-shadow: none`), softened hover ink to `#EDEDED`, and raised transition duration to `140ms` across conversation rows, top nav items, project headers, `Show More` buttons, and bottom `Settings` (with `--row-bg` / `--cd-row-fill` synced). Active selected row (`#353535` + `0.07` inset border) is unchanged.
+
+### Fixed
+- **Dark blocks behind sidebar row action icons**: Prevented `[data-sidebar-scroll-container="true"] button.text-muted-foreground` from painting solid `#1F1F1F` pills behind `.agy-row-actions` buttons (`Archive` / `More options`); icons now sit transparently on the row and show a subtle `rgba(255, 255, 255, 0.07)` wash only when directly hovered.
+- **Left sidebar virtual-scroll lag (40–80× faster row insertion on clean DOM)**:
+  - Replaced three generic `+ div` / `+ .h-px + div` adjacent-sibling selectors that set Blink's sticky `ChildrenAffectedByDirectAdjacentRules` flag on the virtual list parent (`conversation-list-sidebar > div`, causing full-subtree restyles on prepend/remove: `16.4ms` → `0.2–0.4ms`): sidebar footer separator/container (`data-cd-sb-foot-sep` / `data-cd-sb-foot`), expanded collapsible rail (`data-cd-exp-rail`, microtask-synced on `aria-expanded`), and main chat tail spacer (`data-cd-tail-spacer`). *(Existing mounted windows clear the one-way Blink flag after reloading the window or remounting the sidebar.)*
+  - Short-circuited `rootObserver` on routine `conversation-list-sidebar` virtual-row `childList` churn so scrolling no longer wakes main-pane `statusKick` / `railKick` / `dividerKick` (`evaluate()` `getClientRects()` forced recalc `17.5–19.4ms`), cutting scroll frame time roughly in half even before window reload (`69.9ms → 35.6ms` programmatic; `66.1ms → 42.8ms` wheel).
+  - Guarded `syncSidebarScrollTop()` so `--cd-sb-top` and `--cd-sb-nav-h` are written only when changed, eliminating a `17.2ms` periodic full-sidebar restyle every 2s.
+- **Composer bottom bar `Turbo` / context-ring overlap**: Widened the non-home Grid 4th column from `28px` to `40px` (`22px` ring + `18px` right margin) with `auto` 3rd column and `margin-right: 6px` on `[data-testid="permissions-selector-trigger"]`, shifting `Turbo` left by `~16px` (`Turbo ↔ ring`: `-6px` overlap → `10px`; `model ↔ Turbo`: `29px` → `13.7px`) with zero shift on the ring right edge (`1293.5px`) or pill action icons.
+
 ## [1.4.0] - 2026-12-07
 
 Manual, zero-telemetry one-click updater and full English/Chinese Keep a Changelog parity.
@@ -98,6 +113,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.1.0...v1.2.0

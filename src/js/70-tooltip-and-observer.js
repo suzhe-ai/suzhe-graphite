@@ -141,6 +141,17 @@
           cascadeChanged = true;
         } else if (attr === "aria-describedby") {
           if (tgt && tgt.nodeType === 1 && (tgt.getAttribute("data-testid") === "model-selector-trigger" || lastSuppressedTip)) tipChanged = true;
+        } else if (attr === "aria-expanded" && tgt && tgt.nodeType === 1) {
+          const etid = tgt.getAttribute("data-testid") || "";
+          if (
+            etid === "tool-group-collapsible" ||
+            etid === "thought-collapsible" ||
+            etid === "subagent-group-collapsible" ||
+            etid === "progress-updates-collapsible"
+          ) {
+            const btnRef = tgt;
+            queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
+          }
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
@@ -154,10 +165,13 @@
       let inMd = false;
       if (tgt && tgt.nodeType === 1) {
         if (tgt.closest("[data-ag-plugin-ui]") || tgt.closest('[data-lexical-editor="true"]')) continue;
+        if (tgt.closest('[data-testid="conversation-list-sidebar"]')) {
+          sbSpinChanged = true;
+          continue;
+        }
         inMd = !!tgt.closest("[data-markdown-root]");
         if (!inMd && !settingsChanged && tgt.closest(".settings-modal-container")) settingsChanged = true;
         if (!inMd && !layoutChanged && tgt.closest && tgt.closest(".surface-composer")) layoutChanged = true;
-        if (!inMd && !sbSpinChanged && tgt.closest && tgt.closest('[data-testid="conversation-list-sidebar"]')) sbSpinChanged = true;
         if (!inMd && !railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!inMd && !tipChanged && (tgt.getAttribute("role") === "tooltip" || (tgt.classList && tgt.classList.contains("compact-tooltip")) || (tgt.closest && tgt.closest('[role="tooltip"], .compact-tooltip')))) tipChanged = true;
       }
@@ -263,7 +277,7 @@
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby"]
+    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby", "aria-expanded"]
   });
 
   const fallbackTimer = window.setInterval(() => {

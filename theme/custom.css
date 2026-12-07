@@ -201,8 +201,13 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"] .trunca
   -webkit-font-smoothing: subpixel-antialiased !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover .truncate,
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover .truncate {
+  color: #EDEDED !important;
+  font-weight: 400 !important;
+}
+
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"] .truncate,
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:hover .truncate,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .truncate {
   color: #F7F7F7 !important;
   font-weight: 400 !important;
@@ -571,14 +576,14 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] button 
   border-radius: 8px !important;
   opacity: 1 !important;
   -webkit-font-smoothing: subpixel-antialiased !important;
-  transition: background-color 110ms var(--cd-ease), color 110ms var(--cd-ease), box-shadow 110ms var(--cd-ease) !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] a:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] button:hover {
-  background-color: #2C2C2C !important;
-  color: #F7F7F7 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  background-color: #262626 !important;
+  color: #EDEDED !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] a > span:not(.opacity-0),
@@ -647,15 +652,15 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
   -webkit-font-smoothing: subpixel-antialiased !important;
   mask-image: none !important;
   -webkit-mask-image: none !important;
-  transition: background-color 110ms var(--cd-ease), color 110ms var(--cd-ease), box-shadow 110ms var(--cd-ease) !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
-  background-color: #2C2C2C !important;
-  --row-bg: #2C2C2C !important;
-  color: #F7F7F7 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  background-color: #262626 !important;
+  --row-bg: #262626 !important;
+  color: #EDEDED !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"],
@@ -741,9 +746,9 @@ html:is(#cd#cd#cd, *) body.dark [data-project-card="true"][aria-expanded="false"
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-project-card="true"]:hover {
-  background-color: #2C2C2C !important;
+  background-color: #262626 !important;
   color: #DCDCDC !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-project-card="true"]:hover span {
@@ -786,9 +791,25 @@ html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] button.te
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] button.text-muted-foreground:hover {
-  color: #F7F7F7 !important;
-  background-color: #2C2C2C !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  color: #E6E6E6 !important;
+  background-color: #262626 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button,
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button {
+  background-color: transparent !important;
+  color: #9A9A9A !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  transition: background-color 120ms var(--cd-ease), color 120ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button:hover,
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button:hover {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  color: #F0F0F0 !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark #ag-sidebar-quota-btn {
@@ -1411,7 +1432,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
-  --cd-row-fill: #2C2C2C;
+  --cd-row-fill: #262626;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"],
@@ -1435,7 +1456,7 @@ html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [d
   background: var(--cd-row-fill) !important;
   top: 1px !important;
   bottom: 1px !important;
-  transition: background-color 110ms var(--cd-ease) !important;
+  transition: background-color 140ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-actions::before,
@@ -1487,7 +1508,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable
   min-height: 0 !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .gap-y-3 + .h-px + div:not([data-testid]) {
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > div[data-cd-tail-spacer="1"] {
   height: 0 !important;
   min-height: 0 !important;
   padding: 0 !important;
@@ -2936,10 +2957,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-cd-active-ste
 }
 
 /* Subtle vertical Timeline Rail guide when a tool/thought/subagent group is expanded */
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"][aria-expanded="true"] + div,
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"][aria-expanded="true"] + div,
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"][aria-expanded="true"] + div,
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"][aria-expanded="true"] + div {
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-cd-exp-rail="1"] {
   margin-left: 10px !important;
   padding-left: 14px !important;
   margin-top: 2px !important;
@@ -3089,26 +3107,26 @@ html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conver
 }
 
 /* Bottom Settings bar: subtle 1px solid #2A2A2A top separator & matching hover capsule */
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px {
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot-sep="1"] {
   background-color: #2A2A2A !important;
   opacity: 1 !important;
   height: 1px !important;
   margin: 0 !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px {
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot-sep="1"] {
   background-color: var(--cd-border-default) !important;
   opacity: 1 !important;
   height: 1px !important;
   margin: 0 !important;
 }
 
-html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div {
+html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] {
   background-color: var(--cd-surface-1, #1F1F1F) !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div a,
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div button {
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a,
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button {
   background-color: #1F1F1F !important;
   color: #E2E2E2 !important;
   font-size: 14px !important;
@@ -3121,18 +3139,18 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-b
   border: 0 !important;
   box-shadow: none !important;
   -webkit-font-smoothing: subpixel-antialiased !important;
-  transition: background-color 110ms var(--cd-ease), color 110ms var(--cd-ease), box-shadow 110ms var(--cd-ease) !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div a:hover,
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div button:hover {
-  background-color: #2C2C2C !important;
-  color: #F7F7F7 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:hover,
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:hover {
+  background-color: #262626 !important;
+  color: #EDEDED !important;
+  box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div a:active,
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-body="1"] + .h-px + div button:active {
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:active,
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:active {
   background-color: #3B3B3B !important;
   transition-duration: 0ms !important;
 }
@@ -4097,6 +4115,10 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg circle {
   fill: currentColor !important;
 }
 
+html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
+  margin-right: 6px !important;
+}
+
 html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-testid="context-usage-indicator"] {
   margin-right: 18px !important;
 }
@@ -4106,6 +4128,7 @@ html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[dat
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] {
   width: calc(100% + 32px) !important;
   margin-left: -18px !important;
+  grid-template-columns: 38px minmax(0, 1fr) auto 40px !important;
   grid-template-rows: auto minmax(43px, auto) 34px !important;
 }
 

@@ -144,12 +144,52 @@
     }
   };
 
+  const EXP_RAIL_SEL = '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]';
+  const syncViewAuxTags = (view) => {
+    const qr = view.querySelector('[data-quotable-root="true"]');
+    if (qr) {
+      const gap = qr.firstElementChild;
+      const hr = gap && gap.classList && gap.classList.contains("gap-y-3") ? gap.nextElementSibling : qr.querySelector(":scope > .gap-y-3")?.nextElementSibling;
+      const sp = hr && hr.classList && hr.classList.contains("h-px") ? hr.nextElementSibling : null;
+      if (sp && sp.tagName === "DIV" && !sp.hasAttribute("data-testid") && sp.getAttribute("data-cd-tail-spacer") !== "1") {
+        sp.setAttribute("data-cd-tail-spacer", "1");
+      }
+    }
+    const activePanels = new Set();
+    const btns = view.querySelectorAll(EXP_RAIL_SEL);
+    for (let i = 0; i < btns.length; i++) {
+      const b = btns[i];
+      if (b.getAttribute("aria-expanded") === "true") {
+        const next = b.nextElementSibling;
+        if (next && next.tagName === "DIV") {
+          activePanels.add(next);
+          if (next.getAttribute("data-cd-exp-rail") !== "1") next.setAttribute("data-cd-exp-rail", "1");
+        }
+      }
+    }
+    const prev = view.querySelectorAll('[data-cd-exp-rail="1"]');
+    for (let i = 0; i < prev.length; i++) {
+      if (!activePanels.has(prev[i])) prev[i].removeAttribute("data-cd-exp-rail");
+    }
+  };
+  const syncExpRailBtn = (btn) => {
+    const next = btn && btn.nextElementSibling;
+    if (!next || next.tagName !== "DIV") return;
+    if (btn.getAttribute("aria-expanded") === "true") {
+      if (next.getAttribute("data-cd-exp-rail") !== "1") next.setAttribute("data-cd-exp-rail", "1");
+    } else if (next.hasAttribute("data-cd-exp-rail")) {
+      next.removeAttribute("data-cd-exp-rail");
+    }
+  };
+  _bus.syncExpRailBtn = syncExpRailBtn;
+
   const scan = () => {
     if (document.hidden) return;
     try {
       _syncWinControls();
       tagComposers();
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
+        syncViewAuxTags(view);
         const region = view.lastElementChild;
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
         let st = viewState.get(view);
@@ -216,7 +256,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

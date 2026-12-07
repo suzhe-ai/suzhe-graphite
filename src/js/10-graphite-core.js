@@ -428,11 +428,25 @@
     if (sep && sep !== body && sep.classList && sep.classList.contains("h-px") && sep.getAttribute("data-cd-sb-sep") !== "1") {
       sep.setAttribute("data-cd-sb-sep", "1");
     }
+    const footSep = body.nextElementSibling;
+    if (footSep && footSep.classList && footSep.classList.contains("h-px")) {
+      if (footSep.getAttribute("data-cd-sb-foot-sep") !== "1") footSep.setAttribute("data-cd-sb-foot-sep", "1");
+      const foot = footSep.nextElementSibling;
+      if (foot && foot.tagName === "DIV" && foot.getAttribute("data-cd-sb-foot") !== "1") {
+        foot.setAttribute("data-cd-sb-foot", "1");
+      }
+    }
     const prev = navWrap.previousElementSibling;
     const topH = prev ? Math.round(prev.getBoundingClientRect().height) : 40;
     const navH = Math.round(nav.getBoundingClientRect().height);
-    if (topH >= 0) sb.style.setProperty("--cd-sb-top", topH + "px");
-    if (navH > 0) sb.style.setProperty("--cd-sb-nav-h", (navH + 12) + "px");
+    if (topH >= 0) {
+      const topVal = topH + "px";
+      if (sb.style.getPropertyValue("--cd-sb-top") !== topVal) sb.style.setProperty("--cd-sb-top", topVal);
+    }
+    if (navH > 0) {
+      const navVal = (navH + 12) + "px";
+      if (sb.style.getPropertyValue("--cd-sb-nav-h") !== navVal) sb.style.setProperty("--cd-sb-nav-h", navVal);
+    }
   };
   // Tag virtualized sidebar rows carrying GPU-animated spinners/dots with data-cd-spin-row="1" (z-index: 5)
   // so Blink never promotes subsequent normal z-index:1 rows into a grayscale Overlap compositing layer.
@@ -492,6 +506,8 @@
     document.querySelectorAll("[data-cd-sb-nav]").forEach((el) => el.removeAttribute("data-cd-sb-nav"));
     document.querySelectorAll("[data-cd-sb-sep]").forEach((el) => el.removeAttribute("data-cd-sb-sep"));
     document.querySelectorAll("[data-cd-sb-body]").forEach((el) => el.removeAttribute("data-cd-sb-body"));
+    document.querySelectorAll("[data-cd-sb-foot-sep]").forEach((el) => el.removeAttribute("data-cd-sb-foot-sep"));
+    document.querySelectorAll("[data-cd-sb-foot]").forEach((el) => el.removeAttribute("data-cd-sb-foot"));
     document.querySelectorAll("[data-cd-spin-row]").forEach((el) => el.removeAttribute("data-cd-spin-row"));
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("resize", writeSidebarWidth);

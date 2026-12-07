@@ -490,11 +490,25 @@
     if (sep && sep !== body && sep.classList && sep.classList.contains("h-px") && sep.getAttribute("data-cd-sb-sep") !== "1") {
       sep.setAttribute("data-cd-sb-sep", "1");
     }
+    const footSep = body.nextElementSibling;
+    if (footSep && footSep.classList && footSep.classList.contains("h-px")) {
+      if (footSep.getAttribute("data-cd-sb-foot-sep") !== "1") footSep.setAttribute("data-cd-sb-foot-sep", "1");
+      const foot = footSep.nextElementSibling;
+      if (foot && foot.tagName === "DIV" && foot.getAttribute("data-cd-sb-foot") !== "1") {
+        foot.setAttribute("data-cd-sb-foot", "1");
+      }
+    }
     const prev = navWrap.previousElementSibling;
     const topH = prev ? Math.round(prev.getBoundingClientRect().height) : 40;
     const navH = Math.round(nav.getBoundingClientRect().height);
-    if (topH >= 0) sb.style.setProperty("--cd-sb-top", topH + "px");
-    if (navH > 0) sb.style.setProperty("--cd-sb-nav-h", (navH + 12) + "px");
+    if (topH >= 0) {
+      const topVal = topH + "px";
+      if (sb.style.getPropertyValue("--cd-sb-top") !== topVal) sb.style.setProperty("--cd-sb-top", topVal);
+    }
+    if (navH > 0) {
+      const navVal = (navH + 12) + "px";
+      if (sb.style.getPropertyValue("--cd-sb-nav-h") !== navVal) sb.style.setProperty("--cd-sb-nav-h", navVal);
+    }
   };
   // Tag virtualized sidebar rows carrying GPU-animated spinners/dots with data-cd-spin-row="1" (z-index: 5)
   // so Blink never promotes subsequent normal z-index:1 rows into a grayscale Overlap compositing layer.
@@ -554,6 +568,8 @@
     document.querySelectorAll("[data-cd-sb-nav]").forEach((el) => el.removeAttribute("data-cd-sb-nav"));
     document.querySelectorAll("[data-cd-sb-sep]").forEach((el) => el.removeAttribute("data-cd-sb-sep"));
     document.querySelectorAll("[data-cd-sb-body]").forEach((el) => el.removeAttribute("data-cd-sb-body"));
+    document.querySelectorAll("[data-cd-sb-foot-sep]").forEach((el) => el.removeAttribute("data-cd-sb-foot-sep"));
+    document.querySelectorAll("[data-cd-sb-foot]").forEach((el) => el.removeAttribute("data-cd-sb-foot"));
     document.querySelectorAll("[data-cd-spin-row]").forEach((el) => el.removeAttribute("data-cd-spin-row"));
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("resize", writeSidebarWidth);
@@ -1537,12 +1553,52 @@
     }
   };
 
+  const EXP_RAIL_SEL = '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]';
+  const syncViewAuxTags = (view) => {
+    const qr = view.querySelector('[data-quotable-root="true"]');
+    if (qr) {
+      const gap = qr.firstElementChild;
+      const hr = gap && gap.classList && gap.classList.contains("gap-y-3") ? gap.nextElementSibling : qr.querySelector(":scope > .gap-y-3")?.nextElementSibling;
+      const sp = hr && hr.classList && hr.classList.contains("h-px") ? hr.nextElementSibling : null;
+      if (sp && sp.tagName === "DIV" && !sp.hasAttribute("data-testid") && sp.getAttribute("data-cd-tail-spacer") !== "1") {
+        sp.setAttribute("data-cd-tail-spacer", "1");
+      }
+    }
+    const activePanels = new Set();
+    const btns = view.querySelectorAll(EXP_RAIL_SEL);
+    for (let i = 0; i < btns.length; i++) {
+      const b = btns[i];
+      if (b.getAttribute("aria-expanded") === "true") {
+        const next = b.nextElementSibling;
+        if (next && next.tagName === "DIV") {
+          activePanels.add(next);
+          if (next.getAttribute("data-cd-exp-rail") !== "1") next.setAttribute("data-cd-exp-rail", "1");
+        }
+      }
+    }
+    const prev = view.querySelectorAll('[data-cd-exp-rail="1"]');
+    for (let i = 0; i < prev.length; i++) {
+      if (!activePanels.has(prev[i])) prev[i].removeAttribute("data-cd-exp-rail");
+    }
+  };
+  const syncExpRailBtn = (btn) => {
+    const next = btn && btn.nextElementSibling;
+    if (!next || next.tagName !== "DIV") return;
+    if (btn.getAttribute("aria-expanded") === "true") {
+      if (next.getAttribute("data-cd-exp-rail") !== "1") next.setAttribute("data-cd-exp-rail", "1");
+    } else if (next.hasAttribute("data-cd-exp-rail")) {
+      next.removeAttribute("data-cd-exp-rail");
+    }
+  };
+  _bus.syncExpRailBtn = syncExpRailBtn;
+
   const scan = () => {
     if (document.hidden) return;
     try {
       _syncWinControls();
       tagComposers();
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
+        syncViewAuxTags(view);
         const region = view.lastElementChild;
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
         let st = viewState.get(view);
@@ -1609,7 +1665,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -2706,6 +2762,17 @@
           cascadeChanged = true;
         } else if (attr === "aria-describedby") {
           if (tgt && tgt.nodeType === 1 && (tgt.getAttribute("data-testid") === "model-selector-trigger" || lastSuppressedTip)) tipChanged = true;
+        } else if (attr === "aria-expanded" && tgt && tgt.nodeType === 1) {
+          const etid = tgt.getAttribute("data-testid") || "";
+          if (
+            etid === "tool-group-collapsible" ||
+            etid === "thought-collapsible" ||
+            etid === "subagent-group-collapsible" ||
+            etid === "progress-updates-collapsible"
+          ) {
+            const btnRef = tgt;
+            queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
+          }
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
@@ -2719,10 +2786,13 @@
       let inMd = false;
       if (tgt && tgt.nodeType === 1) {
         if (tgt.closest("[data-ag-plugin-ui]") || tgt.closest('[data-lexical-editor="true"]')) continue;
+        if (tgt.closest('[data-testid="conversation-list-sidebar"]')) {
+          sbSpinChanged = true;
+          continue;
+        }
         inMd = !!tgt.closest("[data-markdown-root]");
         if (!inMd && !settingsChanged && tgt.closest(".settings-modal-container")) settingsChanged = true;
         if (!inMd && !layoutChanged && tgt.closest && tgt.closest(".surface-composer")) layoutChanged = true;
-        if (!inMd && !sbSpinChanged && tgt.closest && tgt.closest('[data-testid="conversation-list-sidebar"]')) sbSpinChanged = true;
         if (!inMd && !railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!inMd && !tipChanged && (tgt.getAttribute("role") === "tooltip" || (tgt.classList && tgt.classList.contains("compact-tooltip")) || (tgt.closest && tgt.closest('[role="tooltip"], .compact-tooltip')))) tipChanged = true;
       }
@@ -2828,7 +2898,7 @@
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby"]
+    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby", "aria-expanded"]
   });
 
   const fallbackTimer = window.setInterval(() => {

@@ -31,7 +31,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable
   min-height: 0 !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .gap-y-3 + .h-px + div:not([data-testid]) {
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > div[data-cd-tail-spacer="1"] {
   height: 0 !important;
   min-height: 0 !important;
   padding: 0 !important;

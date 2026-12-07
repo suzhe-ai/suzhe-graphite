@@ -4,6 +4,21 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.4.1] - 2026-12-07
+
+柔化深色侧栏悬停条、修复左侧栏虚拟滚动 Blink 相邻兄弟失效卡顿，以及修复底栏 `Turbo` 与上下文圆环重叠。
+
+### 变更
+- **柔化深色侧栏悬停反馈**：深色侧栏 `:hover` 底色从 `#2C2C2C` 下调为纯实色 `#262626`（完整保留 Windows 1080p ClearType 亚像素清晰度），移除双层亮灰内描边（`0.08` + `0.05` → `box-shadow: none`），悬停文字柔化至 `#EDEDED`、过渡调整为 `140ms`，并统一覆盖对话行、顶部导航、项目分组头、`Show More` 按钮与底部 `Settings`（同步 `--row-bg` / `--cd-row-fill`）；当前选中行（`#353535` + `0.07` 微边框）保持不变。
+
+### 修复
+- **侧栏行右侧操作图标黑底块**：修复 `[data-sidebar-scroll-container="true"] button.text-muted-foreground` 误伤 `.agy-row-actions` 按钮（归档 / `⋮`）导致背着实心 `#1F1F1F` 圆角块的问题；现改为透明底融入行面，仅在单独悬停图标时显示 `rgba(255, 255, 255, 0.07)` 淡灰反馈。
+- **左侧栏上下滑动卡顿（全新 DOM 单行插入提速 40–80 倍）**：
+  - 将 3 组泛化 `+ div` / `+ .h-px + div` 相邻兄弟选择器替换为直接属性标记，避免 Blink 在虚拟列表父容器（`conversation-list-sidebar > div`）上打上单向粘滞位 `ChildrenAffectedByDirectAdjacentRules` 导致每次头部/中部增删行整棵树重算（`16.4ms` → `0.2–0.4ms`）：底部 `Settings` 分隔线/容器（`data-cd-sb-foot-sep` / `data-cd-sb-foot`）、展开态工具/思考竖线（`data-cd-exp-rail`，`aria-expanded` 变化时微任务同步）与主对话区尾部 spacer（`data-cd-tail-spacer`）。*（已挂载的旧窗口需重载窗口或重新挂载侧栏以清除单向标志位。）*
+  - 在 `rootObserver` 中对 `conversation-list-sidebar` 内部常规 `childList` 变更短路，滚动不再误唤醒主区 `statusKick` / `railKick` / `dividerKick`（消除每帧 `evaluate()` 调 `getClientRects()` 触发的 `17.5–19.4ms` 强制同步重算）；即使重载窗口前，滚动平均帧耗时也已下降近半（程序化 `69.9ms → 35.6ms`；真实滚轮 `66.1ms → 42.8ms`）。
+  - 为 `syncSidebarScrollTop()` 增加值变更守卫，`--cd-sb-top` 与 `--cd-sb-nav-h` 未变化时不再写入，消除每 2 秒一次的 `17.2ms` 全侧栏继承变量重算。
+- **底栏 `Turbo` 与上下文圆环重叠**：将非新建页底栏 Grid 第 4 列从 `28px` 放宽至 `40px`（容纳 `22px` 圆环 + `18px` 右边距）、第 3 列改为 `auto`，`[data-testid="permissions-selector-trigger"]` 设 `margin-right: 6px`，`Turbo` 左移约 `16px`（`Turbo ↔ 圆环` 从 `-6px` 重叠变为 `10px` 间距，`模型名 ↔ Turbo` 从 `29px` 收敛为 `13.7px`），圆环右边缘（`1293.5px`）与上方输入区/操作按钮零位移。
+
 ## [1.4.0] - 2026-12-07
 
 新增纯手动触发、带 SHA-256 完整性校验的一键升级工具，并补齐中英双语 Keep a Changelog 日志。
@@ -97,6 +112,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.1.0...v1.2.0
