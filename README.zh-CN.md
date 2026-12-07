@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.5.1" src="https://img.shields.io/badge/version-1.5.1-6e6e73">
+  <img alt="Version 1.5.2" src="https://img.shields.io/badge/version-1.5.2-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -65,7 +65,7 @@
 
 常见桌面端皮肤往往只改背景色与圆角，容易带来字体发糊、样式重算飙升或滚动异常。`suzhe-graphite` 聚焦日常高频使用中的 **8 个具体工程问题**：
 
-| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.5.1` |
+| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.5.2` |
 |---|---|---|
 | **顶部“双额头”与 macOS 黑条** | 菜单行 + 标题栏叠两层；粗暴折叠会导致 macOS 顶部出现黑条 | **平台自适应 `43px` 顶栏**：Win/Linux 合并为单行拖动区并停靠三键；macOS 保留原生安全区、衔接 `var(--cd-surface-0)`，无自定义三键时不留 `104px` 右侧空位 |
 | **离线 / 网络受限时模型图标消失** | 远端 `gstatic.com` 图标失败时 React `onError` 静默卸载 `<img>` 变空白 | **离线几何 SVG 回退**：仅当原生 `<img>` 缺失或 `naturalWidth === 0` 时渲染原创内联四角星（`data:image/svg+xml`），正常加载时零干预 |

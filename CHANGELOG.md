@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.2] - 2026-12-07
+
+Desktop-native finishing touches: symmetric top/bottom scroll fade skirts, directional popover `transform-origin` anchoring, empty-listbox ghost guard, surface-adaptive inline code badges, warm terracotta text selection, and bottom-bar ClearType layer preservation.
+
+### Fixed
+- **Empty / inert `[role="listbox"]` ghost border & `transition: all` (`src/css/00-base-and-settings.css`, `50-light-theme.css`)**: Excluded `:empty` and `[data-base-ui-inert]` listboxes (such as idle Lexical typeahead containers) from popover padding, border, and shadow rules, and replaced unguarded `transition: all` on non-overlay menus/listboxes with `opacity 90ms, transform 90ms`.
+- **Bottom-bar 1080p LCD ClearType subpixel layer (`src/css/20-composer-and-scroll.css`)**: Restored the floating composer host's dedicated opaque compositing layer (`will-change: opacity` from `70-composer-pill-and-home.css`) so Row-3 model and permission labels are never squashed into adjacent transparent overlays on Windows 1x LCD displays.
+- **Inline code legibility inside user message bubbles (`src/css/40-typography-and-markdown.css`)**: Switched inline `code` (across both `[data-markdown-root]` and `[data-testid="user-message-content"]`) from flat `#242424` / `#ECEAE4` to surface-adaptive translucent fills with a `1px` micro-border (`rgba(255, 255, 255, 0.065)` + `0.075` border in dark; `rgba(26, 25, 24, 0.055)` + `0.08` border in light, `5px` radius) so badges stay crisp on canvas, blockquotes, and user bubbles alike.
+
+### Changed
+- **Top `16px` scroll fade skirt (`src/css/20-composer-and-scroll.css`)**: Added a zero-repaint `16px` top gradient skirt beneath the titlebar (`[data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before`, automatically bypassed on `home` and `browser-hole` views, `right: 14px` clear of the overlay scrollbar) so scrolled chat lines dissolve smoothly instead of clipping abruptly against the header border.
+- **Directional popover growth anchoring & tactile keycap polish (`src/css/00-base-and-settings.css`, `50-light-theme.css`)**:
+  - Bound `.agy-overlay` `transform-origin` to `data-side` (`top` / `bottom` / `left` / `right`) and `data-align` (`start` / `center` / `end`) so menus expand physically from their trigger edge.
+  - Replaced cold-blue `::selection` and `:focus-visible` outlines with warm terracotta selection highlights (`rgba(217, 119, 87, 0.28)` dark / `rgba(198, 97, 63, 0.18)` light) and neutral graphite focus rings, plus subtle `1px` keycap bevel highlights on enabled `[data-testid="send-button"]`.
+
 ## [1.5.1] - 2026-12-07
 
 Zero-interference scroll/typing hot-paths for both low-end integrated GPUs and 240Hz displays, asymmetric micro-switch button damping (`0ms` press / `70–75ms` rebound), concentric menu geometry (`12px = 8px + 4px`), and dual-layer composer focus lock-in.
@@ -178,6 +193,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3

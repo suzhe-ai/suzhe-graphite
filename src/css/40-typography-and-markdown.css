@@ -693,11 +693,12 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote li + li {
 }
 
 /* Inline code — ultra-quiet borderless micro-tint (#242424 on #191919, #282828 inside #1F1F1F blockquote) */
-html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > code {
-  background-color: #ECEAE4 !important;
+html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > code,
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
+  background-color: rgba(26, 25, 24, 0.055) !important;
   color: #2B2925 !important;
-  border: 0 !important;
-  border-radius: 4px !important;
+  border: 1px solid rgba(26, 25, 24, 0.08) !important;
+  border-radius: 5px !important;
   padding: 1px 5px !important;
   margin: 0 1px !important;
   font-size: 13px !important;
@@ -706,13 +707,14 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > cod
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
-  background-color: #E4E1D9 !important;
+  background-color: rgba(26, 25, 24, 0.075) !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code {
-  background-color: #242424 !important;
-  color: #DFDFDF !important;
-  border: 0 !important;
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code,
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
+  background-color: rgba(255, 255, 255, 0.065) !important;
+  color: #E6E6E6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote :not(pre):not(.code-block) > code {

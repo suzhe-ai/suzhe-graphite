@@ -144,12 +144,25 @@ html:is(#cd#cd#cd, *) body.dark {
 }
 
 html:is(#cd#cd#cd, *) body.dark :focus-visible {
-  outline-color: rgba(116, 171, 226, 0.6) !important;
+  outline-color: rgba(235, 235, 235, 0.42) !important;
   outline-width: 1.5px !important;
+  outline-offset: 1px !important;
 }
 
-::selection {
-  background-color: var(--cd-selection, color-mix(in srgb, var(--primary) 26%, transparent)) !important;
+html:is(#cd#cd#cd, *) body:not(.dark) :focus-visible {
+  outline-color: rgba(26, 25, 24, 0.34) !important;
+  outline-width: 1.5px !important;
+  outline-offset: 1px !important;
+}
+
+body.dark ::selection {
+  background-color: rgba(217, 119, 87, 0.28) !important;
+  color: #F5F5F5 !important;
+}
+
+body:not(.dark) ::selection {
+  background-color: rgba(198, 97, 63, 0.18) !important;
+  color: #1A1918 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .compact-tooltip {
@@ -218,6 +231,38 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"] .opacit
   color: var(--cd-fg-3) !important;
   opacity: 1 !important;
   font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="top"] {
+  transform-origin: bottom center !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="top"][data-align="start"] {
+  transform-origin: bottom left !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="top"][data-align="end"] {
+  transform-origin: bottom right !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="bottom"] {
+  transform-origin: top center !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="bottom"][data-align="start"] {
+  transform-origin: top left !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="bottom"][data-align="end"] {
+  transform-origin: top right !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="left"] {
+  transform-origin: center right !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="right"] {
+  transform-origin: center left !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .agy-overlay[role="menu"] {
@@ -930,8 +975,8 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"] {
   color: #191919 !important;
   border: 0 !important;
   border-radius: 8px !important;
-  box-shadow: none !important;
-  transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease), transform 80ms var(--cd-ease) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+  transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease), transform 75ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"] svg {
@@ -951,6 +996,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled,
 html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"] {
   background-color: #3A3A3A !important;
   color: #7A7A7A !important;
+  box-shadow: none !important;
   opacity: 1 !important;
 }
 
@@ -996,13 +1042,25 @@ html:is(#cd#cd#cd, *) body.dark .agy-button-icon-lg:hover {
 }
 
 html:is(#cd#cd#cd, *) body.dark [role="menu"],
-html:is(#cd#cd#cd, *) body.dark [role="listbox"] {
+html:is(#cd#cd#cd, *) body.dark [role="listbox"]:not(:empty):not([data-base-ui-inert]) {
   background-color: var(--cd-popover) !important;
   border: 1px solid #363636 !important;
   border-radius: 12px !important;
   padding: 4px !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 10px 28px rgba(0, 0, 0, 0.46) !important;
   backdrop-filter: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [role="listbox"]:is(:empty, [data-base-ui-inert]) {
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body :is([role="menu"], [role="listbox"]):not(.agy-overlay) {
+  transition: opacity 90ms var(--cd-ease), transform 90ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [role="menuitem"],

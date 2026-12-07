@@ -4,6 +4,21 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.5.2] - 2026-12-07
+
+原生桌面级终极细节收官：顶底对称丝绸消隐遮罩、弹出菜单方向锚点物理生长、空 `listbox` 幽灵框清除、多层自适应镶嵌行内代码、暖陶土文本选区与底栏 1080p ClearType 独立合成层保护。
+
+### 修复
+- **空 / 惰性 `[role="listbox"]` 幽灵边框与 `transition: all`（`src/css/00-base-and-settings.css`、`50-light-theme.css`）**：将 `:empty` 与 `[data-base-ui-inert]`（如 Lexical 待命自动补全空容器）排除出菜单内边距、边框与阴影规则，并将非 `.agy-overlay` 列表框的泛化 `transition: all` 收敛为 `opacity 90ms, transform 90ms`。
+- **底栏 1080p LCD ClearType 独立不透明合成层（`src/css/20-composer-and-scroll.css`）**：恢复浮动输入框宿主的独立不透明合成层（`will-change: opacity`），防止底栏模型名与权限文字在 Windows 1x 屏幕上被合并进透明覆盖层而退化为灰度抗锯齿。
+- **用户气泡内行内代码发暗糊边（`src/css/40-typography-and-markdown.css`）**：将正文与用户气泡内的行内 `code` 统一升级为多层自适应半透叠色 + `1px` 镶嵌微描边（深色 `rgba(255, 255, 255, 0.065)` + `0.075` 描边；浅色 `rgba(26, 25, 24, 0.055)` + `0.08` 描边，`5px` 圆角），在画布、引用块与用户气泡上均层次分明且不撑破行高。
+
+### 变更
+- **聊天区顶部 `16px` 丝绸消隐裙边（`src/css/20-composer-and-scroll.css`）**：在标题栏正下方补齐零重绘成本的 `16px` 静态背景渐变遮罩（避开右侧悬浮滚动条，新建页与实时浏览器挖空态自动旁路），消除文字向上滚动撞击标题栏横线的一刀硬切感，与底部 `22px` 消隐裙边对称呼应。
+- **弹出菜单方向锚点生长与键帽/选区调性统一（`src/css/00-base-and-settings.css`、`50-light-theme.css`）**：
+  - 按 `data-side`（`top` / `bottom` / `left` / `right`）与 `data-align`（`start` / `center` / `end`）精准绑定 `.agy-overlay` 的 `transform-origin`，菜单从所点按钮边缘自然弹出。
+  - 将默认刺眼冷蓝的 `::selection` 划选高亮与 `:focus-visible` 焦点环替换为暖陶土琥珀选区（深色 `rgba(217, 119, 87, 0.28)` / 浅色 `rgba(198, 97, 63, 0.18)`）与克制中性石墨焦点环，并为可发送态 `[data-testid="send-button"]` 补齐 `1px` 立体键帽顶棱线。
+
 ## [1.5.1] - 2026-12-07
 
 兼顾低配核显电脑与 240Hz 高刷屏的深度精修：清零滚动与打字期主线程唤醒、落地非对称机械轴微动阻尼（按下 `0ms` 触底 / 松手 `70–75ms` 脆弹）、`12px = 8px + 4px` 菜单同心圆角公差与输入框双层短半径阴影聚焦锁定。
@@ -177,6 +192,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3

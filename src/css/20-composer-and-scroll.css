@@ -9,12 +9,27 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink
   padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem) !important;
   transition: padding-left 500ms var(--ease-expo-out), padding-right 500ms var(--ease-expo-out) !important;
   pointer-events: none;
-  will-change: auto !important;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 > .w-full {
   pointer-events: auto;
   will-change: auto !important;
+}
+
+body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 14px;
+  height: 16px;
+  z-index: 12;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #FAF9F6 0%, rgba(250, 249, 246, 0) 100%);
+}
+
+body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
+  background: linear-gradient(to bottom, #191919 0%, rgba(25, 25, 25, 0) 100%);
 }
 
 /* P0 fix: Keep bottom composer reserve INSIDE AutoScroll contentRef (.mx-auto > div) instead of viewport ::after

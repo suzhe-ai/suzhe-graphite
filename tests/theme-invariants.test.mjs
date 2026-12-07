@@ -92,7 +92,15 @@ test("240Hz tactile responsiveness removes sidebar/menu hover trails and keeps 0
 test("scroll hot-paths avoid forced win-controls reflow and menus enforce 12px/8px/4px concentric radii", () => {
   assert.doesNotMatch(js, /const scan = \(\) => \{[\s\S]{0,120}_syncWinControls\(\)/);
   assert.match(js, /tgt\.closest\('\[data-ag-plugin-ui\], \[data-lexical-editor="true"\]'\)/);
-  assert.match(css, /body\.dark \[role="menu"\],\s*html:is\(#cd#cd#cd, \*\) body\.dark \[role="listbox"\]\s*\{[^}]*border-radius:\s*12px\s*!important;\s*padding:\s*4px\s*!important/);
+  assert.match(css, /body\.dark \[role="menu"\],\s*html:is\(#cd#cd#cd, \*\) body\.dark \[role="listbox"\]:not\(:empty\):not\(\[data-base-ui-inert\]\)\s*\{[^}]*border-radius:\s*12px\s*!important;\s*padding:\s*4px\s*!important/);
   assert.match(css, /body\.dark \[role="menuitem"\],\s*html:is\(#cd#cd#cd, \*\) body\.dark \[role="option"\]\s*\{[^}]*border-radius:\s*8px\s*!important/);
   assert.match(css, /transform:\s*scale\(0\.95\)\s*!important/);
+});
+
+test("top scroll fade skirt, directional popover anchor, warm terracotta selection, and empty listbox guard", () => {
+  assert.match(css, /\[data-testid="conversation-view"\] > \.relative\.self-stretch\.flex-grow::before/);
+  assert.match(css, /\.agy-overlay\[data-side="top"\]\[data-align="start"\]\s*\{[^}]*transform-origin:\s*bottom left/);
+  assert.match(css, /body\.dark ::selection\s*\{[^}]*rgba\(217,\s*119,\s*87,\s*0\.28\)/);
+  assert.match(css, /\[role="listbox"\]:is\(:empty, \[data-base-ui-inert\]\)/);
+  assert.match(css, /\[data-testid="user-message-content"\] :not\(pre\):not\(\.code-block\) > code/);
 });

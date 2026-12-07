@@ -430,7 +430,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"] {
   color: #FFFFFF !important;
   border: 0 !important;
   border-radius: 8px !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(26, 25, 24, 0.18) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:hover:not(:disabled) {
@@ -441,13 +441,15 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:active:not(:di
   transform: scale(0.97) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled {
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"] {
   background-color: #DED9CE !important;
   color: #9A9489 !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [role="menu"],
-html:is(#cd#cd#cd, *) body:not(.dark) [role="listbox"] {
+html:is(#cd#cd#cd, *) body:not(.dark) [role="listbox"]:not(:empty):not([data-base-ui-inert]) {
   background-color: var(--cd-surface-3) !important;
   border: 1px solid var(--cd-border-strong) !important;
   border-radius: 12px !important;

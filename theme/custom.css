@@ -144,12 +144,25 @@ html:is(#cd#cd#cd, *) body.dark {
 }
 
 html:is(#cd#cd#cd, *) body.dark :focus-visible {
-  outline-color: rgba(116, 171, 226, 0.6) !important;
+  outline-color: rgba(235, 235, 235, 0.42) !important;
   outline-width: 1.5px !important;
+  outline-offset: 1px !important;
 }
 
-::selection {
-  background-color: var(--cd-selection, color-mix(in srgb, var(--primary) 26%, transparent)) !important;
+html:is(#cd#cd#cd, *) body:not(.dark) :focus-visible {
+  outline-color: rgba(26, 25, 24, 0.34) !important;
+  outline-width: 1.5px !important;
+  outline-offset: 1px !important;
+}
+
+body.dark ::selection {
+  background-color: rgba(217, 119, 87, 0.28) !important;
+  color: #F5F5F5 !important;
+}
+
+body:not(.dark) ::selection {
+  background-color: rgba(198, 97, 63, 0.18) !important;
+  color: #1A1918 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .compact-tooltip {
@@ -218,6 +231,38 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"] .opacit
   color: var(--cd-fg-3) !important;
   opacity: 1 !important;
   font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="top"] {
+  transform-origin: bottom center !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="top"][data-align="start"] {
+  transform-origin: bottom left !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="top"][data-align="end"] {
+  transform-origin: bottom right !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="bottom"] {
+  transform-origin: top center !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="bottom"][data-align="start"] {
+  transform-origin: top left !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="bottom"][data-align="end"] {
+  transform-origin: top right !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="left"] {
+  transform-origin: center right !important;
+}
+
+html:is(#cd#cd#cd, *) body .agy-overlay[data-side="right"] {
+  transform-origin: center left !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .agy-overlay[role="menu"] {
@@ -930,8 +975,8 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"] {
   color: #191919 !important;
   border: 0 !important;
   border-radius: 8px !important;
-  box-shadow: none !important;
-  transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease), transform 80ms var(--cd-ease) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+  transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease), transform 75ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"] svg {
@@ -951,6 +996,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled,
 html:is(#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"] {
   background-color: #3A3A3A !important;
   color: #7A7A7A !important;
+  box-shadow: none !important;
   opacity: 1 !important;
 }
 
@@ -996,13 +1042,25 @@ html:is(#cd#cd#cd, *) body.dark .agy-button-icon-lg:hover {
 }
 
 html:is(#cd#cd#cd, *) body.dark [role="menu"],
-html:is(#cd#cd#cd, *) body.dark [role="listbox"] {
+html:is(#cd#cd#cd, *) body.dark [role="listbox"]:not(:empty):not([data-base-ui-inert]) {
   background-color: var(--cd-popover) !important;
   border: 1px solid #363636 !important;
   border-radius: 12px !important;
   padding: 4px !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 10px 28px rgba(0, 0, 0, 0.46) !important;
   backdrop-filter: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [role="listbox"]:is(:empty, [data-base-ui-inert]) {
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body :is([role="menu"], [role="listbox"]):not(.agy-overlay) {
+  transition: opacity 90ms var(--cd-ease), transform 90ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [role="menuitem"],
@@ -1513,12 +1571,27 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink
   padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem) !important;
   transition: padding-left 500ms var(--ease-expo-out), padding-right 500ms var(--ease-expo-out) !important;
   pointer-events: none;
-  will-change: auto !important;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 > .w-full {
   pointer-events: auto;
   will-change: auto !important;
+}
+
+body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 14px;
+  height: 16px;
+  z-index: 12;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #FAF9F6 0%, rgba(250, 249, 246, 0) 100%);
+}
+
+body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
+  background: linear-gradient(to bottom, #191919 0%, rgba(25, 25, 25, 0) 100%);
 }
 
 /* P0 fix: Keep bottom composer reserve INSIDE AutoScroll contentRef (.mx-auto > div) instead of viewport ::after
@@ -2718,11 +2791,12 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote li + li {
 }
 
 /* Inline code — ultra-quiet borderless micro-tint (#242424 on #191919, #282828 inside #1F1F1F blockquote) */
-html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > code {
-  background-color: #ECEAE4 !important;
+html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > code,
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
+  background-color: rgba(26, 25, 24, 0.055) !important;
   color: #2B2925 !important;
-  border: 0 !important;
-  border-radius: 4px !important;
+  border: 1px solid rgba(26, 25, 24, 0.08) !important;
+  border-radius: 5px !important;
   padding: 1px 5px !important;
   margin: 0 1px !important;
   font-size: 13px !important;
@@ -2731,13 +2805,14 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > cod
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
-  background-color: #E4E1D9 !important;
+  background-color: rgba(26, 25, 24, 0.075) !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code {
-  background-color: #242424 !important;
-  color: #DFDFDF !important;
-  border: 0 !important;
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code,
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
+  background-color: rgba(255, 255, 255, 0.065) !important;
+  color: #E6E6E6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
@@ -3308,7 +3383,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"] {
   color: #FFFFFF !important;
   border: 0 !important;
   border-radius: 8px !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(26, 25, 24, 0.18) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:hover:not(:disabled) {
@@ -3319,13 +3394,15 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:active:not(:di
   transform: scale(0.97) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled {
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"] {
   background-color: #DED9CE !important;
   color: #9A9489 !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [role="menu"],
-html:is(#cd#cd#cd, *) body:not(.dark) [role="listbox"] {
+html:is(#cd#cd#cd, *) body:not(.dark) [role="listbox"]:not(:empty):not([data-base-ui-inert]) {
   background-color: var(--cd-surface-3) !important;
   border: 1px solid var(--cd-border-strong) !important;
   border-radius: 12px !important;
