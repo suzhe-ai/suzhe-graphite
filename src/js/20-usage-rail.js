@@ -5,39 +5,10 @@
   const RAIL_W = 280;
   const MIN_CHAT_W = 600;
   const sx = (pct) => (Math.max(0, Math.min(100, Number(pct) || 0)) / 100).toFixed(4);
-  const readUiZh = () => {
-    const agLang = (document.documentElement.getAttribute("data-ag-lang") || "").trim().toLowerCase();
-    if (agLang) return agLang.startsWith("zh");
-    if (typeof window.__ag_runtime_ui_lang === "string" && window.__ag_runtime_ui_lang) {
-      return window.__ag_runtime_ui_lang.toLowerCase().startsWith("zh");
-    }
-    const docLang = (document.documentElement.lang || "").trim().toLowerCase();
-    if (docLang) return docLang.startsWith("zh");
-    return !!(typeof ctx !== "undefined" && ctx && ctx.modules && ctx.modules.i18n);
-  };
-  let lastUiZh = readUiZh();
-  const detectZh = () => {
-    try {
-      const saved = localStorage.getItem(LS_LANG);
-      if (saved === "zh") return true;
-      if (saved === "en") return false;
-    } catch {}
-    return lastUiZh;
-  };
+  const LOCALE_BADGE = { en: "EN", "zh-CN": "中文", "zh-TW": "繁中", ja: "日本語", ko: "한국어" };
+  const readHostLocale = () => (_bus.getLocale ? _bus.getLocale() : "en");
+  let lastHostLocale = readHostLocale();
   const DICT = {
-    zh: {
-      session: "会话", model: "模型", status: "状态", live: "生成中", idle: "空闲", turns: "轮次 / 调用",
-      context: "上下文", instr: "指令与工具", conv: "对话内容", free: "剩余可用", window: "窗口占用",
-      speed: "输出速度", stream: "流式速度", e2e: "端到端速度", ttft: "首字延迟", wait: "等待耗时", duration: "本次耗时",
-      cache: "缓存", hitLast: "本次命中", cacheRead: "缓存读取", newIn: "新增输入", hitSession: "会话命中", cacheSession: "会话缓存读取",
-      tokens: "Token 用量", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
-      think: "思考", resp: "正文", merged: "思考与正文合并计数", steps: "步", outUnit: "输出",
-      empty: "当前会话暂无用量数据，发送消息后会自动显示。", waiting: "正在读取用量数据…",
-      updated: "更新于", gen: "调用", toggle: "用量面板 (Ctrl+Shift+U)", switchLang: "EN", switchTitle: "Switch panel to English",
-      rawNote: "原始数据模式（数据格式变化后自动启用）",
-      usageKicker: "实时用量", kpiCtx: "上下文", kpiSpeed: "速度", kpiCache: "缓存",
-      collapseAll: "全部折叠", expandAll: "全部展开"
-    },
     en: {
       session: "Session", model: "Model", status: "Status", live: "Generating", idle: "Idle", turns: "Turns / calls",
       context: "Context", instr: "Instructions & tools", conv: "Conversation", free: "Free", window: "Window",
@@ -46,27 +17,123 @@
       tokens: "Tokens", inputLast: "Input (last call)", outLast: "Output (last call)", outTurn: "Output (this turn)", inSession: "New input (session)", outSession: "Output (session)", subagents: "Subagents",
       think: "think", resp: "resp", merged: "think + resp merged", steps: "steps", outUnit: "out",
       empty: "No usage data for this conversation yet. It appears after the next reply.", waiting: "Loading usage data…",
-      updated: "Updated", gen: "Call", toggle: "Usage panel (Ctrl+Shift+U)", switchLang: "中文", switchTitle: "切换面板为中文",
+      updated: "Updated", gen: "Call #{n}", toggle: "Usage panel (Ctrl+Shift+U)", switchTitle: "Switch usage panel language",
       rawNote: "Raw mode (data format changed)",
       usageKicker: "Usage", kpiCtx: "Context", kpiSpeed: "Speed", kpiCache: "Cache",
-      collapseAll: "Collapse all", expandAll: "Expand all"
+      collapseAll: "Collapse all", expandAll: "Expand all",
+      unitH: "h", unitM: "m", unitS: "s"
+    },
+    "zh-CN": {
+      session: "会话", model: "模型", status: "状态", live: "生成中", idle: "空闲", turns: "轮次 / 调用",
+      context: "上下文", instr: "指令与工具", conv: "对话内容", free: "剩余可用", window: "窗口占用",
+      speed: "输出速度", stream: "流式速度", e2e: "端到端速度", ttft: "首字延迟", wait: "等待耗时", duration: "本次耗时",
+      cache: "缓存", hitLast: "本次命中", cacheRead: "缓存读取", newIn: "新增输入", hitSession: "会话命中", cacheSession: "会话缓存读取",
+      tokens: "Token 用量", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
+      think: "思考", resp: "正文", merged: "思考与正文合并计数", steps: "步", outUnit: "输出",
+      empty: "当前会话暂无用量数据，发送消息后会自动显示。", waiting: "正在读取用量数据…",
+      updated: "更新于", gen: "第 {n} 次调用", toggle: "用量面板 (Ctrl+Shift+U)", switchTitle: "切换用量面板语言",
+      rawNote: "原始数据模式（数据格式已变更）",
+      usageKicker: "实时用量", kpiCtx: "上下文", kpiSpeed: "速度", kpiCache: "缓存",
+      collapseAll: "全部折叠", expandAll: "全部展开",
+      unitH: "小时", unitM: "分", unitS: "秒"
+    },
+    "zh-TW": {
+      session: "工作階段", model: "模型", status: "狀態", live: "產生中", idle: "閒置", turns: "輪次 / 呼叫",
+      context: "內容視窗", instr: "指令與工具", conv: "對話內容", free: "剩餘可用", window: "視窗佔用",
+      speed: "輸出速度", stream: "串流速度", e2e: "端對端速度", ttft: "首字延遲", wait: "等待耗時", duration: "本次耗時",
+      cache: "快取", hitLast: "本次命中", cacheRead: "快取讀取", newIn: "新增輸入", hitSession: "工作階段命中", cacheSession: "工作階段快取讀取",
+      tokens: "Token 用量", inputLast: "本次輸入", outLast: "本次輸出", outTurn: "本輪輸出", inSession: "工作階段新增輸入", outSession: "工作階段總輸出", subagents: "子 Agent",
+      think: "思考", resp: "本文", merged: "思考與本文合併計數", steps: "步", outUnit: "輸出",
+      empty: "目前對話尚無用量資料，傳送訊息後將自動顯示。", waiting: "正在讀取用量資料…",
+      updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量面板 (Ctrl+Shift+U)", switchTitle: "切換用量面板語言",
+      rawNote: "原始資料模式（資料格式已變更）",
+      usageKicker: "即時用量", kpiCtx: "內容視窗", kpiSpeed: "速度", kpiCache: "快取",
+      collapseAll: "全部摺疊", expandAll: "全部展開",
+      unitH: "小時", unitM: "分", unitS: "秒"
+    },
+    ja: {
+      session: "セッション", model: "モデル", status: "ステータス", live: "生成中", idle: "待機中", turns: "ターン / 呼出",
+      context: "コンテキスト", instr: "指示とツール", conv: "会話", free: "空き", window: "使用量",
+      speed: "速度", stream: "出力速度", e2e: "全体速度", ttft: "初回トークン", wait: "待機時間", duration: "所要時間",
+      cache: "キャッシュ", hitLast: "ヒット率（直近）", cacheRead: "キャッシュ読込", newIn: "新規入力", hitSession: "ヒット率（累計）", cacheSession: "キャッシュ読込（累計）",
+      tokens: "トークン", inputLast: "入力（直近）", outLast: "出力（直近）", outTurn: "出力（今ターン）", inSession: "新規入力（累計）", outSession: "総出力（累計）", subagents: "サブエージェント",
+      think: "思考", resp: "応答", merged: "思考・応答合算", steps: "ステップ", outUnit: "出力",
+      empty: "この会話の使用量データはまだありません。次の返信後に表示されます。", waiting: "使用量を読み込み中…",
+      updated: "更新", gen: "呼出 #{n}", toggle: "使用量パネル (Ctrl+Shift+U)", switchTitle: "使用量パネルの言語を切替",
+      rawNote: "生データ表示（形式変更のため）",
+      usageKicker: "使用量", kpiCtx: "コンテキスト", kpiSpeed: "速度", kpiCache: "キャッシュ",
+      collapseAll: "すべて折りたたむ", expandAll: "すべて展開",
+      unitH: "時間", unitM: "分", unitS: "秒"
+    },
+    ko: {
+      session: "세션", model: "모델", status: "상태", live: "생성 중", idle: "유휴", turns: "턴 / 호출",
+      context: "컨텍스트", instr: "지침 및 도구", conv: "대화", free: "여유", window: "사용량",
+      speed: "속도", stream: "출력 속도", e2e: "종단 간 속도", ttft: "첫 토큰 지연", wait: "대기 시간", duration: "소요 시간",
+      cache: "캐시", hitLast: "적중률 (최근)", cacheRead: "캐시 읽기", newIn: "신규 입력", hitSession: "적중률 (세션)", cacheSession: "캐시 읽기 (세션)",
+      tokens: "토큰", inputLast: "입력 (최근)", outLast: "출력 (최근)", outTurn: "출력 (이번 턴)", inSession: "신규 입력 (세션)", outSession: "총 출력 (세션)", subagents: "하위 에이전트",
+      think: "추론", resp: "응답", merged: "추론·응답 합산", steps: "단계", outUnit: "출력",
+      empty: "이 대화의 사용량 데이터가 아직 없습니다. 다음 응답 후 표시됩니다.", waiting: "사용량 데이터 불러오는 중…",
+      updated: "업데이트", gen: "호출 #{n}", toggle: "사용량 패널 (Ctrl+Shift+U)", switchTitle: "사용량 패널 언어 전환",
+      rawNote: "원본 데이터 모드 (형식 변경)",
+      usageKicker: "사용량", kpiCtx: "컨텍스트", kpiSpeed: "속도", kpiCache: "캐시",
+      collapseAll: "모두 접기", expandAll: "모두 펼치기",
+      unitH: "시간", unitM: "분", unitS: "초"
     }
   };
-  let zh = detectZh();
-  let T = zh ? DICT.zh : DICT.en;
-  const locSub = (s) =>
-    !zh || !s
-      ? s
-      : String(s)
-          .replace(/\bSubagents\b/g, "子 Agent")
-          .replace(/\bsyncing\b/g, "同步中")
-          .replace(/\bcalls\b/g, "次调用")
-          .replace(/\bcall\b/g, "次调用")
-          .replace(/\bNew\b/g, "新增")
-          .replace(/\bCache\b/g, "缓存")
-          .replace(/\bOut\b/g, "输出")
-          .replace(/\bIndexing\b/g, "正在索引")
-          .replace(/\bsub-sessions/g, "个子会话");
+  const SUB_TERMS = {
+    en: { sub: "Subagents", sync: "syncing", calls: "calls", newT: "New", cache: "Cache", out: "Out", idx: "Indexing", sess: "sub-sessions", think: "Think", resp: "Resp", total: "Total" },
+    "zh-CN": { sub: "子 Agent", sync: "同步中", calls: "次调用", newT: "新增", cache: "缓存", out: "输出", idx: "正在索引", sess: "个子会话", think: "思考", resp: "正文", total: "总计" },
+    "zh-TW": { sub: "子 Agent", sync: "同步中", calls: "次呼叫", newT: "新增", cache: "快取", out: "輸出", idx: "正在索引", sess: "個子工作階段", think: "思考", resp: "本文", total: "總計" },
+    ja: { sub: "サブエージェント", sync: "同期中", calls: "回呼出", newT: "新規", cache: "キャッシュ", out: "出力", idx: "インデックス中", sess: "件のサブセッション", think: "思考", resp: "応答", total: "合計" },
+    ko: { sub: "하위 에이전트", sync: "동기화 중", calls: "회 호출", newT: "신규", cache: "캐시", out: "출력", idx: "인덱싱 중", sess: "개 하위 세션", think: "추론", resp: "응답", total: "합계" }
+  };
+  const RAW_LABEL_MAP = [
+    [/^(Throughput|生成速度)$/i, "speed"],
+    [/^(Latency|响应耗时)$/i, "duration"],
+    [/^(Context|当前上下文)$/i, "context"],
+    [/^(Step Output|本步输出量)$/i, "outLast"],
+    [/^(Turn Total|本轮合计)$/i, "outTurn"],
+    [/^(Total Input|累计输入量)$/i, "inSession"],
+    [/^(Total Output|累计输出量)$/i, "outSession"],
+    [/^(Subagents|子\s*Agent)$/i, "subagents"]
+  ];
+  const detectLocale = () => {
+    try {
+      const saved = localStorage.getItem(LS_LANG);
+      if (saved) {
+        const norm = _bus.normLocale ? _bus.normLocale(saved) : saved === "zh" ? "zh-CN" : saved;
+        if (DICT[norm]) return norm;
+      }
+    } catch {}
+    return DICT[lastHostLocale] ? lastHostLocale : "en";
+  };
+  let lang = detectLocale();
+  let T = DICT[lang] || DICT.en;
+  const nextToggleLocale = () => (lang === "en" ? (lastHostLocale !== "en" && DICT[lastHostLocale] ? lastHostLocale : "zh-CN") : "en");
+  const toggleBadge = () => LOCALE_BADGE[nextToggleLocale()] || "EN";
+  const locSub = (s) => {
+    if (!s) return s;
+    const m = SUB_TERMS[lang] || SUB_TERMS.en;
+    return String(s)
+      .replace(/子\s*Agent|\bSubagents?\b/gi, m.sub)
+      .replace(/正在索引|\bIndexing\b/gi, m.idx)
+      .replace(/同步中|\bsyncing\b/gi, m.sync)
+      .replace(/个子会话|\bsub-sessions?\b/gi, m.sess)
+      .replace(/次调用|\bcalls?\b/gi, m.calls)
+      .replace(/思考链|\bThink\b/g, m.think)
+      .replace(/正文\/工具|\bResp\b/g, m.resp)
+      .replace(/新增|\bNew\b/g, m.newT)
+      .replace(/缓存读取|缓存|\bCache\b/g, m.cache)
+      .replace(/输出|\bOut\b/g, m.out)
+      .replace(/总计|\bTotal\b/g, m.total);
+  };
+  const locRawLabel = (lbl) => {
+    const s = String(lbl || "").trim();
+    for (let i = 0; i < RAW_LABEL_MAP.length; i++) {
+      if (RAW_LABEL_MAP[i][0].test(s)) return T[RAW_LABEL_MAP[i][1]] || s;
+    }
+    return locSub(s);
+  };
 
   const ICON = {
     model: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
@@ -113,15 +180,16 @@
   const fmtSec = (s) => {
     const n = parseFloat(s);
     if (!Number.isFinite(n)) return "—";
+    const sp = lang === "zh-CN" || lang === "zh-TW" || lang === "ja" ? " " : "";
     if (n >= 59.95) {
       const total = Math.round(n);
       const hrs = Math.floor(total / 3600);
       const mins = Math.floor((total % 3600) / 60);
       const secs = total % 60;
-      if (hrs > 0) return mins ? `${hrs}h ${mins}m` : `${hrs}h`;
-      return secs ? `${mins}m ${secs}s` : `${mins}m`;
+      if (hrs > 0) return mins ? `${hrs}${sp}${T.unitH} ${mins}${sp}${T.unitM}` : `${hrs}${sp}${T.unitH}`;
+      return secs ? `${mins}${sp}${T.unitM} ${secs}${sp}${T.unitS}` : `${mins}${sp}${T.unitM}`;
     }
-    return (n >= 10 ? n.toFixed(1) : n.toFixed(2)) + "s";
+    return (n >= 10 ? n.toFixed(1) : n.toFixed(2)) + sp + T.unitS;
   };
   const pick = (text, re) => {
     const m = text.match(re);
@@ -354,14 +422,14 @@
       }
       if (res.state === "raw") {
         res.groups.forEach((g, i) => {
-          const body = g.rows.map(([l, v]) => (l ? row("sigma", l, "", { sub: v }) : `<div class="cd-empty">${esc(v)}</div>`)).join("");
-          addSec("raw" + i, g.title || T.tokens, g.meta ? `<span>${esc(g.meta)}</span>` : "", body);
+          const body = g.rows.map(([l, v]) => (l ? row("sigma", locRawLabel(l), "", { sub: locSub(v) }) : `<div class="cd-empty">${esc(locSub(v))}</div>`)).join("");
+          addSec("raw" + i, g.title ? locRawLabel(g.title) : T.tokens, g.meta ? `<span>${esc(locSub(g.meta))}</span>` : "", body);
         });
-        parts.push(`<div class="cd-foot"><span>${esc(T.rawNote)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(T.switchLang)}</button></div>`);
+        parts.push(`<div class="cd-foot"><span>${esc(T.rawNote)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
         return parts.join("");
       }
       parts.push(`<div class="cd-empty">${esc(res.state === "waiting" ? T.waiting : T.empty)}</div>`);
-      parts.push(`<div class="cd-foot"><span></span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(T.switchLang)}</button></div>`);
+      parts.push(`<div class="cd-foot"><span></span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
       return parts.join("");
     }
 
@@ -403,7 +471,8 @@
       tokBody += row("output", T.outLast, fmtTok(d.outLast), { title: d.outLast, sub });
     }
     if (d.outTurn) {
-      const sub = [d.turnSteps ? `${d.turnSteps} ${T.steps}` : "", d.turnDur ? fmtSec(d.turnDur) : ""].filter(Boolean).join(" · ");
+      const stepStr = d.turnSteps ? (lang === "ko" ? `${d.turnSteps}${T.steps}` : `${d.turnSteps} ${T.steps}`) : "";
+      const sub = [stepStr, d.turnDur ? fmtSec(d.turnDur) : ""].filter(Boolean).join(" · ");
       tokBody += row("output", T.outTurn, fmtTok(d.outTurn), { title: d.outTurn, sub });
     }
     if (d.inSession) tokBody += row("input", T.inSession, fmtTok(d.inSession));
@@ -411,13 +480,14 @@
       const sub = d.outSessionThink ? `${T.think} ${fmtTok(d.outSessionThink)} · ${T.resp} ${fmtTok(d.outSessionResp)}` : "";
       tokBody += row("sigma", T.outSession, fmtTok(d.outSession), { sub });
     }
-    if (d.subVal) tokBody += row("sub", locSub(d.subLabel) || T.subagents, "", { sub: locSub(d.subVal), valueHtml: "" });
-    for (const [l, v] of d.extra) tokBody += row("sigma", l, "", { sub: v });
+    if (d.subVal) tokBody += row("sub", d.subLabel ? locRawLabel(d.subLabel) : T.subagents, "", { sub: locSub(d.subVal), valueHtml: "" });
+    for (const [l, v] of d.extra) tokBody += row("sigma", locRawLabel(l), "", { sub: locSub(v) });
     const tokHead = d.outSession ? `<span>${esc(fmtTok(d.outSession))} ${esc(T.outUnit)}</span>` : "";
     if (tokBody) addSec("tokens", T.tokens, tokHead, tokBody);
 
-    const time = new Date(res.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: !zh });
-    parts.push(`<div class="cd-foot"><span>${esc(T.updated)} ${esc(time)}${d.gen ? ` · ${esc(T.gen)} #${esc(d.gen)}` : ""}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(T.switchLang)}</button></div>`);
+    const time = new Date(res.at).toLocaleTimeString(lang === "en" ? "en-US" : lang, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: lang === "en" });
+    const genText = d.gen ? ` · ${T.gen.replace("{n}", d.gen)}` : "";
+    parts.push(`<div class="cd-foot"><span>${esc(T.updated)} ${esc(time)}${esc(genText)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
     return parts.join("");
   };
 
@@ -425,10 +495,10 @@
   const onRailClick = (event) => {
     const langBtn = event.target.closest && event.target.closest("[data-cd-lang]");
     if (langBtn) {
-      zh = !zh;
-      T = zh ? DICT.zh : DICT.en;
+      lang = nextToggleLocale();
+      T = DICT[lang] || DICT.en;
       try {
-        localStorage.setItem(LS_LANG, zh ? "zh" : "en");
+        localStorage.setItem(LS_LANG, lang);
       } catch {}
       toolbarButtons.forEach((b) => {
         b.setAttribute("aria-label", T.toggle);
@@ -437,7 +507,7 @@
       for (const [host, state] of rails) {
         state.rail.setAttribute("aria-label", T.toggle);
         state.key = "";
-        if (open && !state.narrow) renderRail(host, state);
+        if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
       }
       return;
     }
@@ -484,7 +554,7 @@
     rail.addEventListener("click", onRailClick);
     host.appendChild(rail);
     host.setAttribute("data-cd-rail-host", "");
-    const state = { rail, inner, key: "", narrow: false };
+    const state = { rail, inner, key: "", narrow: false, overviewOpen: false };
     rails.set(host, state);
     resizeObserver.observe(host);
     return state;
@@ -510,9 +580,9 @@
       (sidebarRow && sidebarRow.querySelector('[data-testid="status-loading-spinner"]'))
     );
     const ctxPct = res.state === "data" ? NaN : officialCtxPct(host);
-    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, zh ? 1 : 0].join("|");
+    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, lang].join("|");
     if (key === state.key) return;
-    const sk = [cid, model, live ? 1 : 0, zh ? 1 : 0, res.state].join("|");
+    const sk = [cid, model, live ? 1 : 0, lang, res.state].join("|");
     const nowMs = performance.now();
     if (live && sk === state.sk && state.paintAt && nowMs - state.paintAt < 480) {
       // Metrics tick while streaming: coalesce into one trailing paint (max ~2 rewrites/s)
@@ -538,8 +608,63 @@
     }
   };
 
-  const toggleRailOpen = () => {
+  const hasOverviewPanel = (host) => {
+    const p = host.querySelector(":scope > .animate-overview-panel");
+    return !!(p && p.offsetWidth > 0 && p.offsetHeight > 0);
+  };
+  const syncOverviewState = (host, state) => {
+    const ov = hasOverviewPanel(host);
+    if (ov === state.overviewOpen) return false;
+    state.overviewOpen = ov;
+    if (ov) {
+      host.setAttribute("data-cd-overview-open", "1");
+    } else {
+      host.removeAttribute("data-cd-overview-open");
+      if (open && !state.narrow) {
+        state.rail.setAttribute("data-cd-anim", "in");
+        renderRail(host, state);
+        window.setTimeout(() => state.rail.removeAttribute("data-cd-anim"), 220);
+      }
+    }
+    return true;
+  };
+  const anyOverviewOpen = () => {
+    for (const [, state] of rails) {
+      if (state.overviewOpen) return true;
+    }
+    return false;
+  };
+  const isOverviewBtnOpen = (el) =>
+    !!el && (el.getAttribute("aria-pressed") === "true" || el.getAttribute("aria-expanded") === "true" || el.getAttribute("data-state") === "open");
+  const dismissOverview = (sourceBtn) => {
+    const bar = sourceBtn && sourceBtn.closest ? sourceBtn.closest('[data-testid="pane-titlebar-toolbar"]') : null;
+    const local = bar ? bar.querySelector('[data-testid="toggle-overview-panel"]') : null;
+    if (isOverviewBtnOpen(local)) {
+      local.click();
+      return true;
+    }
+    let clicked = false;
+    document.querySelectorAll('[data-testid="toggle-overview-panel"]').forEach((el) => {
+      if (isOverviewBtnOpen(el)) {
+        el.click();
+        clicked = true;
+      }
+    });
+    if (!clicked && rails.size === 1 && local) {
+      local.click();
+      clicked = true;
+    }
+    return clicked;
+  };
+
+  const toggleRailOpen = (sourceBtn) => {
+    if (open && anyOverviewOpen()) {
+      dismissOverview(sourceBtn);
+      kick();
+      return;
+    }
     open = !open;
+    if (open && anyOverviewOpen()) dismissOverview(sourceBtn);
     try {
       localStorage.setItem(LS_OPEN, open ? "1" : "0");
     } catch {}
@@ -547,7 +672,7 @@
     updateToolbarButtons();
     if (open) {
       for (const [host, state] of rails) {
-        if (!state.narrow) {
+        if (!state.narrow && !state.overviewOpen) {
           state.rail.setAttribute("data-cd-anim", "in");
           renderRail(host, state);
           window.setTimeout(() => state.rail.removeAttribute("data-cd-anim"), 220);
@@ -569,9 +694,10 @@
 
   const toolbarButtons = new Set();
   const updateToolbarButtons = () => {
+    const active = open && !anyOverviewOpen();
     toolbarButtons.forEach((btn) => {
-      btn.setAttribute("aria-pressed", open ? "true" : "false");
-      btn.classList.toggle("cd-rail-btn-on", open);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.classList.toggle("cd-rail-btn-on", active);
     });
   };
   const ensureToolbarButtons = () => {
@@ -590,7 +716,7 @@
       btn.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
-        toggleRailOpen();
+        toggleRailOpen(btn);
       });
       group.appendChild(btn);
       toolbarButtons.add(btn);
@@ -607,20 +733,25 @@
       ensureToolbarButtons();
       const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
       const seen = new Set();
+      let ovChanged = false;
       hosts.forEach((host) => {
         if (!host.querySelector('[data-testid="conversation-view"]')) return;
         seen.add(host);
         const state = rails.get(host) || mountRail(host);
-        if (open && !state.narrow) renderRail(host, state);
+        if (syncOverviewState(host, state)) ovChanged = true;
+        if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
       });
       for (const [host, state] of rails) {
         if (!seen.has(host) || !host.isConnected) {
           resizeObserver.unobserve(host);
           host.removeAttribute("data-cd-rail-host");
+          host.removeAttribute("data-cd-overview-open");
           state.rail.remove();
           rails.delete(host);
+          ovChanged = true;
         }
       }
+      if (ovChanged) updateToolbarButtons();
     } catch {}
   };
 
@@ -634,14 +765,14 @@
     });
   };
   const syncUiLang = () => {
-    const nextUiZh = readUiZh();
-    if (nextUiZh === lastUiZh) return;
-    lastUiZh = nextUiZh;
+    const nextLocale = readHostLocale();
+    if (nextLocale === lastHostLocale) return;
+    lastHostLocale = nextLocale;
     try {
       localStorage.removeItem(LS_LANG);
     } catch {}
-    zh = nextUiZh;
-    T = zh ? DICT.zh : DICT.en;
+    lang = DICT[nextLocale] ? nextLocale : "en";
+    T = DICT[lang] || DICT.en;
     toolbarButtons.forEach((b) => {
       b.setAttribute("aria-label", T.toggle);
       b.setAttribute("title", T.toggle);
@@ -684,6 +815,7 @@
     for (const [host, state] of rails) {
       state.rail.remove();
       host.removeAttribute("data-cd-rail-host");
+      host.removeAttribute("data-cd-overview-open");
     }
     rails.clear();
     toolbarButtons.forEach((btn) => btn.remove());

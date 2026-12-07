@@ -116,17 +116,34 @@
       }
     };
 
+    const DIVIDER_LABELS = {
+      en: { text: "New", aria: "New messages" },
+      "zh-CN": { text: "新消息", aria: "未读新消息" },
+      "zh-TW": { text: "新訊息", aria: "未讀新訊息" },
+      ja: { text: "新着", aria: "新着メッセージ" },
+      ko: { text: "새 메시지", aria: "새 메시지" }
+    };
+    const getDividerCopy = () => DIVIDER_LABELS[_bus.getLocale ? _bus.getLocale() : "en"] || DIVIDER_LABELS.en;
+    const syncDividerLabels = () => {
+      const copy = getDividerCopy();
+      document.querySelectorAll('[data-cd-new-divider="1"]').forEach((el) => {
+        el.setAttribute("aria-label", copy.aria);
+        const lbl = el.querySelector(".cd-new-label");
+        if (lbl && lbl.textContent !== copy.text) lbl.textContent = copy.text;
+      });
+    };
     const makeDivider = () => {
+      const copy = getDividerCopy();
       const row = document.createElement("div");
       row.className = "cd-new-divider";
       row.setAttribute("data-cd-new-divider", "1");
       row.setAttribute("data-ag-plugin-ui", "1");
       row.setAttribute("data-ag-no-i18n", "1");
       row.setAttribute("role", "separator");
-      row.setAttribute("aria-label", "New");
+      row.setAttribute("aria-label", copy.aria);
       row.innerHTML =
         '<span class="cd-new-line cd-new-line-l" aria-hidden="true"></span>' +
-        '<span class="cd-new-label">New</span>' +
+        `<span class="cd-new-label">${copy.text}</span>` +
         '<span class="cd-new-line cd-new-line-r" aria-hidden="true"></span>';
       return row;
     };
@@ -282,6 +299,7 @@
     _bus.clearNewDivider = clearNewDivider;
     _bus.dividerKick = scheduleEval;
     _bus.cascadeHandlers.push(scheduleEval);
+    _bus.langHandlers.push(syncDividerLabels);
     _bus.slowTicks.push(scheduleEval);
 
     window.__cdNewDivider = {

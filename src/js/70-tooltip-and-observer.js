@@ -1,7 +1,7 @@
   // ---------- Suppress hover/focus tooltip ONLY for the model selector + sidebar Settings button ----------
   // Preserves click dropdown ([role="menu"]/[role="listbox"]), Ctrl+/, and all other buttons' tooltips
   // even when BaseUI reuses a single global [role="tooltip"] portal node.
-  const MODEL_TIP_RE = /^\s*(?:[Ss]elect [Mm]odel(?=$|[^a-z])|选择模型|切换模型|Settings(?=$|\s*Ctrl)|设置(?=$|\s*Ctrl))/;
+  const MODEL_TIP_RE = /^\s*(?:[Ss]elect [Mm]odel(?=$|[^a-z])|选择模型|切换模型|選擇模型|切換模型|モデルを選択|モデルを切り替え|모델 선택|모델 전환|Settings(?=$|\s*Ctrl)|设置(?=$|\s*Ctrl)|設定(?=$|\s*Ctrl)|설정(?=$|\s*Ctrl))/;
   const TIP_OFF_SEL = '[data-testid="model-selector-trigger"], [data-testid="settings-button"]';
   const ROOT_EL = document.documentElement;
   let modelHovered = false;
@@ -158,6 +158,7 @@
         if (!inMd && !settingsChanged && tgt.closest(".settings-modal-container")) settingsChanged = true;
         if (!inMd && !layoutChanged && tgt.closest && tgt.closest(".surface-composer")) layoutChanged = true;
         if (!inMd && !sbSpinChanged && tgt.closest && tgt.closest('[data-testid="conversation-list-sidebar"]')) sbSpinChanged = true;
+        if (!inMd && !railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!inMd && !tipChanged && (tgt.getAttribute("role") === "tooltip" || (tgt.classList && tgt.classList.contains("compact-tooltip")) || (tgt.closest && tgt.closest('[role="tooltip"], .compact-tooltip')))) tipChanged = true;
       }
 

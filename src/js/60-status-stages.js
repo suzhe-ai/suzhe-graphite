@@ -134,9 +134,9 @@
     };
 
     const RE = [
-      ["running", /\b(run|build|test|verif|execut|install|compil|deploy|launch|restart|lint|benchmark|profil|trac)|运行|构建|测试|验证|执行|安装|编译|部署|启动|重启/i],
-      ["reading", /\b(read|view|search|inspect|brows|explor|scan|look|grep|find|fetch|check|audit|review|analy[sz]|locat|list|measur|captur|diagnos)|读取|查看|搜索|检查|浏览|探索|扫描|审计|核对|定位|测量|分析|诊断/i],
-      ["editing", /\b(edit|writ|fix|updat|optimi|patch|modif|creat|refactor|apply|rewir|rebuild|replac|wir|polish|slim|restor|add|remov|clean|implement|upgrad|refin|tun)|编辑|写入|修复|更新|优化|修改|创建|重构|替换|精修|升级|删除|清理|实现/i]
+      ["running", /\b(run|build|test|verif|execut|install|compil|deploy|launch|restart|lint|benchmark|profil|trac)|运行|构建|测试|验证|执行|安装|编译|部署|启动|重启|執行|建置|測試|驗證|安裝|編譯|啟動|重啟|実行|ビルド|テスト|検証|インストール|デプロイ|起動|再起動|실행|빌드|테스트|검증|설치|배포|시작|재시작/i],
+      ["reading", /\b(read|view|search|inspect|brows|explor|scan|look|grep|find|fetch|check|audit|review|analy[sz]|locat|list|measur|captur|diagnos)|读取|查看|搜索|检查|浏览|探索|扫描|审计|核对|定位|测量|分析|诊断|讀取|搜尋|檢查|瀏覽|掃描|稽核|核對|測量|診斷|読込|読み込|表示|検索|確認|調査|分析|診断|읽기|보기|검색|확인|검사|탐색|분석|진단/i],
+      ["editing", /\b(edit|writ|fix|updat|optimi|patch|modif|creat|refactor|apply|rewir|rebuild|replac|wir|polish|slim|restor|add|remov|clean|implement|upgrad|refin|tun)|编辑|写入|修复|更新|优化|修改|创建|重构|替换|精修|升级|删除|清理|实现|編輯|寫入|修復|最佳化|建立|重構|替換|升級|刪除|實作|編集|書込|修正|最適化|作成|置換|削除|実装|편집|작성|수정|업데이트|최적화|생성|교체|삭제|구현/i]
     ];
     const stateOfText = (txt) => {
       const s = String(txt || "");
@@ -366,13 +366,8 @@
     return dot;
   };
 
-  const readWorkingLabel = () => {
-    const agLang = (document.documentElement.getAttribute("data-ag-lang") || "").trim().toLowerCase();
-    if (agLang) return agLang.startsWith("zh") ? "处理中" : "Working";
-    const docLang = (document.documentElement.lang || "").trim().toLowerCase();
-    if (docLang) return docLang.startsWith("zh") ? "处理中" : "Working";
-    return typeof ctx !== "undefined" && ctx && ctx.modules && ctx.modules.i18n ? "处理中" : "Working";
-  };
+  const WORKING_LABELS = { en: "Working", "zh-CN": "处理中", "zh-TW": "處理中", ja: "処理中", ko: "작업 중" };
+  const readWorkingLabel = () => WORKING_LABELS[_bus.getLocale ? _bus.getLocale() : "en"] || "Working";
 
   const streamTrack = new Map();
   const makeInstantEl = () => {

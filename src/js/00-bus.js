@@ -32,6 +32,27 @@
     const next = visible ? "1" : "0";
     if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
   };
+  const _normLocale = (raw) => {
+    const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
+    if (!s) return "";
+    if (s === "zh-tw" || s === "zh-hk" || s === "zh-mo" || s.startsWith("zh-hant")) return "zh-TW";
+    if (s.startsWith("zh")) return "zh-CN";
+    if (s.startsWith("ja")) return "ja";
+    if (s.startsWith("ko")) return "ko";
+    if (s.startsWith("en")) return "en";
+    return "en";
+  };
+  _bus.getLocale = () => {
+    const agLang = _rootEl.getAttribute("data-ag-lang");
+    if (agLang && agLang.trim()) return _normLocale(agLang);
+    if (typeof window.__ag_runtime_ui_lang === "string" && window.__ag_runtime_ui_lang.trim()) {
+      return _normLocale(window.__ag_runtime_ui_lang);
+    }
+    if (_rootEl.lang && _rootEl.lang.trim()) return _normLocale(_rootEl.lang);
+    if (typeof ctx !== "undefined" && ctx && ctx.modules && ctx.modules.i18n) return "zh-CN";
+    return "en";
+  };
+  _bus.normLocale = _normLocale;
   _syncWinControls();
   _bus.slowTicks.push(_syncWinControls);
   onClean(() => {

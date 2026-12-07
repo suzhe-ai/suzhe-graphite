@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const errors = [];
@@ -10,7 +11,6 @@ const fail = (msg) => errors.push(msg);
 
 const readUtf8 = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
-// 1. Validate JSON files
 for (const rel of ["package.json", "src/manifest.json", "theme/config.recommended.json"]) {
   try {
     JSON.parse(readUtf8(rel));
@@ -19,7 +19,6 @@ for (const rel of ["package.json", "src/manifest.json", "theme/config.recommende
   }
 }
 
-// 2. Verify build artifacts match src/
 try {
   execFileSync(process.execPath, [path.join(repoRoot, "scripts", "build.mjs"), "--check"], {
     stdio: "pipe",
@@ -29,7 +28,6 @@ try {
   fail(`build sync failed: ${(err.stderr || err.stdout || err.message).trim()}`);
 }
 
-// 3. Syntax-check JS / MJS files
 const jsTargets = [
   "theme/custom.js",
   "scripts/build.mjs",
@@ -52,7 +50,6 @@ for (const rel of jsTargets) {
   }
 }
 
-// 4. Static CSS architectural invariants
 const cssRaw = readUtf8("theme/custom.css");
 const cssNoComments = cssRaw.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -80,14 +77,12 @@ if (braceDepth !== 0 || minBraceDepth < 0) {
   fail(`theme/custom.css: unbalanced braces (depth=${braceDepth}, min=${minBraceDepth})`);
 }
 
-// 5. Static JS runtime budgets
 const jsRaw = readUtf8("theme/custom.js");
 const moCount = (jsRaw.match(/\bnew\s+MutationObserver\s*\(/g) || []).length;
 const ivCount = (jsRaw.match(/\bsetInterval\s*\(/g) || []).length;
 if (moCount > 1) fail(`theme/custom.js: found ${moCount} MutationObserver instances (budget: <= 1)`);
 if (ivCount > 1) fail(`theme/custom.js: found ${ivCount} setInterval calls (budget: <= 1)`);
 
-// 6. Verify every src/css and src/js file is listed in src/manifest.json
 const manifest = JSON.parse(readUtf8("src/manifest.json"));
 for (const sub of ["css", "js"]) {
   const diskFiles = fs.readdirSync(path.join(repoRoot, "src", sub)).sort();
@@ -97,31 +92,92 @@ for (const sub of ["css", "js"]) {
   }
 }
 
-// 7. Markdown link existence check
-for (const mdRel of ["README.md", "README.zh-CN.md", "CHANGELOG.md", "docs/ARCHITECTURE.md", "docs/DESIGN.md", "docs/PERFORMANCE.md"]) {
-  const full = path.join(repoRoot, mdRel);
-  if (!fs.existsSync(full)) continue;
-  const txt = fs.readFileSync(full, "utf8");
-  const baseDir = path.dirname(full);
-  const refs = [
-    ...[...txt.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)].map((m) => m[1].trim()),
-    ...[...txt.matchAll(/(?:src|href)="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1].trim())
-  ];
-  for (const ref of refs) {
-    if (!ref || /^(https?:|mailto:|data:)/i.test(ref)) continue;
-    const resolved = path.resolve(baseDir, ref);
-    if (!fs.existsSync(resolved)) fail(`${mdRel}: broken relative link "${ref}"`);
+const extractConstObj = (src, varName) => {
+  const marker = `const ${varName} = {`;
+  const start = src.indexOf(marker);
+  if (start < 0) return null;
+  let i = src.indexOf("{", start);
+  let depth = 0;
+  let quote = null;
+  for (; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === "\\") { i++; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) {
+        const body = src.slice(src.indexOf("{", start), i + 1);
+        return vm.runInNewContext(`(${body})`, Object.create(null), { timeout: 200 });
+      }
+    }
   }
+  return null;
+};
+
+let locales = [];
+let dictKeysPerLocale = 0;
+try {
+  const railSrc = readUtf8("src/js/20-usage-rail.js");
+  const dict = extractConstObj(railSrc, "DICT");
+  const subTerms = extractConstObj(railSrc, "SUB_TERMS");
+  const expectedLocales = ["en", "zh-CN", "zh-TW", "ja", "ko"];
+  if (!dict || !subTerms) {
+    fail("src/js/20-usage-rail.js: failed to extract DICT or SUB_TERMS for L10n parity check");
+  } else {
+    locales = Object.keys(dict);
+    const baseKeys = Object.keys(dict.en || {}).sort();
+    dictKeysPerLocale = baseKeys.length;
+    const baseSubKeys = Object.keys(subTerms.en || {}).sort();
+    for (const loc of expectedLocales) {
+      if (!dict[loc]) {
+        fail(`src/js/20-usage-rail.js: DICT missing locale "${loc}"`);
+        continue;
+      }
+      const curKeys = Object.keys(dict[loc]).sort();
+      const missing = baseKeys.filter((k) => !curKeys.includes(k));
+      const extra = curKeys.filter((k) => !baseKeys.includes(k));
+      if (missing.length) fail(`DICT.${loc}: missing key(s): ${missing.join(", ")}`);
+      if (extra.length) fail(`DICT.${loc}: extra key(s): ${extra.join(", ")}`);
+      for (const k of curKeys) {
+        if (typeof dict[loc][k] !== "string" || !dict[loc][k].trim()) {
+          fail(`DICT.${loc}.${k}: must be a non-empty string`);
+        }
+      }
+      if (!dict[loc].gen.includes("{n}")) fail(`DICT.${loc}.gen: must include "{n}" placeholder`);
+      if (!subTerms[loc]) {
+        fail(`src/js/20-usage-rail.js: SUB_TERMS missing locale "${loc}"`);
+      } else {
+        const curSub = Object.keys(subTerms[loc]).sort();
+        const ms = baseSubKeys.filter((k) => !curSub.includes(k));
+        if (ms.length) fail(`SUB_TERMS.${loc}: missing key(s): ${ms.join(", ")}`);
+      }
+    }
+  }
+  const statusSrc = readUtf8("src/js/60-status-stages.js");
+  const wk = extractConstObj(statusSrc, "WORKING_LABELS");
+  const divSrc = readUtf8("src/js/80-new-divider.js");
+  const dv = extractConstObj(divSrc, "DIVIDER_LABELS");
+  for (const loc of expectedLocales) {
+    if (!wk || !wk[loc]) fail(`WORKING_LABELS: missing locale "${loc}"`);
+    if (!dv || !dv[loc] || !dv[loc].text || !dv[loc].aria) fail(`DIVIDER_LABELS: missing locale/fields for "${loc}"`);
+  }
+} catch (err) {
+  fail(`L10n parity check error: ${err.message}`);
 }
 
-// 8. Line endings & privacy scan across all repository text files
 const binaryExt = /\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|zip|gz)$/i;
 const privacyRules = [
   ["user-home-win", /C:[\\/]Users[\\/][A-Za-z0-9._-]+/i],
   ["user-home-mac", /\/Users\/[A-Za-z0-9._-]+\//],
-  ["token", /\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,})\b/],
-  ["private-ip-pub", /\b(5\.78\.\d+\.\d+|138\.128\.\d+\.\d+)\b/]
+  ["token", /\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/],
+  ["private-key", /-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----/]
 ];
+const mdFiles = [];
 const walk = (dir) => {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     if (ent.name === ".git" || ent.name === "node_modules") continue;
@@ -132,6 +188,7 @@ const walk = (dir) => {
     }
     if (binaryExt.test(ent.name)) continue;
     const rel = path.relative(repoRoot, full).replace(/\\/g, "/");
+    if (ent.name.endsWith(".md")) mdFiles.push(rel);
     const raw = fs.readFileSync(full, "utf8");
     if (!ent.name.endsWith(".bat") && raw.includes("\r")) {
       fail(`${rel}: contains CRLF line endings (expected LF per .gitattributes)`);
@@ -145,7 +202,21 @@ const walk = (dir) => {
 };
 walk(repoRoot);
 
-// 9. Print honest static health summary
+for (const mdRel of mdFiles) {
+  const full = path.join(repoRoot, mdRel);
+  const txt = fs.readFileSync(full, "utf8");
+  const baseDir = path.dirname(full);
+  const refs = [
+    ...[...txt.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1].trim()),
+    ...[...txt.matchAll(/(?:src|href)="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1].trim())
+  ];
+  for (const ref of refs) {
+    if (!ref || /^(https?:|mailto:|data:)/i.test(ref)) continue;
+    const resolved = path.resolve(baseDir, ref);
+    if (!fs.existsSync(resolved)) fail(`${mdRel}: broken relative link "${ref}"`);
+  }
+}
+
 const nonFontHalfPx = (cssNoComments.match(/\b\d+\.5px\b/g) || []).length - halfPxFontCount;
 const importantCount = (cssNoComments.match(/!important\b/g) || []).length;
 const cdSpec3 = (cssNoComments.match(/#cd#cd#cd(?!#cd)/g) || []).length;
@@ -161,6 +232,10 @@ console.log(
       cssBytes: Buffer.byteLength(cssRaw, "utf8"),
       jsLines: jsRaw.split("\n").length,
       jsBytes: Buffer.byteLength(jsRaw, "utf8"),
+      l10n: {
+        locales,
+        dictKeysPerLocale
+      },
       invariants: {
         hasSelectors: hasCount,
         activeBackdropBlur: activeBlurCount,

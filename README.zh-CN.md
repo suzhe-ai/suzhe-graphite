@@ -10,7 +10,8 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-6e6e73">
+  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-6e6e73">
+  <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
   <img alt="零 :has()、blur() 与 .5px 字号" src="https://img.shields.io/badge/CSS-0%20:has()%20%C2%B7%200%20blur()%20%C2%B7%200%20.5px%20font--size-c6613f">
@@ -29,6 +30,7 @@
   <a href="#为什么选择-suzhe-graphite">核心对比</a> ·
   <a href="#核心工程细节">工程细节</a> ·
   <a href="#多平台支持矩阵">平台矩阵</a> ·
+  <a href="#多语言与汉化说明">多语言说明</a> ·
   <a href="#架构与安全保障">架构安全</a> ·
   <a href="#卸载">一键还原</a>
 </p>
@@ -51,17 +53,18 @@
 |---|---|---|
 | **顶栏高度与对齐** | **单行 `43px` · `cy = 21.5px`** | 平台自适应（`data-cd-os` / `data-cd-win-controls`）：Win/Linux 折叠原生菜单行；macOS 保留原生红绿灯安全区与画布底色 |
 | **Windows ClearType 覆盖** | **`76.3% – 91.4%` 全五区命中** | 输入框从 `14.1%` 提升至 `90.6%`（占位符 `91.4%`、输入文字 `80.5%`、模型栏 `87.4%–91.8%`） |
-| **静态 CSS 硬门禁** | **`0` `:has()` · `0` `blur()` · `0` `.5px` 字号** | `4,220` 行（`154.9 KB`，拆自 `src/css/` 9 个模块），零 `font-weight: 450`，花括号严格配平 |
+| **静态 CSS 硬门禁** | **`0` `:has()` · `0` `blur()` · `0` `.5px` 字号** | `4,226` 行（`155.0 KB`，拆自 `src/css/` 9 个模块），零 `font-weight: 450`，花括号严格配平 |
 | **状态微动效流畅度** | **`0%` 静止帧（240Hz 实测）** | 从 `41.2%` 降到 `0%`；主线程人为阻塞 `900ms` 期间仍输出 `3/3` 独立动画帧 |
-| **运行时调度开销** | **`1` Observer + `1` 定时任务** | `2,993` 行（`125.4 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`，切后台自动暂停、热重载零泄漏 |
-| **自动化质量保障** | **9 项 `node:test` · 三系统 CI** | `build:check`、`lint` 与 `test` 在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
-| **无源码注入透明计数** | **`1,541` `!important` · `5` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `653` 处 3 级 / `92` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `5` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
+| **运行时调度开销** | **`1` Observer + `1` 定时任务** | `3,193` 行（`137.6 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`，切后台自动暂停、热重载零泄漏 |
+| **自有 UI 多语言覆盖** | **5 语种 · 每语种 `51` 键** | 自动跟随 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`（用量栏、未读分隔线、状态占位、Tooltip 抑制、设置净化），CI 自动校验零漏翻 |
+| **自动化质量保障** | **12 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）与 `test` 在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
+| **无源码注入透明计数** | **`1,540` `!important` · `5` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `653` 处 3 级 / `92` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `5` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
 
 ## 为什么选择 suzhe-graphite？
 
 常见桌面端皮肤往往只改背景色与圆角，容易带来字体发糊、样式重算飙升或滚动异常。`suzhe-graphite` 聚焦日常高频使用中的 **8 个具体工程问题**：
 
-| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.2.0` |
+| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.3.0` |
 |---|---|---|
 | **顶部“双额头”与 macOS 黑条** | 菜单行 + 标题栏叠两层；粗暴折叠会导致 macOS 顶部出现黑条 | **平台自适应 `43px` 顶栏**：Win/Linux 合并为单行拖动区并停靠三键；macOS 保留原生安全区、衔接 `var(--cd-surface-0)`，无自定义三键时不留 `104px` 右侧空位 |
 | **离线 / 网络受限时模型图标消失** | 远端 `gstatic.com` 图标失败时 React `onError` 静默卸载 `<img>` 变空白 | **离线几何 SVG 回退**：仅当原生 `<img>` 缺失或 `naturalWidth === 0` 时渲染原创内联四角星（`data:image/svg+xml`），正常加载时零干预 |
@@ -69,7 +72,7 @@
 | **长对话回车发送后黑屏空白** | 强压底部占位破坏 `AutoScroll` 契约，必须手滚一下才刷新 | **根因布局修复**：预留写回 `contentRef` 内部（`scrollHeight === contentRef.offsetHeight`），取消冲突 `minHeight` 动画，连续发送 `5/5` 零空白 |
 | **状态点一帧一帧发卡** | 停顿式 CSS 关键帧或主线程 `rAF` 在生成/重排时掉帧 | **`DotEngine` 合成器线程引擎**：60Hz 预采样参数循环 + WAAPI，主线程卡顿时仍保持连续渲染 |
 | **切焦点/插节点整页卡顿** | `:not(:has())`、`:has(:empty)`、~40 条 `:has(:focus-visible)` 触发整页重算 | **3 层 Blink 选择器优化**：全局失效规则清洗 + `:is()` 布隆过滤器展开 + 指针态 `:has(:focus-visible)` 停泊 |
-| **提示词越界覆盖顾虑** | 要么缺少协作提示词，要么默认覆盖用户原有 `GEMINI.md` | **安全显式启用 `prompts/GEMINI.md`**：默认安装仅改主题与配置；需要配套提示词时显式加 `--with-prompt`（自动备份） |
+| **提示词越界覆盖顾虑** | 要么缺少协作提示词，要么默认覆盖用户原有 `GEMINI.md` | **安全显式启用双语提示词**：默认安装仅改主题与配置；需要配套提示词时显式加 `--with-prompt`（中文）或 `--prompt-lang en`（英文），自动备份 |
 | **巨型单文件难维护、难回滚** | 几千行堆一起无 lint 无测试；手改核心文件易被升级冲掉 | **模块化 `src/` + 事务化备份**：零依赖 `build` / `lint` / `test` + 基于 `manifest.json` 的字节级还原 |
 
 ## 核心工程细节
@@ -125,11 +128,11 @@
 
 - 直读上游补丁的本地只读存储（`window.__ag_metrics_by_id`），展示 **会话（模型 / 状态 / 轮次）、上下文占用、输出速度、缓存命中率、Token 用量明细**。
 - **默认折叠留白**：当 `localStorage` 无用户自定义记录时，默认只展开 `会话` 与 `上下文`，折叠 `输出速度 / 缓存 / Token`（折叠栏右侧保留一行精简数值摘要），点击即开即收。
-- **流式防抖节流**：流式生成期间最高约 `480ms` 刷新一次并做内容 diff 跳过无变化重绘；内置 **中 / 英切换**，原生 Overview 弹层自动让位到用量栏左侧。
+- **流式防抖节流与 Overview 优先让位**：流式生成期间最高约 `480ms` 刷新一次并做内容 diff 跳过无变化重绘；内置 **5 语种（`en` / `zh-CN` / `zh-TW` / `ja` / `ko`）** 自动跟随、双向回退标签映射与底部一键切换按钮；当官方 `Overview` 卡片弹出时自动折叠用量栏（1080p 下与正文保留 `131px` 清晰间距，零遮挡），关闭后自动恢复，也可在 `Overview` 展开时直接点用量图标或按 `Ctrl+Shift+U` 切回。
 
 ### 06 · Blink 样式失效优化与 7 大运行时子系统
 
-`theme/custom.js`（`2,993` 行）由 `src/js/` 下 **10 个源码模块**构建而成，将 **7 个子系统**统一挂在 `_bus` 调度总线上（全页仅 **`1` 个根 `MutationObserver`** + **`1` 个后台自动暂停的兜底 `setInterval`**），热重载时通过 `ctx.onCleanup` 完整释放所有监听、包装与 DOM 属性：
+`theme/custom.js`（`3,193` 行）由 `src/js/` 下 **10 个源码模块**构建而成，将 **7 个子系统**统一挂在 `_bus` 调度总线上（全页仅 **`1` 个根 `MutationObserver`** + **`1` 个后台自动暂停的兜底 `setInterval`**），热重载时通过 `ctx.onCleanup` 完整释放所有监听、包装与 DOM 属性：
 
 | 子系统 | 解决的问题 | 机制与实测效果 |
 |---|---|---|
@@ -143,14 +146,27 @@
 
 <sub>*完整性能定位方法与失效追踪说明见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)。*</sub>
 
-### 07 · 可选全局协作提示词（`prompts/GEMINI.md`，显式启用）
+### 07 · 可选双语全局协作提示词（`prompts/GEMINI.md` & `prompts/GEMINI.en.md`）
 
-自 `1.2.0` 起，默认安装**不会修改 `~/.gemini/config/GEMINI.md`**。如果你希望同时复刻我们的工程协作输出节奏，请显式传入 `--with-prompt`（或执行 `npm run install-full`），安装前会自动备份原有文件，卸载时字节级还原：
+默认安装**不会修改 `~/.gemini/config/GEMINI.md`**。如果你希望同时复刻我们的工程协作输出节奏，请显式传入 `--with-prompt`（中文：[prompts/GEMINI.md](prompts/GEMINI.md)）或 `--with-prompt --prompt-lang en`（英文：[prompts/GEMINI.en.md](prompts/GEMINI.en.md)），安装前会自动备份原有文件，卸载时字节级还原：
 
 - **五步执行节奏**：`短句确认 → 干活 → 阶段播报 → 实测验收 → 简洁交付`
 - **零机械报幕 / 零 AI 套话**：不输出客套填充语，不机械报幕工具名，只汇报里程碑与实测现象
 - **先验收再交付**：不凭猜测宣布完成，先实测构建、接口或渲染结果
 - **纯问答例外**：只提问或讨论时直接给结论
+
+## 多语言与汉化说明
+
+为避免两套汉化互相冲突及不必要的 DOM 替换开销，主界面语言与 `suzhe-graphite` 自有 UI 语言明确分层：
+
+| 层级 | 切换方式 | 说明 |
+|---|---|---|
+| **Antigravity 主界面语言** | 在 Antigravity **「设置 → 语言」** 中直接切换 | **推荐方式**。使用 Google 原生多语言包，零 DOM 替换闪烁与性能开销。 |
+| **`suzhe-graphite` 自有 UI** | **自动跟随宿主语言** | 完整覆盖右侧用量栏（`51` 个键）、波浪未读分隔线（`New` / `新消息` / `新訊息` / `新着` / `새 메시지`）、即时加载提示、状态动词识别、Tooltip 抑制与设置页净化（同时兼容官方与上游译词），支持 **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**。 |
+| **用量栏右下角语言按钮** | 点击用量栏底部的 `中文 / EN` | **仅切换右侧用量栏语言**（在 `EN` 与宿主语言之间切换），不会改动主界面语言。 |
+| **上游 `chuanban` 中文补丁** | 默认关闭（`modules.i18n: false`） | 避免与官方原生中文打架并减少 `MutationObserver` 开销。如果你的旧版客户端无官方中文，可在 `user/config.json` 手动改为 `modules.i18n: true`。 |
+
+<sub>*CI（`npm run lint`）会在每次推送时自动校验 5 语种 `51` 键完全对齐与 `{n}` 占位符完整。*</sub>
 
 ## 多平台支持矩阵
 
@@ -236,7 +252,9 @@
 | 命令 | 作用 |
 |---|---|
 | `node scripts/install.mjs` | 默认：仅安装主题皮肤与推荐配置，**不改动** `~/.gemini/config/GEMINI.md` |
-| `node scripts/install.mjs --with-prompt` | 同时安装 `prompts/GEMINI.md` 到 `~/.gemini/config/GEMINI.md`（自动备份；等价 `npm run install-full`） |
+| `node scripts/install.mjs --with-prompt` | 同时安装中文 `prompts/GEMINI.md` 到 `~/.gemini/config/GEMINI.md`（自动备份；等价 `npm run install-full`） |
+| `node scripts/install.mjs --with-prompt --prompt-lang en` | 同时安装英文 `prompts/GEMINI.en.md` 到 `~/.gemini/config/GEMINI.md`（等价 `npm run install-full:en`） |
+| `node scripts/install.mjs --lang zh` | 以简体中文输出安装器命令行提示（默认 `en`） |
 | `node scripts/install.mjs --skip-prompt` | 向后兼容别名，强制跳过 `GEMINI.md`（同时传入时优先于 `--with-prompt`） |
 | `node scripts/install.mjs --dry-run` | 演练模式：只打印将要合并的配置与目标路径，**零文件写入** |
 | `node scripts/install.mjs --home <目录>` | 指定自定义用户主目录（用于沙箱测试或多环境验证） |
@@ -267,8 +285,8 @@ Google Antigravity (Electron · React · Tailwind)
 ├── ~/.gemini/antigravity/theme-patch/
 │   ├── core/          上游 chuanban 补丁运行时（MIT） ← 永不修改，安全跟随上游升级
 │   └── user/          用户扩展层                      ← suzhe-graphite 仅写这里
-│       ├── custom.css       4,220 行 · 154.9 KB（深/浅双色设计层）
-│       ├── custom.js        2,993 行 · 125.4 KB（7 大运行时子系统）
+│       ├── custom.css       4,226 行 · 155.0 KB（深/浅双色设计层）
+│       ├── custom.js        3,193 行 · 137.6 KB（7 大运行时子系统 · 5 语种）
 │       └── config.json      增量合并推荐键，保留用户已有字段
 ├── ~/.gemini/config/
 │   └── GEMINI.md            可选配套协作提示词（仅 --with-prompt 时写入）
@@ -292,37 +310,43 @@ Google Antigravity (Electron · React · Tailwind)
 
 ```text
 suzhe-graphite/
-├── .github/workflows/
-│   └── ci.yml                   三系统 GitHub Actions 工作流（Ubuntu / macOS / Windows · Node 22）
+├── .github/
+│   ├── workflows/ci.yml         三系统 GitHub Actions 工作流（Ubuntu / macOS / Windows · Node 22）
+│   ├── ISSUE_TEMPLATE/          结构化 Bug 报告与多平台/高分屏实机验证表单
+│   └── PULL_REQUEST_TEMPLATE.md PR 自查清单
 ├── src/
 │   ├── manifest.json            确定性模块拼接清单
 │   ├── css/                     9 个 CSS 源码模块
-│   └── js/                      10 个 JS 源码模块
+│   └── js/                      10 个 JS 源码模块（5 语种本地化）
 ├── theme/
 │   ├── custom.css               构建后设计层（随仓库提交，支持零依赖 ZIP 安装）
 │   ├── custom.js                构建后运行时层（随仓库提交，支持零依赖 ZIP 安装）
 │   └── config.recommended.json  安装时增量合并的推荐补丁配置
 ├── prompts/
-│   └── GEMINI.md                可选配套协作与输出风格提示词（--with-prompt）
+│   ├── GEMINI.md                可选配套协作提示词（中文；--with-prompt）
+│   └── GEMINI.en.md             可选配套协作提示词（英文；--prompt-lang en）
 ├── scripts/
 │   ├── build.mjs                拼接 src/ → theme/（支持 --check）
-│   ├── lint.mjs                 静态硬约束、产物同步、链接、换行符与隐私检查
-│   ├── install.mjs              自动备份、写入皮肤、合并配置与可选 GEMINI.md
+│   ├── lint.mjs                 静态硬约束、5 语种一致性、产物同步、链接、换行符与隐私检查
+│   ├── install.mjs              自动备份、写入皮肤、合并配置与可选双语提示词
 │   └── uninstall.mjs            基于 manifest.json 的字节级无损还原
 ├── tests/
-│   └── installer.test.mjs       9 项 node:test 自动化回归测试
+│   └── installer.test.mjs       12 项 node:test 自动化回归测试
 ├── tools/perf/
 │   └── bench.mjs                CDP 性能预算与失效规则检查工具
 ├── docs/
 │   ├── ARCHITECTURE.md          分层与模块化架构说明
 │   ├── DESIGN.md                设计与变量规范
 │   ├── PERFORMANCE.md           Blink 样式失效排查与优化记录
-│   ├── banner.png               v1.2.0 项目横幅（2560×1280）
+│   ├── banner.png               v1.3.0 项目横幅（2560×1280）
 │   └── compare.png              原版对比演示图（3200×1400）
 ├── install.bat / install.sh     一键安装入口（透传所有 CLI 参数）
 ├── uninstall.bat / uninstall.sh 一键卸载入口（透传所有 CLI 参数）
-├── .gitattributes               LF / CRLF 换行规范
+├── .editorconfig / .gitattributes  统一缩进与 LF / CRLF 换行规范
 ├── CHANGELOG.md                 完整版本更新日志
+├── CONTRIBUTING.md              贡献指南与 CI 约束
+├── SECURITY.md                  安全立场与漏洞私报通道
+├── CODE_OF_CONDUCT.md           社区行为准则
 ├── LICENSE / NOTICE             Apache-2.0 协议与商标声明
 └── package.json
 ```
@@ -336,6 +360,7 @@ suzhe-graphite/
   npm run check   # 依次执行 build:check + lint + test
   ```
 
+- 完整开发与 PR 规范见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全私报见 [SECURITY.md](SECURITY.md)，社区准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 - 架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，性能排查见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)，设计规范见 [docs/DESIGN.md](docs/DESIGN.md)，历史变更见 [CHANGELOG.md](CHANGELOG.md)。
 - CI 强制硬约束：不修改上游 `core/`、不引入 `:has()` 或生效的 `backdrop-filter: blur()`、不引入 `.5px` 字号、不引入 `font-weight: 450`、不新增多余的 `MutationObserver` 或轮询定时器、不引入外部网络请求或私有路径。
 - 涉及 UI 改动时，请在 Antigravity 空闲运行时执行 `node tools/perf/bench.mjs`，核查 `globalInvalidatorRules === 0` 与 `activeMarkdownStyleCopies === 0`。

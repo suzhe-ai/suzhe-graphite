@@ -32,7 +32,8 @@ const runNode = (script, args = []) =>
 
 const expectedCss = fs.readFileSync(path.join(repoRoot, "theme", "custom.css"), "utf8");
 const expectedJs = fs.readFileSync(path.join(repoRoot, "theme", "custom.js"), "utf8");
-const expectedPrompt = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
+const expectedPromptZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
+const expectedPromptEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"), "utf8");
 
 test("build --check passes (src/ matches theme/)", () => {
   const out = runNode(buildScript, ["--check"]);
@@ -40,15 +41,38 @@ test("build --check passes (src/ matches theme/)", () => {
   assert.match(out, /OK theme\/custom\.js/);
 });
 
-test("static lint gate passes", () => {
+test("static lint gate & 5-locale parity pass", () => {
   const out = runNode(lintScript);
   assert.match(out, /All checks passed/);
+  assert.match(out, /"zh-TW"/);
+  assert.match(out, /"ja"/);
+  assert.match(out, /"ko"/);
 });
 
-test("installer --help prints options and exits 0", () => {
-  const out = runNode(installScript, ["--help"]);
-  assert.match(out, /--with-prompt/);
-  assert.match(out, /--dry-run/);
+test("installer --help prints options in en and zh", () => {
+  const enOut = runNode(installScript, ["--help"]);
+  assert.match(enOut, /--with-prompt/);
+  assert.match(enOut, /--prompt-lang/);
+  assert.match(enOut, /--lang/);
+  assert.match(enOut, /--dry-run/);
+
+  const zhOut = runNode(installScript, ["--lang", "zh", "--help"]);
+  assert.match(zhOut, /用法:/);
+  assert.match(zhOut, /--prompt-lang/);
+});
+
+test("installer rejects invalid or missing option values cleanly", () => {
+  const badLang = spawnSync(process.execPath, [installScript, "--lang", "fr"], { encoding: "utf8" });
+  assert.equal(badLang.status, 1);
+
+  const badPromptLang = spawnSync(process.execPath, [installScript, "--prompt-lang", "de"], { encoding: "utf8" });
+  assert.equal(badPromptLang.status, 1);
+
+  const missingHome = spawnSync(process.execPath, [installScript, "--home"], { encoding: "utf8" });
+  assert.equal(missingHome.status, 1);
+
+  const flagAsHome = spawnSync(process.execPath, [installScript, "--home", "--dry-run"], { encoding: "utf8" });
+  assert.equal(flagAsHome.status, 1);
 });
 
 test("installer fails cleanly when upstream core/ is missing", () => {
@@ -62,7 +86,7 @@ test("installer fails cleanly when upstream core/ is missing", () => {
   }
 });
 
-test("--dry-run writes zero files (default & --with-prompt)", () => {
+test("--dry-run writes zero files (default, zh prompt, en prompt)", () => {
   withSandbox(({ home, userDir, promptPath }) => {
     const out1 = runNode(installScript, ["--home", home, "--dry-run"]);
     assert.match(out1, /"installPrompt": false/);
@@ -71,6 +95,12 @@ test("--dry-run writes zero files (default & --with-prompt)", () => {
 
     const out2 = runNode(installScript, ["--home", home, "--dry-run", "--with-prompt"]);
     assert.match(out2, /"installPrompt": true/);
+    assert.match(out2, /"promptLang": "zh"/);
+    assert.equal(fs.existsSync(promptPath), false);
+
+    const out3 = runNode(installScript, ["--home", home, "--dry-run", "--with-prompt", "--prompt-lang", "en"]);
+    assert.match(out3, /"promptLang": "en"/);
+    assert.match(out3, /prompts\/GEMINI\.en\.md/);
     assert.equal(fs.existsSync(promptPath), false);
   });
 });
@@ -108,13 +138,38 @@ test("default install leaves user GEMINI.md untouched (safe opt-in) and merges c
   });
 });
 
-test("--with-prompt installs GEMINI.md on fresh home and uninstall removes it", () => {
+test("--with-prompt installs Chinese GEMINI.md by default and uninstall removes it", () => {
   withSandbox(({ home, promptPath }) => {
     runNode(installScript, ["--home", home, "--with-prompt"]);
-    assert.equal(fs.readFileSync(promptPath, "utf8"), expectedPrompt);
+    assert.equal(fs.readFileSync(promptPath, "utf8"), expectedPromptZh);
 
     runNode(uninstallScript, ["--home", home]);
     assert.equal(fs.existsSync(promptPath), false);
+  });
+});
+
+test("--with-prompt --prompt-lang en installs English GEMINI.en.md and uninstall removes it", () => {
+  withSandbox(({ home, userDir, promptPath }) => {
+    runNode(installScript, ["--home", home, "--with-prompt", "--prompt-lang", "en"]);
+    assert.equal(fs.readFileSync(promptPath, "utf8"), expectedPromptEn);
+
+    const marker = JSON.parse(fs.readFileSync(path.join(userDir, ".graphite.json"), "utf8"));
+    const mf = JSON.parse(fs.readFileSync(path.join(marker.backup, "manifest.json"), "utf8"));
+    assert.equal(mf.promptInstalled, true);
+    assert.equal(mf.promptLang, "en");
+
+    runNode(uninstallScript, ["--home", home]);
+    assert.equal(fs.existsSync(promptPath), false);
+  });
+});
+
+test("--lang zh runs full Chinese CLI flow cleanly", () => {
+  withSandbox(({ home, userDir }) => {
+    const out = runNode(installScript, ["--home", home, "--lang", "zh"]);
+    assert.match(out, /正在安装 Graphite/);
+    assert.match(out, /安装完成/);
+    assert.equal(fs.existsSync(path.join(userDir, "custom.css")), true);
+    runNode(uninstallScript, ["--home", home]);
   });
 });
 
@@ -127,7 +182,7 @@ test("--with-prompt backs up and restores pre-existing theme files and GEMINI.md
     fs.writeFileSync(path.join(userDir, "config.json"), JSON.stringify({ darkPreset: "onyx" }));
 
     runNode(installScript, ["--home", home, "--with-prompt"]);
-    assert.equal(fs.readFileSync(promptPath, "utf8"), expectedPrompt);
+    assert.equal(fs.readFileSync(promptPath, "utf8"), expectedPromptZh);
 
     runNode(uninstallScript, ["--home", home]);
     assert.equal(fs.readFileSync(promptPath, "utf8"), "ORIGINAL PROMPT\n");
@@ -142,14 +197,14 @@ test("legacy --skip-prompt overrides --with-prompt and uninstall preserves v1.0.
     fs.mkdirSync(promptDir, { recursive: true });
     fs.writeFileSync(promptPath, "KEEP\n");
 
-    runNode(installScript, ["--home", home, "--with-prompt", "--skip-prompt"]);
+    runNode(installScript, ["--home", home, "--with-prompt", "--prompt-lang", "en", "--skip-prompt"]);
     assert.equal(fs.readFileSync(promptPath, "utf8"), "KEEP\n");
 
-    // Simulate legacy v1.0.x manifest lacking promptInstalled / hadPrompt fields
     const marker = JSON.parse(fs.readFileSync(path.join(userDir, ".graphite.json"), "utf8"));
     const mfPath = path.join(marker.backup, "manifest.json");
     const mf = JSON.parse(fs.readFileSync(mfPath, "utf8"));
     delete mf.promptInstalled;
+    delete mf.promptLang;
     delete mf.hadPrompt;
     fs.writeFileSync(mfPath, JSON.stringify(mf, null, 2));
 

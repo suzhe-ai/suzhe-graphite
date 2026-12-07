@@ -1,0 +1,32 @@
+name: Platform / HiDPI Verification Report
+description: Share a macOS, Linux, or 4K/HiDPI screenshot check to help expand our verified support matrix
+labels: ["platform-verification"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing `suzhe-graphite` on your hardware. Please crop or mask any private conversation text before attaching screenshots.
+  - type: input
+    id: env
+    attributes:
+      label: Hardware, OS & Display
+      placeholder: "e.g. MacBook Pro 14 M3 · macOS 15.x · 2x Retina · Antigravity 2.38"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Quick Visual Checks
+      options:
+        - label: Top title bar aligns cleanly with no dark strip or clipped controls (Dark & Light)
+        - label: Right-side top controls have proper spacing (no overlap with window controls)
+        - label: Model selector icon displays (native or offline 4-point star fallback)
+        - label: Opening native Overview automatically folds the right usage rail without overlapping text
+        - label: Text rendering looks crisp at your DPI scaling
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes & Screenshots
+      description: Share screenshots and any spacing/alignment issues noticed.
+    validations:
+      required: true

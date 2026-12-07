@@ -1,7 +1,7 @@
 {
   "name": "suzhe-graphite",
-  "version": "1.2.0",
-  "description": "Graphite design layer and rendering-performance patch for Google Antigravity Desktop: modular source build, single-row 43px title bar (Win/macOS/Linux aware), Windows ClearType calibration, right-side usage rail, compositor-thread motion, offline model-icon fallback, and opt-in GEMINI.md prompt.",
+  "version": "1.3.0",
+  "description": "Neutral graphite design layer and rendering-performance patch for Google Antigravity Desktop: modular build, 5-locale UI support, Overview-priority usage rail, platform-aware 43px title bar, Windows ClearType calibration, offline model-icon fallback, and opt-in bilingual GEMINI.md prompts.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Suzhe AI (https://suzhe.ai)",
@@ -24,6 +24,7 @@
     "check": "node scripts/build.mjs --check && node scripts/lint.mjs && node --test tests/*.test.mjs",
     "install-theme": "node scripts/install.mjs",
     "install-full": "node scripts/install.mjs --with-prompt",
+    "install-full:en": "node scripts/install.mjs --with-prompt --prompt-lang en",
     "uninstall-theme": "node scripts/uninstall.mjs",
     "bench": "node tools/perf/bench.mjs"
   },
@@ -35,6 +36,7 @@
     "light-theme",
     "ui",
     "performance",
-    "cleartype"
+    "cleartype",
+    "i18n"
   ]
 }

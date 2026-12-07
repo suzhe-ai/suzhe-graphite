@@ -451,8 +451,14 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active 
   transition-duration: 0ms !important;
 }
 
-/* ---------- Native Overview popover opens beside the usage rail, not over it ---------- */
-html[data-cd-rail="open"] body [data-testid="overview-panel-host"][data-cd-rail-host] > .animate-overview-panel {
-  margin-right: 327px !important;
+html body [data-testid="overview-panel-host"][data-cd-overview-open="1"] > .cd-rail {
+  width: 0;
+  border-left-width: 0;
+  border-left-color: transparent;
+  pointer-events: none;
+}
+
+html body [data-testid="overview-panel-host"][data-cd-overview-open="1"] > .cd-rail .cd-rail-inner {
+  opacity: 0;
 }
 

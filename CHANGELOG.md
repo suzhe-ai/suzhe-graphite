@@ -1,5 +1,24 @@
 # 更新日志
 
+## 1.3.0
+
+面向全球开源用户的体验与国际化升级版本：新增官方 `Overview` 浮层优先让位机制、全套自有 UI 5 语种自动本地化与 CI 词典校验、中英文双语配套提示词与安装器双语 CLI，以及标准开源社区治理文件。
+
+- **`Overview` 浮层优先让位（零遮挡对话正文）**：移除此前将原生 `.animate-overview-panel` 往左推 `327px` 的规则（该规则在 1080p 下会压住对话正文右侧 `33px`）。当官方 `Overview` 卡片展开时，通过复用单根 `MutationObserver` 为对应 `[data-testid="overview-panel-host"]` 写入 `data-cd-overview-open="1"` 自动折叠右侧 `.cd-rail`（正文与卡片之间留出 `131px` 间距，不覆盖本地偏好）；关闭 `Overview` 后自动滑回。在 `Overview` 展开期间主动点击用量折线图标或按 `Ctrl+Shift+U`，会自动收起当前 `aria-pressed="true"` 的 `Overview` 并切回用量栏（分屏安全）。
+- **自有 UI 5 语种本地化（`en` / `zh-CN` / `zh-TW` / `ja` / `ko`）**：
+  - 在 `src/js/00-bus.js` 提供统一的 `_bus.getLocale()` / `_bus.normLocale()` 语言解析。
+  - 右侧用量栏 `DICT` 扩展至 5 语种 × `51` 个键；时间与时长单位（`秒 / 分 / 小时`、`呼出 #`、`第 N 次调用`）按语种一致格式化；`locSub` 与 `locRawLabel` 升级为中英双向映射，避免子 Agent 与回退行混排；底部快捷切换按钮在 `EN` 与宿主语言（默认 `zh-CN`）间一键切换，兼容旧 `localStorage` 键值 `"zh"`。
+  - 波浪未读分隔线（`src/js/80-new-divider.js`）文案与 `aria-label` 随 5 语种动态更新（`New` / `新消息` / `新訊息` / `新着` / `새 메시지`）。
+  - 状态指示器即时占位（`Working` / `处理中` / `處理中` / `処理中` / `작업 중`）与动词正则、Tooltip 抑制正则、设置页净化 `HIDDEN_SETTING_LABELS`（同时兼容 Antigravity 官方中文与上游 `chuanban` 译词，覆盖 5 语种）全面补齐。
+- **双语配套提示词与安装器升级**：
+  - 新增英文版配套提示词 `prompts/GEMINI.en.md`（保留 `prompts/GEMINI.md` 简体中文原路径兼容）。
+  - `scripts/install.mjs` 新增 `--prompt-lang <zh|en>`（默认 `zh`）、`--lang <en|zh>` 双语 CLI 输出，严格校验缺失或无效参数（退出码 `1`），并在 `manifest.json` 记录 `promptLang`；新增 `npm run install-full:en`。
+- **静态门禁增强与 12 项自动化测试**：
+  - `scripts/lint.mjs` 新增 5 语种 `DICT` / `SUB_TERMS` / `WORKING_LABELS` / `DIVIDER_LABELS` 键一致性与 `{n}` 占位符校验，全仓库 Markdown 相对链接扫描，并将隐私正则升级为通用密钥 / 私钥头 / 本机路径检测。
+  - `tests/installer.test.mjs` 扩展至 12 项 `node:test` 用例（覆盖 `--prompt-lang en`、`--lang zh`、非法/缺失参数拦截与 5 语种校验）。
+- **全球开源仓库治理文件**：新增 `CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`.editorconfig`、`.github/PULL_REQUEST_TEMPLATE.md` 及 `.github/ISSUE_TEMPLATE/`（`bug_report.yml`、`platform_report.yml`、`config.yml`）。
+- **Banner 与文档同步**：更新 `docs/banner.png`（`2560×1280`，含 `5 Locales` / `v1.3.0` 徽标），在中英文 README 中明确区分 Antigravity 原生界面语言、用量栏局部语言切换与上游可选 `modules.i18n` 补丁。
+
 ## 1.2.0
 
 工程化重构与跨平台兼容性修复版本：拆分模块化源码与零依赖构建/检查管线，补齐 9 项自动化测试与三系统 GitHub Actions CI，将全局提示词改为安全显式启用（opt-in），并修复 macOS 顶栏黑条与离线模型图标缺失问题。

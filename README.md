@@ -10,7 +10,8 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-6e6e73">
+  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-6e6e73">
+  <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
   <img alt="Zero :has(), blur(), and .5px font-size" src="https://img.shields.io/badge/CSS-0%20:has()%20%C2%B7%200%20blur()%20%C2%B7%200%20.5px%20font--size-c6613f">
@@ -29,6 +30,7 @@
   <a href="#why-suzhe-graphite">Comparison</a> ·
   <a href="#core-engineering-details">Engineering Details</a> ·
   <a href="#platform-support">Platform Matrix</a> ·
+  <a href="#localization--ui-language">Localization</a> ·
   <a href="#architecture--safety">Architecture</a> ·
   <a href="#uninstall">Uninstall</a>
 </p>
@@ -51,17 +53,18 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 |---|---|---|
 | **Title bar geometry** | **Single-row `43px` · `cy = 21.5px`** | Platform-aware (`data-cd-os` / `data-cd-win-controls`): collapses menu row on Win/Linux; preserves native traffic-light safe-area and surface fill on macOS |
 | **Windows ClearType coverage** | **`76.3% – 91.4%` across 5 regions** | Composer lifted from `14.1%` to `90.6%` (placeholder `91.4%`, typed text `80.5%`, model bar `87.4%–91.8%`) |
-| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size** | `4,220` lines (`154.9 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, balanced braces |
+| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size** | `4,226` lines (`155.0 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, balanced braces |
 | **Status indicator fluidity** | **`0%` visually-still frames (240Hz)** | Down from `41.2%`; still produces `3/3` distinct frames during an injected `900ms` main-thread stall |
-| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `2,993` lines (`125.4 KB`, 10 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher; pauses when hidden, cleans up on hot reload |
-| **Automated verification** | **9 `node:test` cases · 3-OS CI** | `build:check`, `lint`, and `test` run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
-| **Injection tradeoff (transparent)** | **`1,541` `!important` · `5` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `653` 3-tier &amp; `92` 4-tier `#cd` specificity prefixes and `5` hairline border/mask `.5px` values — all tracked by `npm run lint` |
+| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `3,193` lines (`137.6 KB`, 10 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher; pauses when hidden, cleans up on hot reload |
+| **Localization parity (Graphite UI)** | **5 locales · `51` keys each** | Auto-detects `en`, `zh-CN`, `zh-TW`, `ja`, `ko` across usage rail, unread divider, status placeholders, tooltip suppression &amp; settings filter — parity checked by CI |
+| **Automated verification** | **12 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), and `test` run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
+| **Injection tradeoff (transparent)** | **`1,540` `!important` · `5` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `653` 3-tier &amp; `92` 4-tier `#cd` specificity prefixes and `5` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
 
 Typical theme snippets only swap colours and corner radii — often degrading font clarity, triggering style-recalculation spikes, or breaking virtualized scroll containers. `suzhe-graphite` addresses **8 recurring practical issues**:
 
-| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.2.0` |
+| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.3.0` |
 |---|---|---|
 | **"Double-forehead" header &amp; macOS bar** | Stacked menu bar + title bar; naïve collapse causes a top black strip on macOS | **Platform-aware `43px` header**: Win/Linux unified drag row with docked `min / max / close`; macOS keeps native safe-area, blends `var(--cd-surface-0)`, and drops the `104px` right reserve when no custom controls exist |
 | **Missing model icon offline / blocked network** | Remote `gstatic.com` icon silently unmounts on React `onError`, leaving blank text | **Offline geometric SVG fallback**: original inline 4-point star (`data:image/svg+xml`) activates only when the native `<img>` fails to load or is missing (`naturalWidth === 0`) |
@@ -69,7 +72,7 @@ Typical theme snippets only swap colours and corner radii — often degrading fo
 | **Blank viewport after pressing Enter** | Flattening bottom spacers breaks `AutoScroll`, requiring manual scroll to repaint | **Root-cause layout fix**: reserve stays inside `contentRef` (`scrollHeight === contentRef.offsetHeight`); cancels conflicting `minHeight` animations (`5/5` sends clean) |
 | **Stuttering status dots** | Hold-based CSS keyframes or main-thread `rAF` drop frames during generation | **Compositor-thread `DotEngine`**: 60Hz pre-sampled parametric WAAPI loops resilient to main-thread stalls |
 | **Full-window style recalc spikes** | `:not(:has())`, `:has(:empty)`, ~40 `:has(:focus-visible)` rules restyle the whole app | **3-layer Blink optimization**: invalidator stripping + `:is()` bloom-filter expansion + pointer-mode `:has(:focus-visible)` parking |
-| **Noisy Agent cadence / unwanted overwrite** | Themes either skip prompt tooling or silently overwrite user `GEMINI.md` | **Safe opt-in `prompts/GEMINI.md`**: default install touches theme + config only; pass `--with-prompt` when you want the companion prompt (auto-backed up) |
+| **Noisy Agent cadence / unwanted overwrite** | Themes either skip prompt tooling or silently overwrite user `GEMINI.md` | **Safe opt-in bilingual prompts**: default install touches theme + config only; pass `--with-prompt` (`zh`) or `--with-prompt --prompt-lang en` (`en`) with auto-backup |
 | **Fragile monoliths &amp; manual patching** | Single giant unlinted files; core edits break on updates | **Modular `src/` + transactional install**: zero-dependency `build` / `lint` / `test` + `manifest.json` byte-exact rollback |
 
 ## Core Engineering Details
@@ -125,11 +128,11 @@ All **3 root causes** are addressed:
 
 - Reads the upstream patch's local read-only store (`window.__ag_metrics_by_id`) for **session (model / status / turns), context window usage, output speed, cache hit rate, and token breakdown**.
 - **Collapsed details by default**: When `localStorage` has no custom state, only `Session` and `Context` expand while `Speed / Cache / Tokens` stay collapsed with inline numeric summaries on their headers.
-- **Streaming throttle**: Caps updates to roughly once per `480ms` with diff-skip to avoid redundant DOM writes; includes an inline **ZH / EN** toggle and moves the native Overview popover neatly beside the rail.
+- **Streaming throttle &amp; Overview priority**: Caps updates to roughly once per `480ms` with diff-skip to avoid redundant DOM writes; supports **5 locales (`en` / `zh-CN` / `zh-TW` / `ja` / `ko`)** with bidirectional fallback label mapping and a 1-click footer toggle; automatically folds the rail whenever the native `Overview` popover opens (`131px` clear margin to conversation prose at 1080p) and restores the rail once `Overview` closes (or when you click the usage toggle / `Ctrl+Shift+U`).
 
 ### 06 · Blink Style-Invalidation Optimizations & 7 Runtime Subsystems
 
-Built from 10 source modules under `src/js/`, `theme/custom.js` (`2,993` lines) wires **7 subsystems** onto one shared `_bus` dispatcher (**`1` root `MutationObserver`** + **`1` hidden-paused `setInterval`**). Every listener, wrapper, and DOM attribute registers with `ctx.onCleanup` so hot reloads leave zero leaked instances:
+Built from 10 source modules under `src/js/`, `theme/custom.js` (`3,193` lines) wires **7 subsystems** onto one shared `_bus` dispatcher (**`1` root `MutationObserver`** + **`1` hidden-paused `setInterval`**). Every listener, wrapper, and DOM attribute registers with `ctx.onCleanup` so hot reloads leave zero leaked instances:
 
 | Subsystem | Problem Solved | Mechanism & Measured Effect |
 |---|---|---|
@@ -143,13 +146,26 @@ Built from 10 source modules under `src/js/`, `theme/custom.js` (`2,993` lines) 
 
 <sub>*Full profiling methodology and invalidation traces are documented in [docs/PERFORMANCE.md](docs/PERFORMANCE.md) (Chinese).*</sub>
 
-### 07 · Optional Global Prompt (`prompts/GEMINI.md`, Opt-In)
+### 07 · Optional Global Prompts (`prompts/GEMINI.md` & `prompts/GEMINI.en.md`, Opt-In)
 
-Starting in `1.2.0`, installing the theme **never modifies `~/.gemini/config/GEMINI.md` by default**. If you also want our matching workflow cadence (written in Chinese), pass `--with-prompt` (or run `npm run install-full`); any existing `GEMINI.md` is backed up automatically and restored byte-for-byte on uninstall:
+Installing the theme **never modifies `~/.gemini/config/GEMINI.md` by default**. If you also want our matching engineering cadence, pass `--with-prompt` (Chinese: [prompts/GEMINI.md](prompts/GEMINI.md)) or `--with-prompt --prompt-lang en` (English: [prompts/GEMINI.en.md](prompts/GEMINI.en.md)). Any existing `GEMINI.md` is backed up automatically and restored byte-for-byte on uninstall:
 
 - **5-beat workflow**: brief confirm → execute → milestone updates → real verification → concise delivery
 - **Zero filler / zero tool narration**: reports engineering outcomes and real observations instead of pleasantries
 - **Verify before claiming done**: validates builds, endpoints, or rendered output before declaring completion
+
+## Localization & UI Language
+
+To avoid double-translation conflicts and extra runtime DOM mutations, full-app UI language and Graphite's own UI strings are deliberately separated:
+
+| Layer | How to switch | Notes |
+|---|---|---|
+| **Antigravity core UI** | Antigravity's own **Settings → Language** | Recommended. Uses Google's native translations with zero DOM replacement overhead. |
+| **Graphite UI elements** | **Automatic** (follows host locale) | Covers the right-side usage rail (`51` keys), wave unread divider (`New` / `新消息` / `新訊息` / `新着` / `새 메시지`), instant loading label, status verb recognition, tooltip suppression, and Settings label filter across **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**. |
+| **Usage rail quick toggle** | Bottom-right button inside the rail | Switches **only the usage rail** between `EN` and your host language (default `中文`). Does not translate the rest of the app. |
+| **Upstream `chuanban` zh-CN patch** | Disabled by default (`modules.i18n: false`) | Kept off so it never clashes with Antigravity's native Chinese UI. If your build lacks native Chinese, edit `user/config.json` and set `modules.i18n: true`. |
+
+<sub>*CI (`npm run lint`) verifies 100% key parity and `{n}` placeholder integrity across all 5 locales on every push.*</sub>
 
 ## Platform Support
 
@@ -178,10 +194,10 @@ Send one of the prompts below to Antigravity, Claude Code, or Codex:
 Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite (theme skin and recommended config only; keep my existing GEMINI.md). If chuanban-antigravity-theme-patch is not installed yet, install it first following its instructions, then verify hot reload works.
 ```
 
-**Full setup (theme + recommended config + `prompts/GEMINI.md` via `--with-prompt`):**
+**Full setup (theme + recommended config + English or Chinese companion prompt via `--with-prompt`):**
 
 ```text
-Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite with --with-prompt (theme skin, recommended config, and prompts/GEMINI.md with auto-backup). If chuanban-antigravity-theme-patch is not installed yet, install it first following its instructions, then verify hot reload works.
+Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite with --with-prompt --prompt-lang en (use zh for Chinese) so it installs the theme skin, recommended config, and companion GEMINI.md with auto-backup. If chuanban-antigravity-theme-patch is not installed yet, install it first following its instructions, then verify hot reload works.
 ```
 
 <details>
@@ -235,7 +251,9 @@ Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite 
 | Command | Effect |
 |---|---|
 | `node scripts/install.mjs` | Default: install theme &amp; merge recommended config; leave `~/.gemini/config/GEMINI.md` untouched |
-| `node scripts/install.mjs --with-prompt` | Also install `prompts/GEMINI.md` to `~/.gemini/config/GEMINI.md` (with automatic backup; alias: `npm run install-full`) |
+| `node scripts/install.mjs --with-prompt` | Also install Chinese `prompts/GEMINI.md` to `~/.gemini/config/GEMINI.md` (with automatic backup; alias: `npm run install-full`) |
+| `node scripts/install.mjs --with-prompt --prompt-lang en` | Also install English `prompts/GEMINI.en.md` to `~/.gemini/config/GEMINI.md` (alias: `npm run install-full:en`) |
+| `node scripts/install.mjs --lang zh` | Display installer CLI output in Simplified Chinese (default: `en`) |
 | `node scripts/install.mjs --skip-prompt` | Backwards-compatible alias to keep `GEMINI.md` untouched (overrides `--with-prompt`) |
 | `node scripts/install.mjs --dry-run` | Preview merged config keys and target paths with **zero disk writes** |
 | `node scripts/install.mjs --home <dir>` | Target a custom home directory (useful for sandbox testing) |
@@ -266,8 +284,8 @@ Google Antigravity (Electron · React · Tailwind)
 ├── ~/.gemini/antigravity/theme-patch/
 │   ├── core/          Upstream chuanban runtime (MIT) ← Never modified; safe across updates
 │   └── user/          User extension layer            ← suzhe-graphite writes only here
-│       ├── custom.css       4,220 lines · 154.9 KB (dark & light design layer)
-│       ├── custom.js        2,993 lines · 125.4 KB (7 runtime subsystems)
+│       ├── custom.css       4,226 lines · 155.0 KB (dark & light design layer)
+│       ├── custom.js        3,193 lines · 137.6 KB (7 runtime subsystems · 5 locales)
 │       └── config.json      Additive merge; preserves unrelated user keys
 ├── ~/.gemini/config/
 │   └── GEMINI.md            Optional companion prompt (only written with --with-prompt)
@@ -291,37 +309,43 @@ Google Antigravity (Electron · React · Tailwind)
 
 ```text
 suzhe-graphite/
-├── .github/workflows/
-│   └── ci.yml                   3-OS GitHub Actions workflow (Ubuntu, macOS, Windows · Node 22)
+├── .github/
+│   ├── workflows/ci.yml         3-OS GitHub Actions workflow (Ubuntu, macOS, Windows · Node 22)
+│   ├── ISSUE_TEMPLATE/          Structured bug report & platform/HiDPI verification forms
+│   └── PULL_REQUEST_TEMPLATE.md Contributor PR verification checklist
 ├── src/
 │   ├── manifest.json            Deterministic module concatenation order
 │   ├── css/                     9 focused CSS source modules
-│   └── js/                      10 focused JS source modules
+│   └── js/                      10 focused JS source modules (5-locale L10n)
 ├── theme/
 │   ├── custom.css               Built design layer (committed for zero-dep ZIP installs)
 │   ├── custom.js                Built runtime layer (committed for zero-dep ZIP installs)
 │   └── config.recommended.json  Recommended patch config merged at install time
 ├── prompts/
-│   └── GEMINI.md                Optional companion workflow prompt (Chinese; --with-prompt)
+│   ├── GEMINI.md                Optional companion workflow prompt (Chinese; --with-prompt)
+│   └── GEMINI.en.md             Optional companion workflow prompt (English; --prompt-lang en)
 ├── scripts/
 │   ├── build.mjs                Concatenates src/ → theme/ (supports --check)
-│   ├── lint.mjs                 Static invariants, build sync, link, EOL & privacy gate
-│   ├── install.mjs              Auto-backup, file install, config merge, opt-in GEMINI.md
+│   ├── lint.mjs                 Static invariants, 5-locale parity, build sync, link, EOL & privacy gate
+│   ├── install.mjs              Auto-backup, file install, config merge, opt-in bilingual prompt
 │   └── uninstall.mjs            Manifest-driven byte-exact restore
 ├── tests/
-│   └── installer.test.mjs       9 automated node:test regression tests
+│   └── installer.test.mjs       12 automated node:test regression tests
 ├── tools/perf/
 │   └── bench.mjs                CDP performance-budget & invalidator checker
 ├── docs/
 │   ├── ARCHITECTURE.md          Layered & modular architecture spec (Chinese)
 │   ├── DESIGN.md                Design & token specification (Chinese)
 │   ├── PERFORMANCE.md           Blink invalidation traces & fixes (Chinese)
-│   ├── banner.png               v1.2.0 repository banner (2560×1280)
+│   ├── banner.png               v1.3.0 repository banner (2560×1280)
 │   └── compare.png              Before/after demo screenshot (3200×1400)
 ├── install.bat / install.sh     One-click installers (forward all CLI flags)
 ├── uninstall.bat / uninstall.sh One-click uninstallers (forward all CLI flags)
-├── .gitattributes               LF/CRLF normalization rules
+├── .editorconfig / .gitattributes  Consistent formatting & LF/CRLF rules
 ├── CHANGELOG.md                 Release history (Chinese)
+├── CONTRIBUTING.md              Contributor workflow & CI constraints
+├── SECURITY.md                  Security posture & private disclosure policy
+├── CODE_OF_CONDUCT.md           Community standards
 ├── LICENSE / NOTICE             Apache-2.0 license & trademark notice
 └── package.json
 ```
@@ -335,6 +359,7 @@ suzhe-graphite/
   npm run check   # runs build:check + lint + test
   ```
 
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for full workflow, localization parity rules, and PR expectations; see [SECURITY.md](SECURITY.md) for responsible disclosure and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community guidelines.
 - Architecture &amp; selector rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Performance traces: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Design spec: [docs/DESIGN.md](docs/DESIGN.md) · Changelog: [CHANGELOG.md](CHANGELOG.md).
 - Hard constraints enforced by CI: never edit upstream `core/`; introduce zero `:has()` selectors, zero active `backdrop-filter: blur()`, zero `.5px` font sizes, zero `font-weight: 450`, zero extra `MutationObserver`s or polling timers, and zero network requests or personal paths.
 - For UI changes, run `node tools/perf/bench.mjs` while Antigravity is idle and confirm `globalInvalidatorRules === 0` and `activeMarkdownStyleCopies === 0`.

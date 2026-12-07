@@ -151,7 +151,40 @@
     });
   };
 
-  const HIDDEN_SETTING_LABELS = new Set(["Font", "Font size", "Contrast", "Typeface", "字体设置", "字体样式", "字号", "对比度"]);
+  const HIDDEN_SETTING_LABELS = new Set([
+    "Font",
+    "Font size",
+    "Font Size",
+    "Font family",
+    "Contrast",
+    "Typeface",
+    "字体",
+    "字体设置",
+    "字体样式",
+    "字体系列",
+    "字形",
+    "字号",
+    "字体大小",
+    "对比度",
+    "字體",
+    "字型",
+    "字體設定",
+    "字型設定",
+    "字體樣式",
+    "字型樣式",
+    "字級",
+    "字體大小",
+    "字型大小",
+    "對比度",
+    "フォント",
+    "フォントサイズ",
+    "書体",
+    "コントラスト",
+    "글꼴",
+    "글꼴 크기",
+    "서체",
+    "대비"
+  ]);
   const tagSettingsRows = () => {
     const modal = document.querySelector(".settings-modal-container");
     if (!modal) return;
