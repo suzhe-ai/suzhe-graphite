@@ -26,7 +26,7 @@ html:is(#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
   height: 24px !important;
   min-height: 24px !important;
   color: #555555 !important;
-  transition: color 140ms var(--cd-ease), background-color 110ms var(--cd-ease) !important;
+  transition: color 50ms var(--cd-ease), background-color 50ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="custom-window-controls"] button {
@@ -51,7 +51,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar-item"] {
   color: #424242 !important;
   background-color: transparent !important;
   border-radius: 4px !important;
-  transition: color 140ms var(--cd-ease), background-color 110ms var(--cd-ease) !important;
+  transition: color 50ms var(--cd-ease), background-color 50ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar-item"] {
@@ -64,7 +64,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar-item"] {
   color: #BCB6AA !important;
   background-color: transparent !important;
   border-radius: 4px !important;
-  transition: color 140ms var(--cd-ease), background-color 110ms var(--cd-ease) !important;
+  transition: color 50ms var(--cd-ease), background-color 50ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"]:hover [data-testid="title-menu-bar-item"],
@@ -102,7 +102,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"] [data-testi
 html[data-ag-os="win32"],
 html[data-ag-os="win32"] body {
   font-synthesis: none !important;
-  text-rendering: optimizeLegibility;
+  text-rendering: auto;
 }
 
 html[data-ag-os="win32"] body,

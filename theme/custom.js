@@ -28,7 +28,7 @@
   if (_rootEl.getAttribute("data-cd-os") !== _cdOs) _rootEl.setAttribute("data-cd-os", _cdOs);
   const _syncWinControls = () => {
     const ctrl = document.querySelector('[data-testid="custom-window-controls"]');
-    const visible = !!(ctrl && ctrl.getClientRects().length > 0 && ctrl.getBoundingClientRect().width > 0);
+    const visible = !!(ctrl && ctrl.offsetWidth > 0);
     const next = visible ? "1" : "0";
     if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
   };
@@ -173,14 +173,16 @@
 
   const riseUserBubble = (message) => {
     const bubble = message.querySelector(".agy-user-bubble-frame") || message;
-    // Keep opacity at 1 so newly sent turns never stall invisible inside container-type:size scrollers.
-    bubble.animate(
-      [
-        { transform: "translateY(8px)" },
-        { transform: "none" }
-      ],
-      { duration: 150, easing: EASE_OUT }
-    );
+    try {
+      const anim = bubble.animate(
+        [
+          { transform: "translateY(5px)" },
+          { transform: "none" }
+        ],
+        { duration: 100, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+      );
+      if (anim) anim.onfinish = () => { try { anim.cancel(); } catch {} };
+    } catch {}
   };
 
   // Disabled opacity:0 backwards-fill fade on agent-response to avoid transient blank turns in long chats.
@@ -353,6 +355,7 @@
       viewSince = now;
       lastNewest = newest;
       lastCount = count;
+      pendingTurn = null;
       return;
     }
     if (newest && newest !== lastNewest && now - viewSince > 700 && (count >= lastCount || newest.closest('[data-turn-content="latest"]'))) {
@@ -555,6 +558,10 @@
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
   onClean(() => {
+    lastNewest = null;
+    pendingTurn = null;
+    observedSidebar = null;
+    titlebar = null;
     delete styleProto.appendChild;
     delete styleProto.insertBefore;
     document.querySelectorAll("[data-cd-split-secondary]").forEach((row) => row.removeAttribute("data-cd-split-secondary"));
@@ -1665,13 +1672,37 @@
       scan();
     });
   };
+  const pruneViews = () => {
+    if (document.hidden) return;
+    try {
+      let needScan = false;
+      const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      for (let i = 0; i < views.length; i++) {
+        if (!viewState.has(views[i])) {
+          needScan = true;
+          break;
+        }
+      }
+      if (needScan) {
+        scan();
+        return;
+      }
+      for (const [view, st] of viewState) {
+        if (!view.isConnected) {
+          regionObserver.unobserve(st.region);
+          if (st.vp) viewportObserver.unobserve(st.vp);
+          viewState.delete(view);
+        }
+      }
+    } catch {}
+  };
   scan();
   queueMicrotask(scan);
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
   _bus.cascadeHandlers.push(queueScan);
   _bus.visHandlers.push(scan);
-  _bus.slowTicks.push(scan);
+  _bus.slowTicks.push(pruneViews);
 
   onClean(() => {
     regionObserver.disconnect();
@@ -2113,349 +2144,55 @@
 })();
 
 (function initStatusStages() {
-  // Unified 4-dot Organic Morphing Dots micro-animation ("row3") for all active status rows
-  // (thinking / running / verifying / editing / searching / waiting / working / subagent).
-  // Mounted via appendChild + CSS order:-1 so React fiber text & sibling indices stay untouched.
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const dotModeOf = () => "row3";
   const SVG_ROW3 = '<i class="cd-mdot"></i><i class="cd-mdot"></i><i class="cd-mdot"></i><i class="cd-mdot"></i>';
 
-  // ---------- Status dots: continuous compositor-thread choreography ----------
-  // Every state is a seamless parametric loop that never holds still (formation rotation, visible >=1px
-  // breathing, sequential brightness chase), sampled at 60Hz into keyframes and played by the compositor via
-  // Web Animations (transform + opacity only): locked to the display refresh, immune to main-thread jank.
-  // State changes blend from the dots' exact current positions into the new loop over 560ms (ease-in-out).
-  const DotEngine = (() => {
-    const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const TAU = Math.PI * 2;
-    const DEG = Math.PI / 180;
-    const FPS = 60;
-    const BLEND = 0.56;
-    const MIN_DWELL = 900;
-    const DOT_PX = 4; // element diameter; keyframe scale = visible diameter / 4
-    const dots = new Map();
-    let last = null;
-    const perf = { builds: 0, buildMs: 0, maxBuildMs: 0 };
+  const stateOfText = (t) => {
+    const s = (t || "").trim();
+    if (!s) return "thinking";
+    if (/wait|approv|confirm|permission|input|ask|等待|确认|授权|批准|確認|承認|待機|대기|승인/i.test(s)) return "waiting";
+    if (/edit|writ|updat|creat|modif|patch|refactor|format|save|编辑|修改|写入|创建|更新|重构|編輯|寫入|編集|作成|편집|수정|작성/i.test(s)) return "editing";
+    if (/read|search|find|grep|list|inspect|view|explor|check|analy|fetch|scan|browse|load|读取|搜索|查找|查看|浏览|检查|分析|探索|讀取|搜尋|読み|検索|確認|읽기|검색|확인|분석/i.test(s)) return "reading";
+    if (/run|exec|bash|shell|cmd|command|build|test|compil|install|deploy|start|verif|tool|call|generat|work|运行|执行|命令|构建|测试|安装|验证|调用|工具|工作|處理|处理|運行|執行|実行|ビルド|テスト|실행|빌드|테스트/i.test(s)) return "running";
+    return "thinking";
+  };
 
-    const frac = (x) => x - Math.floor(x);
-    const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-    const easeIO = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-    const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-    const pulse = (ph) => 0.5 - 0.5 * Math.cos(TAU * frac(ph)); // 0..1..0 smooth
-    // dot = [x px, y px (relative to centre), diameter px, alpha]
+  const tracked = new Set();
+  const trackDot = (el, text) => {
+    if (!el) return;
+    const next = stateOfText(text);
+    if (el.getAttribute("data-cd-dot-state") !== next) el.setAttribute("data-cd-dot-state", next);
+    tracked.add(el);
+  };
+  const pruneTracked = () => {
+    for (const el of tracked) {
+      if (!el.isConnected) tracked.delete(el);
+    }
+  };
 
-    // Thinking A: typing-style wave of 3 dots
-    const shapeWave = (t) => {
-      const out = [];
-      for (let i = 0; i < 3; i++) {
-        const b = Math.pow(Math.max(0, Math.sin(TAU * (t / 1.2 - i * 0.16))), 2);
-        out.push([(i - 1) * 5, -1.7 * b + 0.4, 3.0 + 0.7 * b, 0.5 + 0.5 * b]);
-      }
-      out.push([0, 0.4, 2.6, 0]);
-      return out;
-    };
-    // Thinking B / Reading base: tilted constellation slowly spinning with a brightness chase
-    const shapeTri = (t, period, R) => {
-      const th = TAU * (t / period);
-      const out = [];
-      const base = [-90, 30, 150];
-      for (let i = 0; i < 3; i++) {
-        const c = pulse(t / 1.2 - i / 3);
-        const p = rot(R * Math.cos(base[i] * DEG), R * Math.sin(base[i] * DEG), th);
-        out.push([p[0], p[1] + 0.3, 2.8 + 0.8 * c, 0.45 + 0.55 * c]);
-      }
-      out.push([out[0][0], out[0][1], 2.6, 0]);
-      return out;
-    };
-    // Running: 2x2 square doing eased 90deg turns, contracting while turning, expanding when it lands
-    const shapeTurningSquare = (t) => {
-      const step = 1.0;
-      const k = Math.floor(t / step);
-      const f = frac(t / step);
-      const turn = easeIO(Math.min(1, f / 0.62));
-      const a = (k + turn) * 90 * DEG;
-      const squeeze = Math.sin(Math.PI * Math.min(1, f / 0.62));
-      const half = 3.5 - 0.9 * squeeze;
-      const land = f > 0.62 ? pulse((f - 0.62) / 0.38 * 0.5) : 0;
-      const out = [];
-      const base = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      for (let i = 0; i < 4; i++) {
-        const p = rot(base[i][0] * half, base[i][1] * half, a);
-        out.push([p[0], p[1], 3.0 + 0.7 * land - 0.3 * squeeze, 0.75 + 0.25 * land + 0.1 * Math.cos(TAU * (t / 1.0) - i * Math.PI / 2)]);
-      }
-      return out;
-    };
-    // Reading: comet orbit of 3 dots (bright head, dimmer smaller tail)
-    const shapeOrbit = (t) => {
-      const th = TAU * (t / 1.5);
-      const R = 4.7 + 0.5 * Math.sin(TAU * (t / 3.0));
-      const out = [];
-      const sizes = [3.7, 3.0, 2.4];
-      const alphas = [1, 0.66, 0.38];
-      for (let i = 0; i < 3; i++) {
-        const a = th - i * 34 * DEG;
-        out.push([R * Math.cos(a), R * Math.sin(a), sizes[i], alphas[i]]);
-      }
-      out.push([out[0][0], out[0][1], 2.6, 0]);
-      return out;
-    };
-    // Editing: 2x2 square, clockwise sequential pulse + gentle swing
-    const shapeChaseSquare = (t) => {
-      const sw = 22 * DEG * Math.sin(TAU * (t / 3.2));
-      const half = 3.4 + 0.35 * Math.sin(TAU * (t / 1.6));
-      const order = [0, 1, 2, 3];
-      const base = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      return order.map((i) => {
-        const c = Math.pow(pulse(t / 0.8 - i / 4), 1.6);
-        const p = rot(base[i][0] * half, base[i][1] * half, sw);
-        return [p[0], p[1], 2.7 + 1.1 * c, 0.38 + 0.62 * c];
-      });
-    };
-
-    const mix = (A, B, w) => A.map((a, i) => {
-      const b = B[i];
-      return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w, a[3] + (b[3] - a[3]) * w];
-    });
-
-    // Seamless loops (all periodic terms divide L)
-    const LOOPS = {
-      thinking: {
-        L: 4.8,
-        at(t) {
-          // 0-1.8 wave, 1.8-2.4 morph, 2.4-4.2 constellation, 4.2-4.8 morph back
-          const W = shapeWave(t);
-          const T = shapeTri(t, 2.4, 4.6);
-          if (t < 1.8) return W;
-          if (t < 2.4) return mix(W, T, smooth((t - 1.8) / 0.6));
-          if (t < 4.2) return T;
-          return mix(T, W, smooth((t - 4.2) / 0.6));
-        }
-      },
-      running: { L: 4.0, at: (t) => shapeTurningSquare(t) },
-      reading: {
-        L: 6.0,
-        at(t) {
-          // 0-2.4 orbit, 2.4-3.0 morph, 3.0-5.4 constellation spin, 5.4-6.0 morph back
-          const O = shapeOrbit(t);
-          const T = shapeTri(t, 3.0, 4.6);
-          if (t < 2.4) return O;
-          if (t < 3.0) return mix(O, T, smooth((t - 2.4) / 0.6));
-          if (t < 5.4) return T;
-          return mix(T, O, smooth((t - 5.4) / 0.6));
-        }
-      },
-      editing: { L: 3.2, at: (t) => shapeChaseSquare(t) }
-    };
-
-    const RE = [
-      ["running", /\b(run|build|test|verif|execut|install|compil|deploy|launch|restart|lint|benchmark|profil|trac)|运行|构建|测试|验证|执行|安装|编译|部署|启动|重启|執行|建置|測試|驗證|安裝|編譯|啟動|重啟|実行|ビルド|テスト|検証|インストール|デプロイ|起動|再起動|실행|빌드|테스트|검증|설치|배포|시작|재시작/i],
-      ["reading", /\b(read|view|search|inspect|brows|explor|scan|look|grep|find|fetch|check|audit|review|analy[sz]|locat|list|measur|captur|diagnos)|读取|查看|搜索|检查|浏览|探索|扫描|审计|核对|定位|测量|分析|诊断|讀取|搜尋|檢查|瀏覽|掃描|稽核|核對|測量|診斷|読込|読み込|表示|検索|確認|調査|分析|診断|읽기|보기|검색|확인|검사|탐색|분석|진단/i],
-      ["editing", /\b(edit|writ|fix|updat|optimi|patch|modif|creat|refactor|apply|rewir|rebuild|replac|wir|polish|slim|restor|add|remov|clean|implement|upgrad|refin|tun)|编辑|写入|修复|更新|优化|修改|创建|重构|替换|精修|升级|删除|清理|实现|編輯|寫入|修復|最佳化|建立|重構|替換|升級|刪除|實作|編集|書込|修正|最適化|作成|置換|削除|実装|편집|작성|수정|업데이트|최적화|생성|교체|삭제|구현/i]
-    ];
-    const stateOfText = (txt) => {
-      const s = String(txt || "");
-      let best = "thinking";
-      let bestIdx = Infinity;
-      for (let i = 0; i < RE.length; i++) {
-        const m = RE[i][1].exec(s);
-        if (m && m.index < bestIdx) {
-          bestIdx = m.index;
-          best = RE[i][0];
-        }
-      }
-      return best;
-    };
-
-    const toKf = (d, offset) => ({
-      offset,
-      transform: "translate(" + d[0].toFixed(3) + "px," + d[1].toFixed(3) + "px) scale(" + (Math.max(0.2, d[2]) / DOT_PX).toFixed(4) + ")",
-      opacity: (d[3] < 0.004 ? 0 : d[3] > 1 ? 1 : d[3]).toFixed(3)
-    });
-
-    const loopCache = new Map();
-    const loopFrames = (state) => {
-      if (loopCache.has(state)) return loopCache.get(state);
-      const lp = LOOPS[state] || LOOPS.thinking;
-      const n = Math.round(lp.L * FPS);
-      const samples = [];
-      for (let k = 0; k <= n; k++) samples.push(lp.at((k / n) * lp.L));
-      const kf = [[], [], [], []];
-      for (let k = 0; k <= n; k++) for (let i = 0; i < 4; i++) kf[i].push(toKf(samples[k][i], k / n));
-      const v = { L: lp.L, at: lp.at, kf };
-      loopCache.set(state, v);
-      return v;
-    };
-
-    const birth = () => [[0, 0, 2.4, 0], [0, 0, 3.4, 1], [0, 0, 2.4, 0], [0, 0, 2.4, 0]];
-
-    // Exact current dot values of a running record
-    const sampleRecord = (rec, now) => {
-      if (!rec) return null;
-      const el = (now - rec.t0) / 1000;
-      if (el < BLEND) {
-        const w = easeIO(el / BLEND);
-        return mix(rec.from, rec.loop.at(el % rec.loop.L), w);
-      }
-      return rec.loop.at(el % rec.loop.L);
-    };
-
-    const cancelAnims = (st) => {
-      for (const a of st.anims) {
-        try {
-          a.cancel();
-        } catch {}
-      }
-      st.anims = [];
-    };
-
-    const windowHidden = () => document.hidden || document.documentElement.getAttribute("data-ag-window-hidden") === "1";
-
-    const renderStatic = (st) => {
-      cancelAnims(st);
-      const d = (LOOPS[st.state] || LOOPS.thinking).at(0);
-      for (let i = 0; i < 4; i++) {
-        const k = toKf(d[i], 0);
-        st.dots[i].style.transform = k.transform;
-        st.dots[i].style.opacity = k.opacity;
-      }
-    };
-
-    const choreograph = (st, from) => {
-      if (reduceMq.matches) {
-        renderStatic(st);
-        return;
-      }
-      const t0p = performance.now();
-      const lp = loopFrames(st.state);
-      const start = from || birth();
-      const n = Math.round(BLEND * FPS);
-      const trans = [[], [], [], []];
-      for (let k = 0; k <= n; k++) {
-        const t = (k / n) * BLEND;
-        const d = mix(start, lp.at(t), easeIO(k / n));
-        for (let i = 0; i < 4; i++) trans[i].push(toKf(d[i], k / n));
-      }
-      const now = document.timeline.currentTime || performance.now();
-      cancelAnims(st);
-      for (let i = 0; i < 4; i++) {
-        const a1 = st.dots[i].animate(trans[i], { duration: BLEND * 1000, easing: "linear", fill: "none" });
-        const a2 = st.dots[i].animate(lp.kf[i], { duration: lp.L * 1000, delay: BLEND * 1000, iterationStart: BLEND / lp.L, iterations: Infinity, easing: "linear", fill: "none" });
-        a1.startTime = now;
-        a2.startTime = now;
-        st.anims.push(a1, a2);
-      }
-      st.rec = { t0: now, from: start, loop: lp };
-      last = st.rec;
-      if (windowHidden()) for (const a of st.anims) a.pause();
-      const cost = performance.now() - t0p;
-      perf.builds++;
-      perf.buildMs += cost;
-      if (cost > perf.maxBuildMs) perf.maxBuildMs = cost;
-    };
-
-    const applyPending = (st) => {
-      st.timer = 0;
-      if (!st.el.isConnected || !st.pend || st.pend === st.state) {
-        st.pend = "";
-        return;
-      }
-      const from = sampleRecord(st.rec, document.timeline.currentTime || performance.now());
-      st.state = st.pend;
-      st.pend = "";
-      st.since = performance.now();
-      choreograph(st, from);
-    };
-
-    const track = (el, text) => {
-      if (!el) return;
-      const state = stateOfText(text);
-      let st = dots.get(el);
-      if (!st) {
-        const dotEls = el.querySelectorAll(":scope > i.cd-mdot");
-        if (dotEls.length !== 4) return;
-        for (const [k, v] of dots) if (!k.isConnected) {
-          if (v.timer) window.clearTimeout(v.timer);
-          dots.delete(k);
-        }
-        const from = last ? sampleRecord(last, document.timeline.currentTime || performance.now()) : null;
-        st = { el, dots: [...dotEls], anims: [], state, pend: "", since: performance.now(), timer: 0, rec: null };
-        dots.set(el, st);
-        choreograph(st, from);
-        return;
-      }
-      if (state === st.state) {
-        st.pend = "";
-        return;
-      }
-      st.pend = state;
-      if (st.timer) return;
-      st.timer = window.setTimeout(() => applyPending(st), Math.max(0, MIN_DWELL - (performance.now() - st.since)));
-    };
-
-    const syncPlayState = () => {
-      const hidden = windowHidden();
-      for (const [el, st] of dots) {
-        if (!el.isConnected) {
-          if (st.timer) window.clearTimeout(st.timer);
-          dots.delete(el);
-          continue;
-        }
-        for (const a of st.anims) {
-          if (hidden && a.playState === "running") a.pause();
-          else if (!hidden && a.playState === "paused") a.play();
-        }
-      }
-    };
-
-    const onReduce = () => {
-      for (const st of dots.values()) {
-        if (reduceMq.matches) renderStatic(st);
-        else {
-          st.dots.forEach((d) => {
-            d.style.transform = "";
-            d.style.opacity = "";
-          });
-          choreograph(st, null);
-        }
-      }
-    };
-    if (reduceMq.addEventListener) reduceMq.addEventListener("change", onReduce);
-    document.addEventListener("visibilitychange", syncPlayState);
-    const warm = () => {
-      for (const s of Object.keys(LOOPS)) loopFrames(s);
-    };
-    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(warm, { timeout: 2000 });
-    else window.setTimeout(warm, 800);
-
-    window.__cdDots = {
-      perf,
-      running: () => [...dots.values()].some((s) => s.anims.some((a) => a.playState === "running")),
-      count: () => dots.size,
-      states: () => [...dots.values()].map((s) => s.state + (s.pend ? ">" + s.pend : "")),
-      stateOfText,
-      track: (el, text) => track(el, text)
-    };
-
-    onClean(() => {
-      for (const st of dots.values()) {
-        if (st.timer) window.clearTimeout(st.timer);
-        cancelAnims(st);
-      }
-      dots.clear();
-      document.removeEventListener("visibilitychange", syncPlayState);
-      if (reduceMq.removeEventListener) reduceMq.removeEventListener("change", onReduce);
-      try {
-        delete window.__cdDots;
-      } catch {}
-    });
-
-    return { track, kick: syncPlayState, stateOfText };
-  })();
+  window.__cdDots = {
+    mode: "css",
+    count: () => {
+      pruneTracked();
+      return tracked.size;
+    },
+    running: () => {
+      pruneTracked();
+      return tracked.size > 0 && !document.hidden;
+    },
+    states: () => {
+      pruneTracked();
+      return [...tracked].map((el) => el.getAttribute("data-cd-dot-state") || "thinking");
+    },
+    stateOfText,
+    track: trackDot
+  };
 
   const makeDotEl = () => {
     const sp = document.createElement("span");
     sp.className = "cd-dot-ind";
     sp.setAttribute("data-cd-dot-mode", "row3");
+    sp.setAttribute("data-cd-dot-state", "thinking");
     sp.setAttribute("data-ag-plugin-ui", "1");
     sp.setAttribute("data-ag-no-i18n", "1");
     sp.setAttribute("aria-hidden", "true");
@@ -2463,7 +2200,7 @@
     return sp;
   };
 
-  const ensureDot = (host, mode) => {
+  const ensureDot = (host) => {
     if (!host) return null;
     if (!host.classList.contains("flex") && !host.classList.contains("inline-flex") && !host.classList.contains("cd-dot-host")) {
       const disp = getComputedStyle(host).display;
@@ -2473,8 +2210,8 @@
     if (!dot) {
       dot = makeDotEl();
       host.appendChild(dot);
-    } else if (dot.querySelectorAll(":scope > i.cd-mdot").length !== 4 || dot.childElementCount !== 4) {
-      dot.setAttribute("data-cd-dot-mode", mode);
+    } else if (dot.childElementCount !== 4) {
+      dot.setAttribute("data-cd-dot-mode", "row3");
       dot.innerHTML = SVG_ROW3;
     }
     return dot;
@@ -2492,7 +2229,7 @@
     wrap.setAttribute("data-ag-no-i18n", "1");
     wrap.innerHTML =
       '<div class="cd-instant-row">' +
-      '<span class="cd-dot-ind" data-cd-dot-mode="row3" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
+      '<span class="cd-dot-ind" data-cd-dot-mode="row3" data-cd-dot-state="thinking" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
       SVG_ROW3 +
       "</span>" +
       `<span class="cd-instant-text">${readWorkingLabel()}</span>` +
@@ -2534,12 +2271,11 @@
         const activeCols = new Set();
         const activeDots = new Set();
         view.querySelectorAll(".animate-shimmer-text:first-child").forEach((el) => {
-          const mode = dotModeOf(el);
-          if (el.getAttribute("data-cd-stage") !== mode) el.setAttribute("data-cd-stage", mode);
-          const dot = ensureDot(el.parentElement, mode);
+          if (el.getAttribute("data-cd-stage") !== "row3") el.setAttribute("data-cd-stage", "row3");
+          const dot = ensureDot(el.parentElement);
           if (dot) {
             activeDots.add(dot);
-            DotEngine.track(dot, el.textContent || el.getAttribute("title") || "");
+            trackDot(dot, el.textContent || el.getAttribute("title") || "");
           }
           const col = el.closest('[data-testid$="-collapsible"]');
           if (col) {
@@ -2553,6 +2289,7 @@
         view.querySelectorAll(".cd-dot-ind").forEach((dot) => {
           if (dot.closest("[data-cd-instant-loading]")) return;
           if (!activeDots.has(dot)) {
+            tracked.delete(dot);
             const p = dot.parentElement;
             dot.remove();
             if (p && p.classList.contains("cd-dot-host")) p.classList.remove("cd-dot-host");
@@ -2591,9 +2328,10 @@
           existing.remove();
         }
         const instDot = need ? instantHost.querySelector(":scope > [data-cd-instant-loading] .cd-dot-ind") : null;
-        if (instDot) DotEngine.track(instDot, "thinking");
+        if (instDot) trackDot(instDot, "thinking");
       });
       for (const k of streamTrack.keys()) if (!activeCids.has(k)) streamTrack.delete(k);
+      pruneTracked();
     } catch {}
   };
 
@@ -2608,8 +2346,6 @@
   };
 
   _bus.statusKick = schedule;
-  _bus.visHandlers.push(DotEngine.kick);
-  _bus.slowTicks.push(DotEngine.kick);
   _bus.cascadeHandlers.push(schedule);
   _bus.splitHandlers.push(schedule);
   _bus.classHandlers.push((el) => {
@@ -2622,7 +2358,6 @@
     });
   });
   _bus.visHandlers.push(sync);
-  _bus.slowTicks.push(sync);
   sync();
   queueMicrotask(sync);
 
@@ -2632,10 +2367,13 @@
     document.querySelectorAll(".cd-dot-host").forEach((el) => el.classList.remove("cd-dot-host"));
     document.querySelectorAll("[data-cd-stage]").forEach((el) => el.removeAttribute("data-cd-stage"));
     document.querySelectorAll("[data-cd-active-step]").forEach((el) => el.removeAttribute("data-cd-active-step"));
+    tracked.clear();
     streamTrack.clear();
+    try {
+      delete window.__cdDots;
+    } catch {}
   });
 })();
-
   // ---------- Suppress hover/focus tooltip ONLY for the model selector + sidebar Settings button ----------
   // Preserves click dropdown ([role="menu"]/[role="listbox"]), Ctrl+/, and all other buttons' tooltips
   // even when BaseUI reuses a single global [role="tooltip"] portal node.
@@ -2697,7 +2435,9 @@
     if (t) {
       modelHovered = true;
       syncModelTooltip();
-    } else if ((modelHovered || modelFocusTip) && el.closest('button, [role="button"], [data-tooltip-id], a')) {
+      return;
+    }
+    if ((modelHovered || modelFocusTip) && el.closest('button, [role="button"], [data-tooltip-id], a')) {
       modelHovered = false;
       modelFocusTip = false;
       syncModelTooltip();
@@ -2925,7 +2665,7 @@
         _bus.slowTicks[i]();
       } catch {}
     }
-  }, 2000);
+  }, 4000);
 
   // ---------- Smart ------- New ------- unread divider (in-memory per data-cascade-id) ----------
   // Shown ONLY after the user really left a conversation (switched to another one for >=300ms, or the
@@ -2946,10 +2686,11 @@
     let rafId = 0;
     let recheckTimer = 0;
 
-    const isShown = (v) => v.isConnected && v.getClientRects().length > 0;
+    const isShown = (v) => v.isConnected && !v.hidden && (v.offsetParent !== null || getComputedStyle(v).display !== "none");
 
     const getPrimaryView = () => {
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      if (views.length === 1) return views[0].isConnected && !views[0].hidden ? views[0] : null;
       let fallback = null;
       for (let i = 0; i < views.length; i++) {
         const v = views[i];
@@ -2981,7 +2722,8 @@
       let turnCount = 0;
       let lastTurnUmFp = "";
       const kids = gap.children;
-      for (let i = 0; i < kids.length; i++) {
+      const startIdx = kids.length > 16 ? kids.length - 16 : 0;
+      for (let i = startIdx; i < kids.length; i++) {
         const turn = kids[i];
         if (turn.hasAttribute("data-ag-plugin-ui")) continue;
         const um = turn.querySelector('[data-testid="user-message-content"]');
@@ -3200,10 +2942,10 @@
       scheduleEval();
     };
 
-    // Capture the exact "last seen" content the moment the user navigates away (before React swaps views)
     const onPointerDownCapture = (ev) => {
       const t = ev.target;
       if (!t || !t.closest) return;
+      if (!t.closest('[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="new-conversation-button"], a[href]')) return;
       const view = getPrimaryView();
       if (!view || view.contains(t)) return;
       snapshotView(view);
@@ -3229,7 +2971,6 @@
     _bus.dividerKick = scheduleEval;
     _bus.cascadeHandlers.push(scheduleEval);
     _bus.langHandlers.push(syncDividerLabels);
-    _bus.slowTicks.push(scheduleEval);
 
     window.__cdNewDivider = {
       seen: () => seenMap.size,

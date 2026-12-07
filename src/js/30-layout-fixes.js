@@ -256,13 +256,37 @@
       scan();
     });
   };
+  const pruneViews = () => {
+    if (document.hidden) return;
+    try {
+      let needScan = false;
+      const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      for (let i = 0; i < views.length; i++) {
+        if (!viewState.has(views[i])) {
+          needScan = true;
+          break;
+        }
+      }
+      if (needScan) {
+        scan();
+        return;
+      }
+      for (const [view, st] of viewState) {
+        if (!view.isConnected) {
+          regionObserver.unobserve(st.region);
+          if (st.vp) viewportObserver.unobserve(st.vp);
+          viewState.delete(view);
+        }
+      }
+    } catch {}
+  };
   scan();
   queueMicrotask(scan);
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
   _bus.cascadeHandlers.push(queueScan);
   _bus.visHandlers.push(scan);
-  _bus.slowTicks.push(scan);
+  _bus.slowTicks.push(pruneViews);
 
   onClean(() => {
     regionObserver.disconnect();

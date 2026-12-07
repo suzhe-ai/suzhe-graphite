@@ -59,7 +59,9 @@
     if (t) {
       modelHovered = true;
       syncModelTooltip();
-    } else if ((modelHovered || modelFocusTip) && el.closest('button, [role="button"], [data-tooltip-id], a')) {
+      return;
+    }
+    if ((modelHovered || modelFocusTip) && el.closest('button, [role="button"], [data-tooltip-id], a')) {
       modelHovered = false;
       modelFocusTip = false;
       syncModelTooltip();
@@ -287,5 +289,5 @@
         _bus.slowTicks[i]();
       } catch {}
     }
-  }, 2000);
+  }, 4000);
 

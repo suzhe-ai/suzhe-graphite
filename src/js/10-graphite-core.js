@@ -111,14 +111,16 @@
 
   const riseUserBubble = (message) => {
     const bubble = message.querySelector(".agy-user-bubble-frame") || message;
-    // Keep opacity at 1 so newly sent turns never stall invisible inside container-type:size scrollers.
-    bubble.animate(
-      [
-        { transform: "translateY(8px)" },
-        { transform: "none" }
-      ],
-      { duration: 150, easing: EASE_OUT }
-    );
+    try {
+      const anim = bubble.animate(
+        [
+          { transform: "translateY(5px)" },
+          { transform: "none" }
+        ],
+        { duration: 100, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+      );
+      if (anim) anim.onfinish = () => { try { anim.cancel(); } catch {} };
+    } catch {}
   };
 
   // Disabled opacity:0 backwards-fill fade on agent-response to avoid transient blank turns in long chats.
@@ -291,6 +293,7 @@
       viewSince = now;
       lastNewest = newest;
       lastCount = count;
+      pendingTurn = null;
       return;
     }
     if (newest && newest !== lastNewest && now - viewSince > 700 && (count >= lastCount || newest.closest('[data-turn-content="latest"]'))) {
@@ -493,6 +496,10 @@
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
   onClean(() => {
+    lastNewest = null;
+    pendingTurn = null;
+    observedSidebar = null;
+    titlebar = null;
     delete styleProto.appendChild;
     delete styleProto.insertBefore;
     document.querySelectorAll("[data-cd-split-secondary]").forEach((row) => row.removeAttribute("data-cd-split-secondary"));

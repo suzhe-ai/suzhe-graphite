@@ -92,7 +92,7 @@ html body .cd-rail .cd-sec-hd {
   text-align: left;
   cursor: pointer;
   user-select: none;
-  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), color 120ms var(--cd-ease, ease);
+  transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease);
 }
 
 html body .cd-rail .cd-sec-hd:hover {
@@ -386,7 +386,7 @@ html body .cd-rail .cd-lang-btn {
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), color 120ms var(--cd-ease, ease);
+  transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease);
 }
 
 html body .cd-rail .cd-lang-btn:hover {
@@ -443,7 +443,7 @@ html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [d
   background: var(--cd-row-fill) !important;
   top: 1px !important;
   bottom: 1px !important;
-  transition: background-color 140ms var(--cd-ease) !important;
+  transition: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-actions::before,

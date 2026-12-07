@@ -28,7 +28,7 @@
   if (_rootEl.getAttribute("data-cd-os") !== _cdOs) _rootEl.setAttribute("data-cd-os", _cdOs);
   const _syncWinControls = () => {
     const ctrl = document.querySelector('[data-testid="custom-window-controls"]');
-    const visible = !!(ctrl && ctrl.getClientRects().length > 0 && ctrl.getBoundingClientRect().width > 0);
+    const visible = !!(ctrl && ctrl.offsetWidth > 0);
     const next = visible ? "1" : "0";
     if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
   };

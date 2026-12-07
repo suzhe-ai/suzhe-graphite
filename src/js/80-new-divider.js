@@ -17,10 +17,11 @@
     let rafId = 0;
     let recheckTimer = 0;
 
-    const isShown = (v) => v.isConnected && v.getClientRects().length > 0;
+    const isShown = (v) => v.isConnected && !v.hidden && (v.offsetParent !== null || getComputedStyle(v).display !== "none");
 
     const getPrimaryView = () => {
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      if (views.length === 1) return views[0].isConnected && !views[0].hidden ? views[0] : null;
       let fallback = null;
       for (let i = 0; i < views.length; i++) {
         const v = views[i];
@@ -52,7 +53,8 @@
       let turnCount = 0;
       let lastTurnUmFp = "";
       const kids = gap.children;
-      for (let i = 0; i < kids.length; i++) {
+      const startIdx = kids.length > 16 ? kids.length - 16 : 0;
+      for (let i = startIdx; i < kids.length; i++) {
         const turn = kids[i];
         if (turn.hasAttribute("data-ag-plugin-ui")) continue;
         const um = turn.querySelector('[data-testid="user-message-content"]');
@@ -271,10 +273,10 @@
       scheduleEval();
     };
 
-    // Capture the exact "last seen" content the moment the user navigates away (before React swaps views)
     const onPointerDownCapture = (ev) => {
       const t = ev.target;
       if (!t || !t.closest) return;
+      if (!t.closest('[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="new-conversation-button"], a[href]')) return;
       const view = getPrimaryView();
       if (!view || view.contains(t)) return;
       snapshotView(view);
@@ -300,7 +302,6 @@
     _bus.dividerKick = scheduleEval;
     _bus.cascadeHandlers.push(scheduleEval);
     _bus.langHandlers.push(syncDividerLabels);
-    _bus.slowTicks.push(scheduleEval);
 
     window.__cdNewDivider = {
       seen: () => seenMap.size,

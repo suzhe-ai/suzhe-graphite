@@ -5,6 +5,27 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-07
+
+Major 240Hz responsiveness, leak-free compositor-thread animation, cross-platform global typography, and tactile surface-tolerance overhaul.
+
+### Fixed
+- **Long-session frame-time collapse from leaked infinite WAAPI animations (`src/js/60-status-stages.js`, `src/css/30-motion-and-indicators.css`)**:
+  - Replaced the 60Hz 288-frame JavaScript `DotEngine` (`iterations: Infinity` WAAPI animations whose cleanup paths could leak detached `DocumentTimeline` entries and degrade 240Hz sessions into ~40ms/frame `serviceAnimations` stalls) with pure CSS compositor-thread `@keyframes` (`cd-mdot-wave`, `cd-mdot-spin`, `cd-mdot-pulse`, `cd-mdot-wait`) driven by `data-cd-dot-state="thinking|running|reading|editing|waiting"`. Native 240Hz smooth interpolation, automatic destruction on node removal, paused when the window is hidden, and disabled under `prefers-reduced-motion: reduce`.
+  - Tightened `riseUserBubble` (`100ms`, `translateY(5px)`) with explicit `cancel()` on finish and cleared retained DOM references on conversation switch / teardown (`src/js/10-graphite-core.js`).
+- **Synchronous layout reflows & periodic full-DOM scans (`src/js/00-bus.js`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `src/js/80-new-divider.js`)**:
+  - Eliminated all `getClientRects()` calls (`00-bus.js` switched to `offsetWidth > 0`; `80-new-divider.js` fast-paths single-pane views without forced layout), scoped `pointerdown` capture snapshots strictly to conversation-switch triggers, bounded turn-block collection to the trailing 16 turns, removed `80-new-divider.js` and `60-status-stages.js` from `_bus.slowTicks`, converted `30-layout-fixes.js` slow-tick into lightweight `pruneViews()`, and relaxed tooltip fallback sweep to `4000ms`.
+- **Cross-platform typography pollution & Windows streaming shaping drag (`src/css/40-typography-and-markdown.css`, `src/css/80-titlebar-and-calibration.css`, sidebar modules)**:
+  - Separated `:root` default font stacks (`-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK SC", "Noto Sans", sans-serif` and `"SF Mono", ui-monospace, Menlo, Monaco, ...`) from Windows-scoped `html[data-ag-os="win32"]` / `html[data-cd-os="win"]` stacks (`"Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", ...` and `"Cascadia Mono", Consolas, ...`), and removed non-Win32 hardcoded `Segoe UI` and unscoped `-webkit-font-smoothing: subpixel-antialiased` so macOS Retina and Linux users keep native typography and rendering.
+  - Changed `text-rendering: optimizeLegibility` to `text-rendering: auto` to eliminate high-cost kerning/ligature layout passes during streaming output.
+
+### Changed
+- **240Hz crisp tactile motion scale & zero hover trails (`src/css/40-typography-and-markdown.css`, `00-base`, `10-usage-rail`, `50-light-theme`, `60-timeline`, `70-composer`, `80-titlebar`)**:
+  - Calibrated motion tokens to `--cd-dur-instant: 50ms`, `--cd-dur-ui: 95ms`, `--cd-dur-enter: 150ms`; enforced global `0ms` `:active` press response across buttons, menu/listbox items, sidebar rows, usage rail, and composer actions; removed `transition: all` on hot paths; removed sluggish hover trails (`transition: none !important`) on sidebar rows, nav items, project headers, `Settings`, `Show More`, and menu/option items; tightened overlay/dialog entrance (`95–120ms`) and restrained primary button `:active` press (`scale(0.97)`).
+  - Added safe CSS containment (`contain: layout style` on `[data-testid="conversation-list-sidebar"]`; `contain: style` on `[data-testid="user-message"]`, `[data-markdown-root]`, and `[data-testid="step-plan"]`).
+- **Dark & Light 1px precision surface tolerances**:
+  - Added restrained `1px` edge definition and `inset 0 1px 0` top micro-highlights across user message bubbles, queued-message cards, step-plan cards, floating composer resting/focus borders, menus/listboxes, and Overview surfaces in both Dark Graphite and Warm Paper Light modes.
+
 ## [1.4.3] - 2026-12-07
 
 Fixes the built-in live browser view being obscured by opaque root backgrounds, aligns the floating composer when the native Overview panel is open, and hardens third-party overlay compatibility.
@@ -137,6 +158,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1

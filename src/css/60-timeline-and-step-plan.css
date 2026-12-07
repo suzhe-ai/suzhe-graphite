@@ -13,9 +13,9 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
   line-height: 20px !important;
   min-height: 28px !important;
   padding: 2px 8px 2px 6px !important;
-  border-radius: 6px !important;
+  border-radius: 7px !important;
   color: var(--cd-ink-3) !important;
-  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), color var(--cd-dur-instant, 90ms) var(--cd-ease) !important;
+  transition: background-color 45ms var(--cd-ease), color 45ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]):hover,
@@ -58,8 +58,8 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-cd-exp-rail="
 /* ---------- 2. Composer refinement: zero focus jump (identical resting & focused frame) + uniform 28px baseline ---------- */
 html:is(#cd#cd#cd, *) body.dark [id="antigravity.agentSidePanelInputBox"]:focus-within,
 html:is(#cd#cd#cd, *) body.dark .surface-composer:focus-within {
-  border-color: #454545 !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+  border-color: #4E4E4E !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 4px 14px rgba(0, 0, 0, 0.28) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [id="antigravity.agentSidePanelInputBox"]:focus-within,
@@ -226,8 +226,7 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-f
   border-radius: 8px !important;
   border: 0 !important;
   box-shadow: none !important;
-  -webkit-font-smoothing: subpixel-antialiased !important;
-  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+  transition: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:hover,
@@ -256,8 +255,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-c
   border-radius: 8px !important;
   border: 0 !important;
   box-shadow: none !important;
-  -webkit-font-smoothing: subpixel-antialiased !important;
-  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+  transition: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:hover,
@@ -282,16 +280,17 @@ html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="overla
 
 /* ---------- Item 3: Unified quiet 3-state step-plan card & icons ---------- */
 html:is(#cd#cd#cd, *) body [data-testid="step-plan"] {
-  background-color: var(--cd-surface-0) !important;
+  background-color: #F6F4EE !important;
   border: 1px solid var(--cd-border-default) !important;
   border-radius: 12px !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
   padding: 10px 14px !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"] {
-  background-color: #191919 !important;
-  border-color: #262626 !important;
+  background-color: #1D1D1D !important;
+  border-color: #2D2D2D !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"] > span:first-child {

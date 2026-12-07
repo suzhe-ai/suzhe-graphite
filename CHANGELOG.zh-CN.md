@@ -4,6 +4,27 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.5.0] - 2026-12-07
+
+面向 240Hz 高刷屏与全球三端（Windows / macOS / Linux）的全面紧致化重构：消除长会话帧率坍塌、零拖尾机械轴级交互手感、原生跨平台字体隔离与深浅 1px 精密表面公差。
+
+### 修复
+- **长会话无限 WAAPI 动画泄漏导致的帧率坍塌（`src/js/60-status-stages.js`、`src/css/30-motion-and-indicators.css`）**：
+  - 彻底移除 60Hz 288 帧 JS `DotEngine`（旧版 `iterations: Infinity` WAAPI 动画在节点清理分支存在泄漏，长期运行后会将 `AnimationTimeline::serviceAnimations` 拖至 `~40ms/帧`、让 240Hz 窗口掉到 ~22 FPS），重构为纯 CSS GPU 合成层 `@keyframes`（`cd-mdot-wave` / `cd-mdot-spin` / `cd-mdot-pulse` / `cd-mdot-wait`），由 `data-cd-dot-state="thinking|running|reading|editing|waiting"` 驱动：原生 240Hz 平滑插值、节点移除自动销毁零泄漏、窗口隐藏自动暂停、`prefers-reduced-motion: reduce` 自动关闭。
+  - 收紧用户气泡入场动画 `riseUserBubble`（`100ms`、`translateY(5px)`）并在结束时显式 `cancel()`，切换会话与清理时释放节点强引用（`src/js/10-graphite-core.js`）。
+- **同步布局回流与周期全量 DOM 扫描（`src/js/00-bus.js`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`src/js/80-new-divider.js`）**：
+  - 全面清零 `getClientRects()` 调用（`00-bus.js` 改为 `offsetWidth > 0`；`80-new-divider.js` 单窗格零回流直返）；将 `pointerdown` 捕获快照限定为仅在点击会话切换入口时触发；`collectBlocks` 扫描窗口限制在末尾 16 条对话；将 `80-new-divider.js` 与 `60-status-stages.js` 移出 `_bus.slowTicks`；`30-layout-fixes.js` 周期任务降级为轻量 `pruneViews()`；tooltip 兜底扫描放宽至 `4000ms`。
+- **全球三端字体污染与 Windows 流式排版拖慢（`src/css/40-typography-and-markdown.css`、`src/css/80-titlebar-and-calibration.css` 及侧栏模块）**：
+  - 分离 `:root` 默认全球原生字体栈（`-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK SC", "Noto Sans", sans-serif` 与 `"SF Mono", ui-monospace, Menlo, Monaco, ...`）与 Windows 专属 `html[data-ag-os="win32"]` / `html[data-cd-os="win"]` 字体栈（`"Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", ...` 与 `"Cascadia Mono", Consolas, ...`），移除侧栏硬编码 `Segoe UI` 与无平台限定的 `-webkit-font-smoothing: subpixel-antialiased`，保护 macOS Retina 与 Linux 原生清晰渲染。
+  - 将 `text-rendering: optimizeLegibility` 改为 `text-rendering: auto`，消除流式输出期间高昂的连字与字距整形开销。
+
+### 变更
+- **240Hz 零拖尾紧致交互标尺与安全渲染隔离（`src/css/40-typography-and-markdown.css` 等全站样式模块）**：
+  - 统一高刷交互时间标尺：`--cd-dur-instant: 50ms`、`--cd-dur-ui: 95ms`、`--cd-dur-enter: 150ms`；全局按钮、菜单项、侧栏行、用量栏与底栏按钮 `:active` 统一 `0ms` 即刻触发；清除热路径原生 `transition: all`；侧栏导航/对话行/项目头/底部 `Settings`/`Show More` 与 `[role="menuitem"]`/`[role="option"]` 全部改为 `transition: none !important`（240Hz 零拖尾瞬切）；弹窗入场收敛至 `95–120ms`，发送与回底按钮按下增加克制 `scale(0.97)` 物理反馈。
+  - 新增安全渲染隔离：`[data-testid="conversation-list-sidebar"]` 应用 `contain: layout style`，`[data-testid="user-message"]`、`[data-markdown-root]`、`[data-testid="step-plan"]` 应用 `contain: style`。
+- **深浅双色 1px 精密表面公差**：
+  - 为深色石墨与暖纸浅色模式下的用户气泡、队列卡片、任务步骤卡片、输入框休息/聚焦边框、弹出菜单与概览表面补齐克制的 `1px` 切面描边与 `inset 0 1px 0` 顶部微棱线，消除平面漂浮感。
+
 ## [1.4.3] - 2026-12-07
 
 修复内置实时浏览器视图被不透明根背景遮挡黑/白屏、打开原生右侧「概览」面板时输入框向右偏歪，并补强第三方覆盖层防御性兼容。
@@ -136,6 +157,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1

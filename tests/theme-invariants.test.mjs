@@ -65,3 +65,26 @@ test("Powertools composer overlays are excluded from attachment tagging and esca
   assert.match(js, /ch\.classList\.contains\("agy-quota-halo-root"\)/);
   assert.match(js, /ch\.classList\.contains\("voice-glow-ring"\)/);
 });
+
+test("status dots use leak-free CSS keyframes with zero infinite WAAPI animations", () => {
+  assert.doesNotMatch(js, /iterations\s*:\s*Infinity/);
+  assert.match(css, /@keyframes cd-mdot-wave/);
+  assert.match(css, /@keyframes cd-mdot-spin/);
+  assert.match(css, /\.cd-dot-ind\[data-cd-dot-state="thinking"\]/);
+  assert.match(js, /data-cd-dot-state/);
+});
+
+test("cross-platform typography stack isolates Win32 fonts and avoids optimizeLegibility", () => {
+  assert.match(css, /:root\s*\{[^}]*--cd-sans:\s*-apple-system,\s*BlinkMacSystemFont/);
+  assert.match(css, /html\[data-ag-os="win32"\][^{]*\{[^}]*--cd-sans:\s*"Segoe UI Variable"/);
+  assert.doesNotMatch(css, /text-rendering\s*:\s*optimizeLegibility/i);
+  assert.doesNotMatch(css, /\.bg-sidebar\s*\{[^}]*Segoe UI/);
+  assert.doesNotMatch(js, /getClientRects\s*\(\)/);
+});
+
+test("240Hz tactile responsiveness removes sidebar/menu hover trails and keeps 0ms active press", () => {
+  assert.match(css, /html body button:active/);
+  assert.match(css, /\[data-testid="conversation-row-sidebar"\][^{]*\{[^}]*transition:\s*none\s*!important/);
+  assert.match(css, /\[role="menuitem"\],[^{]*\[role="option"\][^{]*\{[^}]*transition:\s*none\s*!important/);
+  assert.match(css, /\[data-testid="conversation-list-sidebar"\]\s*\{[^}]*contain:\s*layout style/);
+});
