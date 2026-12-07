@@ -33,6 +33,7 @@ const jsTargets = [
   "scripts/build.mjs",
   "scripts/lint.mjs",
   "scripts/install.mjs",
+  "scripts/update.mjs",
   "scripts/uninstall.mjs",
   "tools/perf/bench.mjs"
 ];

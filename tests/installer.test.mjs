@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -8,11 +10,12 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const installScript = path.join(repoRoot, "scripts", "install.mjs");
+const updateScript = path.join(repoRoot, "scripts", "update.mjs");
 const uninstallScript = path.join(repoRoot, "scripts", "uninstall.mjs");
 const buildScript = path.join(repoRoot, "scripts", "build.mjs");
 const lintScript = path.join(repoRoot, "scripts", "lint.mjs");
 
-const withSandbox = (fn) => {
+const withSandbox = async (fn) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "suzhe-graphite-test-"));
   const patchDir = path.join(dir, ".gemini", "antigravity", "theme-patch");
   const userDir = path.join(patchDir, "user");
@@ -21,7 +24,7 @@ const withSandbox = (fn) => {
   fs.mkdirSync(coreDir, { recursive: true });
   fs.mkdirSync(userDir, { recursive: true });
   try {
-    fn({ home: dir, patchDir, userDir, coreDir, promptDir, promptPath: path.join(promptDir, "GEMINI.md") });
+    return await fn({ home: dir, patchDir, userDir, coreDir, promptDir, promptPath: path.join(promptDir, "GEMINI.md") });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -29,6 +32,132 @@ const withSandbox = (fn) => {
 
 const runNode = (script, args = []) =>
   execFileSync(process.execPath, [script, ...args], { encoding: "utf8" });
+
+const runNodeAsync = (script, args = []) =>
+  new Promise((resolve) => {
+    execFile(process.execPath, [script, ...args], { encoding: "utf8" }, (err, stdout, stderr) => {
+      resolve({ status: err ? (typeof err.code === "number" ? err.code : 1) : 0, stdout, stderr });
+    });
+  });
+
+const crcTable = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  crcTable[i] = c >>> 0;
+}
+const crc32 = (buf) => {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+
+const buildStoreZip = (files) => {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, content] of files) {
+    const nameBuf = Buffer.from(name, "utf8");
+    const dataBuf = Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8");
+    const crc = crc32(dataBuf);
+
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0x0800, 6);
+    lh.writeUInt16LE(0, 8);
+    lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(dataBuf.length, 18);
+    lh.writeUInt32LE(dataBuf.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    localParts.push(lh, nameBuf, dataBuf);
+
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0x0800, 8);
+    ch.writeUInt16LE(0, 10);
+    ch.writeUInt32LE(crc, 16);
+    ch.writeUInt32LE(dataBuf.length, 20);
+    ch.writeUInt32LE(dataBuf.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt32LE(offset, 42);
+    centralParts.push(ch, nameBuf);
+
+    offset += lh.length + nameBuf.length + dataBuf.length;
+  }
+  const centralBuf = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, centralBuf, eocd]);
+};
+
+const sha12 = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 12);
+
+const startMockReleaseServer = async ({ tag, cssContent, jsContent, tamperHash = false }) => {
+  const recCfg = fs.readFileSync(path.join(repoRoot, "theme", "config.recommended.json"));
+  const installerBuf = fs.readFileSync(installScript);
+  const promptZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"));
+  const promptEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"));
+  const ver = tag.replace(/^v/, "");
+  const pkgJson = JSON.stringify({ name: "suzhe-graphite", version: ver, type: "module" }, null, 2) + "\n";
+  const prefix = `suzhe-graphite-${ver}/`;
+  const zipBuf = buildStoreZip([
+    [`${prefix}package.json`, pkgJson],
+    [`${prefix}scripts/install.mjs`, installerBuf],
+    [`${prefix}theme/custom.css`, cssContent],
+    [`${prefix}theme/custom.js`, jsContent],
+    [`${prefix}theme/config.recommended.json`, recCfg],
+    [`${prefix}prompts/GEMINI.md`, promptZh],
+    [`${prefix}prompts/GEMINI.en.md`, promptEn]
+  ]);
+  const cssHash = tamperHash ? "000000000000" : sha12(Buffer.from(cssContent, "utf8"));
+  const jsHash = sha12(Buffer.from(jsContent, "utf8"));
+  const cfgHash = sha12(recCfg);
+  const body = [
+    "### Artifact Checksums",
+    "| File | Size | SHA-256 (first 12) |",
+    "|---|---|---|",
+    `| \`theme/custom.css\` | 10 B | \`${cssHash}\` |`,
+    `| \`theme/custom.js\` | 10 B | \`${jsHash}\` |`,
+    `| \`theme/config.recommended.json\` | 527 B | \`${cfgHash}\` |`
+  ].join("\n");
+
+  const server = http.createServer((req, res) => {
+    const addr = server.address();
+    if (req.url === "/latest") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          tag_name: tag,
+          html_url: `https://github.com/suzhe-ai/suzhe-graphite/releases/tag/${tag}`,
+          published_at: "2026-12-07T12:00:00Z",
+          zipball_url: `http://127.0.0.1:${addr.port}/archive.zip`,
+          body
+        })
+      );
+      return;
+    }
+    if (req.url === "/archive.zip") {
+      res.writeHead(200, { "Content-Type": "application/zip" });
+      res.end(zipBuf);
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  return {
+    apiUrl: `http://127.0.0.1:${port}/latest`,
+    close: () => new Promise((resolve) => server.close(resolve))
+  };
+};
 
 const expectedCss = fs.readFileSync(path.join(repoRoot, "theme", "custom.css"), "utf8");
 const expectedJs = fs.readFileSync(path.join(repoRoot, "theme", "custom.js"), "utf8");
@@ -62,17 +191,10 @@ test("installer --help prints options in en and zh", () => {
 });
 
 test("installer rejects invalid or missing option values cleanly", () => {
-  const badLang = spawnSync(process.execPath, [installScript, "--lang", "fr"], { encoding: "utf8" });
-  assert.equal(badLang.status, 1);
-
-  const badPromptLang = spawnSync(process.execPath, [installScript, "--prompt-lang", "de"], { encoding: "utf8" });
-  assert.equal(badPromptLang.status, 1);
-
-  const missingHome = spawnSync(process.execPath, [installScript, "--home"], { encoding: "utf8" });
-  assert.equal(missingHome.status, 1);
-
-  const flagAsHome = spawnSync(process.execPath, [installScript, "--home", "--dry-run"], { encoding: "utf8" });
-  assert.equal(flagAsHome.status, 1);
+  assert.equal(spawnSync(process.execPath, [installScript, "--lang", "fr"], { encoding: "utf8" }).status, 1);
+  assert.equal(spawnSync(process.execPath, [installScript, "--prompt-lang", "de"], { encoding: "utf8" }).status, 1);
+  assert.equal(spawnSync(process.execPath, [installScript, "--home"], { encoding: "utf8" }).status, 1);
+  assert.equal(spawnSync(process.execPath, [installScript, "--home", "--dry-run"], { encoding: "utf8" }).status, 1);
 });
 
 test("installer fails cleanly when upstream core/ is missing", () => {
@@ -86,8 +208,8 @@ test("installer fails cleanly when upstream core/ is missing", () => {
   }
 });
 
-test("--dry-run writes zero files (default, zh prompt, en prompt)", () => {
-  withSandbox(({ home, userDir, promptPath }) => {
+test("--dry-run writes zero files (default, zh prompt, en prompt)", async () => {
+  await withSandbox(({ home, userDir, promptPath }) => {
     const out1 = runNode(installScript, ["--home", home, "--dry-run"]);
     assert.match(out1, /"installPrompt": false/);
     assert.equal(fs.existsSync(path.join(userDir, "custom.css")), false);
@@ -105,8 +227,8 @@ test("--dry-run writes zero files (default, zh prompt, en prompt)", () => {
   });
 });
 
-test("default install leaves user GEMINI.md untouched (safe opt-in) and merges config", () => {
-  withSandbox(({ home, userDir, promptDir, promptPath }) => {
+test("default install leaves user GEMINI.md untouched (safe opt-in) and merges config", async () => {
+  await withSandbox(({ home, userDir, promptDir, promptPath }) => {
     fs.mkdirSync(promptDir, { recursive: true });
     fs.writeFileSync(promptPath, "MY CUSTOM PROMPT\n");
     const cfgPath = path.join(userDir, "config.json");
@@ -138,8 +260,8 @@ test("default install leaves user GEMINI.md untouched (safe opt-in) and merges c
   });
 });
 
-test("--with-prompt installs Chinese GEMINI.md by default and uninstall removes it", () => {
-  withSandbox(({ home, promptPath }) => {
+test("--with-prompt installs Chinese GEMINI.md by default and uninstall removes it", async () => {
+  await withSandbox(({ home, promptPath }) => {
     runNode(installScript, ["--home", home, "--with-prompt"]);
     assert.equal(fs.readFileSync(promptPath, "utf8"), expectedPromptZh);
 
@@ -148,8 +270,8 @@ test("--with-prompt installs Chinese GEMINI.md by default and uninstall removes 
   });
 });
 
-test("--with-prompt --prompt-lang en installs English GEMINI.en.md and uninstall removes it", () => {
-  withSandbox(({ home, userDir, promptPath }) => {
+test("--with-prompt --prompt-lang en installs English GEMINI.en.md and uninstall removes it", async () => {
+  await withSandbox(({ home, userDir, promptPath }) => {
     runNode(installScript, ["--home", home, "--with-prompt", "--prompt-lang", "en"]);
     assert.equal(fs.readFileSync(promptPath, "utf8"), expectedPromptEn);
 
@@ -163,8 +285,8 @@ test("--with-prompt --prompt-lang en installs English GEMINI.en.md and uninstall
   });
 });
 
-test("--lang zh runs full Chinese CLI flow cleanly", () => {
-  withSandbox(({ home, userDir }) => {
+test("--lang zh runs full Chinese CLI flow cleanly", async () => {
+  await withSandbox(({ home, userDir }) => {
     const out = runNode(installScript, ["--home", home, "--lang", "zh"]);
     assert.match(out, /正在安装 Graphite/);
     assert.match(out, /安装完成/);
@@ -173,8 +295,8 @@ test("--lang zh runs full Chinese CLI flow cleanly", () => {
   });
 });
 
-test("--with-prompt backs up and restores pre-existing theme files and GEMINI.md byte-for-byte", () => {
-  withSandbox(({ home, userDir, promptDir, promptPath }) => {
+test("--with-prompt backs up and restores pre-existing theme files and GEMINI.md byte-for-byte", async () => {
+  await withSandbox(({ home, userDir, promptDir, promptPath }) => {
     fs.mkdirSync(promptDir, { recursive: true });
     fs.writeFileSync(promptPath, "ORIGINAL PROMPT\n");
     fs.writeFileSync(path.join(userDir, "custom.css"), "/* ORIGINAL CSS */\n");
@@ -192,8 +314,8 @@ test("--with-prompt backs up and restores pre-existing theme files and GEMINI.md
   });
 });
 
-test("legacy --skip-prompt overrides --with-prompt and uninstall preserves v1.0.x backup compat", () => {
-  withSandbox(({ home, userDir, promptDir, promptPath }) => {
+test("legacy --skip-prompt overrides --with-prompt and uninstall preserves v1.0.x backup compat", async () => {
+  await withSandbox(({ home, userDir, promptDir, promptPath }) => {
     fs.mkdirSync(promptDir, { recursive: true });
     fs.writeFileSync(promptPath, "KEEP\n");
 
@@ -211,4 +333,101 @@ test("legacy --skip-prompt overrides --with-prompt and uninstall preserves v1.0.
     runNode(uninstallScript, ["--home", home]);
     assert.equal(fs.readFileSync(promptPath, "utf8"), "KEEP\n");
   });
+});
+
+test("updater --help prints en/zh options and rejects untrusted --api-url hosts", () => {
+  const en = runNode(updateScript, ["--help"]);
+  assert.match(en, /--check/);
+  assert.match(en, /--json/);
+  const zh = runNode(updateScript, ["--lang", "zh", "--help"]);
+  assert.match(zh, /用法:/);
+
+  const evil = spawnSync(process.execPath, [updateScript, "--api-url", "https://evil.example.com/latest"], { encoding: "utf8" });
+  assert.equal(evil.status, 1);
+  assert.match(evil.stderr, /Security policy/);
+});
+
+test("updater --check --json reports updateAvailable accurately (offline mock)", async () => {
+  const srv = await startMockReleaseServer({ tag: "v9.9.9", cssContent: "body{}\n", jsContent: "void 0;\n" });
+  try {
+    await withSandbox(async ({ home, userDir }) => {
+      fs.writeFileSync(path.join(userDir, ".graphite.json"), JSON.stringify({ version: "1.3.0" }));
+      const r1 = await runNodeAsync(updateScript, ["--home", home, "--api-url", srv.apiUrl, "--check", "--json"]);
+      assert.equal(r1.status, 0);
+      const d1 = JSON.parse(r1.stdout);
+      assert.equal(d1.installed, "1.3.0");
+      assert.equal(d1.latest, "9.9.9");
+      assert.equal(d1.updateAvailable, true);
+
+      fs.writeFileSync(path.join(userDir, ".graphite.json"), JSON.stringify({ version: "9.9.9" }));
+      const r2 = await runNodeAsync(updateScript, ["--home", home, "--api-url", srv.apiUrl, "--check", "--json"]);
+      assert.equal(r2.status, 0);
+      const d2 = JSON.parse(r2.stdout);
+      assert.equal(d2.updateAvailable, false);
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("updater --dry-run verifies SHA-256 without modifying installed files", async () => {
+  const srv = await startMockReleaseServer({ tag: "v9.9.9", cssContent: "body{color:#fff}\n", jsContent: "window.__ok=1;\n" });
+  try {
+    await withSandbox(async ({ home, userDir }) => {
+      fs.writeFileSync(path.join(userDir, ".graphite.json"), JSON.stringify({ version: "1.3.0" }));
+      fs.writeFileSync(path.join(userDir, "custom.css"), "/* OLD */\n");
+      const r = await runNodeAsync(updateScript, ["--home", home, "--api-url", srv.apiUrl, "--dry-run"]);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /Verified SHA-256 checksums for 3 artifact/);
+      assert.equal(fs.readFileSync(path.join(userDir, "custom.css"), "utf8"), "/* OLD */\n");
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("updater upgrades cleanly with SHA-256 verification and supports byte-exact rollback", async () => {
+  const nextCss = "body{background:#191919}\n";
+  const nextJs = "window.__v999=true;\n";
+  const srv = await startMockReleaseServer({ tag: "v9.9.9", cssContent: nextCss, jsContent: nextJs });
+  try {
+    await withSandbox(async ({ home, userDir, promptDir, promptPath }) => {
+      fs.mkdirSync(promptDir, { recursive: true });
+      fs.writeFileSync(promptPath, "KEEP USER PROMPT\n");
+      fs.writeFileSync(path.join(userDir, ".graphite.json"), JSON.stringify({ version: "1.3.0" }));
+      fs.writeFileSync(path.join(userDir, "custom.css"), "/* V130 */\n");
+      fs.writeFileSync(path.join(userDir, "custom.js"), "// V130\n");
+
+      const r = await runNodeAsync(updateScript, ["--home", home, "--api-url", srv.apiUrl]);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /Verified SHA-256 checksums for 3 artifact/);
+      assert.equal(fs.readFileSync(path.join(userDir, "custom.css"), "utf8"), nextCss);
+      assert.equal(fs.readFileSync(path.join(userDir, "custom.js"), "utf8"), nextJs);
+      assert.equal(fs.readFileSync(promptPath, "utf8"), "KEEP USER PROMPT\n");
+      assert.equal(JSON.parse(fs.readFileSync(path.join(userDir, ".graphite.json"), "utf8")).version, "9.9.9");
+
+      runNode(uninstallScript, ["--home", home]);
+      assert.equal(fs.readFileSync(path.join(userDir, "custom.css"), "utf8"), "/* V130 */\n");
+      assert.equal(fs.readFileSync(path.join(userDir, "custom.js"), "utf8"), "// V130\n");
+    });
+  } finally {
+    await srv.close();
+  }
+});
+
+test("updater aborts on tampered SHA-256 checksum leaving user/ untouched", async () => {
+  const srv = await startMockReleaseServer({ tag: "v9.9.9", cssContent: "body{color:red}\n", jsContent: "void 0;\n", tamperHash: true });
+  try {
+    await withSandbox(async ({ home, userDir }) => {
+      fs.writeFileSync(path.join(userDir, ".graphite.json"), JSON.stringify({ version: "1.3.0" }));
+      fs.writeFileSync(path.join(userDir, "custom.css"), "/* SAFE */\n");
+
+      const r = await runNodeAsync(updateScript, ["--home", home, "--api-url", srv.apiUrl]);
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /Checksum mismatch for theme\/custom\.css/);
+      assert.equal(fs.readFileSync(path.join(userDir, "custom.css"), "utf8"), "/* SAFE */\n");
+    });
+  } finally {
+    await srv.close();
+  }
 });

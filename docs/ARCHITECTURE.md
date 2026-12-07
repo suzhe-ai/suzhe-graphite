@@ -1,4 +1,4 @@
-# 架构说明（v1.3.0）
+# 架构说明（v1.4.0）
 
 ## 运行时分层
 
@@ -93,7 +93,7 @@ Antigravity (Electron, React + Tailwind)
    - 全仓库 Markdown 相对链接有效；
    - LF 换行规范（`*.bat` 为 CRLF，配合 `.gitattributes`）；
    - 通用密钥 / 私钥头 / 本机路径隐私扫描。
-3. `npm test`（`tests/installer.test.mjs`）：12 项 `node:test` 回归测试，覆盖 `--dry-run`、默认不覆盖 `GEMINI.md`、`--with-prompt`（`zh` / `en`）显式安装与字节级回滚、`--lang zh`、`--skip-prompt` 优先级、非法/缺失参数拦截、`1.0.x` 旧备份兼容与 `--help`。
+3. `npm test`（`tests/installer.test.mjs`）：17 项 `node:test` 回归测试，覆盖安装器（`--dry-run`、默认不覆盖 `GEMINI.md`、`--with-prompt` `zh`/`en`、`--lang zh`、`--skip-prompt`、非法参数拦截、`1.0.x` 旧备份兼容）与手动更新器（本地回环 Mock API、`--check --json`、`--dry-run`、SHA-256 校验通过并升级回滚、篡改哈希拦截）。
 
 运行时性能约束：
 - 防抖使用 `queueMicrotask`，避免 `requestAnimationFrame` 在后台暂停导致状态位卡死；

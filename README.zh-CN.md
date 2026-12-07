@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-6e6e73">
+  <img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -32,6 +32,7 @@
   <a href="#多平台支持矩阵">平台矩阵</a> ·
   <a href="#多语言与汉化说明">多语言说明</a> ·
   <a href="#架构与安全保障">架构安全</a> ·
+  <a href="#检查更新与升级">升级指南</a> ·
   <a href="#卸载">一键还原</a>
 </p>
 
@@ -57,14 +58,14 @@
 | **状态微动效流畅度** | **`0%` 静止帧（240Hz 实测）** | 从 `41.2%` 降到 `0%`；主线程人为阻塞 `900ms` 期间仍输出 `3/3` 独立动画帧 |
 | **运行时调度开销** | **`1` Observer + `1` 定时任务** | `3,193` 行（`137.6 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`，切后台自动暂停、热重载零泄漏 |
 | **自有 UI 多语言覆盖** | **5 语种 · 每语种 `51` 键** | 自动跟随 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`（用量栏、未读分隔线、状态占位、Tooltip 抑制、设置净化），CI 自动校验零漏翻 |
-| **自动化质量保障** | **12 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）与 `test` 在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
+| **自动化质量保障** | **17 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）与离线安装/升级回归测试在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
 | **无源码注入透明计数** | **`1,540` `!important` · `5` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `653` 处 3 级 / `92` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `5` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
 
 ## 为什么选择 suzhe-graphite？
 
 常见桌面端皮肤往往只改背景色与圆角，容易带来字体发糊、样式重算飙升或滚动异常。`suzhe-graphite` 聚焦日常高频使用中的 **8 个具体工程问题**：
 
-| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.3.0` |
+| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.4.0` |
 |---|---|---|
 | **顶部“双额头”与 macOS 黑条** | 菜单行 + 标题栏叠两层；粗暴折叠会导致 macOS 顶部出现黑条 | **平台自适应 `43px` 顶栏**：Win/Linux 合并为单行拖动区并停靠三键；macOS 保留原生安全区、衔接 `var(--cd-surface-0)`，无自定义三键时不留 `104px` 右侧空位 |
 | **离线 / 网络受限时模型图标消失** | 远端 `gstatic.com` 图标失败时 React `onError` 静默卸载 `<img>` 变空白 | **离线几何 SVG 回退**：仅当原生 `<img>` 缺失或 `naturalWidth === 0` 时渲染原创内联四角星（`data:image/svg+xml`），正常加载时零干预 |
@@ -261,6 +262,31 @@
 | `node scripts/install.mjs --help` | 打印参数说明与用法 |
 | `node scripts/uninstall.mjs --backup <目录>` | 从指定的历史备份目录精确还原 |
 
+## 检查更新与升级
+
+为守住零遥测隐私承诺，`suzhe-graphite` 在 Antigravity 运行期间**绝不后台联网或静默推送**。获取更新的两种正规方式：
+
+- **订阅发版通知**：在仓库右上角点击 **Watch → Custom → Releases**（GitHub 自动邮件/站内提醒），或关注 Telegram 频道 [t.me/suzheaichannel](https://t.me/suzheaichannel)。
+- **手动一键升级脚本**（**仅在你主动运行时**查询 GitHub Releases API，自动校验产物 SHA-256 前缀、拦截符号链接与 Zip-Slip 路径逃逸，并先自动备份旧版再热生效）：
+
+  ```powershell
+  # Windows — 仅检查是否有新版本（不下载、零写入）
+  .\update.bat --check --lang zh
+
+  # Windows — 下载、校验 SHA-256、自动备份并升级
+  .\update.bat --lang zh
+  ```
+
+  ```sh
+  # macOS / Linux — 仅检查是否有新版本（不下载、零写入）
+  sh ./update.sh --check --lang zh
+
+  # macOS / Linux — 下载、校验 SHA-256、自动备份并升级
+  sh ./update.sh --lang zh
+  ```
+
+  脚本自动透传 `--with-prompt`、`--prompt-lang en`、`--skip-prompt`、`--dry-run`、`--home <目录>` 等参数；搭配 `--check --json` 可输出结构化 JSON，`--force` 可强制重装。
+
 ## 卸载
 
 ```powershell
@@ -294,7 +320,7 @@ Google Antigravity (Electron · React · Tailwind)
     └── graphite-<timestamp>/   每次安装自动落盘 + manifest.json 事务清单
 ```
 
-- **100% 本地运行**：无任何外发网络请求、无遥测上报、无远端脚本拉取、无第三方字体外链（`googleFonts: false`）；离线模型图标回退同样为纯内联 `data:image/svg+xml` 几何图形。
+- **运行时 100% 本地离线**：无任何外发网络请求、无遥测上报、无远端脚本拉取、无第三方字体外链（`googleFonts: false`）；离线模型图标回退同样为纯内联 `data:image/svg+xml` 几何图形（`scripts/update.mjs` 仅在用户主动手动执行时连接 GitHub）。
 - **隐私扫描与 CI 门禁**：每次推送自动在 Linux / macOS / Windows 上运行 `scripts/lint.mjs` 与 9 项 `node:test` 用例，覆盖隐私敏感词扫描、静态性能约束、Markdown 链接、LF 换行及 `src/` 与 `theme/` 逐字节一致性。
 
 ## 兼容性与微调说明
@@ -304,7 +330,7 @@ Google Antigravity (Electron · React · Tailwind)
 - **第三方底栏指标插件**：如 Agy Capsule、Agy Powertools 的指标胶囊会与底栏布局冲突并显著拉高样式重算成本，建议停用。
 - **上游内置 `metrics` 模块**：推荐配置默认开启 `modules.metrics: true` 与 `metricsMode: "full"` 以驱动右侧用量栏；其高开销的全局 CSS 失效规则由 `custom.js` 自动剔除。
 - **本地 UI 状态**：右侧用量栏在新机器上默认折叠 `输出速度 / 缓存 / Token`（点标题即可展开）；左侧栏推荐拖至 `~268px`。
-- **上游版本更新**：若 Antigravity 更新调整了局部 DOM 结构，受影响位置会自动回退为原生外观，不影响核心功能，欢迎提 Issue。
+- **Antigravity 官方更新后优化还在吗？**：所有 Graphite 文件均存放在用户目录 `~/.gemini/antigravity/theme-patch/user/`（不在 Antigravity 安装目录内），官方升级**不会删掉你的主题文件**。常规小版本更新后优化通常照常生效；若大版本改动了应用入口，只需重跑或升级上游 `chuanban` 补丁即可恢复注入（不会覆盖 `user/`）；若官方重构了某个局部组件的 DOM 类名，仅该部位会自动回退为原生外观、不会崩溃，我们发布补丁后运行 `update.bat` / `update.sh` 即可升级。
 
 ## 仓库目录
 
@@ -329,21 +355,23 @@ suzhe-graphite/
 │   ├── build.mjs                拼接 src/ → theme/（支持 --check）
 │   ├── lint.mjs                 静态硬约束、5 语种一致性、产物同步、链接、换行符与隐私检查
 │   ├── install.mjs              自动备份、写入皮肤、合并配置与可选双语提示词
+│   ├── update.mjs               手动 GitHub Release 检查与 SHA-256 校验升级器
 │   └── uninstall.mjs            基于 manifest.json 的字节级无损还原
 ├── tests/
-│   └── installer.test.mjs       12 项 node:test 自动化回归测试
+│   └── installer.test.mjs       17 项 node:test 自动化测试（含离线 Mock 更新器）
 ├── tools/perf/
 │   └── bench.mjs                CDP 性能预算与失效规则检查工具
 ├── docs/
 │   ├── ARCHITECTURE.md          分层与模块化架构说明
 │   ├── DESIGN.md                设计与变量规范
 │   ├── PERFORMANCE.md           Blink 样式失效排查与优化记录
-│   ├── banner.png               v1.3.0 项目横幅（2560×1280）
+│   ├── banner.png               v1.4.0 项目横幅（2560×1280）
 │   └── compare.png              原版对比演示图（3200×1400）
 ├── install.bat / install.sh     一键安装入口（透传所有 CLI 参数）
+├── update.bat / update.sh       手动一键升级入口（透传所有 CLI 参数）
 ├── uninstall.bat / uninstall.sh 一键卸载入口（透传所有 CLI 参数）
 ├── .editorconfig / .gitattributes  统一缩进与 LF / CRLF 换行规范
-├── CHANGELOG.md                 完整版本更新日志
+├── CHANGELOG.md / CHANGELOG.zh-CN.md  Keep a Changelog 更新日志（英/中双语）
 ├── CONTRIBUTING.md              贡献指南与 CI 约束
 ├── SECURITY.md                  安全立场与漏洞私报通道
 ├── CODE_OF_CONDUCT.md           社区行为准则
@@ -361,7 +389,7 @@ suzhe-graphite/
   ```
 
 - 完整开发与 PR 规范见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全私报见 [SECURITY.md](SECURITY.md)，社区准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
-- 架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，性能排查见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)，设计规范见 [docs/DESIGN.md](docs/DESIGN.md)，历史变更见 [CHANGELOG.md](CHANGELOG.md)。
+- 架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，性能排查见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)，设计规范见 [docs/DESIGN.md](docs/DESIGN.md)，历史变更见 [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md)（英文版 [CHANGELOG.md](CHANGELOG.md)）。
 - CI 强制硬约束：不修改上游 `core/`、不引入 `:has()` 或生效的 `backdrop-filter: blur()`、不引入 `.5px` 字号、不引入 `font-weight: 450`、不新增多余的 `MutationObserver` 或轮询定时器、不引入外部网络请求或私有路径。
 - 涉及 UI 改动时，请在 Antigravity 空闲运行时执行 `node tools/perf/bench.mjs`，核查 `globalInvalidatorRules === 0` 与 `activeMarkdownStyleCopies === 0`。
 

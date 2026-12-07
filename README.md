@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-6e6e73">
+  <img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -32,6 +32,7 @@
   <a href="#platform-support">Platform Matrix</a> ·
   <a href="#localization--ui-language">Localization</a> ·
   <a href="#architecture--safety">Architecture</a> ·
+  <a href="#updating">Updating</a> ·
   <a href="#uninstall">Uninstall</a>
 </p>
 
@@ -57,14 +58,14 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 | **Status indicator fluidity** | **`0%` visually-still frames (240Hz)** | Down from `41.2%`; still produces `3/3` distinct frames during an injected `900ms` main-thread stall |
 | **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `3,193` lines (`137.6 KB`, 10 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher; pauses when hidden, cleans up on hot reload |
 | **Localization parity (Graphite UI)** | **5 locales · `51` keys each** | Auto-detects `en`, `zh-CN`, `zh-TW`, `ja`, `ko` across usage rail, unread divider, status placeholders, tooltip suppression &amp; settings filter — parity checked by CI |
-| **Automated verification** | **12 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), and `test` run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
+| **Automated verification** | **17 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), and offline installer + updater tests run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
 | **Injection tradeoff (transparent)** | **`1,540` `!important` · `5` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `653` 3-tier &amp; `92` 4-tier `#cd` specificity prefixes and `5` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
 
 Typical theme snippets only swap colours and corner radii — often degrading font clarity, triggering style-recalculation spikes, or breaking virtualized scroll containers. `suzhe-graphite` addresses **8 recurring practical issues**:
 
-| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.3.0` |
+| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.4.0` |
 |---|---|---|
 | **"Double-forehead" header &amp; macOS bar** | Stacked menu bar + title bar; naïve collapse causes a top black strip on macOS | **Platform-aware `43px` header**: Win/Linux unified drag row with docked `min / max / close`; macOS keeps native safe-area, blends `var(--cd-surface-0)`, and drops the `104px` right reserve when no custom controls exist |
 | **Missing model icon offline / blocked network** | Remote `gstatic.com` icon silently unmounts on React `onError`, leaving blank text | **Offline geometric SVG fallback**: original inline 4-point star (`data:image/svg+xml`) activates only when the native `<img>` fails to load or is missing (`naturalWidth === 0`) |
@@ -260,6 +261,31 @@ Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite 
 | `node scripts/install.mjs --help` | Print installer usage and flag summary |
 | `node scripts/uninstall.mjs --backup <dir>` | Restore from a specific historical backup folder |
 
+## Updating
+
+`suzhe-graphite` **never checks for updates in the background** while Antigravity is running (zero telemetry, zero runtime network calls). To stay current:
+
+- **Release notifications**: click **Watch → Custom → Releases** at the top of this GitHub repository (or follow [t.me/suzheaichannel](https://t.me/suzheaichannel)).
+- **Manual one-click updater** (contacts GitHub Releases **only** when you run it, verifies artifact SHA-256 prefixes against the Release checksum table, guards against symlinks / zip-slip, and backs up your previous install automatically):
+
+  ```powershell
+  # Windows — check only (no download, zero writes)
+  .\update.bat --check
+
+  # Windows — download, verify SHA-256, back up & upgrade
+  .\update.bat
+  ```
+
+  ```sh
+  # macOS / Linux — check only (no download, zero writes)
+  sh ./update.sh --check
+
+  # macOS / Linux — download, verify SHA-256, back up & upgrade
+  sh ./update.sh
+  ```
+
+  All installer flags (`--with-prompt`, `--prompt-lang en`, `--skip-prompt`, `--dry-run`, `--lang zh`, `--home <dir>`) are forwarded automatically; pass `--check --json` for machine-readable output or `--force` to reinstall.
+
 ## Uninstall
 
 ```powershell
@@ -293,7 +319,7 @@ Google Antigravity (Electron · React · Tailwind)
     └── graphite-<timestamp>/   Per-install backup + manifest.json
 ```
 
-- **100% local**: Zero outbound requests, zero telemetry, zero remote script loading, zero external font requests (`googleFonts: false`). Even the offline model-icon fallback is a tiny inline `data:image/svg+xml` geometric star.
+- **100% local at runtime**: Zero outbound requests, zero telemetry, zero remote script loading, zero external font requests (`googleFonts: false`). Even the offline model-icon fallback is a tiny inline `data:image/svg+xml` geometric star. (`scripts/update.mjs` only connects to GitHub when you explicitly invoke it.)
 - **Privacy audited &amp; CI-gated**: `scripts/lint.mjs` scans for private paths/patterns, checks static performance invariants, validates markdown links, verifies LF line endings, and confirms `src/` matches `theme/` byte-for-byte on every push across Linux, macOS, and Windows.
 
 ## Compatibility & Customisation
@@ -303,7 +329,7 @@ Google Antigravity (Electron · React · Tailwind)
 - **Third-party composer metric plugins**: Plugins such as Agy Capsule or Agy Powertools' footer metrics pill conflict with the composer bar and significantly raise style-recalculation cost. Disable them.
 - **Built-in upstream `metrics` module**: `config.recommended.json` enables `modules.metrics: true` and `metricsMode: "full"` to feed the right-side usage rail; its expensive global CSS invalidator rule is stripped automatically by `custom.js`.
 - **Local Electron UI state**: On a fresh install, the right-side rail defaults to collapsing `Speed / Cache / Tokens` (click any header to toggle); dragging the left sidebar to `~268px` matches our 1080p baseline.
-- **Upstream Antigravity updates**: If a future release alters a specific DOM path, only that piece falls back to default styling without breaking functionality. Issues are welcome.
+- **When Antigravity updates**: Your Graphite files live in `~/.gemini/antigravity/theme-patch/user/` (outside Antigravity's application folder), so Antigravity updates **never delete them**. Minor updates typically keep all optimizations intact. If a major Antigravity release changes its app entrypoint, re-running or updating upstream `chuanban` restores injection without touching `user/`. If Google changes a specific component's DOM structure, only that piece falls back gracefully to default styling until we ship a targeted module update — open an Issue with screenshots if you spot one.
 
 ## Repository Layout
 
@@ -328,21 +354,23 @@ suzhe-graphite/
 │   ├── build.mjs                Concatenates src/ → theme/ (supports --check)
 │   ├── lint.mjs                 Static invariants, 5-locale parity, build sync, link, EOL & privacy gate
 │   ├── install.mjs              Auto-backup, file install, config merge, opt-in bilingual prompt
+│   ├── update.mjs               Manual GitHub Release checker & SHA-256 verified updater
 │   └── uninstall.mjs            Manifest-driven byte-exact restore
 ├── tests/
-│   └── installer.test.mjs       12 automated node:test regression tests
+│   └── installer.test.mjs       17 automated node:test tests (incl. offline mock updater)
 ├── tools/perf/
 │   └── bench.mjs                CDP performance-budget & invalidator checker
 ├── docs/
 │   ├── ARCHITECTURE.md          Layered & modular architecture spec (Chinese)
 │   ├── DESIGN.md                Design & token specification (Chinese)
 │   ├── PERFORMANCE.md           Blink invalidation traces & fixes (Chinese)
-│   ├── banner.png               v1.3.0 repository banner (2560×1280)
+│   ├── banner.png               v1.4.0 repository banner (2560×1280)
 │   └── compare.png              Before/after demo screenshot (3200×1400)
 ├── install.bat / install.sh     One-click installers (forward all CLI flags)
+├── update.bat / update.sh       Manual one-click updaters (forward all CLI flags)
 ├── uninstall.bat / uninstall.sh One-click uninstallers (forward all CLI flags)
 ├── .editorconfig / .gitattributes  Consistent formatting & LF/CRLF rules
-├── CHANGELOG.md                 Release history (Chinese)
+├── CHANGELOG.md / CHANGELOG.zh-CN.md  Keep a Changelog history (English & Chinese)
 ├── CONTRIBUTING.md              Contributor workflow & CI constraints
 ├── SECURITY.md                  Security posture & private disclosure policy
 ├── CODE_OF_CONDUCT.md           Community standards
