@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.3] - 2026-12-07
+
+Fixes the built-in live browser view being obscured by opaque root backgrounds, aligns the floating composer when the native Overview panel is open, and hardens third-party overlay compatibility.
+
+### Fixed
+- **Built-in live browser pane blank dark/light screen (`WebContentsView` browser-hole guard)**:
+  - Removed the unconditional opaque `background-color` from `html[data-ag-theme-mode="dark"]` (`src/css/00-base-and-settings.css`) and unscoped light `body:not(.dark)` (`src/css/40-typography-and-markdown.css`), moving canvas backgrounds onto `body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"])`.
+  - Added explicit high-specificity transparent overrides (`--body-background: transparent !important; background-color: transparent !important`) for `body[data-has-browser-hole="true"]`, `data-has-drawer-browser-hole`, `data-has-three-layer-browser-hole`, and `.theme-standalone[data-has-browser-hole="true"]` so the underlying Electron `WebContentsView` shows through in both dark and light modes.
+  - Added browser-hole guards to macOS `.agy-shell` (`src/css/80-titlebar-and-calibration.css`) and dark/light `.bg-sidebar` (`:not(.browser-hole-ancestor)`).
+- **Floating composer shifted right when the native Overview panel is open**: Mirrored the native `--overview-panel-reserve` right reserve (`box-sizing: border-box; padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem)`) and synced the `500ms var(--ease-expo-out)` transition on the absolutely positioned composer host (`src/css/20-composer-and-scroll.css`) so chat prose and composer stay centered on the same axis under narrow viewports or scaled displays.
+- **Odd-width left pixel-snap alignment**: Preserved `--conversation-nav-reserve` inside `data-cd-odd-w="1"` `padding-left` (`calc(var(--conversation-nav-reserve, 0px) + 17px)`).
+- **Defensive compatibility with third-party composer overlays (e.g. Agy Powertools)**: Excluded `[data-agy-powertools-root]`, `.agy-quota-halo-root`, `.voice-glow-ring`, `aria-hidden="true"`, `[data-testid^="holiday-"]`, and `.absolute`/`.pointer-events-none` overlays from `tagComposers()` attachment tagging (`data-cd-comp-att`), and extended ring hiding to `.surface-composer [data-agy-powertools-root="ring"]` in case `display: contents` causes third-party ring nodes to mount outside `.agy-composer-footer`.
+
 ## [1.4.2] - 2026-12-07
 
 Full Warm-Paper light-theme left-sidebar parity: removes nested `.bg-sidebar` right-border artefacts and aligns sidebar layout, typography, and soft hover with dark mode.
@@ -124,6 +137,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.3.0...v1.4.0

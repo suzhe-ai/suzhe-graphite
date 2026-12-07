@@ -180,11 +180,11 @@ html[data-ag-window-hidden="1"] .cd-rail .cd-minibar > i {
 /* Snap odd-width viewports to an integer pixel grid on 1x displays (eliminates 0.5px horizontal blur) */
 [data-testid="conversation-view"][data-cd-odd-w="1"] [data-testid="autoscroll-viewport"] {
   box-sizing: border-box !important;
-  padding-left: 17px !important;
+  padding-left: calc(var(--conversation-nav-reserve, 0px) + 17px) !important;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w="1"] > .flex-shrink-0.pb-4.gap-2 {
-  padding-left: 17px !important;
+  padding-left: calc(var(--conversation-nav-reserve, 0px) + 17px) !important;
 }
 
 /* ---------- Larger, crisper in-progress & step status lines ---------- */

@@ -10,6 +10,8 @@
 }
 
 html:is(#cd#cd#cd, *) body .agy-composer-footer [data-agy-powertools-root="ring"],
+html:is(#cd#cd#cd, *) body .surface-composer [data-agy-powertools-root="ring"],
+html:is(#cd#cd#cd, *) body [id="antigravity.agentSidePanelInputBox"] [data-agy-powertools-root="ring"],
 html:is(#cd#cd#cd, *) body [data-testid="agy-speed-stats-trigger"],
 html:is(#cd#cd#cd, *) body [data-testid="agy-subagent-speed-stats-trigger"],
 html:is(#cd#cd#cd, *) body [data-testid="agy-composer-quota-trigger"],
@@ -441,10 +443,22 @@ html:is(#cd#cd#cd, *) body.dark {
   --ag-qb-compact-outer-ok: #9C9C9C !important;
   --ag-qb-compact-inner-ok: #6D6D6D !important;
 
-  background-color: #191919 !important;
-  background-image: none !important;
   color: #EFEFEF !important;
   font-family: var(--cd-sans) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) {
+  background-color: #191919 !important;
+  background-image: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-has-browser-hole="true"],
+html:is(#cd#cd#cd#cd, *) body[data-has-drawer-browser-hole="true"],
+html:is(#cd#cd#cd#cd, *) body[data-has-three-layer-browser-hole="true"],
+html:is(#cd#cd#cd#cd, *) .theme-standalone[data-has-browser-hole="true"] {
+  --body-background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Markdown rules consolidated into semantic P0 block below */
@@ -545,8 +559,11 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar .bg-sidebar {
   border-right: 0 !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar {
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
   background-color: #1F1F1F !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar {
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif !important;
   letter-spacing: 0 !important;
   -webkit-font-smoothing: subpixel-antialiased !important;
@@ -1484,6 +1501,9 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink
   right: 0;
   bottom: 0;
   z-index: 20;
+  box-sizing: border-box !important;
+  padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem) !important;
+  transition: padding-left 500ms var(--ease-expo-out), padding-right 500ms var(--ease-expo-out) !important;
   pointer-events: none;
 }
 
@@ -1747,11 +1767,11 @@ html[data-ag-window-hidden="1"] .cd-rail .cd-minibar > i {
 /* Snap odd-width viewports to an integer pixel grid on 1x displays (eliminates 0.5px horizontal blur) */
 [data-testid="conversation-view"][data-cd-odd-w="1"] [data-testid="autoscroll-viewport"] {
   box-sizing: border-box !important;
-  padding-left: 17px !important;
+  padding-left: calc(var(--conversation-nav-reserve, 0px) + 17px) !important;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w="1"] > .flex-shrink-0.pb-4.gap-2 {
-  padding-left: 17px !important;
+  padding-left: calc(var(--conversation-nav-reserve, 0px) + 17px) !important;
 }
 
 /* ---------- Larger, crisper in-progress & step status lines ---------- */
@@ -1986,11 +2006,14 @@ html:is(#cd#cd#cd, *) body:not(.dark) {
   --ag-ink-shadow-md: none !important;
   --ag-ink-shadow-prose: none !important;
   --ag-ink-shadow-prose-bold: none !important;
-  background-color: var(--cd-surface-0) !important;
-  background-image: none !important;
   color: var(--cd-ink-1) !important;
   color-scheme: light !important;
   font-family: var(--cd-sans) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) {
+  background-color: var(--cd-surface-0) !important;
+  background-image: none !important;
 }
 
 /* Dark Graphite Semantic Tokens — exact #191919 / #1F1F1F / #303030 ladder preserved */
@@ -2682,9 +2705,12 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-main-content-header] {
   border-bottom: 1px solid var(--cd-border-header) !important;
 }
 
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  background-color: #F2F0EA !important;
+}
+
 html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar {
   border-right: 1px solid var(--cd-border-default) !important;
-  background-color: #F2F0EA !important;
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif !important;
   letter-spacing: 0 !important;
   -webkit-font-smoothing: subpixel-antialiased !important;
@@ -4458,7 +4484,7 @@ html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.fle
   overflow: visible !important;
 }
 
-html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell,
+html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) .agy-shell:not([data-has-browser-hole="true"]),
 html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
   background-color: var(--cd-surface-0, #191919) !important;
 }

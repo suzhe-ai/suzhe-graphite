@@ -123,11 +123,14 @@ html:is(#cd#cd#cd, *) body:not(.dark) {
   --ag-ink-shadow-md: none !important;
   --ag-ink-shadow-prose: none !important;
   --ag-ink-shadow-prose-bold: none !important;
-  background-color: var(--cd-surface-0) !important;
-  background-image: none !important;
   color: var(--cd-ink-1) !important;
   color-scheme: light !important;
   font-family: var(--cd-sans) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) {
+  background-color: var(--cd-surface-0) !important;
+  background-image: none !important;
 }
 
 /* Dark Graphite Semantic Tokens — exact #191919 / #1F1F1F / #303030 ladder preserved */

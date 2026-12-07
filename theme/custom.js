@@ -1482,8 +1482,25 @@
       for (let i = 0; i < card.children.length; i++) {
         const ch = card.children[i];
         if (ch === footer) continue;
-        if (!editorWrap && ch.querySelector('[data-lexical-editor="true"]')) editorWrap = ch;
-        else attWraps.push(ch);
+        if (!editorWrap && ch.querySelector('[data-lexical-editor="true"]')) {
+          editorWrap = ch;
+          continue;
+        }
+        const tid = ch.getAttribute("data-testid") || "";
+        const isOverlay =
+          ch.hasAttribute("data-agy-powertools-root") ||
+          ch.getAttribute("aria-hidden") === "true" ||
+          tid.startsWith("holiday-") ||
+          (ch.classList &&
+            (ch.classList.contains("agy-quota-halo-root") ||
+              ch.classList.contains("voice-glow-ring") ||
+              ch.classList.contains("absolute") ||
+              ch.classList.contains("pointer-events-none")));
+        if (isOverlay) {
+          if (ch.hasAttribute("data-cd-comp-att")) ch.removeAttribute("data-cd-comp-att");
+          continue;
+        }
+        attWraps.push(ch);
       }
       if (!editorWrap) return;
       let addBtn = null;

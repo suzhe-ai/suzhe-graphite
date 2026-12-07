@@ -292,7 +292,7 @@ html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.fle
   overflow: visible !important;
 }
 
-html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell,
+html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) .agy-shell:not([data-has-browser-hole="true"]),
 html[data-cd-os="mac"]:is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
   background-color: var(--cd-surface-0, #191919) !important;
 }

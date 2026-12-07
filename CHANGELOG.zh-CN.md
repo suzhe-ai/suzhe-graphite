@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.4.3] - 2026-12-07
+
+修复内置实时浏览器视图被不透明根背景遮挡黑/白屏、打开原生右侧「概览」面板时输入框向右偏歪，并补强第三方覆盖层防御性兼容。
+
+### 修复
+- **内置实时浏览器视图黑屏/白屏不显示网页（`WebContentsView` 透明挖空守卫）**：
+  - 将不透明 `background-color` 从 `html[data-ag-theme-mode="dark"]`（`src/css/00-base-and-settings.css`）和无守卫浅色 `body:not(.dark)`（`src/css/40-typography-and-markdown.css`）中剥离，仅作用于未开启浏览器挖空的 `body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"])`。
+  - 为 `body[data-has-browser-hole="true"]`、`data-has-drawer-browser-hole`、`data-has-three-layer-browser-hole` 及 `.theme-standalone[data-has-browser-hole="true"]` 补齐高权重透明守卫（`--body-background: transparent !important; background-color: transparent !important`），深浅双色均完整透出底层 Electron 实时浏览器内容。
+  - 同步为 macOS `.agy-shell`（`src/css/80-titlebar-and-calibration.css`）与深浅双色 `.bg-sidebar` 补全 browser-hole 与 `.browser-hole-ancestor` 排除条件。
+- **打开右侧原生「概览」面板时输入框偏右不对齐**：为绝对定位的浮动输入框宿主补齐 `box-sizing: border-box`、`padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem)` 及 `500ms var(--ease-expo-out)` 过渡（`src/css/20-composer-and-scroll.css`），使输入框在窄屏或系统缩放触发右侧让位时与上方对话正文严格同轴居中。
+- **奇数视口宽度的左侧像素对齐**：`data-cd-odd-w="1"` 下的 `padding-left` 改为 `calc(var(--conversation-nav-reserve, 0px) + 17px)`，保留左侧导航让位空间。
+- **第三方输入框覆盖层防御性兼容（如 Agy Powertools）**：`tagComposers()` 排除 `[data-agy-powertools-root]`、`.agy-quota-halo-root`、`.voice-glow-ring`、`aria-hidden="true"`、`[data-testid^="holiday-"]` 及 `.absolute`/`.pointer-events-none` 装饰层，不再误打 `data-cd-comp-att="1"` 破坏绝对定位；同时将隐藏规则扩展至 `.surface-composer [data-agy-powertools-root="ring"]`，兜底拦截因 `display: contents` 逃逸出 `.agy-composer-footer` 的指标节点。
+
 ## [1.4.2] - 2026-12-07
 
 补齐暖纸白浅色模式左侧栏完整适配：消除嵌套 `.bg-sidebar` 右侧边框毛刺，并将版式、字重与柔和悬停反馈全面对齐深色模式。
@@ -123,6 +136,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.3.0...v1.4.0

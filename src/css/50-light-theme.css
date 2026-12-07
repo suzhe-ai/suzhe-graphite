@@ -23,9 +23,12 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-main-content-header] {
   border-bottom: 1px solid var(--cd-border-header) !important;
 }
 
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
+  background-color: #F2F0EA !important;
+}
+
 html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar {
   border-right: 1px solid var(--cd-border-default) !important;
-  background-color: #F2F0EA !important;
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif !important;
   letter-spacing: 0 !important;
   -webkit-font-smoothing: subpixel-antialiased !important;

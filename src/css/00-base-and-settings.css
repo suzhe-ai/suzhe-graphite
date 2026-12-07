@@ -10,6 +10,8 @@
 }
 
 html:is(#cd#cd#cd, *) body .agy-composer-footer [data-agy-powertools-root="ring"],
+html:is(#cd#cd#cd, *) body .surface-composer [data-agy-powertools-root="ring"],
+html:is(#cd#cd#cd, *) body [id="antigravity.agentSidePanelInputBox"] [data-agy-powertools-root="ring"],
 html:is(#cd#cd#cd, *) body [data-testid="agy-speed-stats-trigger"],
 html:is(#cd#cd#cd, *) body [data-testid="agy-subagent-speed-stats-trigger"],
 html:is(#cd#cd#cd, *) body [data-testid="agy-composer-quota-trigger"],
@@ -441,10 +443,22 @@ html:is(#cd#cd#cd, *) body.dark {
   --ag-qb-compact-outer-ok: #9C9C9C !important;
   --ag-qb-compact-inner-ok: #6D6D6D !important;
 
-  background-color: #191919 !important;
-  background-image: none !important;
   color: #EFEFEF !important;
   font-family: var(--cd-sans) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) {
+  background-color: #191919 !important;
+  background-image: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-has-browser-hole="true"],
+html:is(#cd#cd#cd#cd, *) body[data-has-drawer-browser-hole="true"],
+html:is(#cd#cd#cd#cd, *) body[data-has-three-layer-browser-hole="true"],
+html:is(#cd#cd#cd#cd, *) .theme-standalone[data-has-browser-hole="true"] {
+  --body-background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Markdown rules consolidated into semantic P0 block below */
@@ -545,8 +559,11 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar .bg-sidebar {
   border-right: 0 !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar {
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]):not(.browser-hole-ancestor) {
   background-color: #1F1F1F !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar {
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif !important;
   letter-spacing: 0 !important;
   -webkit-font-smoothing: subpixel-antialiased !important;
