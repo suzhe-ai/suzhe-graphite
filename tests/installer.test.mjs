@@ -66,6 +66,8 @@ const buildStoreZip = (files) => {
     lh.writeUInt16LE(20, 4);
     lh.writeUInt16LE(0x0800, 6);
     lh.writeUInt16LE(0, 8);
+    lh.writeUInt16LE(0x0000, 10);
+    lh.writeUInt16LE(0x5d87, 12);
     lh.writeUInt32LE(crc, 14);
     lh.writeUInt32LE(dataBuf.length, 18);
     lh.writeUInt32LE(dataBuf.length, 22);
@@ -78,6 +80,8 @@ const buildStoreZip = (files) => {
     ch.writeUInt16LE(20, 6);
     ch.writeUInt16LE(0x0800, 8);
     ch.writeUInt16LE(0, 10);
+    ch.writeUInt16LE(0x0000, 12);
+    ch.writeUInt16LE(0x5d87, 14);
     ch.writeUInt32LE(crc, 16);
     ch.writeUInt32LE(dataBuf.length, 20);
     ch.writeUInt32LE(dataBuf.length, 24);

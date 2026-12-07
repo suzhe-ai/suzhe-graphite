@@ -116,11 +116,12 @@ const MSG = isZh
       runningInstall: "[graphite] Integrity verified. Handing off to the release installer (auto-backup enabled)..."
     };
 
+class GraphiteAbort extends Error {}
 const fail = (message) => {
-  console.error(`\n[graphite] ${message}\n`);
-  process.exit(1);
+  throw new GraphiteAbort(message);
 };
 
+try {
 if (flag("--help") || flag("-h")) {
   console.log(MSG.help);
   process.exit(0);
@@ -248,42 +249,59 @@ const downloadFile = async (urlStr, destPath) => {
 
 const extractZip = (zipPath, destDir) => {
   fs.mkdirSync(destDir, { recursive: true });
-  if (process.platform === "win32") {
-    execFileSync(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", "Expand-Archive -LiteralPath $env:GRAPHITE_ZIP -DestinationPath $env:GRAPHITE_DEST -Force"],
-      {
-        env: { ...process.env, GRAPHITE_ZIP: zipPath, GRAPHITE_DEST: destDir },
-        stdio: ["ignore", "pipe", "pipe"]
-      }
-    );
-    return;
-  }
+  const realZip = fs.realpathSync(zipPath);
+  const realDest = fs.realpathSync(destDir);
   const attempts =
-    process.platform === "darwin"
+    process.platform === "win32"
       ? [
-          ["ditto", ["-xk", zipPath, destDir]],
-          ["unzip", ["-q", "-o", zipPath, "-d", destDir]],
-          ["tar", ["-xf", zipPath, "-C", destDir]]
+          ["tar.exe", ["-xf", realZip, "-C", realDest]],
+          [
+            "powershell.exe",
+            [
+              "-NoProfile",
+              "-NonInteractive",
+              "-Command",
+              "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($env:GRAPHITE_ZIP, $env:GRAPHITE_DEST)"
+            ]
+          ],
+          [
+            "powershell.exe",
+            [
+              "-NoProfile",
+              "-NonInteractive",
+              "-Command",
+              "Expand-Archive -LiteralPath $env:GRAPHITE_ZIP -DestinationPath $env:GRAPHITE_DEST -Force"
+            ]
+          ]
+        ]
+      : process.platform === "darwin"
+      ? [
+          ["ditto", ["-xk", realZip, realDest]],
+          ["unzip", ["-q", "-o", realZip, "-d", realDest]],
+          ["tar", ["-xf", realZip, "-C", realDest]]
         ]
       : [
-          ["unzip", ["-q", "-o", zipPath, "-d", destDir]],
-          ["tar", ["-xf", zipPath, "-C", destDir]],
+          ["unzip", ["-q", "-o", realZip, "-d", realDest]],
+          ["tar", ["-xf", realZip, "-C", realDest]],
           [
             "python3",
             [
               "-c",
               "import os,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); d=os.path.realpath(sys.argv[2]); [None for m in z.infolist() if not os.path.realpath(os.path.join(d,m.filename)).startswith(d+os.sep) and (_ for _ in ()).throw(ValueError(m.filename))]; z.extractall(d)",
-              zipPath,
-              destDir
+              realZip,
+              realDest
             ]
           ]
         ];
   let lastErr = null;
   for (const [bin, argv] of attempts) {
     try {
-      execFileSync(bin, argv, { stdio: ["ignore", "pipe", "pipe"] });
-      return;
+      execFileSync(bin, argv, {
+        env: { ...process.env, GRAPHITE_ZIP: realZip, GRAPHITE_DEST: realDest },
+        stdio: ["ignore", "pipe", "pipe"]
+      });
+      if (fs.readdirSync(realDest).length > 0) return;
+      lastErr = new Error(`${bin} extracted zero entries`);
     } catch (err) {
       lastErr = err;
     }
@@ -394,7 +412,7 @@ if (loopbackMode) {
   zipUrl = `https://github.com/${REPO_SLUG}/archive/refs/tags/${encodeURIComponent(tag)}.zip`;
 }
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "suzhe-graphite-update-"));
+const tmpDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "suzhe-graphite-update-")));
 try {
   const zipPath = path.join(tmpDir, `${tag}.zip`);
   const extractDir = path.join(tmpDir, "src");
@@ -442,4 +460,13 @@ try {
   });
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+} catch (err) {
+  if (err instanceof GraphiteAbort) {
+    console.error(`\n[graphite] ${err.message}\n`);
+    process.exitCode = 1;
+  } else {
+    console.error(`\n[graphite] ${err && err.message ? err.message : String(err)}\n`);
+    process.exitCode = 1;
+  }
 }
