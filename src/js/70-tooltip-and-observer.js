@@ -208,6 +208,7 @@
         if (!tipChanged && (role === "tooltip" || ((role === "presentation" || node.parentElement === document.body) && node.firstElementChild && node.querySelector('[role="tooltip"], .compact-tooltip')))) {
           tipChanged = true;
         }
+        if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
         const tid = node.getAttribute("data-testid") || "";
         if (tid) {
           if (tid === "user-message") {
@@ -223,6 +224,8 @@
             statusChanged = true;
           } else if (tid === "overview-panel-host" || tid === "pane-titlebar-toolbar") {
             railChanged = true;
+          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator") {
+            layoutChanged = true;
           } else if (
             tid === "input-cancel-button" ||
             tid === "send-button" ||
@@ -242,7 +245,7 @@
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }
           if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], .surface-composer-card')) {
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');
@@ -260,6 +263,9 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
+            if (rtid === "permissions-selector-trigger" || rtid === "context-usage-indicator") {
+              layoutChanged = true;
+            }
             const directHit =
               rtid === "input-cancel-button" ||
               rtid === "agent-loading" ||

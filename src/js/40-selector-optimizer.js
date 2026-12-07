@@ -272,12 +272,17 @@
 
   const queue = [];
   let scheduled = false;
-  const run = (deadline) => {
+  let timerId = 0;
+  const run = () => {
     scheduled = false;
+    timerId = 0;
+    if (window.__cdPatchGen && _bus.gen && window.__cdPatchGen !== _bus.gen) {
+      queue.length = 0;
+      return;
+    }
     const t0 = performance.now();
     while (queue.length) {
-      if (deadline && !deadline.didTimeout && deadline.timeRemaining() < 3) break;
-      if (performance.now() - t0 > 8) break;
+      if (performance.now() - t0 > 4) break;
       const [container, rule] = queue.shift();
       try {
         processRule(container, rule);
@@ -289,8 +294,7 @@
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
-    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 2000 });
-    else setTimeout(run, 50);
+    timerId = window.setTimeout(run, 8);
   };
   const sweep = () => {
     for (const sheet of document.styleSheets) {
@@ -316,6 +320,8 @@
   _bus.styleHandlers.push(sweep);
   _bus.slowTicks.push(sweep);
   onClean(() => {
+    if (timerId) window.clearTimeout(timerId);
+    scheduled = false;
     queue.length = 0;
   });
 })();

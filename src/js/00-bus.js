@@ -1,6 +1,12 @@
 (function cdUserPatch() {
-  // Unified DOM Dispatcher: 1 root MutationObserver + 1 hidden-paused fallback interval
+  const _patchGen = (window.__cdPatchGen = (window.__cdPatchGen || 0) + 1);
+  if (typeof window.__cdSelfClean === "function") {
+    try {
+      window.__cdSelfClean();
+    } catch {}
+  }
   const _bus = {
+    gen: _patchGen,
     slowTicks: [],
     visHandlers: [],
     styleHandlers: [],
@@ -34,6 +40,10 @@
     const next = visible ? "1" : "0";
     if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
   };
+  const _ensureWinControlsReady = () => {
+    if (_cdOs === "mac" || _rootEl.getAttribute("data-cd-win-controls") === "1") return;
+    if (document.querySelector('[data-testid="custom-window-controls"]')) _queueWinControls();
+  };
   const _queueWinControls = () => {
     if (_winCtrlRaf) return;
     _winCtrlRaf = requestAnimationFrame(_syncWinControls);
@@ -60,6 +70,8 @@
   };
   _bus.normLocale = _normLocale;
   _syncWinControls();
+  _bus.slowTicks.push(_ensureWinControlsReady);
+  window.setTimeout(_ensureWinControlsReady, 150);
   window.addEventListener("resize", _queueWinControls, { passive: true });
   onClean(() => {
     if (_winCtrlRaf) cancelAnimationFrame(_winCtrlRaf);

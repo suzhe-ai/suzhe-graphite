@@ -542,9 +542,23 @@
     }
   });
 
+  const purgeStaleRails = (host, keep) => {
+    host.querySelectorAll(":scope > .cd-rail").forEach((el) => {
+      if (el === keep) return;
+      if (el.hasAttribute("data-cd-gen")) {
+        el.remove();
+      } else if (el.getAttribute("data-cd-legacy-parked") !== "1") {
+        el.setAttribute("data-cd-legacy-parked", "1");
+        el.setAttribute("aria-hidden", "true");
+      }
+    });
+  };
+
   const mountRail = (host) => {
+    purgeStaleRails(host, null);
     const rail = document.createElement("aside");
     rail.className = "cd-rail";
+    rail.setAttribute("data-cd-gen", String(_bus.gen || 1));
     rail.setAttribute("data-ag-plugin-ui", "1");
     rail.setAttribute("data-ag-no-i18n", "1");
     rail.setAttribute("aria-label", T.toggle);
@@ -568,6 +582,11 @@
   };
 
   const renderRail = (host, state) => {
+    if (window.__cdPatchGen && _bus.gen && window.__cdPatchGen !== _bus.gen) {
+      state.rail.remove();
+      return;
+    }
+    purgeStaleRails(host, state.rail);
     if (state.rail.parentElement !== host) host.appendChild(state.rail);
     const view = host.querySelector('[data-testid="conversation-view"]');
     const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
@@ -702,9 +721,16 @@
   };
   const ensureToolbarButtons = () => {
     document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]').forEach((bar) => {
-      if (bar.querySelector(".cd-rail-btn")) return;
-      const group = bar.firstElementChild || bar;
-      const ref = group.querySelector('[data-testid="toggle-overview-panel"]') || group.querySelector("button");
+      const ref = bar.querySelector('[data-testid="toggle-overview-panel"]') || bar.querySelector("button:not(.cd-rail-btn)");
+      const group = (ref && ref.parentElement) || bar.firstElementChild || bar;
+      const existing = bar.querySelector(".cd-rail-btn");
+      if (existing) {
+        if (existing.parentElement !== group) {
+          if (ref && ref.parentElement === group) group.insertBefore(existing, ref);
+          else group.appendChild(existing);
+        }
+        return;
+      }
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = (ref ? ref.className : "agy-button agy-button-icon-lg inline-flex items-center") + " cd-rail-btn";
@@ -718,7 +744,8 @@
         event.stopPropagation();
         toggleRailOpen(btn);
       });
-      group.appendChild(btn);
+      if (ref && ref.parentElement === group) group.insertBefore(btn, ref);
+      else group.appendChild(btn);
       toolbarButtons.add(btn);
     });
     toolbarButtons.forEach((btn) => {

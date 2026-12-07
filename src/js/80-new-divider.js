@@ -193,23 +193,24 @@
       const now = performance.now();
 
       if (cid !== activeCid) {
-        // Debounce: transient re-mounts / pane focus flips while sending must never count as "leaving"
-        if (candidateCid !== cid) {
-          candidateCid = cid;
-          candidateSince = now;
-          scheduleRecheck(SWITCH_DEBOUNCE + 40);
-          return;
-        }
-        if (now - candidateSince < SWITCH_DEBOUNCE) {
-          scheduleRecheck(SWITCH_DEBOUNCE + 40 - (now - candidateSince));
-          return;
+        if (!cid) {
+          if (candidateCid !== cid) {
+            candidateCid = cid;
+            candidateSince = now;
+            scheduleRecheck(SWITCH_DEBOUNCE + 40);
+            return;
+          }
+          if (now - candidateSince < SWITCH_DEBOUNCE) {
+            scheduleRecheck(SWITCH_DEBOUNCE + 40 - (now - candidateSince));
+            return;
+          }
         }
         if (view) removeAllDividers(view, false);
         dividerShownCid = "";
         activeCid = cid;
         activeEnteredAt = now;
         candidateCid = null;
-        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 2600 } : null;
+        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 220 } : null;
       } else {
         candidateCid = null;
       }
@@ -230,7 +231,7 @@
 
       if (pendingCheck && pendingCheck.cid === cid) {
         if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) return;
-        const firstNew = findFirstNewItem(pendingCheck.base, col);
+        const firstNew = now <= pendingCheck.deadline ? findFirstNewItem(pendingCheck.base, col) : null;
         if (firstNew && firstNew.el.parentElement === firstNew.parent) {
           removeAllDividers(view, false);
           firstNew.parent.insertBefore(makeDivider(), firstNew.el);
@@ -238,7 +239,7 @@
           pendingCheck = null;
           return;
         }
-        if ((col.fps.length >= pendingCheck.base.fps.length && now - activeEnteredAt > 450) || now >= pendingCheck.deadline) {
+        if (col.turnCount > 0 || col.fps.length > 0 || now >= pendingCheck.deadline) {
           pendingCheck = null;
           if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
         }
@@ -291,12 +292,48 @@
     const onSendClick = (ev) => {
       const btn = ev.target && ev.target.closest && ev.target.closest('[data-testid="send-button"]:not(:disabled)');
       if (btn) clearNewDivider(btn.closest('[data-testid="conversation-view"]') || getPrimaryView(), true);
+      const navTurn = ev.target && ev.target.closest && ev.target.closest('[data-testid="conversation-navigator-turn"]');
+      if (navTurn) {
+        const nav = navTurn.closest('[data-testid="conversation-navigator"]');
+        const view = (nav && nav.closest('[data-testid="conversation-view"]')) || getPrimaryView();
+        if (nav && view) {
+          const turns = Array.from(nav.querySelectorAll('[data-testid="conversation-navigator-turn"]'));
+          const idx = turns.indexOf(navTurn);
+          const msgs = view.querySelectorAll('[data-testid="user-message"]');
+          const targetMsg = idx >= 0 && idx < msgs.length ? msgs[idx] : null;
+          const bubble = (targetMsg && targetMsg.querySelector(".agy-user-bubble")) || targetMsg;
+          if (bubble) {
+            bubble.classList.remove("cd-scroll-flash");
+            void bubble.offsetWidth;
+            bubble.classList.add("cd-scroll-flash");
+            bubble.addEventListener("animationend", () => bubble.classList.remove("cd-scroll-flash"), { once: true });
+          }
+        }
+      }
+    };
+
+    const onDragOver = (ev) => {
+      if (!ev.dataTransfer || !Array.from(ev.dataTransfer.types || []).includes("Files")) return;
+      const comp = ev.target && ev.target.closest && ev.target.closest('.surface-composer[data-cd-comp-shell="1"]');
+      if (comp && !comp.classList.contains("cd-drag-over")) comp.classList.add("cd-drag-over");
+    };
+
+    const onDragClear = (ev) => {
+      if (ev.type === "dragleave" && ev.relatedTarget && ev.currentTarget && ev.relatedTarget.closest) {
+        const comp = ev.target && ev.target.closest && ev.target.closest('.surface-composer[data-cd-comp-shell="1"]');
+        if (comp && comp.contains(ev.relatedTarget)) return;
+      }
+      const active = document.querySelectorAll(".surface-composer.cd-drag-over");
+      for (let i = 0; i < active.length; i++) active[i].classList.remove("cd-drag-over");
     };
 
     document.addEventListener("visibilitychange", onVisChange);
     document.addEventListener("pointerdown", onPointerDownCapture, true);
     document.addEventListener("keydown", onComposerKey, true);
     document.addEventListener("click", onSendClick, true);
+    document.addEventListener("dragenter", onDragOver, true);
+    document.addEventListener("dragleave", onDragClear, true);
+    document.addEventListener("drop", onDragClear, true);
 
     _bus.clearNewDivider = clearNewDivider;
     _bus.dividerKick = scheduleEval;
@@ -316,6 +353,9 @@
       document.removeEventListener("pointerdown", onPointerDownCapture, true);
       document.removeEventListener("keydown", onComposerKey, true);
       document.removeEventListener("click", onSendClick, true);
+      document.removeEventListener("dragenter", onDragOver, true);
+      document.removeEventListener("dragleave", onDragClear, true);
+      document.removeEventListener("drop", onDragClear, true);
       removeAllDividers(document, false);
       seenMap.clear();
       try {

@@ -1,6 +1,12 @@
 (function cdUserPatch() {
-  // Unified DOM Dispatcher: 1 root MutationObserver + 1 hidden-paused fallback interval
+  const _patchGen = (window.__cdPatchGen = (window.__cdPatchGen || 0) + 1);
+  if (typeof window.__cdSelfClean === "function") {
+    try {
+      window.__cdSelfClean();
+    } catch {}
+  }
   const _bus = {
+    gen: _patchGen,
     slowTicks: [],
     visHandlers: [],
     styleHandlers: [],
@@ -34,6 +40,10 @@
     const next = visible ? "1" : "0";
     if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
   };
+  const _ensureWinControlsReady = () => {
+    if (_cdOs === "mac" || _rootEl.getAttribute("data-cd-win-controls") === "1") return;
+    if (document.querySelector('[data-testid="custom-window-controls"]')) _queueWinControls();
+  };
   const _queueWinControls = () => {
     if (_winCtrlRaf) return;
     _winCtrlRaf = requestAnimationFrame(_syncWinControls);
@@ -60,6 +70,8 @@
   };
   _bus.normLocale = _normLocale;
   _syncWinControls();
+  _bus.slowTicks.push(_ensureWinControlsReady);
+  window.setTimeout(_ensureWinControlsReady, 150);
   window.addEventListener("resize", _queueWinControls, { passive: true });
   onClean(() => {
     if (_winCtrlRaf) cancelAnimationFrame(_winCtrlRaf);
@@ -73,6 +85,10 @@
   const isGlobalInvalidator = (selector) =>
     selector.includes(":not(:has(") ||
     selector.includes("data-ag-metrics-active") ||
+    selector.includes(".agy-sheet:has(.agy-home)") ||
+    selector.includes(":has(+ hr)") ||
+    selector.includes(':has(> [data-testid="bottom-terminal-panel"])') ||
+    selector.includes(".agy-live-dock-slot:has(+ .surface-composer)") ||
     (selector.includes(":has(") && (selector.includes(":dir(") || selector.includes(":empty")));
 
   const stripRules = (container, rules) => {
@@ -81,6 +97,14 @@
       const selector = rule.selectorText;
       if (selector && isGlobalInvalidator(selector)) {
         try {
+          container.deleteRule(i);
+          continue;
+        } catch {}
+      }
+      if (selector && selector.includes('div:has(> [data-lexical-editor="true"])')) {
+        try {
+          const nextSel = selector.split('div:has(> [data-lexical-editor="true"])').join('[data-cd-comp-editor="1"]');
+          container.insertRule(`${nextSel} { ${rule.style.cssText} }`, i + 1);
           container.deleteRule(i);
           continue;
         } catch {}
@@ -172,32 +196,135 @@
   let lastCount = 0;
   let pendingTurn = null;
   let pendingUntil = 0;
+  let lastSendIntentAt = 0;
+  let lastLaunchOrigin = null;
   const animatedResponses = new WeakSet();
+  const animatedBubbles = new WeakSet();
+  const launchTimers = new Set();
+  const scheduleLaunchTimer = (fn, ms) => {
+    const id = window.setTimeout(() => {
+      launchTimers.delete(id);
+      fn();
+    }, ms);
+    launchTimers.add(id);
+    return id;
+  };
 
   const currentViewKey = () => {
     const view = document.querySelector('[data-testid="conversation-view"]');
     return (view && view.getAttribute("data-cascade-id")) || location.pathname + location.search;
   };
 
-  const riseUserBubble = (message) => {
-    const bubble = message.querySelector(".agy-user-bubble-frame") || message;
-    try {
-      const anim = bubble.animate(
-        [
-          { transform: "translateY(5px)" },
-          { transform: "none" }
-        ],
-        { duration: 100, easing: "cubic-bezier(0.2, 0, 0, 1)" }
-      );
-      if (anim) anim.onfinish = () => { try { anim.cancel(); } catch {} };
-    } catch {}
+  const captureLaunchOrigin = (scope) => {
+    const card =
+      (scope && scope.querySelector && scope.querySelector('.surface-composer-card[data-cd-comp-card="1"]')) ||
+      document.querySelector('.surface-composer-card[data-cd-comp-card="1"]');
+    if (!card) return null;
+    const r = card.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      lastLaunchOrigin = { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+    return card;
   };
 
-  // Disabled opacity:0 backwards-fill fade on agent-response to avoid transient blank turns in long chats.
+  const fireComposerRecoil = (scope) => {
+    const card = captureLaunchOrigin(scope);
+    if (reduceMotion.matches || document.hidden || !card) return;
+    if (card.classList.contains("cd-composer-fired")) return;
+    card.classList.add("cd-composer-fired");
+    scheduleLaunchTimer(() => card.classList.remove("cd-composer-fired"), 180);
+  };
+
+  const glidePrecedingTurns = (turnEl, pushPx) => {
+    if (!turnEl || pushPx < 16) return;
+    let prev = turnEl.previousElementSibling;
+    let count = 0;
+    while (prev && count < 4) {
+      if (!prev.hasAttribute("data-ag-plugin-ui")) {
+        const pr = prev.getBoundingClientRect();
+        if (pr.height > 4 && pr.bottom > 42) {
+          const target = prev;
+          target.style.setProperty("--cd-stream-push", pushPx + "px");
+          target.classList.add("cd-imessage-stream-shift");
+          const cleanShift = () => {
+            target.removeEventListener("animationend", cleanShift);
+            target.classList.remove("cd-imessage-stream-shift");
+            target.style.removeProperty("--cd-stream-push");
+          };
+          target.addEventListener("animationend", cleanShift);
+          scheduleLaunchTimer(cleanShift, 410);
+          count++;
+        } else if (pr.bottom <= 42) {
+          break;
+        }
+      }
+      prev = prev.previousElementSibling;
+    }
+  };
+
+  const applyFlightToBubble = (message, scrollDeltaHint, attempt) => {
+    if (!message || !message.isConnected || reduceMotion.matches || document.hidden) return;
+    const frame = message.querySelector(".agy-user-bubble-frame") || message;
+    const view = message.closest('[data-testid="conversation-view"]');
+    const card =
+      (view && view.querySelector('.surface-composer-card[data-cd-comp-card="1"]')) ||
+      document.querySelector('.surface-composer-card[data-cd-comp-card="1"]');
+    const br = frame.getBoundingClientRect();
+    const cr = (card && card.getBoundingClientRect()) || lastLaunchOrigin;
+    if ((br.height < 8 || !cr || cr.height < 8) && (attempt || 0) < 2) {
+      requestAnimationFrame(() => applyFlightToBubble(message, scrollDeltaHint, (attempt || 0) + 1));
+      return;
+    }
+    let dx = -38;
+    let dy = 152;
+    if (br.height >= 8 && cr && cr.height >= 8) {
+      dy = Math.round(Math.min(380, Math.max(96, cr.top - 4 - br.top)));
+      const anchorX = cr.left + Math.min(br.width * 0.5 + 38, cr.width * 0.44);
+      const centerX = br.left + br.width * 0.5;
+      dx = Math.round(Math.max(-220, Math.min(0, (anchorX - centerX) * 0.58)));
+    }
+    frame.style.setProperty("--cd-fly-x", dx + "px");
+    frame.style.setProperty("--cd-fly-y", dy + "px");
+    frame.classList.add("cd-imessage-launch");
+    const clearLaunch = (ev) => {
+      if (ev && ev.animationName && ev.animationName !== "cd-imessage-glide") return;
+      frame.removeEventListener("animationend", clearLaunch);
+      frame.classList.remove("cd-imessage-launch");
+      frame.style.removeProperty("--cd-fly-x");
+      frame.style.removeProperty("--cd-fly-y");
+    };
+    frame.addEventListener("animationend", clearLaunch);
+    scheduleLaunchTimer(() => clearLaunch(), 470);
+
+    const vp = view && view.querySelector('[data-testid="autoscroll-viewport"]');
+    const gap = vp && vp.querySelector('[data-quotable-root="true"] > .gap-y-3');
+    if (gap && vp && vp.scrollTop > 12) {
+      let turnEl = message;
+      while (turnEl && turnEl.parentElement !== gap) turnEl = turnEl.parentElement;
+      const autoDelta =
+        view && view._cdAutoScrollAt && performance.now() - view._cdAutoScrollAt < 140
+          ? view._cdAutoScrollDelta || 0
+          : 0;
+      const rawPush = Math.max(scrollDeltaHint || 0, autoDelta, Math.min(vp.scrollTop, Math.round(br.height + 24)));
+      const pushPx = Math.round(Math.min(124, Math.max(36, rawPush)));
+      glidePrecedingTurns(turnEl, pushPx);
+    }
+
+    if (view) {
+      fireComposerRecoil(view);
+      view.classList.add("cd-turn-launched");
+      scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 620);
+    }
+  };
+
+  const riseUserBubble = (message, scrollDeltaHint) => {
+    if (!message || animatedBubbles.has(message) || reduceMotion.matches || document.hidden) return;
+    animatedBubbles.add(message);
+    applyFlightToBubble(message, scrollDeltaHint, 0);
+  };
+
   const fadeInResponse = () => {};
 
-  // Cancel native Phd's 400ms minHeight Web Animation (blocked by min-height:0 !important) and verify the
-  // newly appended user message stays inside the viewport after Enter without any polling timer.
   const stabilizeAfterSend = (message) => {
     const turnRow = message.closest('[data-turn-content]')?.parentElement;
     if (turnRow && typeof turnRow.getAnimations === "function") {
@@ -209,9 +336,13 @@
       } catch {}
     }
     const vp = message.closest('[data-testid="autoscroll-viewport"]');
-    if (!vp) return;
+    if (!vp) return 0;
     const contentHost = vp.querySelector(":scope > .mx-auto > div");
     if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
+    const prevTop = vp.scrollTop;
+    const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    if (maxTop > prevTop) vp.scrollTop = maxTop;
+    const delta = Math.max(0, Math.round(vp.scrollTop - prevTop));
     requestAnimationFrame(() => {
       if (!message.isConnected || !vp.isConnected) return;
       if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
@@ -221,6 +352,7 @@
         message.scrollIntoView({ block: "nearest", behavior: "instant" });
       }
     });
+    return delta;
   };
 
   const HIDDEN_SETTING_LABELS = new Set([
@@ -358,19 +490,31 @@
     const count = messages.length;
     const newest = count ? messages[count - 1] : null;
     const now = performance.now();
+    const recentSend = lastSendIntentAt > 0 && now - lastSendIntentAt < 2200;
     if (key !== viewKey) {
+      const firstHomeSend = viewKey !== null && recentSend && count === 1 && newest;
       viewKey = key;
       viewSince = now;
       lastNewest = newest;
       lastCount = count;
       pendingTurn = null;
+      if (firstHomeSend) {
+        lastSendIntentAt = 0;
+        const delta = stabilizeAfterSend(newest);
+        riseUserBubble(newest, delta);
+      }
       return;
     }
-    if (newest && newest !== lastNewest && now - viewSince > 700 && (count >= lastCount || newest.closest('[data-turn-content="latest"]'))) {
+    if (
+      newest &&
+      newest !== lastNewest &&
+      (recentSend || (now - viewSince > 700 && (count >= lastCount || newest.closest('[data-turn-content="latest"]'))))
+    ) {
       if (_bus.clearNewDivider) _bus.clearNewDivider(newest.closest('[data-testid="conversation-view"]'), true);
-      stabilizeAfterSend(newest);
-      if (!reduceMotion.matches && count === lastCount + 1) {
-        riseUserBubble(newest);
+      const delta = stabilizeAfterSend(newest);
+      if (!reduceMotion.matches && (recentSend || count === lastCount + 1)) {
+        lastSendIntentAt = 0;
+        riseUserBubble(newest, delta);
       }
     }
     lastNewest = newest;
@@ -460,7 +604,27 @@
     if (editor && typeof editor.focus === "function") editor.focus();
   };
 
+  const onSendKeyDown = (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.altKey || event.isComposing) return;
+    const tgt = event.target;
+    const ed = tgt && tgt.closest && tgt.closest('.surface-composer-card [data-lexical-editor="true"]');
+    if (!ed || !(ed.textContent || "").trim()) return;
+    if (document.querySelector('[role="listbox"]:not(:empty):not([data-base-ui-inert]), [role="menu"]')) return;
+    lastSendIntentAt = performance.now();
+    fireComposerRecoil(ed.closest('[data-testid="conversation-view"]') || document);
+  };
+
+  const onSendClick = (event) => {
+    const tgt = event.target;
+    const btn = tgt && tgt.closest && tgt.closest('[data-testid="send-button"]:not(:disabled):not([aria-disabled="true"])');
+    if (!btn) return;
+    lastSendIntentAt = performance.now();
+    fireComposerRecoil(btn.closest('[data-testid="conversation-view"]') || document);
+  };
+
   window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keydown", onSendKeyDown, { capture: true, passive: true });
+  window.addEventListener("click", onSendClick, { capture: true, passive: true });
 
   let observedSidebar = null;
   let titlebar = null;
@@ -557,6 +721,21 @@
     });
   };
   _bus.syncSbSpin = queueSidebarSpinRows;
+  let sbNudgeTimer = 0;
+  const nudgeSidebarVirtualizer = () => {
+    const sc = document.querySelector('[data-sidebar-scroll-container="true"]');
+    if (sc) sc.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("resize"));
+  };
+  const scheduleSidebarNudge = () => {
+    requestAnimationFrame(nudgeSidebarVirtualizer);
+    if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
+    sbNudgeTimer = window.setTimeout(() => {
+      sbNudgeTimer = 0;
+      nudgeSidebarVirtualizer();
+    }, 120);
+  };
+  _bus.styleHandlers.push(scheduleSidebarNudge);
   const attachSidebar = () => {
     const sidebar = document.querySelector(".bg-sidebar");
     const bar = document.querySelector(".agy-shell > .shrink-0 > .min-w-0");
@@ -567,6 +746,7 @@
     observedSidebar = sidebar;
     if (sidebar) resizeObserver.observe(sidebar);
     writeSidebarWidth();
+    scheduleSidebarNudge();
   };
   attachSidebar();
   queueMicrotask(attachSidebar);
@@ -576,12 +756,27 @@
   onClean(() => {
     if (sbSpinRaf) cancelAnimationFrame(sbSpinRaf);
     sbSpinRaf = 0;
+    if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
+    sbNudgeTimer = 0;
+    for (const tid of launchTimers) clearTimeout(tid);
+    launchTimers.clear();
     lastNewest = null;
     pendingTurn = null;
     observedSidebar = null;
     titlebar = null;
     delete styleProto.appendChild;
     delete styleProto.insertBefore;
+    document.querySelectorAll(".cd-imessage-launch").forEach((el) => {
+      el.classList.remove("cd-imessage-launch");
+      el.style.removeProperty("--cd-fly-x");
+      el.style.removeProperty("--cd-fly-y");
+    });
+    document.querySelectorAll(".cd-imessage-stream-shift").forEach((el) => {
+      el.classList.remove("cd-imessage-stream-shift");
+      el.style.removeProperty("--cd-stream-push");
+    });
+    document.querySelectorAll(".cd-composer-fired").forEach((el) => el.classList.remove("cd-composer-fired"));
+    document.querySelectorAll(".cd-turn-launched").forEach((el) => el.classList.remove("cd-turn-launched"));
     document.querySelectorAll("[data-cd-split-secondary]").forEach((row) => row.removeAttribute("data-cd-split-secondary"));
     document.querySelectorAll("[data-cd-code-host]").forEach((el) => el.removeAttribute("data-cd-code-host"));
     document.querySelectorAll("[data-cd-hide]").forEach((el) => el.removeAttribute("data-cd-hide"));
@@ -597,6 +792,8 @@
     document.querySelectorAll("[data-cd-sb-foot]").forEach((el) => el.removeAttribute("data-cd-sb-foot"));
     document.querySelectorAll("[data-cd-spin-row]").forEach((el) => el.removeAttribute("data-cd-spin-row"));
     window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keydown", onSendKeyDown, true);
+    window.removeEventListener("click", onSendClick, true);
     window.removeEventListener("resize", writeSidebarWidth);
     resizeObserver.disconnect();
     if (titlebar) titlebar.style.removeProperty("--cd-sidebar-w");
@@ -1150,9 +1347,23 @@
     }
   });
 
+  const purgeStaleRails = (host, keep) => {
+    host.querySelectorAll(":scope > .cd-rail").forEach((el) => {
+      if (el === keep) return;
+      if (el.hasAttribute("data-cd-gen")) {
+        el.remove();
+      } else if (el.getAttribute("data-cd-legacy-parked") !== "1") {
+        el.setAttribute("data-cd-legacy-parked", "1");
+        el.setAttribute("aria-hidden", "true");
+      }
+    });
+  };
+
   const mountRail = (host) => {
+    purgeStaleRails(host, null);
     const rail = document.createElement("aside");
     rail.className = "cd-rail";
+    rail.setAttribute("data-cd-gen", String(_bus.gen || 1));
     rail.setAttribute("data-ag-plugin-ui", "1");
     rail.setAttribute("data-ag-no-i18n", "1");
     rail.setAttribute("aria-label", T.toggle);
@@ -1176,6 +1387,11 @@
   };
 
   const renderRail = (host, state) => {
+    if (window.__cdPatchGen && _bus.gen && window.__cdPatchGen !== _bus.gen) {
+      state.rail.remove();
+      return;
+    }
+    purgeStaleRails(host, state.rail);
     if (state.rail.parentElement !== host) host.appendChild(state.rail);
     const view = host.querySelector('[data-testid="conversation-view"]');
     const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
@@ -1310,9 +1526,16 @@
   };
   const ensureToolbarButtons = () => {
     document.querySelectorAll('[data-testid="pane-titlebar-toolbar"]').forEach((bar) => {
-      if (bar.querySelector(".cd-rail-btn")) return;
-      const group = bar.firstElementChild || bar;
-      const ref = group.querySelector('[data-testid="toggle-overview-panel"]') || group.querySelector("button");
+      const ref = bar.querySelector('[data-testid="toggle-overview-panel"]') || bar.querySelector("button:not(.cd-rail-btn)");
+      const group = (ref && ref.parentElement) || bar.firstElementChild || bar;
+      const existing = bar.querySelector(".cd-rail-btn");
+      if (existing) {
+        if (existing.parentElement !== group) {
+          if (ref && ref.parentElement === group) group.insertBefore(existing, ref);
+          else group.appendChild(existing);
+        }
+        return;
+      }
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = (ref ? ref.className : "agy-button agy-button-icon-lg inline-flex items-center") + " cd-rail-btn";
@@ -1326,7 +1549,8 @@
         event.stopPropagation();
         toggleRailOpen(btn);
       });
-      group.appendChild(btn);
+      if (ref && ref.parentElement === group) group.insertBefore(btn, ref);
+      else group.appendChild(btn);
       toolbarButtons.add(btn);
     });
     toolbarButtons.forEach((btn) => {
@@ -1493,6 +1717,37 @@
       evalEmbeds(vp);
     }
   });
+  const contentState = new WeakMap();
+  const contentObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const content = entry.target;
+      const meta = contentState.get(content);
+      if (!meta) continue;
+      const { vp, view } = meta;
+      if (!vp.isConnected || !view.isConnected) continue;
+      const box = entry.borderBoxSize && entry.borderBoxSize[0];
+      const newH = Math.round(box ? box.blockSize : content.offsetHeight);
+      const prevH = meta.h;
+      meta.h = newH;
+      if (prevH <= 0 || newH === prevH) continue;
+      const dh = newH - prevH;
+      const prevScrollH = vp.scrollHeight - dh;
+      const prevDist = prevScrollH - vp.scrollTop - vp.clientHeight;
+      const now = performance.now();
+      const freshSwitch = now - meta.enteredAt < 950;
+      if (prevDist <= 36 || (freshSwitch && prevDist <= Math.max(96, Math.abs(dh) + 48))) {
+        const targetTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+        const oldTop = vp.scrollTop;
+        if (Math.abs(oldTop - targetTop) > 0.5) {
+          vp.scrollTop = targetTop;
+          if (targetTop > oldTop) {
+            view._cdAutoScrollDelta = Math.round(targetTop - oldTop);
+            view._cdAutoScrollAt = now;
+          }
+        }
+      }
+    }
+  });
 
   const tagComposers = () => {
     document.querySelectorAll('.surface-composer, [id="antigravity.agentSidePanelInputBox"]').forEach((shell) => {
@@ -1558,6 +1813,12 @@
       if (addBtn.getAttribute("data-cd-comp-add") !== "1") addBtn.setAttribute("data-cd-comp-add", "1");
       if (modelWrap.getAttribute("data-cd-comp-model") !== "1") modelWrap.setAttribute("data-cd-comp-model", "1");
       if (actionsWrap.getAttribute("data-cd-comp-actions") !== "1") actionsWrap.setAttribute("data-cd-comp-actions", "1");
+      const hasPerm = !!shell.querySelector('[data-testid="permissions-selector-trigger"]');
+      const hasCtx = !!shell.querySelector('[data-testid="context-usage-indicator"]');
+      const permVal = hasPerm ? "1" : "0";
+      const ctxVal = hasCtx ? "1" : "0";
+      if (card.getAttribute("data-cd-comp-perm") !== permVal) card.setAttribute("data-cd-comp-perm", permVal);
+      if (card.getAttribute("data-cd-comp-ctx") !== ctxVal) card.setAttribute("data-cd-comp-ctx", ctxVal);
       const trig = modelWrap.getAttribute("data-testid") === "model-selector-trigger"
         ? modelWrap
         : modelWrap.querySelector('[data-testid="model-selector-trigger"]');
@@ -1645,8 +1906,18 @@
         syncViewAuxTags(view);
         const region = view.lastElementChild;
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
+        const cid = view.getAttribute("data-cascade-id") || "";
         let st = viewState.get(view);
-        if (st && st.region === region && st.vp === vp) {
+        if (st && st.region === region && st.vp === vp && st.content === content) {
+          if (st.cid !== cid) {
+            st.cid = cid;
+            const meta = content ? contentState.get(content) : null;
+            if (meta) {
+              meta.enteredAt = performance.now();
+              meta.h = content.offsetHeight;
+            }
+          }
           vp && vp.querySelectorAll('[data-testid="agent-embed"]').forEach((embed) => {
             if (!seenEmbeds.has(embed)) evalEmbeds(embed.parentElement || vp);
           });
@@ -1655,13 +1926,14 @@
         if (st) {
           regionObserver.unobserve(st.region);
           if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.content) contentObserver.unobserve(st.content);
         }
         if (!region || !region.classList.contains("flex-shrink-0")) {
           viewState.delete(view);
           return;
         }
         const initH = Math.round(region.getBoundingClientRect().height);
-        st = { region, vp, h: initH > 0 ? initH : -1 };
+        st = { region, vp, content, cid, h: initH > 0 ? initH : -1 };
         if (initH > 0) view.style.setProperty("--cd-composer-h", initH + "px");
         if (vp) {
           const w = Math.round(vp.offsetWidth);
@@ -1672,11 +1944,16 @@
         viewState.set(view, st);
         regionObserver.observe(region);
         if (vp) viewportObserver.observe(vp);
+        if (content && vp) {
+          contentState.set(content, { vp, view, h: content.offsetHeight, enteredAt: performance.now() });
+          contentObserver.observe(content);
+        }
       });
       for (const [view, st] of viewState) {
         if (!view.isConnected) {
           regionObserver.unobserve(st.region);
           if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.content) contentObserver.unobserve(st.content);
           viewState.delete(view);
         }
       }
@@ -1711,6 +1988,7 @@
         if (!view.isConnected) {
           regionObserver.unobserve(st.region);
           if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.content) contentObserver.unobserve(st.content);
           viewState.delete(view);
         }
       }
@@ -1727,13 +2005,16 @@
   onClean(() => {
     regionObserver.disconnect();
     viewportObserver.disconnect();
+    contentObserver.disconnect();
     for (const view of viewState.keys()) {
       view.style.removeProperty("--cd-composer-h");
       view.removeAttribute("data-cd-odd-w");
+      delete view._cdAutoScrollDelta;
+      delete view._cdAutoScrollAt;
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -2014,12 +2295,17 @@
 
   const queue = [];
   let scheduled = false;
-  const run = (deadline) => {
+  let timerId = 0;
+  const run = () => {
     scheduled = false;
+    timerId = 0;
+    if (window.__cdPatchGen && _bus.gen && window.__cdPatchGen !== _bus.gen) {
+      queue.length = 0;
+      return;
+    }
     const t0 = performance.now();
     while (queue.length) {
-      if (deadline && !deadline.didTimeout && deadline.timeRemaining() < 3) break;
-      if (performance.now() - t0 > 8) break;
+      if (performance.now() - t0 > 4) break;
       const [container, rule] = queue.shift();
       try {
         processRule(container, rule);
@@ -2031,8 +2317,7 @@
   const schedule = () => {
     if (scheduled) return;
     scheduled = true;
-    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 2000 });
-    else setTimeout(run, 50);
+    timerId = window.setTimeout(run, 8);
   };
   const sweep = () => {
     for (const sheet of document.styleSheets) {
@@ -2058,6 +2343,8 @@
   _bus.styleHandlers.push(sweep);
   _bus.slowTicks.push(sweep);
   onClean(() => {
+    if (timerId) window.clearTimeout(timerId);
+    scheduled = false;
     queue.length = 0;
   });
 })();
@@ -2604,6 +2891,7 @@
         if (!tipChanged && (role === "tooltip" || ((role === "presentation" || node.parentElement === document.body) && node.firstElementChild && node.querySelector('[role="tooltip"], .compact-tooltip')))) {
           tipChanged = true;
         }
+        if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
         const tid = node.getAttribute("data-testid") || "";
         if (tid) {
           if (tid === "user-message") {
@@ -2619,6 +2907,8 @@
             statusChanged = true;
           } else if (tid === "overview-panel-host" || tid === "pane-titlebar-toolbar") {
             railChanged = true;
+          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator") {
+            layoutChanged = true;
           } else if (
             tid === "input-cancel-button" ||
             tid === "send-button" ||
@@ -2638,7 +2928,7 @@
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }
           if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], .surface-composer-card')) {
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');
@@ -2656,6 +2946,9 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
+            if (rtid === "permissions-selector-trigger" || rtid === "context-usage-indicator") {
+              layoutChanged = true;
+            }
             const directHit =
               rtid === "input-cancel-button" ||
               rtid === "agent-loading" ||
@@ -2900,23 +3193,24 @@
       const now = performance.now();
 
       if (cid !== activeCid) {
-        // Debounce: transient re-mounts / pane focus flips while sending must never count as "leaving"
-        if (candidateCid !== cid) {
-          candidateCid = cid;
-          candidateSince = now;
-          scheduleRecheck(SWITCH_DEBOUNCE + 40);
-          return;
-        }
-        if (now - candidateSince < SWITCH_DEBOUNCE) {
-          scheduleRecheck(SWITCH_DEBOUNCE + 40 - (now - candidateSince));
-          return;
+        if (!cid) {
+          if (candidateCid !== cid) {
+            candidateCid = cid;
+            candidateSince = now;
+            scheduleRecheck(SWITCH_DEBOUNCE + 40);
+            return;
+          }
+          if (now - candidateSince < SWITCH_DEBOUNCE) {
+            scheduleRecheck(SWITCH_DEBOUNCE + 40 - (now - candidateSince));
+            return;
+          }
         }
         if (view) removeAllDividers(view, false);
         dividerShownCid = "";
         activeCid = cid;
         activeEnteredAt = now;
         candidateCid = null;
-        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 2600 } : null;
+        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 220 } : null;
       } else {
         candidateCid = null;
       }
@@ -2937,7 +3231,7 @@
 
       if (pendingCheck && pendingCheck.cid === cid) {
         if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) return;
-        const firstNew = findFirstNewItem(pendingCheck.base, col);
+        const firstNew = now <= pendingCheck.deadline ? findFirstNewItem(pendingCheck.base, col) : null;
         if (firstNew && firstNew.el.parentElement === firstNew.parent) {
           removeAllDividers(view, false);
           firstNew.parent.insertBefore(makeDivider(), firstNew.el);
@@ -2945,7 +3239,7 @@
           pendingCheck = null;
           return;
         }
-        if ((col.fps.length >= pendingCheck.base.fps.length && now - activeEnteredAt > 450) || now >= pendingCheck.deadline) {
+        if (col.turnCount > 0 || col.fps.length > 0 || now >= pendingCheck.deadline) {
           pendingCheck = null;
           if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
         }
@@ -2998,12 +3292,48 @@
     const onSendClick = (ev) => {
       const btn = ev.target && ev.target.closest && ev.target.closest('[data-testid="send-button"]:not(:disabled)');
       if (btn) clearNewDivider(btn.closest('[data-testid="conversation-view"]') || getPrimaryView(), true);
+      const navTurn = ev.target && ev.target.closest && ev.target.closest('[data-testid="conversation-navigator-turn"]');
+      if (navTurn) {
+        const nav = navTurn.closest('[data-testid="conversation-navigator"]');
+        const view = (nav && nav.closest('[data-testid="conversation-view"]')) || getPrimaryView();
+        if (nav && view) {
+          const turns = Array.from(nav.querySelectorAll('[data-testid="conversation-navigator-turn"]'));
+          const idx = turns.indexOf(navTurn);
+          const msgs = view.querySelectorAll('[data-testid="user-message"]');
+          const targetMsg = idx >= 0 && idx < msgs.length ? msgs[idx] : null;
+          const bubble = (targetMsg && targetMsg.querySelector(".agy-user-bubble")) || targetMsg;
+          if (bubble) {
+            bubble.classList.remove("cd-scroll-flash");
+            void bubble.offsetWidth;
+            bubble.classList.add("cd-scroll-flash");
+            bubble.addEventListener("animationend", () => bubble.classList.remove("cd-scroll-flash"), { once: true });
+          }
+        }
+      }
+    };
+
+    const onDragOver = (ev) => {
+      if (!ev.dataTransfer || !Array.from(ev.dataTransfer.types || []).includes("Files")) return;
+      const comp = ev.target && ev.target.closest && ev.target.closest('.surface-composer[data-cd-comp-shell="1"]');
+      if (comp && !comp.classList.contains("cd-drag-over")) comp.classList.add("cd-drag-over");
+    };
+
+    const onDragClear = (ev) => {
+      if (ev.type === "dragleave" && ev.relatedTarget && ev.currentTarget && ev.relatedTarget.closest) {
+        const comp = ev.target && ev.target.closest && ev.target.closest('.surface-composer[data-cd-comp-shell="1"]');
+        if (comp && comp.contains(ev.relatedTarget)) return;
+      }
+      const active = document.querySelectorAll(".surface-composer.cd-drag-over");
+      for (let i = 0; i < active.length; i++) active[i].classList.remove("cd-drag-over");
     };
 
     document.addEventListener("visibilitychange", onVisChange);
     document.addEventListener("pointerdown", onPointerDownCapture, true);
     document.addEventListener("keydown", onComposerKey, true);
     document.addEventListener("click", onSendClick, true);
+    document.addEventListener("dragenter", onDragOver, true);
+    document.addEventListener("dragleave", onDragClear, true);
+    document.addEventListener("drop", onDragClear, true);
 
     _bus.clearNewDivider = clearNewDivider;
     _bus.dividerKick = scheduleEval;
@@ -3023,6 +3353,9 @@
       document.removeEventListener("pointerdown", onPointerDownCapture, true);
       document.removeEventListener("keydown", onComposerKey, true);
       document.removeEventListener("click", onSendClick, true);
+      document.removeEventListener("dragenter", onDragOver, true);
+      document.removeEventListener("dragleave", onDragClear, true);
+      document.removeEventListener("drop", onDragClear, true);
       removeAllDividers(document, false);
       seenMap.clear();
       try {
@@ -3043,16 +3376,22 @@
   };
   document.addEventListener("visibilitychange", onVisibility);
 
+  let _cleaned = false;
+  const _runCleanup = () => {
+    if (_cleaned) return;
+    _cleaned = true;
+    rootObserver.disconnect();
+    window.clearInterval(fallbackTimer);
+    document.removeEventListener("visibilitychange", onVisibility);
+    for (let i = _bus.cleanups.length - 1; i >= 0; i--) {
+      try {
+        _bus.cleanups[i]();
+      } catch {}
+    }
+    if (window.__cdSelfClean === _runCleanup) window.__cdSelfClean = null;
+  };
+  window.__cdSelfClean = _runCleanup;
   if (typeof ctx !== "undefined" && ctx && typeof ctx.onCleanup === "function") {
-    ctx.onCleanup(() => {
-      rootObserver.disconnect();
-      window.clearInterval(fallbackTimer);
-      document.removeEventListener("visibilitychange", onVisibility);
-      for (let i = _bus.cleanups.length - 1; i >= 0; i--) {
-        try {
-          _bus.cleanups[i]();
-        } catch {}
-      }
-    });
+    ctx.onCleanup(_runCleanup);
   }
 })();

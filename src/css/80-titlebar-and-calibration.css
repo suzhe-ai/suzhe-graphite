@@ -122,8 +122,16 @@ html[data-ag-os="win32"] body .surface-composer-card {
   font-variation-settings: normal !important;
 }
 
+html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card [data-lexical-editor="true"] {
+  background-color: #FFFFFF !important;
+  color: #141413 !important;
+  caret-color: #C6613F !important;
+}
+
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] {
-  background-color: #303030 !important;
+  background-color: #2C2C2C !important;
+  color: #F3F3F3 !important;
+  caret-color: #D97757 !important;
 }
 
 html body .cd-rail .cd-sec-hd,
@@ -171,14 +179,23 @@ html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"
    ============================================================================ */
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root],
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] p,
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li {
-  font-size: 16px !important;
-  line-height: 21px !important;
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] td {
+  font-size: 15px !important;
+  line-height: 24px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root] p,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root] li,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root] td {
+  color: #1A1918 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root],
 html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] p,
-html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] li {
+html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] li,
+html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] td {
   color: #ECECEC !important;
 }
 
@@ -188,22 +205,22 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ol,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + blockquote,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + pre,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scroll {
-  margin-top: 11px !important;
+  margin-top: 12px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li + li {
-  margin-top: 4px !important;
+  margin-top: 6px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ul,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ol {
-  margin-top: 4px !important;
+  margin-top: 5px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] > div,
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] p {
-  font-size: 16px !important;
+  font-size: 15px !important;
   line-height: 22px !important;
 }
 
@@ -301,10 +318,21 @@ html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body [data-testid="title-menu-b
   display: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-main-content-header] {
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header],
+html:is(#cd#cd#cd#cd, *) body [data-tiling-pane="top"] [data-testid="pane-title-bar"] {
   height: 43px !important;
   min-height: 43px !important;
   -webkit-app-region: drag;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] {
+  background-color: var(--cd-surface-0, #FAF9F6) !important;
+  border-bottom: 1px solid var(--cd-border-header, #E5E1D8) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="pane-title-bar"] {
+  background-color: #191919 !important;
+  border-bottom: 1px solid #353535 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
@@ -312,10 +340,32 @@ html:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
 }
 
 html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
-  padding-right: 104px !important;
+  padding-right: 0 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-main-content-header] :is(button, a, input, select, textarea, [role="button"], [role="menuitem"], [contenteditable="true"], [data-no-drag]) {
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body :is([data-main-content-header], [data-tiling-pane="top"][data-edge-right]) [data-testid="pane-titlebar-toolbar"] {
+  padding-right: max(8px, calc(max(44px, var(--right-cluster-width, 44px)) + 100px - var(--aux-pane-width, 0px))) !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] button,
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] a,
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] input,
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] select,
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] textarea,
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] [role="button"],
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] [role="menuitem"],
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] [contenteditable="true"],
+html:is(#cd#cd#cd#cd, *) body [data-main-content-header] [data-no-drag],
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] button,
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] a,
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] input,
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] select,
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] textarea,
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [role="button"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [role="menuitem"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [contenteditable="true"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [data-no-drag] {
   -webkit-app-region: no-drag;
 }
 
@@ -379,7 +429,59 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="model-selector-trigger"][data-cd-mod
   display: none !important;
 }
 
-/* Preserve smooth Retina font smoothing on macOS HiDPI without touching Windows 96 DPI ClearType */
+html:is(#cd#cd#cd#cd, *) body .group-data-\[pane-unfocused\]\/pane\:opacity-75 {
+  opacity: 1 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="pane-title-bar"] [data-testid="breadcrumb-segment"],
+html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="pane-title-bar"] nav span,
+html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="pane-title-bar"] .truncate {
+  color: #878787 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-pane-unfocused] [data-testid="pane-title-bar"] [data-testid="breadcrumb-segment"],
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-pane-unfocused] [data-testid="pane-title-bar"] nav span,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-pane-unfocused] [data-testid="pane-title-bar"] .truncate {
+  color: #8A867D !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) {
+  background-color: #4A4A4A !important;
+  color: #D4D4D4 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]):hover {
+  background-color: #C6613F !important;
+  color: #FFFFFF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-pane-unfocused] [data-testid="model-selector-icon"] {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="tiling-splitter"]::after {
+  box-shadow: none !important;
+  width: 2px !important;
+  background-color: #B5AFA4 !important;
+  transition: opacity 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="tiling-splitter"]::after {
+  background-color: #585858 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="sidebar-sash"] > div > div {
+  width: 2px !important;
+  border-radius: 9999px !important;
+  background-color: #B5AFA4 !important;
+  transition: opacity 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="sidebar-sash"] > div > div {
+  background-color: #585858 !important;
+}
+
 @media (min-resolution: 1.5dppx) {
   html[data-cd-os="mac"] body {
     -webkit-font-smoothing: antialiased !important;

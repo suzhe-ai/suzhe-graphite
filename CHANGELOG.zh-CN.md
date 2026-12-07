@@ -4,6 +4,29 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.0] - 2026-12-07
+
+全维度 28 项纯净石墨视觉与排版体系对齐、240Hz iMessage 真实空间 FLIP 弹簧发射引擎、亚毫秒级 Blink `:has()` 失效剔除（`4.8ms → 0.5ms`）、双栏分屏与冷启动布局防撞守卫，以及免重启代际防重热更新互斥锁。
+
+### 新增
+- **28 项核心组件、低噪阅读排版与低眩光代码着色体系（`src/css/00-base-and-settings.css`、`10-usage-rail.css`、`20-composer-and-scroll.css`、`30-motion-and-indicators.css`、`40-typography-and-markdown.css`、`50-light-theme.css`、`60-timeline-and-step-plan.css`、`70-composer-pill-and-home.css`、`80-titlebar-and-calibration.css`）**：
+  - 纯中性石墨深色表面层级：画布 `#191919`、侧栏 `#1F1F1F`、无框 `14px` 圆角用户气泡 `#262626`、`1px solid #303030` 任务/队列/审批卡 `#202020`、浮动输入舱 `#2C2C2C`（常态边框 `#3C3C3C` / 聚焦 `#4A4A4A`）与 `#C6613F` 陶土发送键；同步配齐 `#FAF9F6` 暖纸浅色模式（共 `199` 组 `body:not(.dark)` 规则）。
+  - 高对比低噪阅读排版：正文亮白 `#ECECEC`（WCAG AAA `14.88:1`）、标题与粗体纯白 `#FFFFFF` `600`（`17.58:1`）、去外框 `#242424` 实底行内代码 `#E6E6E6`、无外框无竖线 `flat` 表格（表内 `code` 透明融入行底）、`#74ABE2` 柔和下划线链接、`3px` 轻量化引用块、五色低眩光 `.markdown-alert` 告警块、`2px` 微凸底边 `<kbd>` 键帽、`<details>` 折叠块、KaTeX 公式、暖琥珀 `<mark>`，以及深浅双色低眩光 `.hljs-*` / `--syntax-*` 代码语法高亮。
+  - 交互组件全量精修：`changed-files-card` Diff 色阶（`+` `#72D071` / `-` `#F17778`）与次级胶囊 `Review` 按钮、深色附件缩略图 `1px` `outline-offset: -1px` 内描边防融黑、思考/工具折叠区 `1px #2E2E2E` 细导轨、`.agy-takeover-card` 与 `ask-question-option` 陶土选中态、`#C6613F` 全局开关、`#D97757` 未读圆点、`2px #585858` 无光晕分屏拖拽线、`28px` 顶底独立消隐遮罩、拖拽文件入舱 `.cd-drag-over` 内环高亮（`src/js/30-layout-fixes.js`）、左侧回合刻度点击跳转 `850ms` `.cd-scroll-flash` 微闪定位（`src/js/70-tooltip-and-observer.js`），并在聚焦与非聚焦分屏下完整保留全彩 `[data-testid="model-selector-icon"]` 模型星标。
+- **240Hz 空间 FLIP 物理弹簧发送与历史流同步上滑（`src/js/10-graphite-core.js`、`src/css/30-motion-and-indicators.css`）**：
+  - 回车或点击发送瞬间采样输入舱真实屏幕坐标，新用户气泡沿实际 `(--cd-fly-x, --cd-fly-y)` 位移向量按 21 点物理弹簧曲线（`430ms`，`scale(0.86 → 1)`）飞入落位，同时可见历史消息同频平滑上推让位（`--cd-stream-push`，`370ms`）、输入舱触发 `160ms` 下沉回弹，AI 思考状态行 `70ms` 错峰承接；开启「减少动态效果」或窗口隐藏时自动旁路。
+- **主题不变量自动化单测集（`tests/theme-invariants.test.mjs`）**：新增 11 组 `node:test` 不变量单测，覆盖实时浏览器透明挖空、双栏分屏顶栏防撞、冷启动侧栏限高、无 `Turbo` 底栏自适应栅格、全彩模型图标保护、深浅双色 28 项视觉规则与运行时失效规则清洗（全仓单测扩充至 **28 项**）。
+
+### 修复
+- **亚毫秒级 DOM 插入提速近 10 倍（`4.8ms → 0.5ms`）与空闲样式重算降低 38 倍（`src/js/10-graphite-core.js`、`20-usage-rail.js`、`40-selector-optimizer.js`、`src/css/*`）**：
+  - 通过 Chromium `StyleInvalidatorInvalidationTracking` 定位并清除了上游共享全局 `pseudo:has` 失效集合的 3 组高危规则（`[data-main-content-body]:has(> [data-testid="bottom-terminal-panel"])`、`.agy-live-dock-slot:has(+ .surface-composer)` 及 `ag-custom-fonts` 中的 `div:has(> [data-lexical-editor="true"])`，并以零 `:has()` 的静态 `.agy-live-dock-slot` 与 `[data-cd-comp-editor="1"]` 等价承接），同时将 `src/css/` 剩余 9 条复杂 `:is()` 规则全部静态展开（启动后未展开 `:is()` 规则降为 **`0`**）；实测 `mainContent` 节点插入耗时从 `4.8ms` 降至 **`0.5ms`**（`conversation 0.7ms`、`markdown 0.8ms`、`composer 1.0ms`，`tools/perf/bench.mjs` 全项零告警通过）。
+  - 将 `40-selector-optimizer.js` 中的 `requestIdleCallback` 重构为 `4ms` 切片的 `setTimeout(..., 8)` 调度，彻底消除 240Hz 连续流式输出期间选择器展开任务饿死的问题。
+  - 新增 `window.__cdPatchGen` / `window.__cdSelfClean` 代际自清理互斥锁（`00-bus.js`、`90-cleanup.js`）与 `purgeStaleRails` 旧代静默停泊（`data-cd-legacy-parked` + CSS `> .cd-rail:not([data-cd-gen])` 隐藏），无需重启客户端即可根绝热重载双列监控栏与新旧 `MutationObserver` 抢占循环。
+- **双栏分屏右上角重叠、冷启动侧栏叠字、无 `Turbo` 底栏空缺与切长会话瀑布刷屏**：
+  - 将 `43px` 顶栏右侧窗口三键安全避让扩展至分屏右窗格 `[data-tiling-pane="top"][data-edge-right] [data-testid="pane-titlebar-toolbar"]`（`144px` 精确留白），并将非焦点分屏整窗 `opacity: 0.75` 泛灰改为仅弱化非焦点顶栏标题字色（`#878787`），保证双栏正文与彩色模型图标始终清晰锐利（`80-titlebar-and-calibration.css`）。
+  - 锁定 `[data-testid="conversation-row-sidebar"]` 单行 `height: 34px; max-height: 34px; overflow: hidden`、隐藏冷启动次级预览行并补齐 `nudgeSidebarVirtualizer`（`30-layout-fixes.js`），根除启动首屏侧栏会话标题上下叠字。
+  - 在 `tagComposers()` 中新增 `data-cd-comp-perm="0"` / `data-cd-comp-ctx="0"` 动态识别（`30-layout-fixes.js`、`70-composer-pill-and-home.css`），模型缺少 `Turbo` 或上下文圆环时自动跨列右贴齐；关闭切会话时 `[data-testid="agent-embed-iframe"]` 高度过渡动画（`60-timeline-and-step-plan.css`）并将未读分割线挂载收敛至 `40ms`（`80-new-divider.js`），消除切入含内嵌卡片长会话时的瀑布式刷屏；将所有弹出菜单/浮层/Tooltip（`.agy-overlay`）统一为 `0ms` 刚性直出（`00-base-and-settings.css`）。
+
 ## [1.5.2] - 2026-12-07
 
 原生桌面级终极细节收官：顶底对称丝绸消隐遮罩、弹出菜单方向锚点物理生长、空 `listbox` 幽灵框清除、多层自适应镶嵌行内代码、暖陶土文本选区与底栏 1080p ClearType 独立合成层保护。
@@ -192,6 +215,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0

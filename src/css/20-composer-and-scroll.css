@@ -7,7 +7,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink
   z-index: 20;
   box-sizing: border-box !important;
   padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem) !important;
-  transition: padding-left 500ms var(--ease-expo-out), padding-right 500ms var(--ease-expo-out) !important;
+  transition: padding-left 140ms var(--cd-ease), padding-right 140ms var(--cd-ease) !important;
   pointer-events: none;
 }
 
@@ -22,7 +22,7 @@ body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-ha
   top: 0;
   left: 0;
   right: 14px;
-  height: 16px;
+  height: 28px;
   z-index: 12;
   pointer-events: none;
   background: linear-gradient(to bottom, #FAF9F6 0%, rgba(250, 249, 246, 0) 100%);
@@ -104,5 +104,18 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] pre[data-cd-code-host] {
   right: -40px;
   width: 40px;
   height: 36px;
+}
+
+body[data-agy-theme] .agy-live-dock-slot {
+  margin-bottom: 5px;
+  padding-inline: calc(var(--nux-composer-frame-radius, 12px) + 5px);
+}
+
+body[data-agy-theme] .agy-live-dock-slot [data-testid="live-docked"] {
+  padding-bottom: 12px;
+}
+
+body[data-agy-theme] .agy-live-dock-slot [data-testid="live-docked"][data-collapsed="true"] {
+  padding-bottom: 0;
 }
 

@@ -7,11 +7,11 @@ html body .cd-rail {
   --cdr-line: var(--cd-line, var(--border));
   --cdr-hover: var(--cd-hover, rgba(127, 127, 127, 0.08));
   --cdr-track: rgba(255, 255, 255, 0.08);
-  --cdr-accent: #8A8A8A;
-  --cdr-instr: #575757;
-  --cdr-good: #8C9990;
-  --cdr-warn: #A6967B;
-  --cdr-bad: #A37E7A;
+  --cdr-accent: #C6613F;
+  --cdr-instr: #5E5E5E;
+  --cdr-good: #629987;
+  --cdr-warn: #D28E05;
+  --cdr-bad: #DC3C3D;
   order: 99;
   contain: strict;
   position: relative;
@@ -217,12 +217,12 @@ html body .cd-rail .cd-swatch {
 }
 
 html body:not(.dark) .cd-rail {
-  --cdr-track: rgba(0, 0, 0, 0.08);
-  --cdr-accent: #6E6A63;
-  --cdr-instr: #A6A095;
-  --cdr-good: #627066;
-  --cdr-warn: #87785E;
-  --cdr-bad: #8A6662;
+  --cdr-track: rgba(26, 25, 24, 0.08);
+  --cdr-accent: #C6613F;
+  --cdr-instr: #9E9B94;
+  --cdr-good: #2E7D4A;
+  --cdr-warn: #B47514;
+  --cdr-bad: #C43D38;
 }
 
 html body .cd-rail .cd-swatch-instr {
@@ -339,7 +339,7 @@ html body .cd-rail .cd-dot {
 }
 
 html body .cd-rail .cd-dot.cd-live {
-  background-color: var(--cdr-fg-2, #A8A8A8);
+  background-color: #D97757;
   will-change: opacity;
   animation: cd-rail-pulse 1.6s ease-in-out infinite;
 }
@@ -449,6 +449,13 @@ html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [d
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-actions::before,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-shortcut-badge::before {
   transition-duration: 0ms !important;
+}
+
+html body [data-testid="overview-panel-host"] > .cd-rail:not([data-cd-gen]),
+html body [data-testid="overview-panel-host"] > .cd-rail[data-cd-gen] ~ .cd-rail {
+  display: none !important;
+  width: 0 !important;
+  border: 0 !important;
 }
 
 html body [data-testid="overview-panel-host"][data-cd-overview-open="1"] > .cd-rail {

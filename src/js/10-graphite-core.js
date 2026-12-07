@@ -3,6 +3,10 @@
   const isGlobalInvalidator = (selector) =>
     selector.includes(":not(:has(") ||
     selector.includes("data-ag-metrics-active") ||
+    selector.includes(".agy-sheet:has(.agy-home)") ||
+    selector.includes(":has(+ hr)") ||
+    selector.includes(':has(> [data-testid="bottom-terminal-panel"])') ||
+    selector.includes(".agy-live-dock-slot:has(+ .surface-composer)") ||
     (selector.includes(":has(") && (selector.includes(":dir(") || selector.includes(":empty")));
 
   const stripRules = (container, rules) => {
@@ -11,6 +15,14 @@
       const selector = rule.selectorText;
       if (selector && isGlobalInvalidator(selector)) {
         try {
+          container.deleteRule(i);
+          continue;
+        } catch {}
+      }
+      if (selector && selector.includes('div:has(> [data-lexical-editor="true"])')) {
+        try {
+          const nextSel = selector.split('div:has(> [data-lexical-editor="true"])').join('[data-cd-comp-editor="1"]');
+          container.insertRule(`${nextSel} { ${rule.style.cssText} }`, i + 1);
           container.deleteRule(i);
           continue;
         } catch {}
@@ -102,32 +114,135 @@
   let lastCount = 0;
   let pendingTurn = null;
   let pendingUntil = 0;
+  let lastSendIntentAt = 0;
+  let lastLaunchOrigin = null;
   const animatedResponses = new WeakSet();
+  const animatedBubbles = new WeakSet();
+  const launchTimers = new Set();
+  const scheduleLaunchTimer = (fn, ms) => {
+    const id = window.setTimeout(() => {
+      launchTimers.delete(id);
+      fn();
+    }, ms);
+    launchTimers.add(id);
+    return id;
+  };
 
   const currentViewKey = () => {
     const view = document.querySelector('[data-testid="conversation-view"]');
     return (view && view.getAttribute("data-cascade-id")) || location.pathname + location.search;
   };
 
-  const riseUserBubble = (message) => {
-    const bubble = message.querySelector(".agy-user-bubble-frame") || message;
-    try {
-      const anim = bubble.animate(
-        [
-          { transform: "translateY(5px)" },
-          { transform: "none" }
-        ],
-        { duration: 100, easing: "cubic-bezier(0.2, 0, 0, 1)" }
-      );
-      if (anim) anim.onfinish = () => { try { anim.cancel(); } catch {} };
-    } catch {}
+  const captureLaunchOrigin = (scope) => {
+    const card =
+      (scope && scope.querySelector && scope.querySelector('.surface-composer-card[data-cd-comp-card="1"]')) ||
+      document.querySelector('.surface-composer-card[data-cd-comp-card="1"]');
+    if (!card) return null;
+    const r = card.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      lastLaunchOrigin = { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+    return card;
   };
 
-  // Disabled opacity:0 backwards-fill fade on agent-response to avoid transient blank turns in long chats.
+  const fireComposerRecoil = (scope) => {
+    const card = captureLaunchOrigin(scope);
+    if (reduceMotion.matches || document.hidden || !card) return;
+    if (card.classList.contains("cd-composer-fired")) return;
+    card.classList.add("cd-composer-fired");
+    scheduleLaunchTimer(() => card.classList.remove("cd-composer-fired"), 180);
+  };
+
+  const glidePrecedingTurns = (turnEl, pushPx) => {
+    if (!turnEl || pushPx < 16) return;
+    let prev = turnEl.previousElementSibling;
+    let count = 0;
+    while (prev && count < 4) {
+      if (!prev.hasAttribute("data-ag-plugin-ui")) {
+        const pr = prev.getBoundingClientRect();
+        if (pr.height > 4 && pr.bottom > 42) {
+          const target = prev;
+          target.style.setProperty("--cd-stream-push", pushPx + "px");
+          target.classList.add("cd-imessage-stream-shift");
+          const cleanShift = () => {
+            target.removeEventListener("animationend", cleanShift);
+            target.classList.remove("cd-imessage-stream-shift");
+            target.style.removeProperty("--cd-stream-push");
+          };
+          target.addEventListener("animationend", cleanShift);
+          scheduleLaunchTimer(cleanShift, 410);
+          count++;
+        } else if (pr.bottom <= 42) {
+          break;
+        }
+      }
+      prev = prev.previousElementSibling;
+    }
+  };
+
+  const applyFlightToBubble = (message, scrollDeltaHint, attempt) => {
+    if (!message || !message.isConnected || reduceMotion.matches || document.hidden) return;
+    const frame = message.querySelector(".agy-user-bubble-frame") || message;
+    const view = message.closest('[data-testid="conversation-view"]');
+    const card =
+      (view && view.querySelector('.surface-composer-card[data-cd-comp-card="1"]')) ||
+      document.querySelector('.surface-composer-card[data-cd-comp-card="1"]');
+    const br = frame.getBoundingClientRect();
+    const cr = (card && card.getBoundingClientRect()) || lastLaunchOrigin;
+    if ((br.height < 8 || !cr || cr.height < 8) && (attempt || 0) < 2) {
+      requestAnimationFrame(() => applyFlightToBubble(message, scrollDeltaHint, (attempt || 0) + 1));
+      return;
+    }
+    let dx = -38;
+    let dy = 152;
+    if (br.height >= 8 && cr && cr.height >= 8) {
+      dy = Math.round(Math.min(380, Math.max(96, cr.top - 4 - br.top)));
+      const anchorX = cr.left + Math.min(br.width * 0.5 + 38, cr.width * 0.44);
+      const centerX = br.left + br.width * 0.5;
+      dx = Math.round(Math.max(-220, Math.min(0, (anchorX - centerX) * 0.58)));
+    }
+    frame.style.setProperty("--cd-fly-x", dx + "px");
+    frame.style.setProperty("--cd-fly-y", dy + "px");
+    frame.classList.add("cd-imessage-launch");
+    const clearLaunch = (ev) => {
+      if (ev && ev.animationName && ev.animationName !== "cd-imessage-glide") return;
+      frame.removeEventListener("animationend", clearLaunch);
+      frame.classList.remove("cd-imessage-launch");
+      frame.style.removeProperty("--cd-fly-x");
+      frame.style.removeProperty("--cd-fly-y");
+    };
+    frame.addEventListener("animationend", clearLaunch);
+    scheduleLaunchTimer(() => clearLaunch(), 470);
+
+    const vp = view && view.querySelector('[data-testid="autoscroll-viewport"]');
+    const gap = vp && vp.querySelector('[data-quotable-root="true"] > .gap-y-3');
+    if (gap && vp && vp.scrollTop > 12) {
+      let turnEl = message;
+      while (turnEl && turnEl.parentElement !== gap) turnEl = turnEl.parentElement;
+      const autoDelta =
+        view && view._cdAutoScrollAt && performance.now() - view._cdAutoScrollAt < 140
+          ? view._cdAutoScrollDelta || 0
+          : 0;
+      const rawPush = Math.max(scrollDeltaHint || 0, autoDelta, Math.min(vp.scrollTop, Math.round(br.height + 24)));
+      const pushPx = Math.round(Math.min(124, Math.max(36, rawPush)));
+      glidePrecedingTurns(turnEl, pushPx);
+    }
+
+    if (view) {
+      fireComposerRecoil(view);
+      view.classList.add("cd-turn-launched");
+      scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 620);
+    }
+  };
+
+  const riseUserBubble = (message, scrollDeltaHint) => {
+    if (!message || animatedBubbles.has(message) || reduceMotion.matches || document.hidden) return;
+    animatedBubbles.add(message);
+    applyFlightToBubble(message, scrollDeltaHint, 0);
+  };
+
   const fadeInResponse = () => {};
 
-  // Cancel native Phd's 400ms minHeight Web Animation (blocked by min-height:0 !important) and verify the
-  // newly appended user message stays inside the viewport after Enter without any polling timer.
   const stabilizeAfterSend = (message) => {
     const turnRow = message.closest('[data-turn-content]')?.parentElement;
     if (turnRow && typeof turnRow.getAnimations === "function") {
@@ -139,9 +254,13 @@
       } catch {}
     }
     const vp = message.closest('[data-testid="autoscroll-viewport"]');
-    if (!vp) return;
+    if (!vp) return 0;
     const contentHost = vp.querySelector(":scope > .mx-auto > div");
     if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
+    const prevTop = vp.scrollTop;
+    const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    if (maxTop > prevTop) vp.scrollTop = maxTop;
+    const delta = Math.max(0, Math.round(vp.scrollTop - prevTop));
     requestAnimationFrame(() => {
       if (!message.isConnected || !vp.isConnected) return;
       if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
@@ -151,6 +270,7 @@
         message.scrollIntoView({ block: "nearest", behavior: "instant" });
       }
     });
+    return delta;
   };
 
   const HIDDEN_SETTING_LABELS = new Set([
@@ -288,19 +408,31 @@
     const count = messages.length;
     const newest = count ? messages[count - 1] : null;
     const now = performance.now();
+    const recentSend = lastSendIntentAt > 0 && now - lastSendIntentAt < 2200;
     if (key !== viewKey) {
+      const firstHomeSend = viewKey !== null && recentSend && count === 1 && newest;
       viewKey = key;
       viewSince = now;
       lastNewest = newest;
       lastCount = count;
       pendingTurn = null;
+      if (firstHomeSend) {
+        lastSendIntentAt = 0;
+        const delta = stabilizeAfterSend(newest);
+        riseUserBubble(newest, delta);
+      }
       return;
     }
-    if (newest && newest !== lastNewest && now - viewSince > 700 && (count >= lastCount || newest.closest('[data-turn-content="latest"]'))) {
+    if (
+      newest &&
+      newest !== lastNewest &&
+      (recentSend || (now - viewSince > 700 && (count >= lastCount || newest.closest('[data-turn-content="latest"]'))))
+    ) {
       if (_bus.clearNewDivider) _bus.clearNewDivider(newest.closest('[data-testid="conversation-view"]'), true);
-      stabilizeAfterSend(newest);
-      if (!reduceMotion.matches && count === lastCount + 1) {
-        riseUserBubble(newest);
+      const delta = stabilizeAfterSend(newest);
+      if (!reduceMotion.matches && (recentSend || count === lastCount + 1)) {
+        lastSendIntentAt = 0;
+        riseUserBubble(newest, delta);
       }
     }
     lastNewest = newest;
@@ -390,7 +522,27 @@
     if (editor && typeof editor.focus === "function") editor.focus();
   };
 
+  const onSendKeyDown = (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.altKey || event.isComposing) return;
+    const tgt = event.target;
+    const ed = tgt && tgt.closest && tgt.closest('.surface-composer-card [data-lexical-editor="true"]');
+    if (!ed || !(ed.textContent || "").trim()) return;
+    if (document.querySelector('[role="listbox"]:not(:empty):not([data-base-ui-inert]), [role="menu"]')) return;
+    lastSendIntentAt = performance.now();
+    fireComposerRecoil(ed.closest('[data-testid="conversation-view"]') || document);
+  };
+
+  const onSendClick = (event) => {
+    const tgt = event.target;
+    const btn = tgt && tgt.closest && tgt.closest('[data-testid="send-button"]:not(:disabled):not([aria-disabled="true"])');
+    if (!btn) return;
+    lastSendIntentAt = performance.now();
+    fireComposerRecoil(btn.closest('[data-testid="conversation-view"]') || document);
+  };
+
   window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keydown", onSendKeyDown, { capture: true, passive: true });
+  window.addEventListener("click", onSendClick, { capture: true, passive: true });
 
   let observedSidebar = null;
   let titlebar = null;
@@ -487,6 +639,21 @@
     });
   };
   _bus.syncSbSpin = queueSidebarSpinRows;
+  let sbNudgeTimer = 0;
+  const nudgeSidebarVirtualizer = () => {
+    const sc = document.querySelector('[data-sidebar-scroll-container="true"]');
+    if (sc) sc.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("resize"));
+  };
+  const scheduleSidebarNudge = () => {
+    requestAnimationFrame(nudgeSidebarVirtualizer);
+    if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
+    sbNudgeTimer = window.setTimeout(() => {
+      sbNudgeTimer = 0;
+      nudgeSidebarVirtualizer();
+    }, 120);
+  };
+  _bus.styleHandlers.push(scheduleSidebarNudge);
   const attachSidebar = () => {
     const sidebar = document.querySelector(".bg-sidebar");
     const bar = document.querySelector(".agy-shell > .shrink-0 > .min-w-0");
@@ -497,6 +664,7 @@
     observedSidebar = sidebar;
     if (sidebar) resizeObserver.observe(sidebar);
     writeSidebarWidth();
+    scheduleSidebarNudge();
   };
   attachSidebar();
   queueMicrotask(attachSidebar);
@@ -506,12 +674,27 @@
   onClean(() => {
     if (sbSpinRaf) cancelAnimationFrame(sbSpinRaf);
     sbSpinRaf = 0;
+    if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
+    sbNudgeTimer = 0;
+    for (const tid of launchTimers) clearTimeout(tid);
+    launchTimers.clear();
     lastNewest = null;
     pendingTurn = null;
     observedSidebar = null;
     titlebar = null;
     delete styleProto.appendChild;
     delete styleProto.insertBefore;
+    document.querySelectorAll(".cd-imessage-launch").forEach((el) => {
+      el.classList.remove("cd-imessage-launch");
+      el.style.removeProperty("--cd-fly-x");
+      el.style.removeProperty("--cd-fly-y");
+    });
+    document.querySelectorAll(".cd-imessage-stream-shift").forEach((el) => {
+      el.classList.remove("cd-imessage-stream-shift");
+      el.style.removeProperty("--cd-stream-push");
+    });
+    document.querySelectorAll(".cd-composer-fired").forEach((el) => el.classList.remove("cd-composer-fired"));
+    document.querySelectorAll(".cd-turn-launched").forEach((el) => el.classList.remove("cd-turn-launched"));
     document.querySelectorAll("[data-cd-split-secondary]").forEach((row) => row.removeAttribute("data-cd-split-secondary"));
     document.querySelectorAll("[data-cd-code-host]").forEach((el) => el.removeAttribute("data-cd-code-host"));
     document.querySelectorAll("[data-cd-hide]").forEach((el) => el.removeAttribute("data-cd-hide"));
@@ -527,6 +710,8 @@
     document.querySelectorAll("[data-cd-sb-foot]").forEach((el) => el.removeAttribute("data-cd-sb-foot"));
     document.querySelectorAll("[data-cd-spin-row]").forEach((el) => el.removeAttribute("data-cd-spin-row"));
     window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keydown", onSendKeyDown, true);
+    window.removeEventListener("click", onSendClick, true);
     window.removeEventListener("resize", writeSidebarWidth);
     resizeObserver.disconnect();
     if (titlebar) titlebar.style.removeProperty("--cd-sidebar-w");

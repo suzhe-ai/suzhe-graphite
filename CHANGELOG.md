@@ -5,6 +5,29 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-07
+
+Full 28-dimension neutral graphite design parity, 240Hz iMessage spatial FLIP launch physics, sub-millisecond Blink `:has()` invalidation stripping (`4.8ms → 0.5ms`), split-pane & cold-boot layout guards, and multi-instance hot-reload self-cleaning.
+
+### Added
+- **28-dimension component, prose & low-glare syntax system (`src/css/00-base-and-settings.css`, `10-usage-rail.css`, `20-composer-and-scroll.css`, `30-motion-and-indicators.css`, `40-typography-and-markdown.css`, `50-light-theme.css`, `60-timeline-and-step-plan.css`, `70-composer-pill-and-home.css`, `80-titlebar-and-calibration.css`)**:
+  - Neutral graphite dark surfaces (`#191919` canvas, `#1F1F1F` sidebar, `#262626` borderless `14px`-radius user bubbles, `#202020` `1px solid #303030` step-plan/queued/approval cards, `#2C2C2C` composer pill with `#3C3C3C` resting / `#4A4A4A` focused border and `#C6613F` terracotta send button) paired with `#FAF9F6` warm-paper light mode (`199` `body:not(.dark)` blocks).
+  - Crisp reading hierarchy (`#ECECEC` prose at `14.88:1` WCAG AAA, `#FFFFFF` `600` headings/bold at `17.58:1`, borderless `#E6E6E6` inline code on `#242424` fill, transparent inline `code` inside borderless flat Markdown tables, `#74ABE2` links with `0.40`-alpha underlines, `3px` lightweight blockquotes, 5-tone low-glare `.markdown-alert` blocks, tactile `2px`-bottom `<kbd>` caps, `<details>` disclosures, KaTeX math blocks, warm amber `<mark>`, and dual-theme low-glare `.hljs-*` / `--syntax-*` code highlighting).
+  - Refined interactive widgets: `changed-files-card` diff badges (`#72D071` / `#F17778`) and secondary `Review` pill, `1px` `outline-offset: -1px` inner border on dark attachment thumbnails, `1px #2E2E2E` collapsible thought/tool guide rails, `.agy-takeover-card` & `[data-testid="ask-question-option"]` terracotta active states, `#C6613F` switches, `#D97757` unread dots, `2px #585858` glow-free split sashes, `28px` detached top/bottom scroll fade skirts, `.cd-drag-over` composer drop ring (`src/js/30-layout-fixes.js`), `850ms` `.cd-scroll-flash` turn-navigation target highlight (`src/js/70-tooltip-and-observer.js`), and preserved full-colour `[data-testid="model-selector-icon"]` across focused and unfocused split panes.
+- **240Hz spatial FLIP message launch & synchronized stream glide (`src/js/10-graphite-core.js`, `src/css/30-motion-and-indicators.css`)**:
+  - Measures live composer origin coordinates on Enter/click and launches the newly mounted user bubble along its physical `(--cd-fly-x, --cd-fly-y)` vector with a 21-point spring curve (`430ms`, `scale(0.86 → 1)`), while gliding preceding visible turns upward (`--cd-stream-push`, `370ms`), firing a `160ms` composer micro-recoil, and catching the incoming agent status row (`70ms` stagger). Automatically bypassed under `prefers-reduced-motion: reduce` or hidden windows.
+- **Theme invariant test suite (`tests/theme-invariants.test.mjs`)**: Added 11 automated `node:test` suites covering browser-hole transparency, split-pane header reserve, cold-boot sidebar height caps, adaptive composer grids, full-colour model icon preservation, 28-dimension dark/light tokens, and runtime invalidator stripping (total **28 `node:test` cases**).
+
+### Fixed
+- **Sub-millisecond DOM insertion (`4.8ms → 0.5ms`) & 38× idle style-recalc reduction (`src/js/10-graphite-core.js`, `20-usage-rail.js`, `40-selector-optimizer.js`, `src/css/*`)**:
+  - Traced Blink's `StyleInvalidatorInvalidationTracking` to three upstream `:has()` rules sharing Chromium's global `pseudo:has` invalidation set (`[data-main-content-body]:has(> [data-testid="bottom-terminal-panel"])`, `.agy-live-dock-slot:has(+ .surface-composer)`, and `ag-custom-fonts` `div:has(> [data-lexical-editor="true"])`), which invalidated ~600 `[data-testid]` descendants on every chat DOM insertion. Stripping the redundant `:has()` rules (with static `.agy-live-dock-slot` and `[data-cd-comp-editor="1"]` replacements) and flattening all remaining 9 `:is()` rules in `src/css/` (`0` unexpanded `:is()` rules after boot) cut `mainContent` insertion from `4.8ms` to **`0.5ms`** (`conversation 0.7ms`, `markdown 0.8ms`, `composer 1.0ms` — `tools/perf/bench.mjs` passes with zero warnings).
+  - Replaced `requestIdleCallback` in `40-selector-optimizer.js` with `4ms`-budget `setTimeout(..., 8)` micro-slices so selector flattening never starves during continuous 240Hz token streaming.
+  - Added `window.__cdPatchGen` / `window.__cdSelfClean` generational mutex (`00-bus.js`, `90-cleanup.js`) plus `purgeStaleRails` (`data-cd-legacy-parked`) and CSS `> .cd-rail:not([data-cd-gen])` guards (`10-usage-rail.css`, `20-usage-rail.js`), preventing duplicate right-side usage rails and eliminating `MutationObserver` tug-of-war loops across hot reloads without restarting Antigravity.
+- **Split-pane top-right window-control overlap, cold-boot sidebar text stacking, missing-`Turbo` composer gap & chat-switch scroll cascade**:
+  - Extended `43px` header right-padding reserve (`max(44px, var(--right-cluster-width, 44px)) + 100px - var(--aux-pane-width, 0px)`) to `[data-tiling-pane="top"][data-edge-right] [data-testid="pane-titlebar-toolbar"]` and replaced whole-pane `opacity: 0.75` dimming on unfocused split panes with crisp muted title ink (`#878787`) so body text and model icons never wash out (`80-titlebar-and-calibration.css`).
+  - Locked `[data-testid="conversation-row-sidebar"]` to `height: 34px; max-height: 34px; overflow: hidden`, hid cold-boot secondary preview lines, and added `nudgeSidebarVirtualizer` (`30-layout-fixes.js`) to eliminate overlapping row titles on initial launch.
+  - Added `data-cd-comp-perm="0"` / `data-cd-comp-ctx="0"` detection in `tagComposers()` (`30-layout-fixes.js`, `70-composer-pill-and-home.css`) so the model selector docks flush right when `Turbo` or the context ring is absent, disabled `[data-testid="agent-embed-iframe"]` height transitions on conversation switch (`60-timeline-and-step-plan.css`) and tightened `80-new-divider.js` mount settle (`40ms`) to stop waterfall scroll jumps, and switched menus/popovers/tooltips (`.agy-overlay`) to `0ms` rigid desktop appearance (`00-base-and-settings.css`).
+
 ## [1.5.2] - 2026-12-07
 
 Desktop-native finishing touches: symmetric top/bottom scroll fade skirts, directional popover `transform-origin` anchoring, empty-listbox ghost guard, surface-adaptive inline code badges, warm terracotta text selection, and bottom-bar ClearType layer preservation.
@@ -193,6 +216,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0

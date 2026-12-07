@@ -59,6 +59,37 @@
       evalEmbeds(vp);
     }
   });
+  const contentState = new WeakMap();
+  const contentObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const content = entry.target;
+      const meta = contentState.get(content);
+      if (!meta) continue;
+      const { vp, view } = meta;
+      if (!vp.isConnected || !view.isConnected) continue;
+      const box = entry.borderBoxSize && entry.borderBoxSize[0];
+      const newH = Math.round(box ? box.blockSize : content.offsetHeight);
+      const prevH = meta.h;
+      meta.h = newH;
+      if (prevH <= 0 || newH === prevH) continue;
+      const dh = newH - prevH;
+      const prevScrollH = vp.scrollHeight - dh;
+      const prevDist = prevScrollH - vp.scrollTop - vp.clientHeight;
+      const now = performance.now();
+      const freshSwitch = now - meta.enteredAt < 950;
+      if (prevDist <= 36 || (freshSwitch && prevDist <= Math.max(96, Math.abs(dh) + 48))) {
+        const targetTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+        const oldTop = vp.scrollTop;
+        if (Math.abs(oldTop - targetTop) > 0.5) {
+          vp.scrollTop = targetTop;
+          if (targetTop > oldTop) {
+            view._cdAutoScrollDelta = Math.round(targetTop - oldTop);
+            view._cdAutoScrollAt = now;
+          }
+        }
+      }
+    }
+  });
 
   const tagComposers = () => {
     document.querySelectorAll('.surface-composer, [id="antigravity.agentSidePanelInputBox"]').forEach((shell) => {
@@ -124,6 +155,12 @@
       if (addBtn.getAttribute("data-cd-comp-add") !== "1") addBtn.setAttribute("data-cd-comp-add", "1");
       if (modelWrap.getAttribute("data-cd-comp-model") !== "1") modelWrap.setAttribute("data-cd-comp-model", "1");
       if (actionsWrap.getAttribute("data-cd-comp-actions") !== "1") actionsWrap.setAttribute("data-cd-comp-actions", "1");
+      const hasPerm = !!shell.querySelector('[data-testid="permissions-selector-trigger"]');
+      const hasCtx = !!shell.querySelector('[data-testid="context-usage-indicator"]');
+      const permVal = hasPerm ? "1" : "0";
+      const ctxVal = hasCtx ? "1" : "0";
+      if (card.getAttribute("data-cd-comp-perm") !== permVal) card.setAttribute("data-cd-comp-perm", permVal);
+      if (card.getAttribute("data-cd-comp-ctx") !== ctxVal) card.setAttribute("data-cd-comp-ctx", ctxVal);
       const trig = modelWrap.getAttribute("data-testid") === "model-selector-trigger"
         ? modelWrap
         : modelWrap.querySelector('[data-testid="model-selector-trigger"]');
@@ -211,8 +248,18 @@
         syncViewAuxTags(view);
         const region = view.lastElementChild;
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
+        const cid = view.getAttribute("data-cascade-id") || "";
         let st = viewState.get(view);
-        if (st && st.region === region && st.vp === vp) {
+        if (st && st.region === region && st.vp === vp && st.content === content) {
+          if (st.cid !== cid) {
+            st.cid = cid;
+            const meta = content ? contentState.get(content) : null;
+            if (meta) {
+              meta.enteredAt = performance.now();
+              meta.h = content.offsetHeight;
+            }
+          }
           vp && vp.querySelectorAll('[data-testid="agent-embed"]').forEach((embed) => {
             if (!seenEmbeds.has(embed)) evalEmbeds(embed.parentElement || vp);
           });
@@ -221,13 +268,14 @@
         if (st) {
           regionObserver.unobserve(st.region);
           if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.content) contentObserver.unobserve(st.content);
         }
         if (!region || !region.classList.contains("flex-shrink-0")) {
           viewState.delete(view);
           return;
         }
         const initH = Math.round(region.getBoundingClientRect().height);
-        st = { region, vp, h: initH > 0 ? initH : -1 };
+        st = { region, vp, content, cid, h: initH > 0 ? initH : -1 };
         if (initH > 0) view.style.setProperty("--cd-composer-h", initH + "px");
         if (vp) {
           const w = Math.round(vp.offsetWidth);
@@ -238,11 +286,16 @@
         viewState.set(view, st);
         regionObserver.observe(region);
         if (vp) viewportObserver.observe(vp);
+        if (content && vp) {
+          contentState.set(content, { vp, view, h: content.offsetHeight, enteredAt: performance.now() });
+          contentObserver.observe(content);
+        }
       });
       for (const [view, st] of viewState) {
         if (!view.isConnected) {
           regionObserver.unobserve(st.region);
           if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.content) contentObserver.unobserve(st.content);
           viewState.delete(view);
         }
       }
@@ -277,6 +330,7 @@
         if (!view.isConnected) {
           regionObserver.unobserve(st.region);
           if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.content) contentObserver.unobserve(st.content);
           viewState.delete(view);
         }
       }
@@ -293,13 +347,16 @@
   onClean(() => {
     regionObserver.disconnect();
     viewportObserver.disconnect();
+    contentObserver.disconnect();
     for (const view of viewState.keys()) {
       view.style.removeProperty("--cd-composer-h");
       view.removeAttribute("data-cd-odd-w");
+      delete view._cdAutoScrollDelta;
+      delete view._cdAutoScrollAt;
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
