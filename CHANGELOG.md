@@ -5,6 +5,17 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.2] - 2026-12-07
+
+Full Warm-Paper light-theme left-sidebar parity: removes nested `.bg-sidebar` right-border artefacts and aligns sidebar layout, typography, and soft hover with dark mode.
+
+### Fixed
+- **Stray right-edge border lines on light-mode sidebar headers & project rows**: Added `body:not(.dark) .bg-sidebar .bg-sidebar { border-right: 0 !important; }` (matching dark mode) so inner section headers (`Pinned` / `Projects`) and rounded `[data-project-card="true"]` buttons no longer render stray `1px` vertical/curved border artefacts beside the scrollbar (`8 → 0` inner borders), while preserving the outer sidebar's `1px solid #E2DDD3` divider.
+- **Full light-mode sidebar layout & typography parity**:
+  - Replaced folder icons with CSS chevrons (`⌄` / `›`), removed the `20px` conversation row indent (`.pl-5`), hid row timestamp labels (`.agy-row-status .opacity-60`), unified row/nav/footer height to `34px` (`30px` project headers), and replaced native `450` / `520` faux font weights with crisp integer `400` / `500` on opaque warm-paper surfaces (`#F2F0EA` base, `#EAE6DE` soft borderless hover, `#E2DDD2` selected + `1px` subtle `0.08` inset edge, `#DCD7CB` active) to preserve Windows 1080p LCD ClearType.
+  - Added light-mode overlay scrollbar thumb toning (`rgba(26, 25, 24, 0.16)` / `0.30`), bottom `Settings` bar parity (`[data-cd-sb-foot="1"]`), and synced `--row-bg` / `--cd-row-fill` fades (`1px` inset-safe).
+- **Project-header hover action icon chips (dark & light)**: Exempted `.group\/header button.agy-button-icon` (e.g. `Project options`) alongside `.agy-row-actions button` from the scroll-container `button.text-muted-foreground` solid fill so icon buttons sit transparently over hovered project rows.
+
 ## [1.4.1] - 2026-12-07
 
 Softer dark sidebar hover polish, Blink adjacent-sibling scroll-performance fix, and bottom composer `Turbo` spacing fix.
@@ -113,6 +124,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.2.0...v1.3.0

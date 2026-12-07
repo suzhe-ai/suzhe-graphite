@@ -797,7 +797,8 @@ html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] button.te
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button,
-html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button {
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button,
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] .group\/header button.agy-button-icon {
   background-color: transparent !important;
   color: #9A9A9A !important;
   border-radius: 6px !important;
@@ -806,7 +807,8 @@ html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-tes
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button:hover,
-html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button:hover {
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button:hover,
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] .group\/header button.agy-button-icon:hover {
   background-color: rgba(255, 255, 255, 0.07) !important;
   color: #F0F0F0 !important;
   box-shadow: none !important;

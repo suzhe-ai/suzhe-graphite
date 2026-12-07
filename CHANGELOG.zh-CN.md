@@ -4,6 +4,17 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.4.2] - 2026-12-07
+
+补齐暖纸白浅色模式左侧栏完整适配：消除嵌套 `.bg-sidebar` 右侧边框毛刺，并将版式、字重与柔和悬停反馈全面对齐深色模式。
+
+### 修复
+- **浅色模式侧栏项目标题右侧多余竖线/圆角毛刺**：在 `src/css/50-light-theme.css` 补齐 `body:not(.dark) .bg-sidebar .bg-sidebar { border-right: 0 !important; }`（与深色模式一致），消除内层分段标题与带圆角 `[data-project-card="true"]` 右侧贴近滚动条的 `1px` 多余边框（`8 → 0`），同时保留外层侧栏右侧 `1px solid #E2DDD3` 分隔线。
+- **浅色模式左侧栏版式与字体完整对齐深色**：
+  - 隐藏项目文件夹图标并改用 CSS 折叠箭头（`⌄` / `›`）、清除对话行 `20px` 缩进（`.pl-5`）、隐藏右侧时间标签（`.agy-row-status .opacity-60`）、统一导航/对话/底部 `Settings` 行高至 `34px`（项目头 `30px`），并用整数字重 `400` / `500` 替换原生 `450` / `520` 伪粗体；全量采用纯实色暖纸白层级（常态 `#F2F0EA`、无框柔和悬停 `#EAE6DE`、选中 `#E2DDD2` + `0.08` 微内描边、按下 `#DCD7CB`），保留 Windows 1080p ClearType 亚像素清晰度。
+  - 补齐浅色滚动条拇指色调（`rgba(26, 25, 24, 0.16)` / `0.30`）、底部 `Settings` 栏（`[data-cd-sb-foot="1"]`）与 `--row-bg` / `--cd-row-fill` 右侧渐隐同步。
+- **项目分组头右侧操作图标底色块（深浅双色）**：将 `.group\/header button.agy-button-icon`（如 `Project options`）与 `.agy-row-actions button` 一并排除出 `button.text-muted-foreground` 实色底，悬停项目头时图标透明融入行面。
+
 ## [1.4.1] - 2026-12-07
 
 柔化深色侧栏悬停条、修复左侧栏虚拟滚动 Blink 相邻兄弟失效卡顿，以及修复底栏 `Turbo` 与上下文圆环重叠。
@@ -112,6 +123,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.2.0...v1.3.0

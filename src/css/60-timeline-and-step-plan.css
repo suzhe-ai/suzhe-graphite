@@ -243,6 +243,36 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-f
   transition-duration: 0ms !important;
 }
 
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button {
+  background-color: #F2F0EA !important;
+  color: #262522 !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:hover {
+  background-color: #EAE6DE !important;
+  color: #1A1918 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:active,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:active {
+  background-color: #DCD7CB !important;
+  transition-duration: 0ms !important;
+}
+
 html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="overlay-scrollbar"] {
   top: 2px !important;
   bottom: 2px !important;

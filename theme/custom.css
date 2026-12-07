@@ -797,7 +797,8 @@ html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] button.te
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button,
-html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button {
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button,
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] .group\/header button.agy-button-icon {
   background-color: transparent !important;
   color: #9A9A9A !important;
   border-radius: 6px !important;
@@ -806,7 +807,8 @@ html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-tes
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button:hover,
-html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button:hover {
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button:hover,
+html:is(#cd#cd#cd, *) body.dark [data-sidebar-scroll-container="true"] .group\/header button.agy-button-icon:hover {
   background-color: rgba(255, 255, 255, 0.07) !important;
   color: #F0F0F0 !important;
   box-shadow: none !important;
@@ -2682,36 +2684,307 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-main-content-header] {
 
 html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar {
   border-right: 1px solid var(--cd-border-default) !important;
+  background-color: #F2F0EA !important;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0 !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] {
-  background-color: var(--cd-surface-1) !important;
-  --cd-row-fill: #F2F0EA;
-  border-radius: 8px !important;
-  color: var(--cd-ink-1) !important;
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar .bg-sidebar {
+  border-right: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar a,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar button,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar span,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h2,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h3 {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] a,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] button {
+  background-color: #F2F0EA !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #262522 !important;
   font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  opacity: 1 !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] a:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] button:hover {
+  background-color: #EAE6DE !important;
+  color: #1A1918 !important;
   box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:hover {
-  background-color: #E9E5DC !important;
-  --cd-row-fill: #E9E5DC;
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] a > span:not(.opacity-0),
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] button > span:not(.opacity-0) {
+  color: inherit !important;
+  font-weight: inherit !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] svg {
+  color: inherit !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h2,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h2.opacity-50,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h2 span,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar button.font-inherit,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar button.font-inherit span {
+  opacity: 1 !important;
+  color: #6B6760 !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h2 button,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar button.font-inherit {
+  background-color: #F2F0EA !important;
+  transition: color 110ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h2 button:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar h2 button:hover span,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar button.font-inherit:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar button.font-inherit:hover span {
+  color: #2E2C29 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar span.opacity-70 {
+  opacity: 1 !important;
+  color: #6B6760 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"] {
+  background-color: #F2F0EA !important;
+  --row-bg: #F2F0EA !important;
+  --cd-row-fill: #F2F0EA;
+  border: 0 !important;
+  border-radius: 8px !important;
+  color: #262522 !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 7px 8px 7px 10px !important;
+  box-sizing: border-box !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] .truncate {
+  color: #262522 !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:hover .truncate {
+  color: #1A1918 !important;
+  font-weight: 400 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"] .truncate,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"]:hover .truncate,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:active .truncate {
+  color: #141312 !important;
+  font-weight: 400 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"]:hover {
+  background-color: #EAE6DE !important;
+  --row-bg: #EAE6DE !important;
+  --cd-row-fill: #EAE6DE;
+  color: #1A1918 !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"],
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:active {
-  background-color: var(--cd-surface-selected) !important;
-  --cd-row-fill: #E4E0D6;
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"][data-selected="true"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"]:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"][data-selected="true"]:hover {
+  background-color: #E2DDD2 !important;
+  --row-bg: #E2DDD2 !important;
+  --cd-row-fill: #E2DDD2;
+  color: #141312 !important;
+  font-weight: 400 !important;
+  box-shadow: inset 0 0 0 1px rgba(26, 25, 24, 0.08) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary] {
-  background-color: var(--cd-surface-split) !important;
-  --cd-row-fill: #EBE7DE;
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary]:hover {
+  background-color: #EAE6DD !important;
+  --row-bg: #EAE6DD !important;
+  --cd-row-fill: #EAE6DD;
+  box-shadow: inset 0 0 0 1px rgba(26, 25, 24, 0.05) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] .agy-row-actions::before,
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] .agy-row-shortcut-badge::before {
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:active,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] a:active,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] button:active,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"]:active {
+  background-color: #DCD7CB !important;
+  --row-bg: #DCD7CB !important;
+  --cd-row-fill: #DCD7CB;
+  color: #141312 !important;
+  transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] a,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] button {
+  background-color: transparent !important;
+  color: inherit !important;
+  font-weight: inherit !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-actions::before,
+html:is(#cd#cd#cd, *) body:not(.dark) :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-shortcut-badge::before {
   background: var(--cd-row-fill) !important;
+  top: 1px !important;
+  bottom: 1px !important;
+  transition: background-color 140ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:active .agy-row-actions::before,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:active .agy-row-shortcut-badge::before {
+  transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] {
+  background-color: #F2F0EA !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  color: #6B6760 !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 6px 8px 6px 10px !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] span {
+  color: inherit !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] > span > span > .shrink-0 {
+  display: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] > span > span::after {
+  content: "";
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  margin-top: 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  opacity: 1;
+  transition: transform var(--cd-dur-ui, 160ms) var(--cd-ease);
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"][aria-expanded="false"] > span > span::after {
+  transform: translateY(0) rotate(-45deg);
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"]:hover {
+  background-color: #EAE6DE !important;
+  color: #2E2C29 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"]:hover span {
+  color: #2E2C29 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-section-drop-id] {
+  padding-top: 18px !important;
+  background-color: #F2F0EA !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="overlay-scrollbar-thumb"] {
+  background-color: rgba(26, 25, 24, 0.16) !important;
+  transform-origin: right center !important;
+  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), transform var(--cd-dur-instant, 90ms) var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="overlay-scrollbar"][data-hovered="true"] [data-testid="overlay-scrollbar-thumb"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="overlay-scrollbar"][data-dragging="true"] [data-testid="overlay-scrollbar-thumb"] {
+  background-color: rgba(26, 25, 24, 0.30) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] .pl-5 {
+  padding-left: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] .agy-row-status .opacity-60 {
+  display: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] button.text-muted-foreground {
+  background-color: #F2F0EA !important;
+  color: #6B6760 !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] button.text-muted-foreground:hover {
+  color: #2E2C29 !important;
+  background-color: #EAE6DE !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] .group\/header button.agy-button-icon {
+  background-color: transparent !important;
+  color: #6B6760 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  transition: background-color 120ms var(--cd-ease), color 120ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] [data-testid="conversation-row-sidebar"] .agy-row-actions button:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] [data-testid="conversation-row-history"] .agy-row-actions button:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] .group\/header button.agy-button-icon:hover {
+  background-color: rgba(26, 25, 24, 0.07) !important;
+  color: #1A1918 !important;
+  box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .agy-user-bubble-frame {
@@ -2860,17 +3133,19 @@ html:is(#cd#cd#cd, *) body:not(.dark) .compact-tooltip {
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="new-conversation-button"],
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="automations-button"],
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="plugins-button"] {
-  background-color: transparent !important;
+  background-color: #F2F0EA !important;
   background-image: none !important;
   border-color: transparent !important;
-  color: var(--cd-ink-1) !important;
+  color: #262522 !important;
+  font-weight: 400 !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="new-conversation-button"]:hover,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="automations-button"]:hover,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="plugins-button"]:hover {
-  background-color: var(--cd-surface-hover) !important;
+  background-color: #EAE6DE !important;
+  color: #1A1918 !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="queued-messages-card"] {
@@ -3152,6 +3427,36 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-f
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:active,
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:active {
   background-color: #3B3B3B !important;
+  transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button {
+  background-color: #F2F0EA !important;
+  color: #262522 !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  font-weight: 400 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-font-smoothing: subpixel-antialiased !important;
+  transition: background-color 140ms var(--cd-ease), color 140ms var(--cd-ease), box-shadow 140ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:hover,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:hover {
+  background-color: #EAE6DE !important;
+  color: #1A1918 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:active,
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:active {
+  background-color: #DCD7CB !important;
   transition-duration: 0ms !important;
 }
 
