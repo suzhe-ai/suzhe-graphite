@@ -1,5 +1,17 @@
 # 更新日志
 
+## 1.1.0
+
+全面同步当前主力版主题皮肤与全局协作提示词，新增 AI Agent 一键安装说明。
+
+- **单行 43px 顶栏**：隐藏顶部 `Antigravity / Workspace / View / Window` 文字菜单行，标题栏与侧栏顶部统一为 43px 拖动区；最小化 / 最大化 / 关闭按钮停靠右侧，修复 `toggle-aux-sidebar` 与关闭按钮重叠及 `#1F1F1F` 底色接缝，整行按钮基线统一为 `cy = 21.5px`（暗/浅色均无接缝）。
+- **Windows 1080p ClearType 全区对齐**：正文升级至 `16px / 21px`、用户气泡 `16px / 22px`、段距 `11px`、列表项距 `4px`；清零 `.5px` 半像素字号，禁用伪粗体（`font-synthesis: none`）；拆离输入框顶部 22px `::before` 渐隐条并补齐不透明纯色底，左侧栏、正文、气泡、右侧栏、输入框五大区域稳定命中 LCD ClearType。
+- **底部胶囊输入框与运行态优化**：对齐 Claude 桌面端单行比例（1080p 下 `765×43px`）；恢复原生彩色 Gemini 图标与 `#F5F5F5` 模型文字；屏蔽模型/设置按钮悬停 tooltip 闪烁；运行态底部预留由 `+28px` 抬高到 `+64px`，移除遮挡状态行的重复 48px 原生渐隐层；修复暗色语音模式图标 `<path>` 发黑与阴影框，并居中 43px 输入框内按钮。
+- **状态微动效与组件升级**：4 点状态指示器改为基于 Web Animations API 合成器线程的 60Hz 连续参数循环；加载圆环升级为 2× 超采样慢速彗星尾迹；统一 `done / in_progress / pending` 三态步骤清单卡片；新增带切换防抖的波浪线 `New` 未读分隔线；超长用户消息气泡锁定 `max-height: 360px` 内部滚动不跳动；精修引用块微卡片、行内代码与中文斜体排版。
+- **右侧实时用量栏与 P0 防空白修复**：`Ctrl+Shift+U` 切换用量栏，流式期间节流刷新，无本地记录时默认折叠 `速度 / 缓存 / Token` 明细；将底部预留移入 `AutoScroll` `contentRef` 并取消发送瞬间原生 `minHeight` 动画冲突，解决长对话回车发送空白屏。
+- **浅色模式兼容**：同步补齐浅色模式（`#FAF9F6`）关键组件配色。
+- **配套全局提示词与安装器升级**：新增 `prompts/GEMINI.md`（安装器默认同步到 `~/.gemini/config/GEMINI.md`，支持自动备份/还原与 `--skip-prompt`）；`config.recommended.json` 与 `install.mjs` 同步启用 `metrics: true`、`metricsMode: "full"`、`preset: "absolutely"` 等实机推荐项；中英文 README 新增 AI Agent 一键安装提示词与步骤清单。
+
 ## 1.0.2
 
 - 修复：右上角窗口按钮区的底色是 `#1F1F1F`，和旁边顶栏的 `#191919` 对不上，现在统一为画布色。

@@ -13,6 +13,7 @@ const option = (name) => {
 
 const home = path.resolve(option("--home") || os.homedir());
 const dryRun = flag("--dry-run");
+const skipPrompt = flag("--skip-prompt");
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 
@@ -20,6 +21,10 @@ const patchDir = path.join(home, ".gemini", "antigravity", "theme-patch");
 const userDir = path.join(patchDir, "user");
 const backupRoot = path.join(home, ".gemini", "antigravity", "theme-backups");
 const markerFile = path.join(userDir, ".graphite.json");
+const promptSource = path.join(repoRoot, "prompts", "GEMINI.md");
+const promptConfigDir = path.join(home, ".gemini", "config");
+const promptTarget = path.join(promptConfigDir, "GEMINI.md");
+const installPrompt = !skipPrompt && fs.existsSync(promptSource);
 
 const log = (message) => console.log(message);
 const fail = (message) => {
@@ -60,18 +65,35 @@ const currentConfigPath = path.join(userDir, "config.json");
 const currentConfig = readJson(currentConfigPath, {});
 const nextConfig = {
   ...currentConfig,
+  ...(recommended.preset !== undefined ? { preset: recommended.preset } : {}),
   darkPreset: recommended.darkPreset,
+  ...(recommended.metricsMode !== undefined ? { metricsMode: recommended.metricsMode } : {}),
+  ...(recommended.themeVars !== undefined ? { themeVars: recommended.themeVars } : {}),
   darkThemeVars: recommended.darkThemeVars,
   modules: { ...(currentConfig.modules || {}), ...recommended.modules }
 };
 
 log(`[graphite] Installing Graphite ${pkg.version}`);
 log(`[graphite] Theme patch user folder: ${userDir}`);
+log(`[graphite] Global prompt: ${installPrompt ? promptTarget : "skipped (--skip-prompt)"}`);
 log(`[graphite] Backup folder: ${backupDir}`);
 
 if (dryRun) {
   log("[graphite] Dry run: no files were changed.");
-  log(JSON.stringify({ modules: nextConfig.modules, darkPreset: nextConfig.darkPreset }, null, 2));
+  log(
+    JSON.stringify(
+      {
+        preset: nextConfig.preset,
+        darkPreset: nextConfig.darkPreset,
+        metricsMode: nextConfig.metricsMode,
+        modules: nextConfig.modules,
+        installPrompt,
+        promptTarget: installPrompt ? promptTarget : null
+      },
+      null,
+      2
+    )
+  );
   process.exit(0);
 }
 
@@ -86,14 +108,37 @@ for (const name of managedFiles) {
     backedUp.push(name);
   }
 }
+
+const hadPrompt = fs.existsSync(promptTarget);
+if (installPrompt && hadPrompt) {
+  fs.copyFileSync(promptTarget, path.join(backupDir, "GEMINI.md"));
+}
+
 fs.writeFileSync(
   path.join(backupDir, "manifest.json"),
-  JSON.stringify({ tool: "suzhe-graphite", version: pkg.version, createdAt: new Date().toISOString(), files: backedUp }, null, 2) + "\n"
+  JSON.stringify(
+    {
+      tool: "suzhe-graphite",
+      version: pkg.version,
+      createdAt: new Date().toISOString(),
+      files: backedUp,
+      promptInstalled: installPrompt,
+      hadPrompt
+    },
+    null,
+    2
+  ) + "\n"
 );
 
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.css"), path.join(userDir, "custom.css"));
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.js"), path.join(userDir, "custom.js"));
 fs.writeFileSync(currentConfigPath, JSON.stringify(nextConfig, null, 2) + "\n");
+
+if (installPrompt) {
+  fs.mkdirSync(promptConfigDir, { recursive: true });
+  fs.copyFileSync(promptSource, promptTarget);
+}
+
 fs.writeFileSync(
   markerFile,
   JSON.stringify({ version: pkg.version, installedAt: new Date().toISOString(), backup: backupDir }, null, 2) + "\n"
@@ -101,6 +146,8 @@ fs.writeFileSync(
 
 log("[graphite] Done. The theme patch reloads user files within a few seconds; no restart needed.");
 log("[graphite] Next steps:");
-log("  1. In Antigravity: Settings > Appearance, choose the Dark theme and turn off Follow System.");
-log("  2. Optional: remove plugins that inject their own composer metrics (see README, Compatibility).");
-log(`  3. To roll back at any time: node scripts/uninstall.mjs${home !== os.homedir() ? ` --home "${home}"` : ""}`);
+log("  1. In Antigravity: Settings > Appearance, choose the Dark theme and turn off Follow System (Light is also styled).");
+log("  2. Optional (exact 1080p proportions): drag the left sidebar to ~268px wide.");
+log("  3. Right-side usage rail toggle: Ctrl+Shift+U (or the chart icon in the top-right bar).");
+log("  4. Optional: remove third-party plugins that inject composer footer pills (see README, Compatibility).");
+log(`  5. To roll back at any time: node scripts/uninstall.mjs${home !== os.homedir() ? ` --home "${home}"` : ""}`);

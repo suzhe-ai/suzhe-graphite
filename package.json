@@ -1,7 +1,7 @@
 {
   "name": "suzhe-graphite",
-  "version": "1.0.2",
-  "description": "Graphite for Google Antigravity: a refined dark design layer with crisp typography, subtle motion and measured rendering-performance fixes, installed on top of the chuanban theme patch.",
+  "version": "1.1.0",
+  "description": "Graphite for Google Antigravity: a refined neutral design layer with single-row 43px title bar, ClearType typography, right-side usage rail, organic compositor motion and global collaboration prompt, installed on top of the chuanban theme patch.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Suzhe AI (https://suzhe.ai)",

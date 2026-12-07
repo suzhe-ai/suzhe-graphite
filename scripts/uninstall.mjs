@@ -11,6 +11,7 @@ const option = (name) => {
 
 const home = path.resolve(option("--home") || os.homedir());
 const userDir = path.join(home, ".gemini", "antigravity", "theme-patch", "user");
+const promptTarget = path.join(home, ".gemini", "config", "GEMINI.md");
 const markerFile = path.join(userDir, ".graphite.json");
 const managedFiles = ["custom.css", "custom.js", "config.json"];
 
@@ -43,6 +44,18 @@ for (const name of managedFiles) {
   } else if (!manifest.files.includes(name) && name !== "config.json" && fs.existsSync(target)) {
     fs.rmSync(target);
     console.log(`[graphite] Removed ${name} (it did not exist before Graphite was installed)`);
+  }
+}
+
+if (manifest.promptInstalled === true) {
+  const savedPrompt = path.join(backupDir, "GEMINI.md");
+  if (fs.existsSync(savedPrompt)) {
+    fs.mkdirSync(path.dirname(promptTarget), { recursive: true });
+    fs.copyFileSync(savedPrompt, promptTarget);
+    console.log("[graphite] Restored GEMINI.md");
+  } else if (!manifest.hadPrompt && fs.existsSync(promptTarget)) {
+    fs.rmSync(promptTarget);
+    console.log("[graphite] Removed GEMINI.md (it did not exist before Graphite was installed)");
   }
 }
 
