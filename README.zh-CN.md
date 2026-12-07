@@ -35,7 +35,7 @@
 
 <p align="center">
   <img src="docs/compare.png" alt="同一个应用、同一段对话。左：Antigravity 默认；右：装了苏哲 Graphite。" width="100%">
-  <br><sub>同一个应用、同一段对话（左：Antigravity 默认；右：苏哲 Graphite 演示内容）。注：配图为 1.0.2 基础对比图；1.1.0 在此基础上新增了单行 43px 顶栏、悬浮单行胶囊输入框与右侧实时用量栏。</sub>
+  <br><sub>同一个应用、同一段对话（左：Antigravity 默认；右：苏哲 Graphite v1.1.0 演示内容——单行 43px 顶栏、悬浮胶囊输入框、波浪 <code>New</code> 分隔线、三态步骤清单、4 点微动效与右侧实时用量栏）。</sub>
 </p>
 
 > [!NOTE]
@@ -273,7 +273,7 @@ suzhe-graphite/
 │   ├── DESIGN.md                基础设计规范
 │   ├── PERFORMANCE.md           Blink 样式失效排查与优化记录
 │   ├── banner.png               项目横幅
-│   └── compare.png              1.0.2 原版对比演示图
+│   └── compare.png              1.1.0 原版对比演示图
 ├── install.bat / install.sh     一键安装入口（透传所有 CLI 参数）
 ├── uninstall.bat / uninstall.sh 一键卸载入口（透传所有 CLI 参数）
 ├── CHANGELOG.md                 完整版本更新日志

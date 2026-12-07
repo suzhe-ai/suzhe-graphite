@@ -35,7 +35,7 @@
 
 <p align="center">
   <img src="docs/compare.png" alt="Same app, same conversation. Left: Antigravity default. Right: with suzhe-graphite." width="100%">
-  <br><sub>Same app, same conversation (left: Antigravity default; right: with suzhe-graphite, demo content). Note: preview image shows v1.0.2; v1.1.0 further adds the single-row 43px title bar, floating pill composer, and right-side usage rail.</sub>
+  <br><sub>Same app, same conversation (left: Antigravity default; right: suzhe-graphite v1.1.0 demo — single-row 43px title bar, floating pill composer, wave <code>New</code> divider, 3-state step plan, 4-dot indicator, and right-side usage rail).</sub>
 </p>
 
 > [!NOTE]
@@ -272,7 +272,7 @@ suzhe-graphite/
 │   ├── DESIGN.md                Base design specification (Chinese)
 │   ├── PERFORMANCE.md           Blink invalidation traces & fixes (Chinese)
 │   ├── banner.png               Repository banner
-│   └── compare.png              v1.0.2 before/after demo screenshot
+│   └── compare.png              v1.1.0 before/after demo screenshot
 ├── install.bat / install.sh     One-click installers (forward all CLI flags)
 ├── uninstall.bat / uninstall.sh One-click uninstallers (forward all CLI flags)
 ├── CHANGELOG.md                 Release history (Chinese)
