@@ -45,6 +45,36 @@ html:is(#cd#cd#cd, *) body .surface-composer .transition-all {
   transition-timing-function: var(--cd-ease) !important;
 }
 
+html:is(#cd#cd#cd, *) body .agy-user-bubble,
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"],
+html:is(#cd#cd#cd, *) body [data-testid="queued-messages-card"] {
+  transition: background-color 80ms var(--cd-ease), border-color 80ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body :is(.agy-button-icon, .agy-button-icon-lg, [data-cd-comp-add="1"], [data-testid="send-button"], [data-testid="input-cancel-button"], [data-testid="voice-start-button"], [data-markdown-root] .md-code-surface button, [data-testid="message-actions"] button, .agy-row-actions button, [data-autoscroll-overlay-host] > button) {
+  transition: background-color 65ms var(--cd-ease), color 65ms var(--cd-ease), border-color 65ms var(--cd-ease), transform 75ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body :is(.agy-button-icon, .agy-button-icon-lg, [data-cd-comp-add="1"], [data-testid="send-button"], [data-testid="input-cancel-button"], [data-testid="voice-start-button"], [data-markdown-root] .md-code-surface button, [data-testid="message-actions"] button, .agy-row-actions button, [data-autoscroll-overlay-host] > button):not(:disabled):not([aria-disabled="true"]):active {
+  transition-duration: 0ms !important;
+  transform: scale(0.95) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="model-selector-trigger"], [data-testid="permissions-selector-trigger"], #ag-titlebar-quota-pill) {
+  transition: background-color 55ms var(--cd-ease), color 55ms var(--cd-ease), border-color 55ms var(--cd-ease), transform 70ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="model-selector-trigger"], [data-testid="permissions-selector-trigger"], #ag-titlebar-quota-pill):not(:disabled):not([aria-disabled="true"]):active {
+  transition-duration: 0ms !important;
+  transform: scale(0.982) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:is(#cd#cd#cd#cd, *) body :is(.agy-button-icon, .agy-button-icon-lg, [data-cd-comp-add="1"], [data-testid="send-button"], [data-testid="input-cancel-button"], [data-testid="voice-start-button"], [data-markdown-root] .md-code-surface button, [data-testid="message-actions"] button, .agy-row-actions button, [data-autoscroll-overlay-host] > button, [data-testid="model-selector-trigger"], [data-testid="permissions-selector-trigger"], #ag-titlebar-quota-pill):active {
+    transform: none !important;
+  }
+}
+
 html:is(#cd#cd#cd, *) body [data-testid="conversation-list-sidebar"] {
   contain: layout style;
 }

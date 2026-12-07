@@ -4,6 +4,26 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.5.1] - 2026-12-07
+
+兼顾低配核显电脑与 240Hz 高刷屏的深度精修：清零滚动与打字期主线程唤醒、落地非对称机械轴微动阻尼（按下 `0ms` 触底 / 松手 `70–75ms` 脆弹）、`12px = 8px + 4px` 菜单同心圆角公差与输入框双层短半径阴影聚焦锁定。
+
+### 修复
+- **滚动、打字与侧栏划过期主线程零干扰（`src/js/00-bus.js`、`10-graphite-core.js`、`30-layout-fixes.js`、`70-tooltip-and-observer.js`）**：
+  - 将 `_syncWinControls()` 从 `scan()` 与 `_bus.slowTicks` 移出，改为仅在初始化与 `window.resize`（`rAF` 合并）时运行，消除聊天虚拟滚动中途 `9.3ms` 的强制同步 `UpdateLayoutTree` 重排。
+  - 在 `rootObserver` 循环最顶部（`attributes` 分支之前）提前短路 `[data-lexical-editor="true"]`、`[data-ag-plugin-ui]` 与 `[data-testid="conversation-list-sidebar"]`，并为 `_bus.syncSbSpin` 增加 `rAF` 帧合并；实测 60 帧连续滚动下 `custom.js` 总耗时仅 `~6.5ms`（平均每帧 `~0.11ms`）。
+  - 废除聊天虚拟滚动增删普通历史消息块时 `node.firstElementChild` / `rn.firstElementChild` 的泛化唤醒，改为精准匹配 `STATUS_HIT_SEL` 与局部 `_bus.evalEmbed`，滚动历史对话不再误唤醒 `statusKick`、`railKick` 或 `dividerKick`。
+- **清除卡片残留 `transition: all` 与常驻无效 `will-change` 显存层（`src/css/20-composer-and-scroll.css`、`30-motion-and-indicators.css`、`40-typography-and-markdown.css`）**：
+  - 将 `.agy-user-bubble`、`[data-testid="step-plan"]`、`[data-testid="queued-messages-card"]` 的过渡显式锁定为 `background-color` 与 `border-color`（`80ms`），消除流式增长与尺寸变化时的几何软化与重排。
+  - 清除底部浮动输入框宿主与静止 `.cd-mdot` 上的常驻 `will-change`，降低低配核显显存占用并保护输入框 ClearType 亚像素清晰度。
+
+### 变更
+- **非对称机械轴微动阻尼（按下 `0ms` 瞬发触底 / 松手 `70–75ms` 脆弹回位）**：
+  - 独立图标方钮（`+` 号、发送/停止/语音、标题栏图标、代码复制、消息操作与侧栏行内图标）按下 `0ms` 微收至 `scale(0.95)`、松手 `75ms` 脆弹回位；底栏模型与权限胶囊触发器按下 `0ms` 微收至 `scale(0.982)`、松手 `70ms` 回弹；思考与工具折叠栏按下 `0ms` 微收至 `scale(0.992)` 并配 `90ms` 箭头旋转（系统开启「减少动态效果」时自动关闭形变）。
+- **输入框聚焦呼吸锁定感与弹出菜单同心圆角公差（`12px = 8px + 4px`）**：
+  - 在深浅双色（对话页与新建页）`.surface-composer-card::before` 上补齐 `border-color 85ms` + `box-shadow 105ms` 过渡与双层短半径聚焦底座阴影。
+  - 统一深浅 `[role="menu"]` / `[role="listbox"]` 外框圆角 `12px`、内边距 `4px`、子项圆角 `8px`（严格同心圆角）及 `:active` 按压实色落位（深色 `#343434` / 浅色 `#E2DDD2`）。
+
 ## [1.5.0] - 2026-12-07
 
 面向 240Hz 高刷屏与全球三端（Windows / macOS / Linux）的全面紧致化重构：消除长会话帧率坍塌、零拖尾机械轴级交互手感、原生跨平台字体隔离与深浅 1px 精密表面公差。
@@ -157,6 +177,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2

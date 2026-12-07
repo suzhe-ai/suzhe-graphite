@@ -199,11 +199,13 @@
     }
   };
   _bus.syncExpRailBtn = syncExpRailBtn;
+  _bus.evalEmbed = (el) => {
+    if (el && !seenEmbeds.has(el)) evalEmbeds(el.parentElement || el);
+  };
 
   const scan = () => {
     if (document.hidden) return;
     try {
-      _syncWinControls();
       tagComposers();
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
         syncViewAuxTags(view);

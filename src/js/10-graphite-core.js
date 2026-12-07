@@ -478,7 +478,15 @@
       }
     }
   };
-  _bus.syncSbSpin = syncSidebarSpinRows;
+  let sbSpinRaf = 0;
+  const queueSidebarSpinRows = () => {
+    if (sbSpinRaf || document.hidden) return;
+    sbSpinRaf = requestAnimationFrame(() => {
+      sbSpinRaf = 0;
+      syncSidebarSpinRows();
+    });
+  };
+  _bus.syncSbSpin = queueSidebarSpinRows;
   const attachSidebar = () => {
     const sidebar = document.querySelector(".bg-sidebar");
     const bar = document.querySelector(".agy-shell > .shrink-0 > .min-w-0");
@@ -496,6 +504,8 @@
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
   onClean(() => {
+    if (sbSpinRaf) cancelAnimationFrame(sbSpinRaf);
+    sbSpinRaf = 0;
     lastNewest = null;
     pendingTurn = null;
     observedSidebar = null;

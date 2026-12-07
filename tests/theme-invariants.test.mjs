@@ -88,3 +88,11 @@ test("240Hz tactile responsiveness removes sidebar/menu hover trails and keeps 0
   assert.match(css, /\[role="menuitem"\],[^{]*\[role="option"\][^{]*\{[^}]*transition:\s*none\s*!important/);
   assert.match(css, /\[data-testid="conversation-list-sidebar"\]\s*\{[^}]*contain:\s*layout style/);
 });
+
+test("scroll hot-paths avoid forced win-controls reflow and menus enforce 12px/8px/4px concentric radii", () => {
+  assert.doesNotMatch(js, /const scan = \(\) => \{[\s\S]{0,120}_syncWinControls\(\)/);
+  assert.match(js, /tgt\.closest\('\[data-ag-plugin-ui\], \[data-lexical-editor="true"\]'\)/);
+  assert.match(css, /body\.dark \[role="menu"\],\s*html:is\(#cd#cd#cd, \*\) body\.dark \[role="listbox"\]\s*\{[^}]*border-radius:\s*12px\s*!important;\s*padding:\s*4px\s*!important/);
+  assert.match(css, /body\.dark \[role="menuitem"\],\s*html:is\(#cd#cd#cd, \*\) body\.dark \[role="option"\]\s*\{[^}]*border-radius:\s*8px\s*!important/);
+  assert.match(css, /transform:\s*scale\(0\.95\)\s*!important/);
+});

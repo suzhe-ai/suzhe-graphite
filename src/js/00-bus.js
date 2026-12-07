@@ -26,11 +26,17 @@
   const _platRaw = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
   const _cdOs = /mac/i.test(_platRaw) ? "mac" : /win/i.test(_platRaw) ? "win" : "linux";
   if (_rootEl.getAttribute("data-cd-os") !== _cdOs) _rootEl.setAttribute("data-cd-os", _cdOs);
+  let _winCtrlRaf = 0;
   const _syncWinControls = () => {
+    _winCtrlRaf = 0;
     const ctrl = document.querySelector('[data-testid="custom-window-controls"]');
     const visible = !!(ctrl && ctrl.offsetWidth > 0);
     const next = visible ? "1" : "0";
     if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
+  };
+  const _queueWinControls = () => {
+    if (_winCtrlRaf) return;
+    _winCtrlRaf = requestAnimationFrame(_syncWinControls);
   };
   const _normLocale = (raw) => {
     const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
@@ -54,8 +60,10 @@
   };
   _bus.normLocale = _normLocale;
   _syncWinControls();
-  _bus.slowTicks.push(_syncWinControls);
+  window.addEventListener("resize", _queueWinControls, { passive: true });
   onClean(() => {
+    if (_winCtrlRaf) cancelAnimationFrame(_winCtrlRaf);
+    window.removeEventListener("resize", _queueWinControls);
     _rootEl.removeAttribute("data-cd-os");
     _rootEl.removeAttribute("data-cd-win-controls");
   });

@@ -26,11 +26,17 @@
   const _platRaw = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
   const _cdOs = /mac/i.test(_platRaw) ? "mac" : /win/i.test(_platRaw) ? "win" : "linux";
   if (_rootEl.getAttribute("data-cd-os") !== _cdOs) _rootEl.setAttribute("data-cd-os", _cdOs);
+  let _winCtrlRaf = 0;
   const _syncWinControls = () => {
+    _winCtrlRaf = 0;
     const ctrl = document.querySelector('[data-testid="custom-window-controls"]');
     const visible = !!(ctrl && ctrl.offsetWidth > 0);
     const next = visible ? "1" : "0";
     if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
+  };
+  const _queueWinControls = () => {
+    if (_winCtrlRaf) return;
+    _winCtrlRaf = requestAnimationFrame(_syncWinControls);
   };
   const _normLocale = (raw) => {
     const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
@@ -54,8 +60,10 @@
   };
   _bus.normLocale = _normLocale;
   _syncWinControls();
-  _bus.slowTicks.push(_syncWinControls);
+  window.addEventListener("resize", _queueWinControls, { passive: true });
   onClean(() => {
+    if (_winCtrlRaf) cancelAnimationFrame(_winCtrlRaf);
+    window.removeEventListener("resize", _queueWinControls);
     _rootEl.removeAttribute("data-cd-os");
     _rootEl.removeAttribute("data-cd-win-controls");
   });
@@ -540,7 +548,15 @@
       }
     }
   };
-  _bus.syncSbSpin = syncSidebarSpinRows;
+  let sbSpinRaf = 0;
+  const queueSidebarSpinRows = () => {
+    if (sbSpinRaf || document.hidden) return;
+    sbSpinRaf = requestAnimationFrame(() => {
+      sbSpinRaf = 0;
+      syncSidebarSpinRows();
+    });
+  };
+  _bus.syncSbSpin = queueSidebarSpinRows;
   const attachSidebar = () => {
     const sidebar = document.querySelector(".bg-sidebar");
     const bar = document.querySelector(".agy-shell > .shrink-0 > .min-w-0");
@@ -558,6 +574,8 @@
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
   onClean(() => {
+    if (sbSpinRaf) cancelAnimationFrame(sbSpinRaf);
+    sbSpinRaf = 0;
     lastNewest = null;
     pendingTurn = null;
     observedSidebar = null;
@@ -1615,11 +1633,13 @@
     }
   };
   _bus.syncExpRailBtn = syncExpRailBtn;
+  _bus.evalEmbed = (el) => {
+    if (el && !seenEmbeds.has(el)) evalEmbeds(el.parentElement || el);
+  };
 
   const scan = () => {
     if (document.hidden) return;
     try {
-      _syncWinControls();
       tagComposers();
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
         syncViewAuxTags(view);
@@ -2494,6 +2514,10 @@
     node.tagName === "LINK" ||
     (node.firstElementChild !== null && node.getElementsByTagName("style").length > 0);
 
+  const STATUS_HIT_SEL =
+    '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"], .animate-shimmer-text';
+  const STATUS_REM_SEL = STATUS_HIT_SEL + ", .cd-dot-ind, [data-cd-stage]";
+
   const rootObserver = new MutationObserver((records) => {
     let stylesChanged = false;
     let splitChanged = false;
@@ -2509,6 +2533,15 @@
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
       const tgt = r.target;
+      if (tgt && tgt.nodeType === 1) {
+        if (tgt.closest('[data-ag-plugin-ui], [data-lexical-editor="true"]')) continue;
+        if (tgt.closest('[data-testid="conversation-list-sidebar"]')) {
+          if (r.type === "childList" || (r.type === "attributes" && tgt.getAttribute("data-testid") === "status-loading-spinner")) {
+            sbSpinChanged = true;
+          }
+          continue;
+        }
+      }
       if (r.type === "attributes") {
         const attr = r.attributeName;
         if (tgt === document.documentElement && (attr === "data-ag-lang" || attr === "lang")) {
@@ -2542,11 +2575,6 @@
       }
       let inMd = false;
       if (tgt && tgt.nodeType === 1) {
-        if (tgt.closest("[data-ag-plugin-ui]") || tgt.closest('[data-lexical-editor="true"]')) continue;
-        if (tgt.closest('[data-testid="conversation-list-sidebar"]')) {
-          sbSpinChanged = true;
-          continue;
-        }
         inMd = !!tgt.closest("[data-markdown-root]");
         if (!inMd && !settingsChanged && tgt.closest(".settings-modal-container")) settingsChanged = true;
         if (!inMd && !layoutChanged && tgt.closest && tgt.closest(".surface-composer")) layoutChanged = true;
@@ -2583,7 +2611,9 @@
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           } else if (tid === "home-greeting") {
             _bus.tagHome && _bus.tagHome();
-          } else if (tid === "conversation-view" || tid === "agent-embed" || tid === "autoscroll-viewport") {
+          } else if (tid === "agent-embed") {
+            _bus.evalEmbed && _bus.evalEmbed(node);
+          } else if (tid === "conversation-view" || tid === "autoscroll-viewport") {
             layoutChanged = true;
             railChanged = true;
             statusChanged = true;
@@ -2608,9 +2638,14 @@
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }
           if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="agent-embed"], .surface-composer-card')) layoutChanged = true;
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], .surface-composer-card')) {
+            layoutChanged = true;
+          } else if (_bus.evalEmbed) {
+            const embeds = node.querySelectorAll('[data-testid="agent-embed"]');
+            for (let e = 0; e < embeds.length; e++) _bus.evalEmbed(embeds[e]);
+          }
           if (!railChanged && node.querySelector('[data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"], [data-testid="input-cancel-button"]')) railChanged = true;
-          if (!statusChanged) statusChanged = true;
+          if (!statusChanged && node.querySelector(STATUS_HIT_SEL)) statusChanged = true;
         }
         if (node.firstElementChild || tid) {
           _bus.checkPendingResponse && _bus.checkPendingResponse(node);
@@ -2621,16 +2656,19 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
-            if (
+            const directHit =
               rtid === "input-cancel-button" ||
               rtid === "agent-loading" ||
               rtid === "ephemeral-tool-status" ||
               rtid === "status-loading-spinner" ||
-              (rn.classList && rn.classList.contains("animate-shimmer-text")) ||
-              rn.firstElementChild
-            ) {
+              rn.hasAttribute("data-cd-stage") ||
+              (rn.classList && (rn.classList.contains("animate-shimmer-text") || rn.classList.contains("cd-dot-ind")));
+            const subHit = !directHit && rn.firstElementChild && rn.querySelector(STATUS_REM_SEL);
+            if (directHit || subHit) {
               statusChanged = true;
-              railChanged = true;
+              if (rtid === "input-cancel-button" || (rn.firstElementChild && rn.querySelector('[data-testid="input-cancel-button"], [data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"]'))) {
+                railChanged = true;
+              }
               break;
             }
           }

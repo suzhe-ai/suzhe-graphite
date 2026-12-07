@@ -147,7 +147,6 @@ body.dark .cd-dot-ind {
   background-color: var(--cd-mdot-color);
   transform: translate3d(0, 0, 0) scale(0.75);
   opacity: 0.45;
-  will-change: transform, opacity;
   filter: none !important;
   box-shadow: none !important;
 }

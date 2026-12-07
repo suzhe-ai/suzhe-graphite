@@ -447,18 +447,34 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled {
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [role="menu"],
-html:is(#cd#cd#cd, *) body:not(.dark) [role="listbox"],
+html:is(#cd#cd#cd, *) body:not(.dark) [role="listbox"] {
+  background-color: var(--cd-surface-3) !important;
+  border: 1px solid var(--cd-border-strong) !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  box-shadow: var(--cd-shadow-popover) !important;
+}
+
 html:is(#cd#cd#cd, *) body:not(.dark) .animate-overview-panel {
   background-color: var(--cd-surface-3) !important;
   border: 1px solid var(--cd-border-strong) !important;
-  border-radius: 11px !important;
+  border-radius: 12px !important;
   box-shadow: var(--cd-shadow-popover) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [role="menuitem"],
+html:is(#cd#cd#cd, *) body:not(.dark) [role="menuitemradio"],
+html:is(#cd#cd#cd, *) body:not(.dark) [role="menuitemcheckbox"],
 html:is(#cd#cd#cd, *) body:not(.dark) [role="option"] {
-  border-radius: 7px !important;
+  border-radius: 8px !important;
   transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [role="menuitem"]:active,
+html:is(#cd#cd#cd, *) body:not(.dark) [role="menuitemradio"]:active,
+html:is(#cd#cd#cd, *) body:not(.dark) [role="menuitemcheckbox"]:active,
+html:is(#cd#cd#cd, *) body:not(.dark) [role="option"]:active {
+  background-color: #E2DDD2 !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .settings-modal-container {

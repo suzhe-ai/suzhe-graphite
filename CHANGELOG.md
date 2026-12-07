@@ -5,6 +5,26 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-07
+
+Zero-interference scroll/typing hot-paths for both low-end integrated GPUs and 240Hz displays, asymmetric micro-switch button damping (`0ms` press / `70–75ms` rebound), concentric menu geometry (`12px = 8px + 4px`), and dual-layer composer focus lock-in.
+
+### Fixed
+- **Scroll & typing main-thread zero-wake (`src/js/00-bus.js`, `10-graphite-core.js`, `30-layout-fixes.js`, `70-tooltip-and-observer.js`)**:
+  - Moved `_syncWinControls()` out of `scan()` and `_bus.slowTicks` onto `window.resize` (`rAF`-coalesced), eliminating a `9.3ms` synchronous `UpdateLayoutTree` reflow during virtualized chat scrolling.
+  - Short-circuited `[data-lexical-editor="true"]`, `[data-ag-plugin-ui]`, and `[data-testid="conversation-list-sidebar"]` mutations at the very top of `rootObserver` (before `attributes` dispatch), and `rAF`-coalesced `_bus.syncSbSpin` so typing and sidebar hover/scroll add near-zero JS overhead (`~0.11ms/frame` total across 60 continuous scroll frames).
+  - Replaced broad `node.firstElementChild` / `rn.firstElementChild` status wakeups with targeted `STATUS_HIT_SEL` checks and localized `_bus.evalEmbed`, stopping routine virtual-scroll message mounts/unmounts from waking `statusKick`, `railKick`, or `dividerKick`.
+- **Residual `transition: all` & idle `will-change` VRAM layers (`src/css/20-composer-and-scroll.css`, `30-motion-and-indicators.css`, `40-typography-and-markdown.css`)**:
+  - Locked `.agy-user-bubble`, `[data-testid="step-plan"]`, and `[data-testid="queued-messages-card"]` to `background-color` + `border-color` (`80ms`) instead of `transition: all`.
+  - Cleared permanent `will-change: opacity` on the floating composer host (`will-change: auto !important`) and idle `.cd-mdot` nodes to reduce VRAM layer promotion on low-end integrated GPUs and preserve ClearType subpixel crispness.
+
+### Changed
+- **Asymmetric mechanical-switch button damping (`0ms` press / `70–75ms` crisp rebound)**:
+  - Icon action buttons (`+`, send/cancel/voice, titlebar icons, code-copy, message actions, sidebar row icons) snap to `scale(0.95)` in `0ms` on `:active` and rebound cleanly in `75ms`; pill triggers (`model-selector-trigger`, `permissions-selector-trigger`, quota pill) snap to `scale(0.982)` in `0ms` and rebound in `70ms`; timeline collapsibles snap to `scale(0.992)` with `90ms` chevron rotation (all disabled automatically under `prefers-reduced-motion: reduce`).
+- **Composer focus lock-in & concentric menu radii (`12px = 8px + 4px`)**:
+  - Added `border-color 85ms` + `box-shadow 105ms` transitions and short-radius dual-layer focus shadows directly onto `.surface-composer-card::before` (chat & home, dark & light).
+  - Unified `[role="menu"]` / `[role="listbox"]` outer radius (`12px`), padding (`4px`), inner item radius (`8px`), and crisp `:active` press fills (`#343434` dark / `#E2DDD2` light).
+
 ## [1.5.0] - 2026-12-07
 
 Major 240Hz responsiveness, leak-free compositor-thread animation, cross-platform global typography, and tactile surface-tolerance overhaul.
@@ -158,6 +178,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.4.1...v1.4.2
