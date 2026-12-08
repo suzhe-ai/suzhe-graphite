@@ -145,6 +145,11 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data
   background-color: transparent !important;
 }
 
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-lex="1"],
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-lex="1"] div {
+  transition: none !important;
+}
+
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] {
   min-height: 36px !important;
   padding: 6px 6px !important;
@@ -152,6 +157,7 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-l
   font-size: 15px !important;
   border-radius: 8px !important;
   box-sizing: border-box !important;
+  contain: layout style !important;
   transition: none !important;
 }
 

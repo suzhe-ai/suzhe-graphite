@@ -4,6 +4,20 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.6] - 2026-12-08
+
+消除输入框粘贴/输入数千行长文本后的打字与光标移动卡顿，并支持将已发送的大段用户文字（`>= 1,200` 字符或 `>= 28` 行）自动折叠渲染为深浅双色 `.txt` 文档卡片（配齐 5 语种「展开全文 / 收起」「复制」「下载 .txt」交互）。
+
+### 新增
+- **已发送大段文字自动折叠为 `.txt` 文档卡片（`src/js/30-layout-fixes.js`、`70-tooltip-and-observer.js`、`src/css/60-timeline-and-step-plan.css`、`scripts/lint.mjs`）**：
+  - 当已发送的用户消息（`[data-testid="user-message-content"]`）达到 `1,200` 字符或 `28` 行阈值时，在挂载首帧微任务内自动折叠为 `.cd-txt-doc-card` 文档卡片：自动提取首行有效文本生成 `<标题>.txt` 文件名，精确计算行数与 UTF-8 体积（`TXT · {lines} 行 · {size}`），展示双行等宽清爽预览，并配齐 **「展开全文 / 收起」「复制（带即时绿勾已复制反馈）」「下载 .txt」** 三项操作（完整覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko` 五语种并纳入 `scripts/lint.mjs` 静态门禁）。
+  - 折叠态通过 `display: none` 将成百上千行长文本节点移出聊天滚动区的排版与绘制树（`1,520` 行消息实测排版高度由 `100,276px` 降至 `147px`，收敛 **`99.85%`**），彻底消除长文发送后拖慢会话滚动与流式输出的卡顿；同时后端模型接收全文、原生悬浮编辑/复制/分叉完全无损，点击「展开全文」即可在卡片下方开启 `340px` 限高独立滚动窗查看或框选引用，窄屏自适应（`min(392px, calc(100vw - 64px))`）直达 `375px` 零横向溢出。
+
+### 修复
+- **输入框粘贴/输入超长文本后打字与移动光标掉帧卡顿（`src/js/30-layout-fixes.js`、`src/css/70-composer-pill-and-home.css`）**：
+  - 对 Lexical `_listeners.update` 实施幂等无损包装（兼容 React 插件 `Set.prototype.add`/`delete` 注销与 `onClean` 热重载字节级还原）：在纯光标/选区移动（`dirtyElements.size === 0 && dirtyLeaves.size === 0`）时直接短路 `history-merge` 全量文本拼接、`input-draft-sync` `toJSON()` 与旧版 `/recipe` AST 扫描；在长文连续输入期自动将 `input-draft-sync`（`700ms`）与无胶囊节点的 `/recipe` 序列化（`600ms`）合并防抖，并在 `focusout`、`visibilitychange`、`pagehide` 及清空发送瞬间立即同步刷盘防丢（`800` 行 / `7.5` 万字输入实测耗时由 `12.6ms` 降至 **`2.9ms`**，提速 **`77%`**）。
+  - 清除 `[data-cd-comp-lex="1"]` 内部嵌套包裹层的 `transition-all` 布局过渡，并为 `[data-lexical-editor="true"]` 开启 `contain: layout style`，将多段落重排严格封闭在输入框滚动容器内部。
+
 ## [1.6.5] - 2026-12-08
 
 升级中英双语可选配套全局提示词（`prompts/GEMINI.md` 与 `prompts/GEMINI.en.md`），新增「Antigravity 官方技能与原生工具全自动智能调度」与未来新增技能动态识别机制。
@@ -263,6 +277,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3

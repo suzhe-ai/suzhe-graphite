@@ -212,6 +212,7 @@
         const tid = node.getAttribute("data-testid") || "";
         if (tid) {
           if (tid === "user-message") {
+            layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           } else if (tid === "home-greeting") {
@@ -241,6 +242,7 @@
         if (node.firstElementChild) {
           if (!settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
           if (node.querySelector('[data-testid="user-message"]')) {
+            layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }

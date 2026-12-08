@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.6.5" src="https://img.shields.io/badge/version-1.6.5-6e6e73">
+  <img alt="Version 1.6.6" src="https://img.shields.io/badge/version-1.6.6-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -59,7 +59,7 @@
 | **状态与发射动效流畅度** | **`0%` 静止帧（240Hz 实测）** | 纯 CSS 合成层微动效 + 240Hz iMessage 空间 FLIP 弹簧飞入（`430ms`）与历史流同频上滑让位 |
 | **运行时调度开销** | **`1` Observer + `1` 定时任务** | `3,407` 行（`145.0 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`（含 `__cdPatchGen` 代际防重互斥），切后台自动暂停 |
 | **自有 UI 多语言覆盖** | **5 语种 · 每语种 `51` 键** | 自动跟随 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`（用量栏、未读分隔线、状态占位、Tooltip 抑制、设置净化），CI 自动校验零漏翻 |
-| **自动化质量保障** | **29 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、主题不变量单测与离线安装/升级回归测试在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
+| **自动化质量保障** | **31 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、主题不变量单测与离线安装/升级回归测试在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
 | **无源码注入透明计数** | **`2,296` `!important` · `10` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `1,161` 处 3 级 / `233` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `10` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
 
 ## 为什么选择 suzhe-graphite？
@@ -361,7 +361,7 @@ suzhe-graphite/
 │   └── uninstall.mjs            基于 manifest.json 的字节级无损还原
 ├── tests/
 │   ├── installer.test.mjs       17 项 node:test 自动化测试（含离线 Mock 更新器）
-│   └── theme-invariants.test.mjs 12 项 CSS/JS 设计、动效与选择器不变量单测
+│   └── theme-invariants.test.mjs 14 项 CSS/JS 设计、动效与选择器不变量单测
 ├── tools/perf/
 │   └── bench.mjs                CDP 性能预算与失效规则检查工具
 ├── docs/

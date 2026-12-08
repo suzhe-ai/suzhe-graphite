@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.6.5" src="https://img.shields.io/badge/version-1.6.5-6e6e73">
+  <img alt="Version 1.6.6" src="https://img.shields.io/badge/version-1.6.6-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -59,7 +59,7 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 | **Status indicator fluidity** | **`0%` visually-still frames (240Hz)** | Pure CSS compositor `@keyframes` + 240Hz spatial FLIP bubble spring (`430ms`) with synchronized stream glide |
 | **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `3,407` lines (`145.0 KB`, 10 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); pauses when hidden |
 | **Localization parity (Graphite UI)** | **5 locales · `51` keys each** | Auto-detects `en`, `zh-CN`, `zh-TW`, `ja`, `ko` across usage rail, unread divider, status placeholders, tooltip suppression &amp; settings filter — parity checked by CI |
-| **Automated verification** | **29 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), theme invariants, and offline installer + updater tests run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
+| **Automated verification** | **31 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), theme invariants, and offline installer + updater tests run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
 | **Injection tradeoff (transparent)** | **`2,296` `!important` · `10` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `1,161` 3-tier &amp; `233` 4-tier `#cd` specificity prefixes and `10` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
@@ -360,7 +360,7 @@ suzhe-graphite/
 │   └── uninstall.mjs            Manifest-driven byte-exact restore
 ├── tests/
 │   ├── installer.test.mjs       17 automated node:test tests (incl. offline mock updater)
-│   └── theme-invariants.test.mjs 12 automated CSS/JS design, motion & selector invariant tests
+│   └── theme-invariants.test.mjs 14 automated CSS/JS design, motion & selector invariant tests
 ├── tools/perf/
 │   └── bench.mjs                CDP performance-budget & invalidator checker
 ├── docs/

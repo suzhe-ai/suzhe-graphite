@@ -1832,8 +1832,450 @@
         ? modelWrap
         : modelWrap.querySelector('[data-testid="model-selector-trigger"]');
       syncModelIconFallback(trig);
+      const lexEl = editorWrap.querySelector('[data-lexical-editor="true"]');
+      if (lexEl) patchLexicalComposer(lexEl);
     });
   };
+
+  const patchedEditors = new Map();
+  const SIMPLE_REC_RE = /^\(\{editorState:[A-Za-z0-9_$]+\}\)=>\{[A-Za-z0-9_$]+=[A-Za-z0-9_$]+\([A-Za-z0-9_$]+\);[A-Za-z0-9_$]+\([A-Za-z0-9_$]+\)\}$/;
+
+  const isSelOnlyUpdate = (arg) =>
+    !!(arg && arg.dirtyElements && arg.dirtyLeaves && arg.dirtyElements.size === 0 && arg.dirtyLeaves.size === 0);
+
+  const patchLexicalComposer = (lexEl) => {
+    const ed = lexEl && lexEl.__lexicalEditor;
+    const upd = ed && ed._listeners && ed._listeners.update;
+    if (!ed || !upd || !(upd instanceof Set)) return;
+    const existing = patchedEditors.get(ed);
+    if (existing) {
+      existing.lexEl = lexEl;
+      return;
+    }
+    const origAdd = Set.prototype.add;
+    const origDelete = Set.prototype.delete;
+    const origToWrap = new Map();
+    const wrapToOrig = new Map();
+    const flushes = [];
+    const state = { lexEl, upd, origAdd, origDelete, origToWrap, wrapToOrig, flushes, onFocusOut: null };
+
+    const wrapFn = (fn) => {
+      if (typeof fn !== "function") return fn;
+      if (wrapToOrig.has(fn)) return fn;
+      if (origToWrap.has(fn)) return origToWrap.get(fn);
+      let src = "";
+      try {
+        src = Function.prototype.toString.call(fn);
+      } catch {
+        return fn;
+      }
+      let wrapped = fn;
+      if (src.includes("input-draft-sync")) {
+        let timer = 0;
+        let pendingArg = null;
+        const flush = () => {
+          if (!timer) return;
+          window.clearTimeout(timer);
+          timer = 0;
+          const a = pendingArg;
+          pendingArg = null;
+          if (a) {
+            try {
+              fn(a);
+            } catch {}
+          }
+        };
+        flushes.push(flush);
+        wrapped = (arg) => {
+          if (isSelOnlyUpdate(arg)) return;
+          if (timer) {
+            window.clearTimeout(timer);
+            timer = 0;
+            pendingArg = null;
+          }
+          const len = (state.lexEl.textContent || "").length;
+          if (len < 2400) return fn(arg);
+          pendingArg = arg;
+          timer = window.setTimeout(flush, 700);
+        };
+      } else if (src.includes("history-merge")) {
+        wrapped = (arg) => {
+          if (isSelOnlyUpdate(arg) && (state.lexEl.textContent || "").length >= 400) return;
+          return fn(arg);
+        };
+      } else if (src.includes("wBd(") || SIMPLE_REC_RE.test(src)) {
+        let timer = 0;
+        let pendingArg = null;
+        const flushRec = () => {
+          if (!timer) return;
+          window.clearTimeout(timer);
+          timer = 0;
+          const a = pendingArg;
+          pendingArg = null;
+          if (a) {
+            try {
+              fn(a);
+            } catch {}
+          }
+        };
+        flushes.push(flushRec);
+        wrapped = (arg) => {
+          if (isSelOnlyUpdate(arg)) return;
+          if (timer) {
+            window.clearTimeout(timer);
+            timer = 0;
+            pendingArg = null;
+          }
+          const el = state.lexEl;
+          const len = (el.textContent || "").length;
+          if (len < 600 || el.querySelector('[data-lexical-decorator="true"]')) return fn(arg);
+          pendingArg = arg;
+          timer = window.setTimeout(flushRec, 600);
+        };
+      }
+      if (wrapped !== fn) {
+        origToWrap.set(fn, wrapped);
+        wrapToOrig.set(wrapped, fn);
+      }
+      return wrapped;
+    };
+
+    const current = Array.from(upd);
+    upd.clear();
+    for (let i = 0; i < current.length; i++) {
+      origAdd.call(upd, wrapFn(current[i]));
+    }
+    upd.add = function (fn) {
+      return origAdd.call(this, wrapFn(fn));
+    };
+    upd.delete = function (fn) {
+      if (origToWrap.has(fn)) {
+        const w = origToWrap.get(fn);
+        origToWrap.delete(fn);
+        wrapToOrig.delete(w);
+        return origDelete.call(this, w);
+      }
+      if (wrapToOrig.has(fn)) {
+        const o = wrapToOrig.get(fn);
+        origToWrap.delete(o);
+        wrapToOrig.delete(fn);
+      }
+      return origDelete.call(this, fn);
+    };
+    const flushAll = () => {
+      for (let i = 0; i < flushes.length; i++) flushes[i]();
+    };
+    state.flushAll = flushAll;
+    state.onFocusOut = () => flushAll();
+    lexEl.addEventListener("focusout", state.onFocusOut, { passive: true });
+    patchedEditors.set(ed, state);
+  };
+
+  const flushAllPatchedEditors = () => {
+    for (const [ed, st] of patchedEditors) {
+      st.flushAll && st.flushAll();
+      if (!st.lexEl || !st.lexEl.isConnected) {
+        if (st.lexEl && st.onFocusOut) st.lexEl.removeEventListener("focusout", st.onFocusOut);
+        delete st.upd.add;
+        delete st.upd.delete;
+        const items = Array.from(st.upd);
+        st.upd.clear();
+        for (let i = 0; i < items.length; i++) {
+          const orig = st.wrapToOrig.get(items[i]) || items[i];
+          st.origAdd.call(st.upd, orig);
+        }
+        st.origToWrap.clear();
+        st.wrapToOrig.clear();
+        patchedEditors.delete(ed);
+      }
+    }
+  };
+
+  const TXT_CHAR_THRESHOLD = 1200;
+  const TXT_LINE_THRESHOLD = 28;
+  const TXT_DOC_LABELS = {
+    en: {
+      untitled: "pasted-text.txt",
+      meta: "TXT · {lines} lines · {size}",
+      expand: "Expand",
+      collapse: "Collapse",
+      copy: "Copy",
+      copied: "Copied",
+      download: "Download .txt"
+    },
+    "zh-CN": {
+      untitled: "长文本内容.txt",
+      meta: "TXT · {lines} 行 · {size}",
+      expand: "展开全文",
+      collapse: "收起",
+      copy: "复制",
+      copied: "已复制",
+      download: "下载 .txt"
+    },
+    "zh-TW": {
+      untitled: "長文字內容.txt",
+      meta: "TXT · {lines} 行 · {size}",
+      expand: "展開全文",
+      collapse: "收起",
+      copy: "複製",
+      copied: "已複製",
+      download: "下載 .txt"
+    },
+    ja: {
+      untitled: "長文テキスト.txt",
+      meta: "TXT · {lines} 行 · {size}",
+      expand: "全文を表示",
+      collapse: "折りたたむ",
+      copy: "コピー",
+      copied: "コピー済み",
+      download: ".txt を保存"
+    },
+    ko: {
+      untitled: "장문-텍스트.txt",
+      meta: "TXT · {lines}줄 · {size}",
+      expand: "전문 펼치기",
+      collapse: "접기",
+      copy: "복사",
+      copied: "복사됨",
+      download: ".txt 다운로드"
+    }
+  };
+
+  const getTxtLocale = () => {
+    try {
+      const saved = localStorage.getItem("cd.rail.lang");
+      if (saved) {
+        const norm = _bus.normLocale ? _bus.normLocale(saved) : saved === "zh" ? "zh-CN" : saved;
+        if (TXT_DOC_LABELS[norm]) return norm;
+      }
+    } catch {}
+    const host = _bus.getLocale ? _bus.getLocale() : "en";
+    return TXT_DOC_LABELS[host] ? host : "en";
+  };
+
+  const getTxtCopy = () => TXT_DOC_LABELS[getTxtLocale()] || TXT_DOC_LABELS.en;
+
+  const escHtml = (v) =>
+    String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  const countLinesFast = (s) => {
+    let n = 1;
+    for (let i = 0; i < s.length; i++) {
+      if (s.charCodeAt(i) === 10) n++;
+    }
+    return n;
+  };
+
+  const formatBytes = (bytes) => {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1048576).toFixed(2) + " MB";
+  };
+
+  const deriveTxtFileName = (raw, fallback) => {
+    const lines = raw.split(/\r?\n/);
+    for (let i = 0; i < Math.min(lines.length, 20); i++) {
+      const cleaned = lines[i]
+        .replace(/^[#>*\-\s`~]+/, "")
+        .replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (cleaned && /[\p{L}\p{N}]/u.test(cleaned)) {
+        const chars = Array.from(cleaned);
+        const stem = chars.length > 26 ? chars.slice(0, 26).join("").trim() + "…" : cleaned;
+        return /\.(?:txt|log|md|json|csv|ya?ml|xml|ini|conf|sql|py|js|ts|sh|ps1)$/i.test(stem) ? stem : stem + ".txt";
+      }
+    }
+    return fallback;
+  };
+
+  const buildPreviewSnippet = (raw) => {
+    const lines = raw.split(/\r?\n/);
+    const picked = [];
+    for (let i = 0; i < lines.length && picked.length < 3; i++) {
+      const t = lines[i].trim();
+      if (t) picked.push(t);
+    }
+    return picked.join("  ").slice(0, 180);
+  };
+
+  const TXT_SVG_FILE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg>';
+  const TXT_SVG_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
+  const TXT_SVG_COLLAPSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>';
+  const TXT_SVG_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const TXT_SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const TXT_SVG_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>';
+
+  const seenTxtContents = new WeakMap();
+  const utf8Encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+
+  const formatTxtMeta = (copy, lines, sizeStr) =>
+    copy.meta.replace("{lines}", lines.toLocaleString()).replace("{size}", sizeStr);
+
+  const upgradeLargeUserMessages = (root) => {
+    const scope = root || document;
+    const nodes = scope.querySelectorAll('[data-testid="conversation-view"] [data-testid="user-message-content"]');
+    if (!nodes.length) return;
+    const copy = getTxtCopy();
+    for (let i = 0; i < nodes.length; i++) {
+      const contentEl = nodes[i];
+      const host = contentEl.parentElement;
+      if (!host) continue;
+      const raw = contentEl.textContent || "";
+      const charLen = raw.length;
+      const prevLen = seenTxtContents.get(contentEl);
+      if (prevLen === charLen) continue;
+      seenTxtContents.set(contentEl, charLen);
+      const lines = charLen >= TXT_CHAR_THRESHOLD ? countLinesFast(raw) : charLen > 120 ? countLinesFast(raw) : 1;
+      if (charLen < TXT_CHAR_THRESHOLD && lines < TXT_LINE_THRESHOLD) continue;
+      const bytes = utf8Encoder ? utf8Encoder.encode(raw).length : charLen;
+      const sizeStr = formatBytes(bytes);
+      const fileName = deriveTxtFileName(raw, copy.untitled);
+      const preview = buildPreviewSnippet(raw);
+      if (host.getAttribute("data-cd-txt-host") !== "1") host.setAttribute("data-cd-txt-host", "1");
+      if (!host.hasAttribute("data-cd-txt-collapsed")) host.setAttribute("data-cd-txt-collapsed", "1");
+      const collapsed = host.getAttribute("data-cd-txt-collapsed") !== "0";
+      let card = host.querySelector(":scope > .cd-txt-doc-card");
+      if (!card) {
+        card = document.createElement("div");
+        card.className = "cd-txt-doc-card";
+        card.setAttribute("data-ag-plugin-ui", "1");
+        card.setAttribute("data-ag-no-i18n", "1");
+        host.appendChild(card);
+      }
+      card.setAttribute("data-cd-lines", String(lines));
+      card.setAttribute("data-cd-size", sizeStr);
+      card.setAttribute("data-cd-filename", fileName);
+      card.innerHTML =
+        '<div class="cd-txt-doc-head">' +
+          '<span class="cd-txt-doc-icon">' + TXT_SVG_FILE + "</span>" +
+          '<div class="cd-txt-doc-info">' +
+            '<div class="cd-txt-doc-name" title="' + escHtml(fileName) + '">' + escHtml(fileName) + "</div>" +
+            '<div class="cd-txt-doc-meta">' + escHtml(formatTxtMeta(copy, lines, sizeStr)) + "</div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="cd-txt-doc-preview"><span>' + escHtml(preview) + "</span></div>" +
+        '<div class="cd-txt-doc-actions">' +
+          '<button type="button" class="cd-txt-doc-btn" data-cd-txt-act="toggle">' +
+            (collapsed ? TXT_SVG_EXPAND : TXT_SVG_COLLAPSE) +
+            "<span>" + escHtml(collapsed ? copy.expand : copy.collapse) + "</span>" +
+          "</button>" +
+          '<button type="button" class="cd-txt-doc-btn" data-cd-txt-act="copy">' +
+            TXT_SVG_COPY +
+            "<span>" + escHtml(copy.copy) + "</span>" +
+          "</button>" +
+          '<button type="button" class="cd-txt-doc-btn" data-cd-txt-act="download">' +
+            TXT_SVG_DL +
+            "<span>" + escHtml(copy.download) + "</span>" +
+          "</button>" +
+        "</div>";
+    }
+  };
+
+  const syncTxtDocLabels = () => {
+    const copy = getTxtCopy();
+    document.querySelectorAll(".cd-txt-doc-card").forEach((card) => {
+      const host = card.parentElement;
+      const contentEl = host && host.querySelector(':scope > [data-testid="user-message-content"]');
+      const raw = contentEl ? contentEl.textContent || "" : "";
+      const lines = Number(card.getAttribute("data-cd-lines") || "1") || 1;
+      const sizeStr = card.getAttribute("data-cd-size") || "0 B";
+      const fileName = deriveTxtFileName(raw, copy.untitled);
+      card.setAttribute("data-cd-filename", fileName);
+      const nameEl = card.querySelector(".cd-txt-doc-name");
+      if (nameEl) {
+        nameEl.textContent = fileName;
+        nameEl.setAttribute("title", fileName);
+      }
+      const metaEl = card.querySelector(".cd-txt-doc-meta");
+      if (metaEl) metaEl.textContent = formatTxtMeta(copy, lines, sizeStr);
+      const collapsed = !host || host.getAttribute("data-cd-txt-collapsed") !== "0";
+      const tBtn = card.querySelector('[data-cd-txt-act="toggle"]');
+      if (tBtn) {
+        tBtn.innerHTML = (collapsed ? TXT_SVG_EXPAND : TXT_SVG_COLLAPSE) + "<span>" + escHtml(collapsed ? copy.expand : copy.collapse) + "</span>";
+      }
+      const cBtn = card.querySelector('[data-cd-txt-act="copy"]');
+      if (cBtn && cBtn.getAttribute("data-cd-copied") !== "1") {
+        cBtn.innerHTML = TXT_SVG_COPY + "<span>" + escHtml(copy.copy) + "</span>";
+      }
+      const dBtn = card.querySelector('[data-cd-txt-act="download"] > span');
+      if (dBtn) dBtn.textContent = copy.download;
+    });
+  };
+
+  const writeClipboardText = async (text) => {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {}
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {}
+    ta.remove();
+    return ok;
+  };
+
+  const onTxtCardClick = (ev) => {
+    const btn = ev.target && ev.target.closest && ev.target.closest(".cd-txt-doc-btn[data-cd-txt-act]");
+    if (!btn) return;
+    const card = btn.closest(".cd-txt-doc-card");
+    const host = card && card.parentElement;
+    const contentEl = host && host.querySelector(':scope > [data-testid="user-message-content"]');
+    if (!card || !host || !contentEl) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const act = btn.getAttribute("data-cd-txt-act");
+    const copy = getTxtCopy();
+    if (act === "toggle") {
+      const nextCollapsed = host.getAttribute("data-cd-txt-collapsed") === "0" ? "1" : "0";
+      host.setAttribute("data-cd-txt-collapsed", nextCollapsed);
+      const isCol = nextCollapsed === "1";
+      btn.innerHTML = (isCol ? TXT_SVG_EXPAND : TXT_SVG_COLLAPSE) + "<span>" + escHtml(isCol ? copy.expand : copy.collapse) + "</span>";
+      return;
+    }
+    const raw = contentEl.textContent || "";
+    if (act === "copy") {
+      writeClipboardText(raw).then(() => {
+        btn.setAttribute("data-cd-copied", "1");
+        btn.innerHTML = TXT_SVG_CHECK + "<span>" + escHtml(copy.copied) + "</span>";
+        if (btn._cdCopyTimer) window.clearTimeout(btn._cdCopyTimer);
+        btn._cdCopyTimer = window.setTimeout(() => {
+          if (!btn.isConnected) return;
+          btn.removeAttribute("data-cd-copied");
+          const latest = getTxtCopy();
+          btn.innerHTML = TXT_SVG_COPY + "<span>" + escHtml(latest.copy) + "</span>";
+        }, 1400);
+      });
+      return;
+    }
+    if (act === "download") {
+      const rawName = card.getAttribute("data-cd-filename") || copy.untitled;
+      const safeName = /\.txt$/i.test(rawName) ? rawName : rawName + ".txt";
+      const blob = new Blob([raw], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = safeName;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+  };
+
+  const onPageHideFlush = () => flushAllPatchedEditors();
+  document.addEventListener("click", onTxtCardClick, false);
+  window.addEventListener("pagehide", onPageHideFlush, { passive: true });
 
   // Offline fallback for [data-testid="model-selector-icon"] when external gstatic.com fails and React unmounts <img>
   const watchedIcons = new WeakSet();
@@ -1911,6 +2353,7 @@
     if (document.hidden) return;
     try {
       tagComposers();
+      upgradeLargeUserMessages(document);
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
         syncViewAuxTags(view);
         const region = view.lastElementChild;
@@ -1981,6 +2424,7 @@
   const pruneViews = () => {
     if (document.hidden) return;
     try {
+      flushAllPatchedEditors();
       let needScan = false;
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
       for (let i = 0; i < views.length; i++) {
@@ -2008,10 +2452,32 @@
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
   _bus.cascadeHandlers.push(queueScan);
-  _bus.visHandlers.push(scan);
+  _bus.langHandlers.push(syncTxtDocLabels);
+  _bus.visHandlers.push(() => {
+    if (document.hidden) flushAllPatchedEditors();
+    else scan();
+  });
   _bus.slowTicks.push(pruneViews);
 
   onClean(() => {
+    document.removeEventListener("click", onTxtCardClick, false);
+    window.removeEventListener("pagehide", onPageHideFlush);
+    for (const [, st] of patchedEditors) {
+      st.flushAll && st.flushAll();
+      if (st.lexEl && st.onFocusOut) st.lexEl.removeEventListener("focusout", st.onFocusOut);
+      delete st.upd.add;
+      delete st.upd.delete;
+      const items = Array.from(st.upd);
+      st.upd.clear();
+      for (let i = 0; i < items.length; i++) {
+        const orig = st.wrapToOrig.get(items[i]) || items[i];
+        st.origAdd.call(st.upd, orig);
+      }
+      st.origToWrap.clear();
+      st.wrapToOrig.clear();
+    }
+    patchedEditors.clear();
+    document.querySelectorAll(".cd-txt-doc-card").forEach((el) => el.remove());
     regionObserver.disconnect();
     viewportObserver.disconnect();
     contentObserver.disconnect();
@@ -2023,7 +2489,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -2904,6 +3370,7 @@
         const tid = node.getAttribute("data-testid") || "";
         if (tid) {
           if (tid === "user-message") {
+            layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           } else if (tid === "home-greeting") {
@@ -2933,6 +3400,7 @@
         if (node.firstElementChild) {
           if (!settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
           if (node.querySelector('[data-testid="user-message"]')) {
+            layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }

@@ -216,3 +216,28 @@ test("companion global prompts enforce 4-section cadence, autonomous skill routi
   assert.doesNotMatch(promptZh, forbidden, "prompts/GEMINI.md must remain 100% universal and privacy-clean");
   assert.doesNotMatch(promptEn, forbidden, "prompts/GEMINI.en.md must remain 100% universal and privacy-clean");
 });
+
+test("large composer text anti-jank guards and auto-collapsed .txt document card preserve 5-locale parity and hot-reload cleanup", () => {
+  assert.match(
+    css,
+    /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-lexical-editor="true"\]\s*\{[^}]*contain:\s*layout style\s*!important;[^}]*transition:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-cd-comp-lex="1"\] div\s*\{[^}]*transition:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /\[data-cd-txt-host="1"\]\[data-cd-txt-collapsed="1"\] > \[data-testid="user-message-content"\]\s*\{\s*display:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /body\.dark \.cd-txt-doc-icon\s*\{[^}]*background-color:\s*#1D1D1D\s*!important;[^}]*color:\s*#D97757\s*!important/
+  );
+  assert.match(js, /patchLexicalComposer/);
+  assert.match(js, /input-draft-sync/);
+  assert.match(js, /history-merge/);
+  assert.match(js, /upgradeLargeUserMessages/);
+  assert.match(js, /TXT_DOC_LABELS/);
+  assert.match(js, /data-cd-txt-collapsed/);
+});

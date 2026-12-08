@@ -163,9 +163,23 @@ try {
   const wk = extractConstObj(statusSrc, "WORKING_LABELS");
   const divSrc = readUtf8("src/js/80-new-divider.js");
   const dv = extractConstObj(divSrc, "DIVIDER_LABELS");
+  const layoutSrc = readUtf8("src/js/30-layout-fixes.js");
+  const txtLabels = extractConstObj(layoutSrc, "TXT_DOC_LABELS");
   for (const loc of expectedLocales) {
     if (!wk || !wk[loc]) fail(`WORKING_LABELS: missing locale "${loc}"`);
     if (!dv || !dv[loc] || !dv[loc].text || !dv[loc].aria) fail(`DIVIDER_LABELS: missing locale/fields for "${loc}"`);
+    if (!txtLabels || !txtLabels[loc]) {
+      fail(`TXT_DOC_LABELS: missing locale "${loc}"`);
+    } else {
+      for (const k of ["untitled", "meta", "expand", "collapse", "copy", "copied", "download"]) {
+        if (typeof txtLabels[loc][k] !== "string" || !txtLabels[loc][k].trim()) {
+          fail(`TXT_DOC_LABELS.${loc}.${k}: must be a non-empty string`);
+        }
+      }
+      if (!txtLabels[loc].meta.includes("{lines}") || !txtLabels[loc].meta.includes("{size}")) {
+        fail(`TXT_DOC_LABELS.${loc}.meta: must include "{lines}" and "{size}" placeholders`);
+      }
+    }
   }
 } catch (err) {
   fail(`L10n parity check error: ${err.message}`);

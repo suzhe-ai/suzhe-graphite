@@ -5,6 +5,20 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.6] - 2026-12-08
+
+Eliminates multi-thousand-line composer typing/cursor jank and automatically folds large sent user messages (`>= 1,200` chars or `>= 28` lines) into interactive `.txt` document cards with 5-locale Expand / Copy / Download controls.
+
+### Added
+- **Auto-collapsed `.txt` document card for large sent user messages (`src/js/30-layout-fixes.js`, `70-tooltip-and-observer.js`, `src/css/60-timeline-and-step-plan.css`, `scripts/lint.mjs`)**:
+  - Sent user bubbles (`[data-testid="user-message-content"]`) exceeding `1,200` characters or `28` lines automatically collapse on first microtask into a dual-theme `.cd-txt-doc-card` displaying an auto-derived `<first-line-title>.txt` filename, `TXT · {lines} · {size}` UTF-8 byte metrics, a crisp 2-line monospace snippet preview, and one-click **Expand / Collapse**, **Copy** (with instant green checkmark feedback), and **Download `.txt`** actions across all 5 locales (`en`, `zh-CN`, `zh-TW`, `ja`, `ko`, enforced by `scripts/lint.mjs`).
+  - Removes multi-thousand-line text nodes from the chat scroll container's active layout & paint tree while collapsed (`100,276px → 147px`, `-99.85%` layout height on a `1,520`-line message), while keeping the full raw prompt untouched for model submission, native copy/edit/fork, and on-demand bounded (`340px`) expansion; responsive `min(392px, calc(100vw - 64px))` sizing fits down to `375px` narrow panes cleanly.
+
+### Fixed
+- **Large-text composer typing & cursor-movement lag (`src/js/30-layout-fixes.js`, `src/css/70-composer-pill-and-home.css`)**:
+  - Wrapped Lexical `_listeners.update` idempotently (with full `Set.prototype.add`/`delete` plugin-unmount safety and lossless `onClean` hot-reload restoration) to short-circuit `O(N)` `history-merge` text walks, `input-draft-sync` `toJSON()`, and legacy `/recipe` AST serialization on pure selection/cursor moves (`dirtyElements.size === 0 && dirtyLeaves.size === 0`), while coalescing `input-draft-sync` (`700ms`) and decorator-free `/recipe` scans (`600ms`) on long drafts with immediate `focusout` / `visibilitychange` / `pagehide` flush (`12.6ms → 2.9ms`, `-77%` on `800`-line / `75k`-char input).
+  - Stripped residual `transition-all` layout transitions inside `[data-cd-comp-lex="1"]` wrappers and applied `contain: layout style` on `[data-lexical-editor="true"]` to isolate multi-hundred-paragraph reflows inside the scrollable editor box.
+
 ## [1.6.5] - 2026-12-08
 
 Upgrades the optional bilingual companion global prompts (`prompts/GEMINI.md` and `prompts/GEMINI.en.md`) with autonomous official skill & native tool orchestration and dynamic future-skill discovery.
@@ -265,6 +279,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3
