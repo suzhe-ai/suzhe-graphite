@@ -414,3 +414,11 @@ Issues and pull requests (especially macOS, Linux, and 4K/HiDPI screenshot repor
 ## Acknowledgements
 
 - [chuanban Antigravity theme patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (MIT): runtime injection, hot reload, local read-only telemetry store, and Chinese localisation. `suzhe-graphite` is built on its `user/` extension layer.
+
+
+## Ecosystem & Free Tools by SuZhe AI
+
+- **[AI Dev Setup & Troubleshooting Guide (`suzhe-ai/ai-dev-setup-guide`)](https://github.com/suzhe-ai/ai-dev-setup-guide)** — Bilingual (中文/EN) fixes for OpenAI Codex `Reconnecting`, Stripe declines, Gemini activation, and 2FA.
+- **[Open-Source & Free Tools Hub (`suzhe.ai/opensource`)](https://suzhe.ai/opensource)** — Free browser-local 2FA generator (`/2fa`), free `@suzhe.ai` inbox (`/mail`), and Codex troubleshooting (`/gptfix`).
+- **[2026 AI Subscription Comparison (`suzhe.ai/ai-compare`)](https://suzhe.ai/ai-compare)** ([EN](https://suzhe.ai/en/ai-compare) · [RU](https://suzhe.ai/ru/ai-compare)) — Live pricing and warranty comparison for ChatGPT Plus/Pro/Business, Gemini Pro/Ultra, Claude, and Grok.
+- **[Reseller REST API (`suzhe.ai/agent-api`)](https://suzhe.ai/agent-api)** ([EN](https://suzhe.ai/en/agent-api) · [RU](https://suzhe.ai/ru/agent-api)) — Automated CDK delivery with USDT (BEP20) settlement.
