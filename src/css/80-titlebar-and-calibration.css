@@ -239,9 +239,10 @@ html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[dat
   padding: 3px 0 !important;
 }
 
-/* Re-center 28px icons vertically inside the 43px single-row pill (cy matches placeholder 964.5) */
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"] {
-  margin: 0 0 7px 9px !important;
+  align-self: center !important;
+  justify-self: start !important;
+  margin: 0 0 0 10px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-actions="1"] {

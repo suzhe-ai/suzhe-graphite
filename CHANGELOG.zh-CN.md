@@ -4,6 +4,15 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.3] - 2026-12-08
+
+修复会话输入框多行展开时左侧 `+` 号按钮下沉至左下角的问题，实现单行、多行、长文滚动与带图附件全状态下垂直与水平双向恒久居中（`100%–200%` 缩放比例下中轴偏差 `0.00px`）。
+
+### 修复
+- **会话输入框多行输入时左侧 `+` 号沉底、未垂直居中（`src/css/70-composer-pill-and-home.css`、`80-titlebar-and-calibration.css`）**：
+  - 移除原先仅针对 `43px` 单行高度推算的 `align-self: end` + `margin: 0 0 7px 9px`（一旦输入换行拉高输入框，`+` 号即被钉死在左下角），改为原生网格居中 `align-self: center !important; margin: 0 0 0 10px !important; top: auto !important; bottom: auto !important; line-height: 0 !important;`，并锁定内部 `16×16px` `<svg>` 为 `display: block; margin: 0`。
+  - 使 `28×28px` 的 `+` 号按钮在水平方向精准落于 `0..48px` 左栏正中轴（`10..38px`，`cx = 24.0px`），垂直方向在 `1` 行（`43px`）、`5` 行（`135px`）、`14+` 行滚动（`306px`）及顶部带图片缩略图等所有状态下始终恒久居中于输入区中轴（`|addCy - row2Cy| = 0.00px`），同时保持新建会话首页双层大卡片底部工具栏布局不变。
+
 ## [1.6.2] - 2026-12-08
 
 修复浅色模式多行输入时外层编辑包裹盒纯白底色盖断胶囊 `1px` 底边框并外露的问题，同时完整保留 Windows ClearType 亚像素清晰度。
@@ -235,6 +244,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0

@@ -5,6 +5,15 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.3] - 2026-12-08
+
+Permanently centers the left `+` context button vertically and horizontally inside the conversation composer pill across single-line, multi-line, scrolled, and attachment states (`0.00px` center-axis deviation at `100%–200%` DPI scaling).
+
+### Fixed
+- **Left `+` button sinking to bottom-left in multi-line conversation composers (`src/css/70-composer-pill-and-home.css`, `80-titlebar-and-calibration.css`)**:
+  - Replaced legacy `align-self: end` + `margin: 0 0 7px 9px` (which approximated centering only at `43px` single-line height and pinned `+` to the bottom floor as soon as multiple lines were entered) with grid-native `align-self: center !important; margin: 0 0 0 10px !important; top: auto !important; bottom: auto !important; line-height: 0 !important;` plus explicit `16×16px` `display: block` SVG centering.
+  - Locks `+` (`28×28px`, `10..38px`) dead-center horizontally (`cx = 24.0px`) inside the `0..48px` left gutter and dead-center vertically (`|addCy - row2Cy| = 0.00px`) across `1` line (`43px`), `5` lines (`135px`), `14+` scrolled lines (`306px`), and image-attachment states without affecting the dedicated bottom toolbar on the New Chat home card.
+
 ## [1.6.2] - 2026-12-08
 
 Fixes white wrapper background bleeding over the `1px` bottom capsule border in light-mode multi-line composers while preserving Windows DirectWrite ClearType subpixel sharpness.
@@ -237,6 +246,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0

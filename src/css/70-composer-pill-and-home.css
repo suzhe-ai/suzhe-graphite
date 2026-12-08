@@ -177,24 +177,53 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-c
   display: contents !important;
 }
 
-/* Left + button inside Row 2 Col 1 of pill */
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"] {
   grid-column: 1 !important;
   grid-row: 2 !important;
   position: relative !important;
   z-index: 1 !important;
-  align-self: end !important;
+  top: auto !important;
+  bottom: auto !important;
+  align-self: center !important;
   justify-self: start !important;
-  margin: 0 0 9px 9px !important;
+  margin: 0 0 0 10px !important;
   width: 28px !important;
   min-width: 28px !important;
   height: 28px !important;
+  min-height: 28px !important;
   padding: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  line-height: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   border-radius: 8px !important;
-  color: var(--cd-ink-2) !important;
+  color: #6B6760 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"] {
+  color: #A8A8A8 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"]:hover,
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"][aria-expanded="true"] {
+  background-color: #EFECE5 !important;
+  color: #1A1918 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"]:hover,
+html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"][aria-expanded="true"] {
+  background-color: #383838 !important;
+  color: #F3F3F3 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-add="1"] > svg {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
 }
 
 /* Right mic / voice / send-or-cancel cluster inside Row 2 Col 3..4 of pill */
