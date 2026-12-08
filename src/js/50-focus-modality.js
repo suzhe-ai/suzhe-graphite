@@ -69,13 +69,16 @@
     document.documentElement.setAttribute("data-cd-input", next);
   };
   const scan = () => {
+    let added = false;
     for (const sheet of document.styleSheets) {
       if (seen.has(sheet)) continue;
       seen.add(sheet);
+      added = true;
       try {
         collect(sheet);
       } catch {}
     }
+    if (!added) return;
     for (const rec of records) apply(rec);
   };
 

@@ -4,6 +4,25 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.8] - 2026-12-08
+
+将上下文与额度入口统一收敛为顶栏动态进度圆环（右侧大面板默认折叠），将官方模型额度（`Usage` / `模型额度`）锚定在右侧面板最底部并全套改用 `4px` 横向细进度条，上线左侧会话与折叠行 `0ms` `pointerdown` 瞬时响应及深浅双色微立体键帽/气泡质感，修复回到底部 `↓` 箭头按压跳动，并消除长对话 JS 热路径与内存 GC 暗耗。
+
+### 新增
+- **顶栏动态进度圆环入口 + 右侧面板最底部横向官方模型额度条（`src/js/20-usage-rail.js`、`src/css/10-usage-rail.css`、`70-composer-pill-and-home.css`、`80-titlebar-and-calibration.css`）**：
+  - 将顶栏 `Toggle Overview Panel` 左侧的 `.cd-rail-btn` 升级为实时上下文动态进度圆环（常态 / `>=75%` 琥珀预警 / `>=90%` 红色告急），隐藏输入框右下角重复圆圈并让 `Turbo` 贴齐右缘；右侧大面板升级为默认折叠（`cd.rail.open.v2`），折叠态下零面板 DOM 渲染、零额度请求。
+  - 无缝桥接客户端官方模型额度数据（`Gemini Models` 与 `Claude and GPT models` 的每周、`5h`、每日剩余百分比与重置倒计时，仅在展开面板且缓存超 `45s` 时按需刷新），将其锚定在右侧面板最底部（默认展开），彻底移除内部小圆圈，统一采用与上方 `Context` 一致的 `4px` 横向细进度条（充足绿 / 预警琥珀 / 告急红 / 禁用灰四态），完整覆盖 5 语种（每语种扩充至 `61` 词条）。
+- **`0ms` `pointerdown` 瞬时切换与深浅双色微立体材质升级（`src/js/10-graphite-core.js`、`70-tooltip-and-observer.js`、`src/css/00-base-and-settings.css`、`40-typography-and-markdown.css`、`50-light-theme.css`）**：
+  - 左侧栏会话切换与对话内工具/思考折叠行改为左键按下（`pointerdown` `0ms`）即刻响应，按下瞬间新行乐观锁定选中态（`data-cd-opt-sel`）、旧行同步熄灭（`data-cd-opt-desel`），并在 React 提交 `data-selected` 当帧由 `MutationObserver` 即时对账清零，彻底消除松手后的掉色闪烁（完整保留右键菜单、`Ctrl`/`Cmd+点击` 分屏、悬浮操作按钮与双击重命名）。
+  - 剥离 `conversation-view`、`autoscroll-viewport` 与顶栏工具条上的 `500ms` 布局慢滑过渡；左侧选中项升至 `500` 字重并补齐微立体键帽顶光（深色 `#2E2E2D` + 顶部内高光，浅色 `#FFFFFF` 浮起白卡 + 细描边微阴影），已发送用户消息气泡 `.agy-user-bubble` 同步补齐 `1px` 顶部微高光与内收边，侧栏与右侧面板边界收敛为低对比度光学细线。
+
+### 修复
+- **上滑后点击「回到底部 `↓`」圆形按钮向右跳动 `+16px`（`src/css/00-base-and-settings.css`、`40-typography-and-markdown.css`）**：
+  - 将原先覆盖官方 `transform: translate(-50%, 0)` 居中的 `:active { transform: scale(0.97) }` 改为独立 CSS `scale: 0.94` + `transform-origin: 0% 50%`，实测按压全程水平与垂直中心偏移 `0.00px`。
+- **长对话 JS 热路径/内存 GC 暗耗与低配电脑合成层减负（`src/js/20-usage-rail.js`、`30-layout-fixes.js`、`50-focus-modality.js`、`70-tooltip-and-observer.js`、`80-new-divider.js`、`src/css/10-usage-rail.css`、`30-motion-and-indicators.css`）**：
+  - `80-new-divider.js` 改用 `TreeWalker` 定长首文本采样（`headNormText`，读够 `32/40` 字符即停）与在看会话尾部合并快照（`652 KB` 36 轮重度会话连续 50 次跳步耗时由 `38.9ms` 降至 `0.4ms`，临时字符串分配削减 `99.5%`）；`30-layout-fixes.js` 对历史用户消息新增 `O(1)` 节点签名跳过（`0` 次重复 `.textContent` 全文拼接）并去重同微任务 `tagComposers`；`70-tooltip-and-observer.js` 将单条变更最多 6 次 `.closest()` 合并为单次位掩码判定（`classifyTargetZone`）与批次指针缓存；`20-usage-rail.js` 在右侧面板折叠态下跳过 `<template>` HTML 解析（`readFoldedCtxPct`）。
+  - 对隐藏的 `overlay-scrollbar` 启用 `contain: layout style paint`、折叠态关闭 `.cd-dot.cd-live` 后台脉冲、去除输入框聚焦 `box-shadow` CPU 光栅化过渡，并修复 `prefers-reduced-motion: reduce` 下转圈 `scale(0.5)` 尺寸，同时 100% 保持所有可见转圈与流光字在窗口失焦时流畅运转不冻结。
+
 ## [1.6.7] - 2026-12-08
 
 新增「输入框粘贴大段文字当场转为左上角方形 `TXT` 文档卡片」（输入框 `0` 行撑高、`0ms` 卡顿，支持空框直接发送或下方补充打字无损合并发送），并将 Lexical `_listeners.update` 监听器加速扩展适配至 `Map` 注册表结构。
@@ -290,6 +309,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.7...v1.6.8
 [1.6.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5

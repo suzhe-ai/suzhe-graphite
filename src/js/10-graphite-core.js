@@ -565,7 +565,10 @@
     }
     return sidebar;
   };
-  const resizeObserver = new ResizeObserver(() => writeSidebarWidth());
+  const resizeObserver = new ResizeObserver(() => {
+    writeSidebarWidth();
+    syncSidebarScrollTop();
+  });
   const syncSidebarScrollTop = () => {
     const nav = document.querySelector('[data-testid="sidebar-navigation-items"]');
     const navWrap = nav && nav.parentElement;
@@ -657,6 +660,13 @@
   const attachSidebar = () => {
     const sidebar = document.querySelector(".bg-sidebar");
     const bar = document.querySelector(".agy-shell > .shrink-0 > .min-w-0");
+    if (
+      sidebar === observedSidebar &&
+      bar === titlebar &&
+      (!sidebar || sidebar.getAttribute("data-cd-sb-host") === "1")
+    ) {
+      return;
+    }
     syncSidebarScrollTop();
     syncSidebarSpinRows();
     if (sidebar === observedSidebar && bar === titlebar) return;
@@ -671,11 +681,119 @@
   _bus.slowTicks.push(attachSidebar);
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
+  let optSelTimer = 0;
+  let suppressClickTarget = null;
+  let suppressClickUntil = 0;
+  let inInstantPress = false;
+
+  const clearOptimisticSidebarSel = () => {
+    if (optSelTimer) {
+      window.clearTimeout(optSelTimer);
+      optSelTimer = 0;
+    }
+    document.querySelectorAll("[data-cd-opt-sel]").forEach((el) => el.removeAttribute("data-cd-opt-sel"));
+    document.querySelectorAll("[data-cd-opt-desel]").forEach((el) => el.removeAttribute("data-cd-opt-desel"));
+  };
+
+  const reconcileOptimisticSidebarSel = () => {
+    const optRow = document.querySelector('[data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]');
+    if (!optRow || optRow.getAttribute("data-selected") === "true") {
+      clearOptimisticSidebarSel();
+    }
+  };
+
+  _bus.splitHandlers.push(reconcileOptimisticSidebarSel);
+  _bus.cascadeHandlers.push(reconcileOptimisticSidebarSel);
+
+  const onInstantPointerDown = (event) => {
+    if (
+      inInstantPress ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.isPrimary === false ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const tgt = event.target;
+    if (!tgt || !tgt.closest) return;
+    if (tgt.closest('input, textarea, [contenteditable="true"], [role="menuitem"], .agy-row-actions')) return;
+
+    const row = tgt.closest('[data-testid="conversation-row-sidebar"]');
+    if (row) {
+      if (tgt.closest("button")) return;
+      const anchor = row.querySelector('a[href^="/c/"]');
+      if (!anchor) return;
+      if (row.getAttribute("data-selected") === "true" && !row.hasAttribute("data-cd-split-secondary")) return;
+
+      clearOptimisticSidebarSel();
+      const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
+      list
+        .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
+        .forEach((prev) => {
+          if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
+        });
+      row.setAttribute("data-cd-opt-sel", "1");
+      optSelTimer = window.setTimeout(clearOptimisticSidebarSel, 420);
+
+      suppressClickTarget = anchor;
+      suppressClickUntil = performance.now() + 560;
+      inInstantPress = true;
+      try {
+        anchor.click();
+      } finally {
+        inInstantPress = false;
+      }
+      return;
+    }
+
+    const colBtn = tgt.closest(
+      '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="worked-for-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]'
+    );
+    if (colBtn && !colBtn.disabled && colBtn.getAttribute("aria-disabled") !== "true") {
+      if (tgt.closest('a[href], [role="button"]:not([data-testid$="-collapsible"])')) return;
+      suppressClickTarget = colBtn;
+      suppressClickUntil = performance.now() + 560;
+      inInstantPress = true;
+      try {
+        colBtn.click();
+      } finally {
+        inInstantPress = false;
+      }
+    }
+  };
+
+  const onSuppressDuplicateInstantClick = (event) => {
+    if (inInstantPress) return;
+    if (!suppressClickTarget || performance.now() > suppressClickUntil) {
+      suppressClickTarget = null;
+      return;
+    }
+    const tgt = event.target;
+    if (
+      tgt === suppressClickTarget ||
+      (tgt && suppressClickTarget.contains && suppressClickTarget.contains(tgt))
+    ) {
+      suppressClickTarget = null;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  };
+
+  document.addEventListener("pointerdown", onInstantPointerDown, true);
+  document.addEventListener("click", onSuppressDuplicateInstantClick, true);
+
   onClean(() => {
     if (sbSpinRaf) cancelAnimationFrame(sbSpinRaf);
     sbSpinRaf = 0;
     if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
     sbNudgeTimer = 0;
+    clearOptimisticSidebarSel();
+    document.removeEventListener("pointerdown", onInstantPointerDown, true);
+    document.removeEventListener("click", onSuppressDuplicateInstantClick, true);
     for (const tid of launchTimers) clearTimeout(tid);
     launchTimers.clear();
     lastNewest = null;

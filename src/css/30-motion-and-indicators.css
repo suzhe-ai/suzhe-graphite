@@ -409,11 +409,17 @@ html[data-ag-window-hidden="1"] .cd-instant-row .cd-instant-text,
 html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .animate-shimmer-text,
 html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-mask,
 html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-track,
+html[data-ag-window-hidden="1"] .animate-spin,
+html[data-ag-window-hidden="1"] .animate-pulse,
+html[data-ag-window-hidden="1"] .animate-ping,
+html[data-ag-window-hidden="1"] .animate-bounce,
+html[data-ag-window-hidden="1"] [data-agent-state-dot],
 html[data-ag-window-hidden="1"] .cd-rail .cd-rail-inner,
 html[data-ag-window-hidden="1"] .cd-rail .cd-stack > span,
 html[data-ag-window-hidden="1"] .cd-rail .cd-minibar > i {
   animation-play-state: paused !important;
   transition: none !important;
+  will-change: auto !important;
 }
 
 html[data-ag-window-hidden="1"] .agy-user-bubble-frame.cd-imessage-launch,
@@ -429,8 +435,6 @@ html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launch
 
 @media (prefers-reduced-motion: reduce) {
   .cd-dot-ind,
-  .cd-dot-ind > i.cd-mdot,
-  [data-testid="status-loading-spinner"]::before,
   .cd-instant-row .cd-instant-text,
   [data-testid="conversation-view"] .shimmer-text-mask,
   [data-testid="conversation-view"] .shimmer-text-track,
@@ -443,6 +447,20 @@ html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launch
   [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
     animation: none !important;
     transform: none !important;
+    will-change: auto !important;
+  }
+
+  [data-testid="status-loading-spinner"]::before {
+    animation: none !important;
+    transform: scale(0.5) !important;
+    will-change: auto !important;
+  }
+
+  .cd-dot-ind > i.cd-mdot {
+    animation: none !important;
+    transform: translate3d(var(--cd-dx, 0px), var(--cd-dy, 0px), 0) scale(0.82) !important;
+    opacity: 0.85 !important;
+    will-change: auto !important;
   }
 }
 

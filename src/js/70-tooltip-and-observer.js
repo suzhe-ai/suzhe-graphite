@@ -122,6 +122,24 @@
     '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"], .animate-shimmer-text';
   const STATUS_REM_SEL = STATUS_HIT_SEL + ", .cd-dot-ind, [data-cd-stage]";
 
+  const classifyTargetZone = (el) => {
+    let flags = 0;
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+      if (cur.hasAttribute("data-ag-plugin-ui") || cur.getAttribute("data-lexical-editor") === "true") return 1;
+      const tid = cur.getAttribute("data-testid");
+      if (tid === "conversation-list-sidebar") flags |= 2;
+      if (cur.hasAttribute("data-markdown-root")) flags |= 4;
+      const cl = cur.classList;
+      if (cl) {
+        if (cl.contains("settings-modal-container")) flags |= 8;
+        if (cl.contains("surface-composer")) flags |= 16;
+        if (cl.contains("compact-tooltip")) flags |= 32;
+      }
+      if ((flags & 32) === 0 && cur.getAttribute("role") === "tooltip") flags |= 32;
+    }
+    return flags;
+  };
+
   const rootObserver = new MutationObserver((records) => {
     let stylesChanged = false;
     let splitChanged = false;
@@ -133,15 +151,28 @@
     let railChanged = false;
     let tipChanged = false;
     let sbSpinChanged = false;
+    let prevTgt = null;
+    let prevZone = 0;
 
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
       const tgt = r.target;
+      let zone = 0;
       if (tgt && tgt.nodeType === 1) {
-        if (tgt.closest('[data-ag-plugin-ui], [data-lexical-editor="true"]')) continue;
-        if (tgt.closest('[data-testid="conversation-list-sidebar"]')) {
+        if (tgt === prevTgt) {
+          zone = prevZone;
+        } else {
+          zone = classifyTargetZone(tgt);
+          prevTgt = tgt;
+          prevZone = zone;
+        }
+        if (zone === 1) continue;
+        if (zone & 2) {
           if (r.type === "childList" || (r.type === "attributes" && tgt.getAttribute("data-testid") === "status-loading-spinner")) {
             sbSpinChanged = true;
+          }
+          if (r.type === "attributes" && (r.attributeName === "data-selected" || r.attributeName === "data-pane-unfocused")) {
+            splitChanged = true;
           }
           continue;
         }
@@ -177,13 +208,12 @@
         stylesChanged = true;
         continue;
       }
-      let inMd = false;
-      if (tgt && tgt.nodeType === 1) {
-        inMd = !!tgt.closest("[data-markdown-root]");
-        if (!inMd && !settingsChanged && tgt.closest(".settings-modal-container")) settingsChanged = true;
-        if (!inMd && !layoutChanged && tgt.closest && tgt.closest(".surface-composer")) layoutChanged = true;
-        if (!inMd && !railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
-        if (!inMd && !tipChanged && (tgt.getAttribute("role") === "tooltip" || (tgt.classList && tgt.classList.contains("compact-tooltip")) || (tgt.closest && tgt.closest('[role="tooltip"], .compact-tooltip')))) tipChanged = true;
+      const inMd = (zone & 4) !== 0;
+      if (!inMd && tgt && tgt.nodeType === 1) {
+        if (!settingsChanged && (zone & 8)) settingsChanged = true;
+        if (!layoutChanged && (zone & 16)) layoutChanged = true;
+        if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
+        if (!tipChanged && (zone & 32)) tipChanged = true;
       }
 
       const added = r.addedNodes;

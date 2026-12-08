@@ -16,6 +16,44 @@
     let hiddenAt = 0;
     let rafId = 0;
     let recheckTimer = 0;
+    let activeSnapTimer = 0;
+
+    const isWsCode = (c) =>
+      c === 32 ||
+      c === 10 ||
+      c === 13 ||
+      c === 9 ||
+      c === 12 ||
+      c === 11 ||
+      c === 160 ||
+      (c >= 0x2000 &&
+        (c <= 0x200a || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000 || c === 0xfeff));
+
+    const headNormText = (root, maxLen) => {
+      if (!root) return "";
+      const walker = document.createTreeWalker(root, 4);
+      let out = "";
+      let pendingSpace = false;
+      let node;
+      while ((node = walker.nextNode())) {
+        const val = node.nodeValue;
+        if (!val) continue;
+        for (let i = 0; i < val.length; i++) {
+          if (isWsCode(val.charCodeAt(i))) {
+            if (out.length > 0) pendingSpace = true;
+          } else {
+            if (pendingSpace) {
+              out += " ";
+              pendingSpace = false;
+              if (out.length >= maxLen) return out;
+            }
+            out += val[i];
+            if (out.length >= maxLen) return out;
+          }
+        }
+      }
+      return out;
+    };
 
     const isShown = (v) => v.isConnected && !v.hidden && (v.offsetParent !== null || getComputedStyle(v).display !== "none");
 
@@ -61,7 +99,7 @@
         const ar = turn.querySelector('[data-testid="agent-response"]');
         if (!um && !ar) continue;
         const tIdx = turnCount++;
-        const umFp = (um ? um.textContent || "" : "").trim().replace(/\s+/g, " ").slice(0, 32);
+        const umFp = headNormText(um, 32);
         lastTurnUmFp = umFp;
         if (!ar) continue;
         const body = ar.querySelector(':scope > div:not([data-testid="turn-cards-container"])');
@@ -70,10 +108,10 @@
         for (let j = 0; j < bKids.length; j++) {
           const el = bKids[j];
           if (el.hasAttribute("data-ag-plugin-ui")) continue;
-          const txt = (el.textContent || "").trim().replace(/\s+/g, " ");
+          const txt = headNormText(el, 40);
           if (!txt) continue;
           const tag = el.getAttribute("data-testid") || el.tagName;
-          const fp = umFp + "|" + tag + "|" + txt.slice(0, 40);
+          const fp = umFp + "|" + tag + "|" + txt;
           items.push({ el, parent: body, turnIdx: tIdx, fp });
           fps.push(fp);
         }
@@ -185,6 +223,25 @@
       }, ms);
     };
 
+    const clearActiveSnapTimer = () => {
+      if (activeSnapTimer) {
+        window.clearTimeout(activeSnapTimer);
+        activeSnapTimer = 0;
+      }
+    };
+
+    const scheduleActiveSnap = (cidSnapshot) => {
+      if (activeSnapTimer) return;
+      activeSnapTimer = window.setTimeout(() => {
+        activeSnapTimer = 0;
+        if (document.hidden || activeCid !== cidSnapshot || dividerShownCid === cidSnapshot || pendingCheck) return;
+        const v = getPrimaryView();
+        if (!v || getCid(v) !== cidSnapshot) return;
+        const col = collectBlocks(v);
+        if (col.turnCount > 0 || col.fps.length > 0) remember(cidSnapshot, toSnap(col));
+      }, 280);
+    };
+
     const evaluate = () => {
       rafId = 0;
       if (document.hidden) return;
@@ -193,6 +250,7 @@
       const now = performance.now();
 
       if (cid !== activeCid) {
+        clearActiveSnapTimer();
         if (!cid) {
           if (candidateCid !== cid) {
             candidateCid = cid;
@@ -227,9 +285,8 @@
         dividerShownCid = "";
       }
 
-      const col = collectBlocks(view);
-
       if (pendingCheck && pendingCheck.cid === cid) {
+        const col = collectBlocks(view);
         if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) return;
         const firstNew = now <= pendingCheck.deadline ? findFirstNewItem(pendingCheck.base, col) : null;
         if (firstNew && firstNew.el.parentElement === firstNew.parent) {
@@ -246,8 +303,14 @@
         return;
       }
 
-      // Actively viewing: keep the "seen" baseline fresh (frozen while an unread divider is displayed)
-      if (dividerShownCid !== cid && (col.turnCount > 0 || col.fps.length > 0)) remember(cid, toSnap(col));
+      if (dividerShownCid !== cid) {
+        if (!seenMap.has(cid)) {
+          const col = collectBlocks(view);
+          if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+        } else {
+          scheduleActiveSnap(cid);
+        }
+      }
     };
 
     const scheduleEval = () => {
@@ -349,6 +412,7 @@
     onClean(() => {
       if (rafId) cancelAnimationFrame(rafId);
       if (recheckTimer) window.clearTimeout(recheckTimer);
+      clearActiveSnapTimer();
       document.removeEventListener("visibilitychange", onVisChange);
       document.removeEventListener("pointerdown", onPointerDownCapture, true);
       document.removeEventListener("keydown", onComposerKey, true);

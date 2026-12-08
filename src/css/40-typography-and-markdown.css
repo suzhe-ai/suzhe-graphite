@@ -47,7 +47,11 @@ html:is(#cd#cd#cd, *) body .surface-composer .transition-all {
 
 html:is(#cd#cd#cd, *) body .agy-user-bubble,
 html:is(#cd#cd#cd, *) body [data-testid="step-plan"],
-html:is(#cd#cd#cd, *) body [data-testid="queued-messages-card"] {
+html:is(#cd#cd#cd, *) body [data-testid="queued-messages-card"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"],
+html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"],
+html:is(#cd#cd#cd, *) body [data-testid="pane-titlebar-toolbar"],
+html:is(#cd#cd#cd, *) body [data-testid="sidebar-sash"] {
   transition: none !important;
 }
 
@@ -63,15 +67,13 @@ html:is(#cd#cd#cd#cd, *) body .agy-row-actions button {
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="input-cancel-button"],
-html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"],
-html:is(#cd#cd#cd#cd, *) body [data-autoscroll-overlay-host] > button {
+html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"] {
   transition: background-color 45ms var(--cd-ease), color 45ms var(--cd-ease), transform 55ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]):active,
 html:is(#cd#cd#cd#cd, *) body [data-testid="input-cancel-button"]:not(:disabled):not([aria-disabled="true"]):active,
-html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"]:not(:disabled):not([aria-disabled="true"]):active,
-html:is(#cd#cd#cd#cd, *) body [data-autoscroll-overlay-host] > button:not(:disabled):not([aria-disabled="true"]):active {
+html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"]:not(:disabled):not([aria-disabled="true"]):active {
   transition-duration: 0ms !important;
   transform: scale(0.97) !important;
 }
@@ -86,9 +88,15 @@ html:is(#cd#cd#cd#cd, *) body #ag-titlebar-quota-pill {
 @media (prefers-reduced-motion: reduce) {
   html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"]:active,
   html:is(#cd#cd#cd#cd, *) body [data-testid="input-cancel-button"]:active,
-  html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"]:active,
-  html:is(#cd#cd#cd#cd, *) body [data-autoscroll-overlay-host] > button:active {
+  html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"]:active {
     transform: none !important;
+  }
+
+  html:is(#cd#cd#cd#cd, *) body .agy-scroll-bottom:active,
+  html:is(#cd#cd#cd#cd, *) body button[data-ag-orig-aria-label^="Scroll to Bottom"]:active,
+  html:is(#cd#cd#cd#cd, *) body button[aria-label^="Scroll to Bottom"]:active,
+  html:is(#cd#cd#cd#cd, *) body [data-autoscroll-overlay-host] > button:active {
+    scale: 1 !important;
   }
 }
 
@@ -96,6 +104,12 @@ html:is(#cd#cd#cd, *) body [data-testid="user-message"],
 html:is(#cd#cd#cd, *) body [data-markdown-root],
 html:is(#cd#cd#cd, *) body [data-testid="step-plan"] {
   contain: style;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface,
+html:is(#cd#cd#cd, *) body .cd-txt-doc-card,
+html:is(#cd#cd#cd, *) body .cd-paste-doc-tile {
+  contain: layout style;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) {
@@ -356,9 +370,20 @@ html:is(#cd#cd#cd, *) body .animate-overview-panel {
 
 /* Disable scroll-fade mask-image gradients so top prose and scrolled sidebar lines keep full LCD ClearType */
 html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"],
-html:is(#cd#cd#cd, *) body [data-sidebar-scroll-container="true"] {
+html:is(#cd#cd#cd, *) body [data-sidebar-scroll-container="true"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-list-sidebar"] {
   mask-image: none !important;
   -webkit-mask-image: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="overlay-scrollbar"] {
+  overflow: hidden !important;
+  contain: layout style paint !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="overlay-scrollbar"][data-visible="false"]:not([data-hovered="true"]):not([data-dragging="true"]) {
+  will-change: auto !important;
+  visibility: hidden !important;
 }
 
 /* Opaque solid backgrounds on scroll containers (dark + light) — let turns paint straight into viewport backing layer without per-turn opaque cover boxes */

@@ -1,5 +1,5 @@
 (function initUsageRail() {
-  const LS_OPEN = "cd.rail.open";
+  const LS_OPEN = "cd.rail.open.v2";
   const LS_COLLAPSED = "cd.rail.collapsed";
   const LS_LANG = "cd.rail.lang";
   const RAIL_W = 280;
@@ -21,7 +21,10 @@
       rawNote: "Raw mode (data format changed)",
       usageKicker: "Usage", kpiCtx: "Context", kpiSpeed: "Speed", kpiCache: "Cache",
       collapseAll: "Collapse all", expandAll: "Expand all",
-      unitH: "h", unitM: "m", unitS: "s"
+      quota: "Usage", geminiModels: "Gemini Models", claudeGptModels: "Claude and GPT models",
+      weeklyLimit: "Weekly limit", dailyLimit: "Daily limit", timedLimit: "{n}{u} limit",
+      pctLeft: "{p}% left", resetsIn: "Resets in {t}", resetsSoon: "Resets in <1m",
+      unitD: "d", unitH: "h", unitM: "m", unitS: "s"
     },
     "zh-CN": {
       session: "会话", model: "模型", status: "状态", live: "生成中", idle: "空闲", turns: "轮次 / 调用",
@@ -31,11 +34,14 @@
       tokens: "Token 用量", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
       think: "思考", resp: "正文", merged: "思考与正文合并计数", steps: "步", outUnit: "输出",
       empty: "当前会话暂无用量数据，发送消息后会自动显示。", waiting: "正在读取用量数据…",
-      updated: "更新于", gen: "第 {n} 次调用", toggle: "用量面板 (Ctrl+Shift+U)", switchTitle: "切换用量面板语言",
+      updated: "更新于", gen: "第 {n} 次调用", toggle: "用量与额度面板 (Ctrl+Shift+U)", switchTitle: "切换用量面板语言",
       rawNote: "原始数据模式（数据格式已变更）",
       usageKicker: "实时用量", kpiCtx: "上下文", kpiSpeed: "速度", kpiCache: "缓存",
       collapseAll: "全部折叠", expandAll: "全部展开",
-      unitH: "小时", unitM: "分", unitS: "秒"
+      quota: "模型额度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 与 GPT 模型",
+      weeklyLimit: "每周限额", dailyLimit: "每日限额", timedLimit: "{n} {u}限额",
+      pctLeft: "剩余 {p}%", resetsIn: "{t}后重置", resetsSoon: "即将重置 (<1分)",
+      unitD: "天", unitH: "小时", unitM: "分", unitS: "秒"
     },
     "zh-TW": {
       session: "工作階段", model: "模型", status: "狀態", live: "產生中", idle: "閒置", turns: "輪次 / 呼叫",
@@ -45,11 +51,14 @@
       tokens: "Token 用量", inputLast: "本次輸入", outLast: "本次輸出", outTurn: "本輪輸出", inSession: "工作階段新增輸入", outSession: "工作階段總輸出", subagents: "子 Agent",
       think: "思考", resp: "本文", merged: "思考與本文合併計數", steps: "步", outUnit: "輸出",
       empty: "目前對話尚無用量資料，傳送訊息後將自動顯示。", waiting: "正在讀取用量資料…",
-      updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量面板 (Ctrl+Shift+U)", switchTitle: "切換用量面板語言",
+      updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量與額度面板 (Ctrl+Shift+U)", switchTitle: "切換用量面板語言",
       rawNote: "原始資料模式（資料格式已變更）",
       usageKicker: "即時用量", kpiCtx: "內容視窗", kpiSpeed: "速度", kpiCache: "快取",
       collapseAll: "全部摺疊", expandAll: "全部展開",
-      unitH: "小時", unitM: "分", unitS: "秒"
+      quota: "模型額度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 與 GPT 模型",
+      weeklyLimit: "每週限額", dailyLimit: "每日限額", timedLimit: "{n} {u}限額",
+      pctLeft: "剩餘 {p}%", resetsIn: "{t}後重置", resetsSoon: "即將重置 (<1分)",
+      unitD: "天", unitH: "小時", unitM: "分", unitS: "秒"
     },
     ja: {
       session: "セッション", model: "モデル", status: "ステータス", live: "生成中", idle: "待機中", turns: "ターン / 呼出",
@@ -59,11 +68,14 @@
       tokens: "トークン", inputLast: "入力（直近）", outLast: "出力（直近）", outTurn: "出力（今ターン）", inSession: "新規入力（累計）", outSession: "総出力（累計）", subagents: "サブエージェント",
       think: "思考", resp: "応答", merged: "思考・応答合算", steps: "ステップ", outUnit: "出力",
       empty: "この会話の使用量データはまだありません。次の返信後に表示されます。", waiting: "使用量を読み込み中…",
-      updated: "更新", gen: "呼出 #{n}", toggle: "使用量パネル (Ctrl+Shift+U)", switchTitle: "使用量パネルの言語を切替",
+      updated: "更新", gen: "呼出 #{n}", toggle: "使用量・利用枠パネル (Ctrl+Shift+U)", switchTitle: "使用量パネルの言語を切替",
       rawNote: "生データ表示（形式変更のため）",
       usageKicker: "使用量", kpiCtx: "コンテキスト", kpiSpeed: "速度", kpiCache: "キャッシュ",
       collapseAll: "すべて折りたたむ", expandAll: "すべて展開",
-      unitH: "時間", unitM: "分", unitS: "秒"
+      quota: "利用枠", geminiModels: "Gemini モデル", claudeGptModels: "Claude & GPT モデル",
+      weeklyLimit: "週間上限", dailyLimit: "日間上限", timedLimit: "{n}{u} 上限",
+      pctLeft: "残り {p}%", resetsIn: "あと {t} でリセット", resetsSoon: "まもなくリセット",
+      unitD: "日", unitH: "時間", unitM: "分", unitS: "秒"
     },
     ko: {
       session: "세션", model: "모델", status: "상태", live: "생성 중", idle: "유휴", turns: "턴 / 호출",
@@ -73,11 +85,14 @@
       tokens: "토큰", inputLast: "입력 (최근)", outLast: "출력 (최근)", outTurn: "출력 (이번 턴)", inSession: "신규 입력 (세션)", outSession: "총 출력 (세션)", subagents: "하위 에이전트",
       think: "추론", resp: "응답", merged: "추론·응답 합산", steps: "단계", outUnit: "출력",
       empty: "이 대화의 사용량 데이터가 아직 없습니다. 다음 응답 후 표시됩니다.", waiting: "사용량 데이터 불러오는 중…",
-      updated: "업데이트", gen: "호출 #{n}", toggle: "사용량 패널 (Ctrl+Shift+U)", switchTitle: "사용량 패널 언어 전환",
+      updated: "업데이트", gen: "호출 #{n}", toggle: "사용량 및 한도 패널 (Ctrl+Shift+U)", switchTitle: "사용량 패널 언어 전환",
       rawNote: "원본 데이터 모드 (형식 변경)",
       usageKicker: "사용량", kpiCtx: "컨텍스트", kpiSpeed: "속도", kpiCache: "캐시",
       collapseAll: "모두 접기", expandAll: "모두 펼치기",
-      unitH: "시간", unitM: "분", unitS: "초"
+      quota: "모델 한도", geminiModels: "Gemini 모델", claudeGptModels: "Claude 및 GPT 모델",
+      weeklyLimit: "주간 한도", dailyLimit: "일간 한도", timedLimit: "{n}{u} 한도",
+      pctLeft: "{p}% 남음", resetsIn: "{t} 후 초기화", resetsSoon: "곧 초기화 (<1분)",
+      unitD: "일", unitH: "시간", unitM: "분", unitS: "초"
     }
   };
   const SUB_TERMS = {
@@ -198,6 +213,25 @@
   const tierOf = (pct) => (pct >= 95 ? "good" : pct >= 90 ? "fair" : pct >= 50 ? "low" : "bad");
 
   const parseCache = new Map();
+  const fastPctCache = new Map();
+  const readFoldedCtxPct = (cid) => {
+    const store = window.__ag_metrics_by_id;
+    const payload = store && store[cid];
+    if (!payload || !payload.hasData) return NaN;
+    const sig = payload.sig || payload.tooltipHtml || "";
+    const cached = parseCache.get(cid);
+    if (cached && cached.sig === sig) {
+      return cached.res.state === "data" && Number.isFinite(cached.res.data?.ctxPct) ? cached.res.data.ctxPct : NaN;
+    }
+    const fast = fastPctCache.get(cid);
+    if (fast && fast.sig === sig) return fast.pct;
+    const html = payload.tooltipHtml || "";
+    const m = html.match(/ag-tt-hdr-meta[^>]*>[^<]*?(\d+)\s*%/);
+    const pct = m ? parseInt(m[1], 10) : NaN;
+    fastPctCache.set(cid, { sig, pct });
+    if (fastPctCache.size > 24) fastPctCache.delete(fastPctCache.keys().next().value);
+    return pct;
+  };
   const parsePayload = (payload) => {
     const tpl = document.createElement("template");
     tpl.innerHTML = payload.tooltipHtml || "";
@@ -367,13 +401,200 @@
   } catch {}
   const readOpen = () => {
     try {
-      return localStorage.getItem(LS_OPEN) !== "0";
+      return localStorage.getItem(LS_OPEN) === "1";
     } catch {
-      return true;
+      return false;
     }
   };
   let open = readOpen();
   const syncOpenAttr = () => document.documentElement.setAttribute("data-cd-rail", open ? "open" : "closed");
+
+  let _hostStore = null;
+  let _hostQuotaFn = null;
+  let _localQuotaGroups = null;
+  let _localQuotaAt = 0;
+  let _quotaInFlight = false;
+  let _quotaSig = "";
+
+  const ensureHostBridges = () => {
+    if (_hostStore && _hostQuotaFn) return;
+    const root = document.getElementById("root") || document.body.firstElementChild;
+    if (!root) return;
+    const fk = Object.keys(root).find((k) => k.startsWith("__reactContainer$") || k.startsWith("__reactFiber$"));
+    if (!fk) return;
+    const queue = [root[fk]];
+    const seen = new Set();
+    let steps = 0;
+    while (queue.length && steps < 600 && (!_hostStore || !_hostQuotaFn)) {
+      const n = queue.shift();
+      if (!n || seen.has(n)) continue;
+      seen.add(n);
+      steps++;
+      const mp = n.memoizedProps;
+      if (mp) {
+        if (!_hostStore && mp.store && typeof mp.store.getState === "function") {
+          _hostStore = mp.store;
+        }
+        const val = mp.value;
+        if (!_hostQuotaFn && val && typeof val === "object") {
+          if (typeof val.retrieveUserQuotaSummary === "function") {
+            _hostQuotaFn = val.retrieveUserQuotaSummary.bind(val);
+          } else if (val.core && val.core.cloudCodeService && typeof val.core.cloudCodeService.retrieveUserQuotaSummary === "function") {
+            _hostQuotaFn = val.core.cloudCodeService.retrieveUserQuotaSummary.bind(val.core.cloudCodeService);
+          }
+        }
+      }
+      if (n.child) queue.push(n.child);
+      if (n.sibling) queue.push(n.sibling);
+    }
+  };
+
+  const computeQuotaSig = (groups) => {
+    if (!Array.isArray(groups) || !groups.length) return "";
+    return groups
+      .map((g) => {
+        const bs = (g.buckets || [])
+          .map((b) => {
+            const frac = b.remaining && b.remaining.case === "remainingFraction" ? Number(b.remaining.value || 0).toFixed(3) : "na";
+            const sec = b.resetTime && b.resetTime.seconds != null ? String(b.resetTime.seconds) : "";
+            return `${b.bucketId || b.window || ""}:${frac}:${b.disabled ? 1 : 0}:${sec}`;
+          })
+          .join(",");
+        return `${g.displayName || ""}[${bs}]`;
+      })
+      .join(";");
+  };
+
+  const refreshQuotaIfNeeded = (force) => {
+    if (Array.isArray(window.__cdMockQuotaGroups)) {
+      _localQuotaGroups = window.__cdMockQuotaGroups;
+      _quotaSig = computeQuotaSig(_localQuotaGroups);
+      return _localQuotaGroups;
+    }
+    ensureHostBridges();
+    let storeGroups = null;
+    let storeAt = 0;
+    if (_hostStore) {
+      try {
+        const qAll = _hostStore.getState()?.modelQuotaApi?.queries?.all;
+        if (qAll && Array.isArray(qAll.data?.groups) && qAll.data.groups.length) {
+          storeGroups = qAll.data.groups;
+          storeAt = Number(qAll.fulfilledTimeStamp) || 0;
+        }
+      } catch {}
+    }
+    if (storeGroups && storeAt >= _localQuotaAt) {
+      _localQuotaGroups = storeGroups;
+      _localQuotaAt = storeAt || Date.now();
+      _quotaSig = computeQuotaSig(_localQuotaGroups);
+    }
+    const now = Date.now();
+    const stale = !_localQuotaGroups || now - _localQuotaAt > (force ? 4000 : 45000);
+    if (open && stale && !_quotaInFlight && _hostQuotaFn) {
+      _quotaInFlight = true;
+      Promise.resolve(_hostQuotaFn(false))
+        .then((resp) => {
+          const groups = resp && resp.response && Array.isArray(resp.response.groups) ? resp.response.groups : null;
+          if (groups && groups.length) {
+            _localQuotaGroups = groups;
+            _localQuotaAt = Date.now();
+            const nextSig = computeQuotaSig(groups);
+            if (nextSig !== _quotaSig) {
+              _quotaSig = nextSig;
+              kick();
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          _quotaInFlight = false;
+        });
+    }
+    return _localQuotaGroups;
+  };
+
+  const fmtQuotaGroupTitle = (name) => {
+    const s = String(name || "").trim();
+    if (/^gemini\s+models$/i.test(s)) return T.geminiModels;
+    if (/^claude\s+and\s+gpt\s+models$/i.test(s)) return T.claudeGptModels;
+    return s;
+  };
+
+  const fmtQuotaBucketTitle = (bucket) => {
+    const w = String(bucket.window || "").trim().toLowerCase();
+    if (w === "weekly") return T.weeklyLimit;
+    if (w === "daily") return T.dailyLimit;
+    const m = w.match(/^(\d+)([smhd])$/);
+    if (m) {
+      const uMap = { s: T.unitS, m: T.unitM, h: T.unitH, d: T.unitD };
+      return T.timedLimit.replace("{n}", m[1]).replace("{u}", uMap[m[2]] || m[2]);
+    }
+    return bucket.displayName || w || "—";
+  };
+
+  const fmtQuotaReset = (bucket) => {
+    if (bucket.disabled || !bucket.resetTime || bucket.resetTime.seconds == null) return "";
+    const targetMs = Number(bucket.resetTime.seconds) * 1000;
+    if (!Number.isFinite(targetMs)) return "";
+    const diffMs = targetMs - Date.now();
+    if (diffMs <= 60000) return T.resetsSoon;
+    const totalMins = Math.floor(diffMs / 60000);
+    const days = Math.floor(totalMins / 1440);
+    const hours = Math.floor((totalMins % 1440) / 60);
+    const mins = totalMins % 60;
+    const sp = lang === "en" ? "" : " ";
+    let span = "";
+    if (days > 0) {
+      span = hours > 0 ? `${days}${sp}${T.unitD} ${hours}${sp}${T.unitH}` : `${days}${sp}${T.unitD}`;
+    } else if (hours > 0) {
+      span = mins > 0 ? `${hours}${sp}${T.unitH} ${mins}${sp}${T.unitM}` : `${hours}${sp}${T.unitH}`;
+    } else {
+      span = `${mins}${sp}${T.unitM}`;
+    }
+    return T.resetsIn.replace("{t}", span);
+  };
+
+  const buildQuotaSection = (groups, modelLabel) => {
+    if (!Array.isArray(groups) || !groups.length) return null;
+    const valid = groups.filter((g) => Array.isArray(g.buckets) && g.buckets.length > 0);
+    if (!valid.length) return null;
+    const isGemModel = /gemini/i.test(modelLabel || "");
+    let headlineFrac = null;
+    let body = "";
+    valid.forEach((grp) => {
+      const grpName = fmtQuotaGroupTitle(grp.displayName);
+      if (grpName) body += `<div class="cd-q-grp">${esc(grpName)}</div>`;
+      const grpIsGem = /gemini/i.test(grp.displayName || "");
+      (grp.buckets || []).forEach((b) => {
+        const hasFrac = b.remaining && b.remaining.case === "remainingFraction" && Number.isFinite(Number(b.remaining.value));
+        const frac = hasFrac ? Math.max(0, Math.min(1, Number(b.remaining.value))) : null;
+        const pct = frac == null ? null : Math.round(frac * 100);
+        const disabled = !!b.disabled;
+        if (!disabled && frac != null) {
+          if (headlineFrac == null || grpIsGem === isGemModel) {
+            if (headlineFrac == null || String(b.window || "").toLowerCase() === "5h" || frac < headlineFrac) {
+              headlineFrac = frac;
+            }
+          }
+        }
+        const title = fmtQuotaBucketTitle(b);
+        const resetTxt = fmtQuotaReset(b);
+        const pctTxt = pct == null ? "—" : T.pctLeft.replace("{p}", String(pct));
+        const tier = disabled ? "dis" : frac == null ? "good" : frac < 0.1 ? "bad" : frac < 0.25 ? "warn" : "good";
+        const barPct = disabled ? 0 : pct == null ? 0 : pct > 0 ? Math.max(4, pct) : 0;
+        const valCls = disabled ? "cd-q-pct cd-q-dis" : pct === 0 ? "cd-q-pct cd-q-zero" : "cd-q-pct";
+        const barHtml = frac == null ? "" : `<div class="cd-q-bar cd-q-bar-${tier}"><i style="transform:scaleX(${sx(barPct)})"></i></div>`;
+        body += `<div class="cd-q-row${disabled ? " cd-q-row-dis" : ""}"><div class="cd-q-main"><span class="cd-q-lbl">${esc(title)}</span><span class="cd-q-right"><span class="${valCls}">${esc(pctTxt)}</span></span></div>${barHtml}${resetTxt ? `<div class="cd-q-sub">${esc(resetTxt)}</div>` : ""}</div>`;
+      });
+    });
+    const hPct = headlineFrac == null ? null : Math.round(headlineFrac * 100);
+    const hTier = headlineFrac == null ? "good" : headlineFrac < 0.1 ? "bad" : headlineFrac < 0.25 ? "warn" : "good";
+    const meta =
+      hPct == null
+        ? ""
+        : `<span>${hPct}%</span><span class="cd-minibar cd-tier-${hTier}"><i style="transform:scaleX(${sx(hPct > 0 ? Math.max(4, hPct) : 0)})"></i></span>`;
+    return { meta, body };
+  };
 
   const row = (icon, label, value, opts = {}) => {
     const lead = opts.swatch ? `<i class="cd-swatch cd-swatch-${opts.swatch}"></i>` : `<span class="cd-row-ic">${svg(icon)}</span>`;
@@ -409,6 +630,7 @@
     sessionBody += row("status", T.status, "", { valueHtml: statusHtml });
     if (d && d.calls) sessionBody += row("turns", T.turns, `${d.turns} / ${d.calls}`);
     addSec("session", T.session, "", sessionBody);
+    const qSec = buildQuotaSection(info.quotaGroups, model);
 
     if (!d) {
       const ctxPct = info.officialCtxPct;
@@ -425,10 +647,12 @@
           const body = g.rows.map(([l, v]) => (l ? row("sigma", locRawLabel(l), "", { sub: locSub(v) }) : `<div class="cd-empty">${esc(locSub(v))}</div>`)).join("");
           addSec("raw" + i, g.title ? locRawLabel(g.title) : T.tokens, g.meta ? `<span>${esc(locSub(g.meta))}</span>` : "", body);
         });
+        if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
         parts.push(`<div class="cd-foot"><span>${esc(T.rawNote)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
         return parts.join("");
       }
       parts.push(`<div class="cd-empty">${esc(res.state === "waiting" ? T.waiting : T.empty)}</div>`);
+      if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
       parts.push(`<div class="cd-foot"><span></span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
       return parts.join("");
     }
@@ -484,6 +708,7 @@
     for (const [l, v] of d.extra) tokBody += row("sigma", locRawLabel(l), "", { sub: locSub(v) });
     const tokHead = d.outSession ? `<span>${esc(fmtTok(d.outSession))} ${esc(T.outUnit)}</span>` : "";
     if (tokBody) addSec("tokens", T.tokens, tokHead, tokBody);
+    if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
 
     const time = new Date(res.at).toLocaleTimeString(lang === "en" ? "en-US" : lang, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: lang === "en" });
     const genText = d.gen ? ` · ${T.gen.replace("{n}", d.gen)}` : "";
@@ -599,12 +824,13 @@
       (sidebarRow && sidebarRow.querySelector('[data-testid="status-loading-spinner"]'))
     );
     const ctxPct = res.state === "data" ? NaN : officialCtxPct(host);
-    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, lang].join("|");
+    const quotaGroups = refreshQuotaIfNeeded(false);
+    const resetMinBucket = Math.floor(Date.now() / 60000);
+    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, lang, _quotaSig, resetMinBucket].join("|");
     if (key === state.key) return;
-    const sk = [cid, model, live ? 1 : 0, lang, res.state].join("|");
+    const sk = [cid, model, live ? 1 : 0, lang, res.state, _quotaSig].join("|");
     const nowMs = performance.now();
     if (live && sk === state.sk && state.paintAt && nowMs - state.paintAt < 480) {
-      // Metrics tick while streaming: coalesce into one trailing paint (max ~2 rewrites/s)
       if (!state.trail) {
         state.trail = window.setTimeout(() => {
           state.trail = 0;
@@ -620,7 +846,7 @@
     state.key = key;
     state.sk = sk;
     state.paintAt = nowMs;
-    const html = buildHtml({ res, model, live, officialCtxPct: ctxPct });
+    const html = buildHtml({ res, model, live, officialCtxPct: ctxPct, quotaGroups });
     if (html !== state.html) {
       state.html = html;
       state.inner.innerHTML = html;
@@ -690,6 +916,7 @@
     syncOpenAttr();
     updateToolbarButtons();
     if (open) {
+      refreshQuotaIfNeeded(true);
       for (const [host, state] of rails) {
         if (!state.narrow && !state.overviewOpen) {
           state.rail.setAttribute("data-cd-anim", "in");
@@ -711,12 +938,50 @@
   };
   window.addEventListener("keydown", onRailShortcut, true);
 
+  const toolbarCircleHtml = (pct) => {
+    const r = 6;
+    const circ = 2 * Math.PI * r;
+    const clamped = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+    const visFrac = clamped > 0 ? Math.max(0.06, clamped / 100) : 0;
+    const offset = (circ * (1 - visFrac)).toFixed(2);
+    return `<span class="cd-rail-ring-wrap"><svg class="cd-rail-ring-svg" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="cd-rail-ring-trk" cx="8" cy="8" r="${r}"/><circle class="cd-rail-ring-arc" cx="8" cy="8" r="${r}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset}"/></svg></span>`;
+  };
+  const readActiveCtxPct = (bar) => {
+    const pane = (bar && bar.closest && bar.closest('[data-testid="overview-panel-host"]')) || document;
+    const direct = officialCtxPct(pane);
+    if (Number.isFinite(direct)) return direct;
+    const view = pane.querySelector('[data-testid="conversation-view"]');
+    const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
+    if (cid) {
+      if (!open) {
+        const fastPct = readFoldedCtxPct(cid);
+        if (Number.isFinite(fastPct)) return fastPct;
+      }
+      const parsed = getParsed(cid);
+      if (parsed.state === "data" && Number.isFinite(parsed.data?.ctxPct)) return parsed.data.ctxPct;
+    }
+    return NaN;
+  };
   const toolbarButtons = new Set();
   const updateToolbarButtons = () => {
     const active = open && !anyOverviewOpen();
     toolbarButtons.forEach((btn) => {
       btn.setAttribute("aria-pressed", active ? "true" : "false");
       btn.classList.toggle("cd-rail-btn-on", active);
+      const bar = btn.closest && btn.closest('[data-testid="pane-titlebar-toolbar"]');
+      const pct = readActiveCtxPct(bar);
+      const tier = Number.isFinite(pct) ? (pct >= 90 ? "crit" : pct >= 75 ? "warn" : "ok") : "idle";
+      if (btn.getAttribute("data-cd-ctx-tier") !== tier) btn.setAttribute("data-cd-ctx-tier", tier);
+      const pctKey = Number.isFinite(pct) ? String(pct) : "na";
+      if (btn.getAttribute("data-cd-ctx-pct") !== pctKey) {
+        btn.setAttribute("data-cd-ctx-pct", pctKey);
+        btn.innerHTML = toolbarCircleHtml(pct);
+      }
+      const tip = Number.isFinite(pct) ? `${T.context} ${pct}% · ${T.toggle}` : T.toggle;
+      if (btn.getAttribute("aria-label") !== tip) {
+        btn.setAttribute("aria-label", tip);
+        btn.setAttribute("title", tip);
+      }
     });
   };
   const ensureToolbarButtons = () => {
@@ -738,7 +1003,7 @@
       btn.setAttribute("title", T.toggle);
       btn.setAttribute("data-no-drag", "");
       btn.setAttribute("data-ag-no-i18n", "1");
-      btn.innerHTML = `<span class="relative flex items-center justify-center">${svg("panel", 18)}</span>`;
+      btn.innerHTML = toolbarCircleHtml(NaN);
       btn.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -845,6 +1110,8 @@
       host.removeAttribute("data-cd-overview-open");
     }
     rails.clear();
+    parseCache.clear();
+    fastPctCache.clear();
     toolbarButtons.forEach((btn) => btn.remove());
     toolbarButtons.clear();
     document.documentElement.removeAttribute("data-cd-rail");

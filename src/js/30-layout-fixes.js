@@ -91,7 +91,17 @@
     }
   });
 
+  let compTaggedThisTurn = false;
+  const markCompTagged = () => {
+    if (compTaggedThisTurn) return;
+    compTaggedThisTurn = true;
+    queueMicrotask(() => {
+      compTaggedThisTurn = false;
+    });
+  };
+
   const tagComposers = () => {
+    markCompTagged();
     document.querySelectorAll('.surface-composer, [id="antigravity.agentSidePanelInputBox"]').forEach((shell) => {
       const card = shell.querySelector(":scope > .surface-composer-card");
       if (!card) return;
@@ -970,13 +980,29 @@
       const contentEl = nodes[i];
       const host = contentEl.parentElement;
       if (!host) continue;
+      const fc = contentEl.firstChild;
+      const lc = contentEl.lastChild;
+      const cnt = contentEl.childNodes.length;
+      const fLen = fc && fc.nodeType === 3 ? fc.length : -1;
+      const lLen = lc && lc.nodeType === 3 ? lc.length : -1;
+      const prevSig = seenTxtContents.get(contentEl);
+      if (
+        prevSig &&
+        prevSig.fc === fc &&
+        prevSig.lc === lc &&
+        prevSig.cnt === cnt &&
+        prevSig.fLen === fLen &&
+        prevSig.lLen === lLen &&
+        (!prevSig.upgraded || host.querySelector(":scope > .cd-txt-doc-card"))
+      ) {
+        continue;
+      }
       const raw = contentEl.textContent || "";
       const charLen = raw.length;
-      const prevLen = seenTxtContents.get(contentEl);
-      if (prevLen === charLen) continue;
-      seenTxtContents.set(contentEl, charLen);
       const lines = charLen >= TXT_CHAR_THRESHOLD ? countLinesFast(raw) : charLen > 120 ? countLinesFast(raw) : 1;
-      if (charLen < TXT_CHAR_THRESHOLD && lines < TXT_LINE_THRESHOLD) continue;
+      const shouldUpgrade = charLen >= TXT_CHAR_THRESHOLD || lines >= TXT_LINE_THRESHOLD;
+      seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: shouldUpgrade });
+      if (!shouldUpgrade) continue;
       const bytes = utf8Encoder ? utf8Encoder.encode(raw).length : charLen;
       const sizeStr = formatBytes(bytes);
       const fileName = deriveTxtFileName(raw, copy.untitled);
@@ -1205,7 +1231,7 @@
   const scan = () => {
     if (document.hidden) return;
     try {
-      tagComposers();
+      if (!compTaggedThisTurn) tagComposers();
       upgradeLargeUserMessages(document);
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
         syncViewAuxTags(view);

@@ -91,7 +91,7 @@ test("240Hz tactile responsiveness removes sidebar/menu hover trails and keeps 0
 
 test("scroll hot-paths avoid forced win-controls reflow and menus enforce 12px/8px/4px concentric radii", () => {
   assert.doesNotMatch(js, /const scan = \(\) => \{[\s\S]{0,120}_syncWinControls\(\)/);
-  assert.match(js, /tgt\.closest\('\[data-ag-plugin-ui\], \[data-lexical-editor="true"\]'\)/);
+  assert.match(js, /cur\.hasAttribute\("data-ag-plugin-ui"\)\s*\|\|\s*cur\.getAttribute\("data-lexical-editor"\)\s*===\s*"true"/);
   assert.match(css, /body\.dark \[role="menu"\],\s*html:is\(#cd#cd#cd, \*\) body\.dark \[role="listbox"\]:not\(:empty\):not\(\[data-base-ui-inert\]\)\s*\{[^}]*border-radius:\s*12px\s*!important;\s*padding:\s*4px\s*!important/);
   assert.match(css, /body\.dark \[role="menuitem"\],\s*html:is\(#cd#cd#cd, \*\) body\.dark \[role="option"\]\s*\{[^}]*border-radius:\s*8px\s*!important/);
   assert.match(css, /transform:\s*scale\(0\.97\)\s*!important/);
@@ -244,4 +244,68 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.match(js, /upgradeLargeUserMessages/);
   assert.match(js, /TXT_DOC_LABELS/);
   assert.match(js, /data-cd-txt-collapsed/);
+});
+
+test("scroll-to-bottom button preserves translate(-50%) center lock on press and low-spec GPU/reflow guards stay active", () => {
+  assert.match(
+    css,
+    /\.agy-scroll-bottom[\s\S]*?transform-origin:\s*0% 50%\s*!important/
+  );
+  assert.match(
+    css,
+    /\[data-autoscroll-overlay-host\] > button:not\(:disabled\):not\(\[aria-disabled="true"\]\):active\s*\{\s*scale:\s*0\.94\s*!important/
+  );
+  assert.doesNotMatch(
+    css,
+    /\[data-autoscroll-overlay-host\] > button[^}]*:active[^}]*transform:\s*scale/
+  );
+  assert.match(
+    css,
+    /html\[data-cd-rail="closed"\] body \.cd-rail \.cd-dot\.cd-live[\s\S]*?animation:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /\[data-testid="overlay-scrollbar"\]\s*\{[^}]*contain:\s*layout style paint\s*!important/
+  );
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\[data-testid="status-loading-spinner"\]::before\s*\{[^}]*transform:\s*scale\(0\.5\)\s*!important/
+  );
+  assert.doesNotMatch(js, /data-cd-win-idle/);
+  assert.match(js, /cd\.rail\.open\.v2/);
+  assert.match(js, /buildQuotaSection/);
+  assert.match(js, /cd-rail-ring-svg/);
+  assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-testid="context-usage-indicator"\]\s*\{\s*display:\s*none\s*!important/);
+});
+
+test("0ms pointerdown task switching, micro-3D keycap/bubble craft, and bottom horizontal quota bars", () => {
+  assert.match(js, /onInstantPointerDown/);
+  assert.match(js, /onSuppressDuplicateInstantClick/);
+  assert.match(js, /data-cd-opt-sel/);
+  assert.match(js, /data-cd-opt-desel/);
+  assert.match(js, /cd-sec-quota-bottom/);
+  assert.match(js, /cd-q-bar/);
+  assert.doesNotMatch(js, /quotaRingSvg/);
+  assert.doesNotMatch(css, /\.cd-q-ring\b/);
+  assert.match(
+    css,
+    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]:hover\s*\{[^}]*background-color:\s*#2E2E2D\s*!important;[^}]*font-weight:\s*500\s*!important;[^}]*inset 0 1px 0 rgba\(255,\s*255,\s*255,\s*0\.085\)/
+  );
+  assert.match(
+    css,
+    /body\.dark \.agy-user-bubble\s*\{[^}]*inset 0 1px 0 rgba\(255,\s*255,\s*255,\s*0\.065\)/
+  );
+  assert.match(
+    css,
+    /body \[data-testid="conversation-view"\],\s*html:is\(#cd#cd#cd, \*\) body \[data-testid="autoscroll-viewport"\]/
+  );
+});
+
+test("pure-JS hot-path and GC optimizations avoid full-DOM textContent and folded template parsing", () => {
+  assert.match(js, /headNormText/);
+  assert.match(js, /scheduleActiveSnap/);
+  assert.match(js, /classifyTargetZone/);
+  assert.match(js, /readFoldedCtxPct/);
+  assert.match(js, /compTaggedThisTurn/);
+  assert.match(js, /fastPctCache\.clear\(\)/);
 });

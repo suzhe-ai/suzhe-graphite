@@ -5,6 +5,25 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.8] - 2026-12-08
+
+Unifies context/quota entry into a topbar dynamic progress ring (default-folded right rail) with official model quotas docked at the bottom as crisp `4px` horizontal progress bars, introduces `0ms` `pointerdown` task switching and dual-theme micro-3D keycap/bubble craft, fixes scroll-to-bottom button press drift, and eliminates long-session JS hot-path & GC overhead.
+
+### Added
+- **Unified topbar progress ring & bottom horizontal official model-quota section (`src/js/20-usage-rail.js`, `src/css/10-usage-rail.css`, `70-composer-pill-and-home.css`, `80-titlebar-and-calibration.css`)**:
+  - Upgrades `.cd-rail-btn` (to the left of `Toggle Overview Panel`) into a live SVG context progress ring (`ok` / `warn >= 75%` / `crit >= 90%`), hides the duplicate bottom-right composer context ring so `Turbo` docks flush right, and defaults the right-hand usage panel to folded (`cd.rail.open.v2`) with zero background DOM rendering or network polling while closed.
+  - Bridges live official model quotas (`Gemini Models` and `Claude and GPT models` weekly / `5h` / daily remaining percentages and reset countdowns from `modelQuotaApi` with lazy `45s`-throttled refresh only when opened) into a default-expanded `Usage` section anchored strictly at the bottom of `.cd-rail` using unified `4px` `.cd-q-bar` horizontal progress bars (`0` inner circles) across all 5 locales (`61` dictionary keys per locale).
+- **`0ms` `pointerdown` task switching & dual-theme micro-3D material craft (`src/js/10-graphite-core.js`, `70-tooltip-and-observer.js`, `src/css/00-base-and-settings.css`, `40-typography-and-markdown.css`, `50-light-theme.css`)**:
+  - Triggers left-click sidebar conversation switches and tool/thought collapsible toggles at `0ms` on `pointerdown` with optimistic active keycap locking (`data-cd-opt-sel` / `data-cd-opt-desel`), immediate same-frame `MutationObserver` reconciliation on React commit, and duplicate-click suppression (preserving right-click, `Ctrl`/`Cmd`-click split-pane modifiers, hover action buttons, and double-click rename).
+  - Strips `500ms` layout padding transitions on `conversation-view`, `autoscroll-viewport`, and `pane-titlebar-toolbar`; elevates active sidebar rows to `font-weight: 500` with micro-3D top specular edges (`#2E2E2D` + `inset 0 1px 0` in dark; elevated `#FFFFFF` paper card in light), adds matching `1px` top specular rims to `.agy-user-bubble`, and refines `.bg-sidebar` / `.cd-rail` dividers into low-contrast optical hairlines.
+
+### Fixed
+- **Scroll-to-bottom `↓` button `+16px` horizontal jump on press (`src/css/00-base-and-settings.css`, `40-typography-and-markdown.css`)**:
+  - Replaced `:active { transform: scale(0.97) }` (which overwrote upstream's centering `transform: translate(-50%, 0)`) with independent CSS `scale: 0.94` + `transform-origin: 0% 50%`, keeping `0.00px` horizontal and vertical center drift throughout press and release.
+- **Long-session JS/GC hot-path & low-spec compositor optimizations (`src/js/20-usage-rail.js`, `30-layout-fixes.js`, `50-focus-modality.js`, `70-tooltip-and-observer.js`, `80-new-divider.js`, `src/css/10-usage-rail.css`, `30-motion-and-indicators.css`)**:
+  - Replaced full-subtree `.textContent` serialization in `80-new-divider.js` with `TreeWalker` head-only `32/40`-char sampling (`headNormText`) and trailing active-view snapshot coalescing (`38.9ms → 0.4ms` across 50 ticks on a `652 KB` 36-turn session, `-99.5%` temporary string allocations), added `O(1)` node-signature skipping for historical user messages in `upgradeLargeUserMessages` (`0` redundant `.textContent` reads) plus microtask `tagComposers` deduplication, merged 6 `.closest()` walks per `MutationRecord` into a single bitmask pass (`classifyTargetZone`) with batch pointer caching, and bypassed `<template>` HTML parsing while the right rail is folded (`readFoldedCtxPct`).
+  - Added `contain: layout style paint` on hidden `overlay-scrollbar`, stopped hidden `.cd-dot.cd-live` pulses when `data-cd-rail="closed"`, removed CPU `box-shadow` transition repaints on composer focus, and fixed `prefers-reduced-motion: reduce` spinner `scale(0.5)` sizing while keeping all visible spinners and `.animate-shimmer-text` animations running smoothly regardless of window focus.
+
 ## [1.6.7] - 2026-12-08
 
 Converts large pasted text (`>= 1,200` chars or `>= 28` lines) directly into compact `120×104px` square `TXT` document tiles inside the composer pill (`0` editor expansion, `0ms` paste jank), while merging all tiles losslessly on send and extending Lexical `_listeners.update` optimization to `Map`-backed registries.
@@ -292,6 +311,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.7...v1.6.8
 [1.6.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5

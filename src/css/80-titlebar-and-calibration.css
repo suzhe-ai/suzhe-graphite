@@ -277,11 +277,7 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg circle {
 }
 
 html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
-  margin-right: 6px !important;
-}
-
-html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-testid="context-usage-indicator"] {
-  margin-right: 18px !important;
+  margin-right: 16px !important;
 }
 
 /* Pixel-matched to Claude Desktop @1920x1032: pill 547..1312 x 943..986, meta row centred at y=1009,
