@@ -4,6 +4,15 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.2] - 2026-12-08
+
+修复浅色模式多行输入时外层编辑包裹盒纯白底色盖断胶囊 `1px` 底边框并外露的问题，同时完整保留 Windows ClearType 亚像素清晰度。
+
+### 修复
+- **浅色输入框白底盖过胶囊 `1px` 底边框并在高分屏缩放下外露（`src/css/50-light-theme.css`、`70-composer-pill-and-home.css`）**：
+  - 清除 `50-light-theme.css` 中遗留的 `.surface-composer .rounded-lg` / `.rounded-md` / `.overflow-y-auto` 宽泛纯白背景规则（该规则将铺满整行高度 `0..H` 且位于 `z-index: 1` 的 `[data-cd-comp-lex="1"]` 外层盒涂成纯白，盖掉了底层 `::before` 的 `1px` 灰边框并在分数倍缩放下露出 `8px` 圆角白边）。
+  - 在对话页与新建页将外层 `.rounded-lg`、中间嵌套层及附件条背景显式锁定为 `transparent`，仅保留内层 `[data-lexical-editor="true"]` 实色底并严格上下内缩 `3px`（距 `1px` 边框恒留 `2px` 余量，100%–200% 缩放零越界且不损失 ClearType 清晰度）。
+
 ## [1.6.1] - 2026-12-08
 
 修复窗格拉窄后浮动输入框贴边越界（任意窄宽恒定保留 `16px / 16px` 对称安全边距），并修复输入框粘贴/拖入图片缩略图左侧留空过大问题（跨满首行 `12px` 左对齐正对下方 `+` 号）。
@@ -226,6 +235,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2

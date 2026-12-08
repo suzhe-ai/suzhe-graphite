@@ -4437,9 +4437,6 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="queued-messages-card"] {
   box-shadow: var(--cd-shadow-composer) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer .rounded-lg,
-html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer .rounded-md,
-html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer .overflow-y-auto,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-lexical-editor="true"] {
   background-color: var(--cd-surface-3) !important;
   color: var(--cd-ink-1) !important;
@@ -5172,6 +5169,8 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data
   padding: 10px 12px 2px 12px !important;
   gap: 8px !important;
   border-bottom: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
   box-sizing: border-box !important;
 }
 
@@ -5215,6 +5214,15 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data
   min-width: 0 !important;
   align-self: center !important;
   padding: 5px 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > .rounded-lg > div,
+html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > .rounded-lg > div > div {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] {
@@ -5635,6 +5643,8 @@ html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-c
   padding: 12px 14px 0 14px !important;
   gap: 8px !important;
   border-bottom: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
   box-sizing: border-box !important;
 }
 
@@ -5647,6 +5657,9 @@ html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-c
   align-self: stretch !important;
   padding: 14px 16px 8px !important;
   min-height: 64px !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
   box-sizing: border-box !important;
 }
 

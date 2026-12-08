@@ -547,9 +547,6 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="queued-messages-card"] {
   box-shadow: var(--cd-shadow-composer) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer .rounded-lg,
-html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer .rounded-md,
-html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer .overflow-y-auto,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-lexical-editor="true"] {
   background-color: var(--cd-surface-3) !important;
   color: var(--cd-ink-1) !important;

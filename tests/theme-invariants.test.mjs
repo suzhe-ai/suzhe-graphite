@@ -173,5 +173,7 @@ test("narrow-viewport composer keeps 16px safe gutters and attachment strip span
   assert.match(css, /max-width:\s*calc\(max\(30vw,\s*var\(--max-conversation-width,\s*48rem\)\)\s*\+\s*32px\)\s*!important/);
   assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] > \[data-cd-comp-editor="1"\]\s*\{\s*display:\s*contents\s*!important/);
   assert.match(css, /\[data-testid="input-attachment-remove"\][\s\S]*?backdrop-filter:\s*none\s*!important/);
+  assert.doesNotMatch(css, /body:not\(\.dark\)\s+\.surface-composer\s+\.rounded-lg/);
+  assert.match(css, /\[data-cd-comp-editor="1"\] > \.rounded-lg\s*\{[^}]*background-color:\s*transparent\s*!important/);
   assert.match(js, /data-cd-comp-lex/);
 });

@@ -5,6 +5,15 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-12-08
+
+Fixes white wrapper background bleeding over the `1px` bottom capsule border in light-mode multi-line composers while preserving Windows DirectWrite ClearType subpixel sharpness.
+
+### Fixed
+- **Light-mode composer white background overpainting the `1px` bottom capsule border (`src/css/50-light-theme.css`, `70-composer-pill-and-home.css`)**:
+  - Removed legacy broad `.surface-composer .rounded-lg` / `.rounded-md` / `.overflow-y-auto` `#FFFFFF` fills from `50-light-theme.css`, which painted the outer `[data-cd-comp-lex="1"]` wrapper (`z-index: 1`, spanning full row height `0..H`) opaque white over `.surface-composer-card::before`'s `1px` border and protruded at fractional DPI scaling.
+  - Explicitly locked `.rounded-lg` (`[data-cd-comp-lex="1"]`), intermediate editor wrappers, and attachment rows to `background: transparent` across both chat and home composers while keeping the inner `[data-lexical-editor="true"]` opaque and inset `3px` inside the `1px` capsule border (`2px` physical clearance across 100%–200% DPI scaling, ClearType intact).
+
 ## [1.6.1] - 2026-12-08
 
 Responsive narrow-viewport composer gutters (`16px / 16px` symmetric margins at any pane width) and full-row flush-left attachment thumbnail strip alignment (`12px` left inset aligned directly above the `+` button).
@@ -228,6 +237,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2
