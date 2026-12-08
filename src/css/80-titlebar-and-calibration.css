@@ -226,12 +226,16 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] p {
 
 /* ---------- Claude Desktop composer geometry (measured): pill 765px wide = column + 2x19px, 43px tall ---------- */
 html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] {
-  width: calc(100% + 38px) !important;
-  margin-left: -19px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
   grid-template-rows: auto minmax(43px, auto) 28px !important;
 }
 
-html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] {
+html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > [data-cd-comp-lex="1"],
+html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > .rounded-lg {
   padding: 3px 0 !important;
 }
 
@@ -281,9 +285,17 @@ html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[dat
 
 /* Pixel-matched to Claude Desktop @1920x1032: pill 547..1312 x 943..986, meta row centred at y=1009,
    prose text-left 569 / user-bubble right 1294 (column optically centred like Claude) */
+html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0 > .w-full {
+  max-width: calc(max(30vw, var(--max-conversation-width, 48rem)) + 32px) !important;
+  box-sizing: border-box !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] {
-  width: calc(100% + 32px) !important;
-  margin-left: -18px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
   grid-template-columns: 38px minmax(0, 1fr) auto 40px !important;
   grid-template-rows: auto minmax(43px, auto) 34px !important;
 }

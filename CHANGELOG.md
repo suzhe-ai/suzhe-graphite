@@ -5,6 +5,18 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-12-08
+
+Responsive narrow-viewport composer gutters (`16px / 16px` symmetric margins at any pane width) and full-row flush-left attachment thumbnail strip alignment (`12px` left inset aligned directly above the `+` button).
+
+### Fixed
+- **Narrow-viewport floating composer border collision (`src/css/80-titlebar-and-calibration.css`, `70-composer-pill-and-home.css`)**:
+  - Replaced negative-margin card expansion (`width: calc(100% + 32px); margin-left: -18px`, which ate the parent `px-4` padding and caused `-2px` left divider overlap and `2px` right edge crowding when the chat pane was narrowed below `765px`) with responsive outer column sizing (`max-width: calc(max(30vw, var(--max-conversation-width, 48rem)) + 32px)`) and `width: 100%; margin-left: 0` on `.surface-composer-card`. Preserves the exact `765px` centered pill on `1080p` wide viewports while keeping constant `16px / 16px` symmetric left/right breathing room down to `320px`.
+  - Added ultra-narrow text-ellipsis truncation (`min-width: 0; max-width: 100%; text-overflow: ellipsis`) on `[data-cd-comp-model="1"]` and `[data-testid="model-selector-trigger"]`, plus `16px` horizontal safe gutters on `body[data-cd-page="home"]` `[data-cd-home="top"]` / `[data-cd-home="bottom"]`.
+- **Excessive `46px` left empty gap on pasted/dropped composer image attachments (`src/css/70-composer-pill-and-home.css`, `80-titlebar-and-calibration.css`, `src/js/30-layout-fixes.js`)**:
+  - Antigravity mounts its `[data-testid="input-attachment"]` strip inside `[data-cd-comp-editor="1"]`; locking that outer wrapper to `grid-column: 2` previously trapped attachments `46px` from the left border with a half-width bottom divider.
+  - Switched `[data-cd-comp-editor="1"]` to `display: contents` (both chat and home views), tagged the Lexical box as `data-cd-comp-lex="1"` (`grid-column: 2; grid-row: 2`), and spanned the attachment strip across `grid-column: 1 / -1; grid-row: 1` (`padding: 10px 12px 2px 12px`, `border-bottom: 0`) so thumbnails align cleanly at `12px` directly above the `+` button, with crisp `38×38px` `8px`-radius thumbnails and solid opaque `[data-testid="input-attachment-remove"]` badges (`backdrop-filter: none`).
+
 ## [1.6.0] - 2026-12-07
 
 Full 28-dimension neutral graphite design parity, 240Hz iMessage spatial FLIP launch physics, sub-millisecond Blink `:has()` invalidation stripping (`4.8ms → 0.5ms`), split-pane & cold-boot layout guards, and multi-instance hot-reload self-cleaning.
@@ -216,6 +228,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1

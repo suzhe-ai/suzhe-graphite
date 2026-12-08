@@ -166,3 +166,12 @@ test("full 28-dimension Claude Desktop v18 parity preserves colorful Gemini icon
   assert.match(css, /\.cd-rail:not\(\[data-cd-gen\]\)/);
   assert.match(css, /body:not\(\.dark\) \[data-markdown-root\] \.hljs-keyword[\s\S]*?#9828A0\s*!important/);
 });
+
+test("narrow-viewport composer keeps 16px safe gutters and attachment strip spans full row flush-left", () => {
+  assert.doesNotMatch(css, /width:\s*calc\(100%\s*\+\s*3[28]px\)\s*!important/);
+  assert.doesNotMatch(css, /margin-left:\s*-1[89]px\s*!important/);
+  assert.match(css, /max-width:\s*calc\(max\(30vw,\s*var\(--max-conversation-width,\s*48rem\)\)\s*\+\s*32px\)\s*!important/);
+  assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] > \[data-cd-comp-editor="1"\]\s*\{\s*display:\s*contents\s*!important/);
+  assert.match(css, /\[data-testid="input-attachment-remove"\][\s\S]*?backdrop-filter:\s*none\s*!important/);
+  assert.match(js, /data-cd-comp-lex/);
+});

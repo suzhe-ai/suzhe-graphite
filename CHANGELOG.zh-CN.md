@@ -4,6 +4,17 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.1] - 2026-12-08
+
+修复窗格拉窄后浮动输入框贴边越界（任意窄宽恒定保留 `16px / 16px` 对称安全边距），并修复输入框粘贴/拖入图片缩略图左侧留空过大问题（跨满首行 `12px` 左对齐正对下方 `+` 号）。
+
+### 修复
+- **窗格拉窄后浮动输入框左右贴边/越界（`src/css/80-titlebar-and-calibration.css`、`70-composer-pill-and-home.css`）**：
+  - 移除卡片自身的负边距外扩（`width: calc(100% + 32px); margin-left: -18px` 在窗格拉窄至 `<= 765px` 时会吃掉父层 `px-4` 留白，导致左侧 `-2px` 压线、右侧仅剩 `2px`），改为在外层居中列使用响应式 `max-width: calc(max(30vw, var(--max-conversation-width, 48rem)) + 32px)` 搭配卡片 `width: 100%; margin-left: 0`。宽屏（`1080p`）保持 `765px` 居中不变，拉窄至 `760px – 320px` 任意宽度均恒定保持 **`16px / 16px`** 对称安全留白。
+  - 为底栏 `[data-cd-comp-model="1"]` 与 `[data-testid="model-selector-trigger"]` 补齐超窄屏省略号截断（`min-width: 0; max-width: 100%; text-overflow: ellipsis`），并为新建会话页 `[data-cd-home="top"]` / `[data-cd-home="bottom"]` 补齐 `16px` 左右安全内边距。
+- **输入框粘贴/拖入图片缩略图左侧 `46px` 留空过大（`src/css/70-composer-pill-and-home.css`、`80-titlebar-and-calibration.css`、`src/js/30-layout-fixes.js`）**：
+  - 针对原生将 `[data-testid="input-attachment"]` 附件条挂载在 `[data-cd-comp-editor="1"]` 内部首子节点导致被锁死在 `grid-column: 2`（左侧空出 `46px` 死区且带半截底边框）的问题，将对话页与新建页的 `[data-cd-comp-editor="1"]` 统一改为 `display: contents`，将 Lexical 编辑框单独标记为 `data-cd-comp-lex="1"`（`grid-column: 2; grid-row: 2`），使附件条跨满首行 `grid-column: 1 / -1; grid-row: 1`（左边距 `12px` 正对下方 `+` 号、移除半截底线），并将缩略图升级为 `38×38px` `8px` 圆角卡片、清除右上角 `×` 移除角标的 `backdrop-blur` 毛玻璃。
+
 ## [1.6.0] - 2026-12-07
 
 全维度 28 项纯净石墨视觉与排版体系对齐、240Hz iMessage 真实空间 FLIP 弹簧发射引擎、亚毫秒级 Blink `:has()` 失效剔除（`4.8ms → 0.5ms`）、双栏分屏与冷启动布局防撞守卫，以及免重启代际防重热更新互斥锁。
@@ -215,6 +226,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.5.0...v1.5.1
