@@ -6191,10 +6191,25 @@ html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body [data-testid="title-menu-b
   display: none !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body .agy-inset-shell:not([data-headerless]) {
+  --titlebar-row-height: 43px !important;
+  --sash-line-top: 43px !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-main-content-header],
 html:is(#cd#cd#cd#cd, *) body [data-tiling-pane="top"] [data-testid="pane-title-bar"] {
   height: 43px !important;
   min-height: 43px !important;
+  -webkit-app-region: drag;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] {
+  height: 43px !important;
+  min-height: 43px !important;
+  box-sizing: border-box !important;
+  --strip-row-height: 43px !important;
+  background-color: var(--cd-surface-0, #FAF9F6) !important;
+  border-bottom: 1px solid var(--cd-border-header, #E5E1D8) !important;
   -webkit-app-region: drag;
 }
 
@@ -6203,7 +6218,8 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] {
   border-bottom: 1px solid var(--cd-border-header, #E5E1D8) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="pane-title-bar"] {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="pane-title-bar"],
+html:is(#cd#cd#cd#cd, *) body.dark [data-side-panel-strip] {
   background-color: #191919 !important;
   border-bottom: 1px solid #353535 !important;
 }
@@ -6217,8 +6233,31 @@ html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-main-content-heade
 }
 
 html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body :is([data-main-content-header], [data-tiling-pane="top"][data-edge-right]) [data-testid="pane-titlebar-toolbar"] {
-  padding-right: max(8px, calc(max(44px, var(--right-cluster-width, 44px)) + 100px - var(--aux-pane-width, 0px))) !important;
+  padding-right: max(8px, calc(max(44px, var(--right-cluster-width, 44px)) + 104px - var(--aux-pane-width, 0px))) !important;
   transition: none !important;
+}
+
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell [data-side-panel-strip] {
+  padding-right: calc(max(72px, var(--right-cluster-width, 76px)) + 104px) !important;
+  transition: none !important;
+}
+
+html:not([data-cd-win-controls="1"]):is(#cd#cd#cd#cd, *) body .agy-inset-shell [data-side-panel-strip] {
+  padding-right: max(80px, var(--right-cluster-width, 80px)) !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-bottom-sheet-popup] [data-side-panel-strip] {
+  padding-right: 8px !important;
+  -webkit-app-region: no-drag;
+}
+
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-testid="side-panel-drag-spacer"] {
+  min-width: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="right-cluster-fade"] {
+  display: none !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-main-content-header] button,
@@ -6238,7 +6277,18 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] textarea,
 html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [role="button"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [role="menuitem"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [contenteditable="true"],
-html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [data-no-drag] {
+html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] [data-no-drag],
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] .agy-aux-tab,
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] button,
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] a,
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] input,
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] select,
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] textarea,
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] [role="button"],
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] [role="tab"],
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] [role="menuitem"],
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] [contenteditable="true"],
+html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] [data-no-drag] {
   -webkit-app-region: no-drag;
 }
 

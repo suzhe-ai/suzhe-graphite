@@ -183,5 +183,12 @@ test("narrow-viewport composer keeps 16px safe gutters and attachment strip span
     css,
     /body:not\(\[data-cd-page="home"\]\) \.surface-composer-card\[data-cd-comp-card="1"\] \[data-cd-comp-add="1"\]\s*\{[^}]*margin:\s*0 0 [79]px/
   );
+  assert.match(
+    css,
+    /html\[data-cd-win-controls="1"\][\s\S]*?\.agy-inset-shell \[data-side-panel-strip\]\s*\{[^}]*padding-right:\s*calc\(max\(72px,\s*var\(--right-cluster-width,\s*76px\)\)\s*\+\s*104px\)\s*!important/
+  );
+  assert.match(css, /body \[data-side-panel-strip\]\s*\{[^}]*height:\s*43px\s*!important/);
+  assert.match(css, /\[data-testid="side-panel-drag-spacer"\]\s*\{[^}]*min-width:\s*0\s*!important/);
+  assert.match(css, /\[data-testid="right-cluster-fade"\]\s*\{[^}]*display:\s*none\s*!important/);
   assert.match(js, /data-cd-comp-lex/);
 });

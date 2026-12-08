@@ -4,6 +4,15 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.4] - 2026-12-08
+
+修复右上角辅助面板标签栏（终端、浏览器、Diff 等 `[data-side-panel-strip]`）与悬浮窗口控制按钮（最大化面板、侧栏开关及最小化/最大化/关闭三键）文字和图标重叠的问题，并将左右分栏顶栏统一为连续贯通的 `43px` 齐平底边。
+
+### 修复
+- **右上角辅助面板标签栏与悬浮窗口控制簇重叠及 `40px / 43px` 底线错位（`src/css/80-titlebar-and-calibration.css`）**：
+  - 在 Windows/Linux 单行 `43px` 合并顶栏（`data-cd-win-controls="1"`）下，上游 `[data-side-panel-strip]` 默认仍为 `height: 40px` 与 `pr-20`（仅预留 `80px`），比右上角悬浮的「最大化面板 + 切换侧面板」（`right: 104px`）及 `100px` 窗口控制三键（合计 `172px+`）少了 `92px+`，导致终端等标签文字和 `+` 新建标签按钮直接撞入悬浮图标下方，且左右顶栏底边出现 `3px` 断层。
+  - 为 `.agy-inset-shell [data-side-panel-strip]` 接入基于实时 `--right-cluster-width` 的动态右侧安全留白 `calc(max(72px, var(--right-cluster-width, 76px)) + 104px)`（macOS 同步支持 `max(80px, var(--right-cluster-width, 80px))`，底部抽屉弹窗保持 `8px`），将 `[data-testid="side-panel-drag-spacer"]` 最小宽度收敛为 `0`、隐藏异色渐变条 `[data-testid="right-cluster-fade"]`，并将 `[data-side-panel-strip]` 统一为 `43px` 高度（同步 `--strip-row-height` / `--titlebar-row-height` / `--sash-line-top: 43px`）与 `#FAF9F6` / `#191919` 表面、`1px` `#E5E1D8` / `#353535` 通栏底线及标签/按钮 `no-drag` 交互保护。
+
 ## [1.6.3] - 2026-12-08
 
 修复会话输入框多行展开时左侧 `+` 号按钮下沉至左下角的问题，实现单行、多行、长文滚动与带图附件全状态下垂直与水平双向恒久居中（`100%–200%` 缩放比例下中轴偏差 `0.00px`）。
@@ -244,6 +253,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1

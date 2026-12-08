@@ -5,6 +5,15 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.4] - 2026-12-08
+
+Fixes top-right Side Panel tab strip (`[data-side-panel-strip]`) colliding underneath the floating Maximize Pane, Toggle Side Panel, and custom window-control buttons (`— □ ×`), and unifies the Side Panel header to a continuous `43px` single-row baseline.
+
+### Fixed
+- **Top-right Side Panel tab strip overlapping floating window & pane controls (`src/css/80-titlebar-and-calibration.css`)**:
+  - Under the collapsed `43px` single-row title bar on Windows/Linux (`data-cd-win-controls="1"`), upstream `[data-side-panel-strip]` still used `height: 40px` and `pr-20` (`80px`), `92px+` short of the docked top-right overlay cluster (`[Maximize Pane]` + `[Toggle Side Panel]` at `right: 104px` + `100px` `[data-testid="custom-window-controls"]` = `172px+`), causing terminal/browser/diff tabs and the `+` New Tab button to collide directly underneath the floating icons with a `3px` bottom-border step.
+  - Added dynamic right-hand safe padding `calc(max(72px, var(--right-cluster-width, 76px)) + 104px)` on Windows/Linux (and `max(80px, var(--right-cluster-width, 80px))` on macOS, `8px` inside `[data-bottom-sheet-popup]`), collapsed `[data-testid="side-panel-drag-spacer"]` `min-width` to `0`, hid `[data-testid="right-cluster-fade"]`, and unified `[data-side-panel-strip]` to `height: 43px` (`--strip-row-height: 43px`, `--titlebar-row-height: 43px`, `--sash-line-top: 43px`) with matching `#FAF9F6` / `#191919` surfaces, `1px` `#E5E1D8` / `#353535` bottom hairline, and `-webkit-app-region: no-drag` on interactive tabs/buttons.
+
 ## [1.6.3] - 2026-12-08
 
 Permanently centers the left `+` context button vertically and horizontally inside the conversation composer pill across single-line, multi-line, scrolled, and attachment states (`0.00px` center-axis deviation at `100%–200%` DPI scaling).
@@ -246,6 +255,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.0...v1.6.1
