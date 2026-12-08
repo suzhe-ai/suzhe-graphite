@@ -4,6 +4,16 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.5] - 2026-12-08
+
+升级中英双语可选配套全局提示词（`prompts/GEMINI.md` 与 `prompts/GEMINI.en.md`），新增「Antigravity 官方技能与原生工具全自动智能调度」与未来新增技能动态识别机制。
+
+### 新增
+- **双语配套全局提示词新增全自动官方技能与原生工具智能调度（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 在中文与英文可选全局规则（`--with-prompt` / `--with-prompt --prompt-lang en`）中同步新增第 4 节「Antigravity 官方技能与原生工具全自动智能调度」（*Autonomous Official Skill & Native Tool Orchestration*）。
+  - 内置**动态发现优先原则**（自动扫描每轮会话注入的最新 `<skills>`、子代理与 MCP 工具，官方后续更新或新装插件技能自动读取 `SKILL.md` 生效，不局限于静态旧清单）与 **14 类任务复杂度全自动调度矩阵**（无需用户手切 `/` 命令，按难度自主调度 `ask_question`、`implementation_plan.md`、`research` / `image-generator` / `self` 子代理、`run_workflow` 多代理并发流水线、多轮独立挑刺复验、`generative_ui`、Chrome DevTools 专项调试、`schedule`、`automation` 与 `search_marketplace`，同时对 1–2 步小活保持零空转克制）。
+- **双语提示词对齐与隐私纯净度自动化单测（`tests/theme-invariants.test.mjs`）**：新增单文件 `< 24,000` 字节预算、中英双语第 4 节核心条款对齐及零个人/站点敏感信息校验（全仓单测扩充至 **30 项**）。
+
 ## [1.6.4] - 2026-12-08
 
 修复右上角辅助面板标签栏（终端、浏览器、Diff 等 `[data-side-panel-strip]`）与悬浮窗口控制按钮（最大化面板、侧栏开关及最小化/最大化/关闭三键）文字和图标重叠的问题，并将左右分栏顶栏统一为连续贯通的 `43px` 齐平底边。
@@ -253,6 +263,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2

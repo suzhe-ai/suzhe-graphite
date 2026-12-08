@@ -5,6 +5,16 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.5] - 2026-12-08
+
+Upgrades the optional bilingual companion global prompts (`prompts/GEMINI.md` and `prompts/GEMINI.en.md`) with autonomous official skill & native tool orchestration and dynamic future-skill discovery.
+
+### Added
+- **Autonomous official skill & native tool orchestration in companion prompts (`prompts/GEMINI.md`, `prompts/GEMINI.en.md`)**:
+  - Added Section 4 (*Autonomous Official Skill & Native Tool Orchestration* / *Antigravity 官方技能与原生工具全自动智能调度*) to both Chinese and English opt-in global prompts (`--with-prompt` / `--with-prompt --prompt-lang en`).
+  - Defines dynamic runtime discovery of newly injected Antigravity built-in skills, plugin skills, subagents, and MCP tools across future app updates without static-list drift, plus a 14-scenario complexity routing matrix (autonomous replacements for manual `/plan`, `/grill-me`, `/boost`, `/swarm`, and `/goal` via `ask_question`, `implementation_plan.md`, `research` / `image-generator` / `self` subagents, `run_workflow` parallel/pipeline fan-out, `generative_ui`, Chrome DevTools MCP specialist skills, `schedule`, `automation`, and `search_marketplace`) with strict restraint boundaries for 1–2 step edits.
+- **Prompt parity & privacy invariant test (`tests/theme-invariants.test.mjs`)**: Added automated verification enforcing `< 24,000`-byte rule budgets, 4-section bilingual parity, and zero personal/domain data leakage (`30/30` `node:test` cases).
+
 ## [1.6.4] - 2026-12-08
 
 Fixes top-right Side Panel tab strip (`[data-side-panel-strip]`) colliding underneath the floating Maximize Pane, Toggle Side Panel, and custom window-control buttons (`— □ ×`), and unifies the Side Panel header to a continuous `43px` single-row baseline.
@@ -255,6 +265,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.1...v1.6.2

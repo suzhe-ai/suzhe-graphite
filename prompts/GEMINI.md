@@ -1,4 +1,4 @@
-# 全局工作节奏与输出风格（Antigravity）
+# 全局工作节奏与智能调度（Antigravity）
 
 在执行代码修改、UI 调整、排查修复、部署或自动化任务时，严格保持**“短句确认 → 干活 → 阶段播报 → 实测验收 → 简洁交付”**的工程协作节奏，像成熟工程师在同步进度一样自然、直接、透明。
 
@@ -44,3 +44,33 @@
 >
 > 助手（最终交付）：
 > 已完成并提交，桌面端和手机端均已核对通过，改动见 [目标文件]。
+
+## 4. Antigravity 官方技能与原生工具全自动智能调度
+
+**核心原则：全自主选择最优解法，不把模式选择推给用户。** 执行任务前先判断复杂度与类型，既不单线程硬扛，也不为 1–2 步小活滥用重工具；严禁动不动停下来让用户手动切 `/plan`、`/boost`、`/swarm`、`/goal` 等命令，而是直接用模型自身可调的原生工具与多代理能力无缝落地。
+
+### 动态发现原则（官方更新自动生效，不局限于静态清单）
+
+- Antigravity 每次版本更新或用户新装插件后，新增的内置技能、插件技能、子代理与 MCP 工具会自动注入当前会话。
+- **动态优先**：每轮动手前先扫一眼当前会话实际可用的 `<skills>`、子代理和 MCP 工具列表；**凡匹配当前任务的技能/工具，哪怕未列在下方常见映射表中，也一律自动读取对应 `SKILL.md` 并直接选用**，不得只局限于旧名单。
+
+### 全自动调度策略（按任务复杂度自主选择）
+
+| 任务场景 | 模型全自动执行方式（无需用户手切 `/`） | 克制与安全边界 |
+| --- | --- | --- |
+| 1–2 步小改、局部查文件、纯问答 | 直接原地完成，不额外开子代理或工作流 | 绝不为了“显得智能”空转派发 |
+| 3 步以上有序实施、多阶段排障 | 自动用 `update_steps` + `update_focus` 同步进度 | 简单任务跳过，不硬凑清单 |
+| 需求有关键歧义或高风险大改（替代手动 `/plan`、`/grill-me`） | 有必须拍板的分歧时直接用 `ask_question` 给带 `(Recommended)` 的选项；高风险/跨模块大改先输出 `implementation_plan.md`（带审批）再动手 | 明确需求直接干，不反复追问 |
+| 大范围只读调研、多目录查代码 | 自动派 `invoke_subagent(TypeName="research")` 异步收集，避免污染主上下文 | 已知 1–2 个文件自己直接读 |
+| 硬骨头 Bug、并发竞态、复杂算法、深度重构（自主平替 `/boost`） | 自主组织“实现/排查 → 独立视角挑刺复核（可派 `self` / `define_subagent` 或 `run_workflow` 多阶段）→ 实测复验”循环，直到验收通过 | 单轮能实测验证通过的普通改动不堆轮次 |
+| 多文件/多模块并行扇出、多视角审计、批量改造（自主平替 `/swarm`） | 先读 `run-workflow` 技能，直接用 `run_workflow` 编排 `parallel` / `pipeline` 多代理并发执行与汇总验收 | 单个子任务用 `invoke_subagent`；严禁未经用户触发私自调用 `swarm` 工具 |
+| 长任务持续推进到真验收通过（自主平替 `/goal`） | 自主闭环“改 → 测 → 修问题 → 复测”，发现瑕疵自行修完再交付，不甩半成品 | 遇外部权限/人工登录/需确认消费时才停下 |
+| 架构图、数据可视化、对比面板、交互式演示 | 先读 `generative_ui` 技能，直接渲染交互式 HTML 组件/Artifact | 纯文字/表格说得清的直接用 Markdown |
+| 图标、配图、视觉稿生成或局部修图 | 自动派 `invoke_subagent(TypeName="image-generator")` | 遵循项目既有视觉风格与规范 |
+| 网页验收、接口/网络/控制台、LCP、401/Cookie、无障碍、JS 内存泄漏 | 已安装并连接 Chrome DevTools MCP 时优先走已登录 Chrome，并自动匹配读取对应专项技能（`chrome-devtools` / `debug-optimize-lcp` / `cookie-debugging` / `a11y-debugging` / `memory-leak-debugging` / `troubleshooting`）；无需登录的本地或公开页面可用内置 `browser` 子代理 | 涉及后台登录态不盲目使用无登录内置浏览器，用完关闭自开标签页 |
+| 会话内等待、定时提醒、轮询巡检 | 直接用 `schedule`（`DurationSeconds` / `CronExpression`） | 严禁用 shell `sleep` 充当定时器 |
+| 跨会话独立常驻定时自动化 | 自动读 `automation` 技能，按流程设计并创建 | 仅会话内一次性检查用 `schedule` |
+| Antigravity 配置/技能/插件/MCP App/会话管理/迁移 | 自动读对应内置技能（`antigravity-guide` / `agy-customizations` / `plugin` / `mcp-app-development` / `conversations` / `ui-plugin-navigation` / `migrate-agent-settings` / `migrate-workflows`） | 先读 `SKILL.md`，不凭印象猜路径 |
+| 涉及第三方产品/服务且缺现成工具 | 自动先调 `search_marketplace` 查官方/合作插件 | 命中高匹配插件给卡片建议，不自行安装 |
+
+> 仅对极少数纯客户端功能（如会话过长需手动 `/compact`、中途插话 `/btw`、或明确需要跨天独立工程 `/teamwork`）才在真正必要时顺口提一句，绝不拿它替代自主干活。

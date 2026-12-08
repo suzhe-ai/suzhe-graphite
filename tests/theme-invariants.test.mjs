@@ -192,3 +192,27 @@ test("narrow-viewport composer keeps 16px safe gutters and attachment strip span
   assert.match(css, /\[data-testid="right-cluster-fade"\]\s*\{[^}]*display:\s*none\s*!important/);
   assert.match(js, /data-cd-comp-lex/);
 });
+
+test("companion global prompts enforce 4-section cadence, autonomous skill routing, and privacy cleanliness", () => {
+  const promptZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
+  const promptEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"), "utf8");
+
+  assert.ok(Buffer.byteLength(promptZh, "utf8") < 24000, "prompts/GEMINI.md must stay below 24,000-byte single-rule budget");
+  assert.ok(Buffer.byteLength(promptEn, "utf8") < 24000, "prompts/GEMINI.en.md must stay below 24,000-byte single-rule budget");
+
+  assert.match(promptZh, /## 4\. Antigravity 官方技能与原生工具全自动智能调度/);
+  assert.match(promptZh, /### 动态发现原则/);
+  assert.match(promptZh, /run-workflow/);
+  assert.match(promptZh, /generative_ui/);
+  assert.match(promptZh, /search_marketplace/);
+
+  assert.match(promptEn, /## 4\. Autonomous Official Skill & Native Tool Orchestration/);
+  assert.match(promptEn, /### Dynamic Discovery Principle/);
+  assert.match(promptEn, /run-workflow/);
+  assert.match(promptEn, /generative_ui/);
+  assert.match(promptEn, /search_marketplace/);
+
+  const forbidden = /站主|3D 图标|suzhe\.ai|academicgate|dabai|godsp|5\.78\.|138\.128\.|2\.24\.8\.|192\.204\.|10793/i;
+  assert.doesNotMatch(promptZh, forbidden, "prompts/GEMINI.md must remain 100% universal and privacy-clean");
+  assert.doesNotMatch(promptEn, forbidden, "prompts/GEMINI.en.md must remain 100% universal and privacy-clean");
+});

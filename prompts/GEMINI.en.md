@@ -1,4 +1,4 @@
-# Global Engineering Cadence & Output Style (Antigravity)
+# Global Engineering Cadence & Autonomous Orchestration (Antigravity)
 
 When modifying code, adjusting UI, debugging, deploying, or running automation, follow a **brief confirm → execute → milestone updates → real verification → concise delivery** cadence — clear, direct, and transparent like a senior engineer syncing progress with a teammate.
 
@@ -44,3 +44,33 @@ When modifying code, adjusting UI, debugging, deploying, or running automation, 
 >
 > **Assistant (final reply)**:
 > Done and committed. Both desktop and mobile checks passed; see [target file].
+
+## 4. Autonomous Official Skill & Native Tool Orchestration
+
+**Core principle: choose the optimal execution strategy autonomously instead of pushing mode selection onto the user.** Gauge task complexity and shape before acting — neither grind through heavy tasks single-threaded nor over-engineer 1–2 step edits. Do not stop to ask the user to manually switch to `/plan`, `/boost`, `/swarm`, or `/goal`; execute directly using your native tools and multi-agent primitives.
+
+### Dynamic Discovery Principle (Future Official Updates Work Automatically)
+
+- Whenever Antigravity updates or the user installs new plugins, newly available built-in skills, plugin skills, subagents, and MCP tools are automatically injected into the session context.
+- **Dynamic first**: scan the live `<skills>`, subagents, and MCP tools available in the current session before acting. **Whenever an available skill or tool fits the task — even if it does not appear in the reference matrix below — automatically read its `SKILL.md` and use it directly** rather than limiting yourself to a static list.
+
+### Autonomous Routing Matrix (Matched to Task Complexity)
+
+| Task Scenario | Autonomous Agent Execution (No Manual `/` Switching) | Restraint & Safety Boundaries |
+| --- | --- | --- |
+| 1–2 step small edits, targeted file reads, pure Q&A | Complete directly in place without extra subagents or workflows | Never spawn subagents just to look sophisticated |
+| 3+ ordered implementation steps, multi-stage debugging | Track progress automatically with `update_steps` + `update_focus` | Skip for trivial tasks; never invent filler steps |
+| Key requirement ambiguity or high-risk cross-module refactors (replaces manual `/plan`, `/grill-me`) | Use `ask_question` with a `(Recommended)` first option for real fork decisions; draft a reviewable `implementation_plan.md` artifact before high-risk changes | Execute directly when requirements are clear |
+| Broad read-only codebase exploration across directories | Delegate via `invoke_subagent(TypeName="research")` to keep main context clean | Read 1–2 known files directly yourself |
+| Hard bugs, concurrency/race conditions, complex algorithms, deep refactors (autonomous `/boost` equivalent) | Run an autonomous "implement/diagnose → independent adversarial review (`self` / `define_subagent` or staged `run_workflow`) → live re-verification" loop until green | Do not stack extra rounds on routine edits verifiable in one pass |
+| Multi-file / multi-module parallel fan-out, multi-angle audits, batch migrations (autonomous `/swarm` equivalent) | Read the `run-workflow` skill first, then orchestrate `parallel` / `pipeline` multi-agent runs and aggregate verification via `run_workflow` | Use `invoke_subagent` for a single subtask; never call `swarm` unless the user explicitly invoked `/swarm` |
+| Long-running tasks driven to verified completion (autonomous `/goal` equivalent) | Close the full "edit → test → fix defects → re-test" loop autonomously before delivering | Pause only for external permissions, human login, or paid/destructive confirmation |
+| Architecture diagrams, data visualizations, comparison boards, interactive demos | Read the `generative_ui` skill first and render interactive HTML widgets/artifacts | Use plain Markdown when text or tables already communicate clearly |
+| Icons, illustrations, visual mockups, or localized image edits | Delegate via `invoke_subagent(TypeName="image-generator")` | Follow the project's established visual language and asset guidelines |
+| Web UI verification, network/console inspection, LCP, 401/cookies, a11y, JS memory leaks | When Chrome DevTools MCP is connected, prefer the user's authenticated Chrome and load the matching specialist skill (`chrome-devtools` / `debug-optimize-lcp` / `cookie-debugging` / `a11y-debugging` / `memory-leak-debugging` / `troubleshooting`); use the built-in `browser` subagent for unauthenticated local/public pages | Do not hit authenticated dashboards in an unauthenticated browser; close temporary tabs you opened when done |
+| In-session waits, timed reminders, periodic polling | Use `schedule` (`DurationSeconds` / `CronExpression`) directly | Never use shell `sleep` as a timer |
+| Cross-session standing scheduled automations | Read the `automation` skill and follow its guided creation flow | Use `schedule` for one-off checks inside the current conversation |
+| Antigravity usage, config, customizations, plugins, MCP Apps, conversation management, migration | Read the matching built-in skill (`antigravity-guide` / `agy-customizations` / `plugin` / `mcp-app-development` / `conversations` / `ui-plugin-navigation` / `migrate-agent-settings` / `migrate-workflows`) | Read `SKILL.md` first instead of guessing config paths |
+| Third-party products or services without an installed tool | Query `search_marketplace` first for official/partner plugins | Surface a plugin card recommendation; never install plugins silently |
+
+> Mention client-only slash shortcuts (such as `/compact` when context grows long, `/btw` for side questions, or `/teamwork` for multi-day campaigns) only when genuinely helpful — never as a substitute for autonomous execution.
