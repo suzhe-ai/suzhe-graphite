@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34+" src="https://img.shields.io/badge/Antigravity-2.34%2B-1d1d1f">
-  <img alt="Version 1.6.6" src="https://img.shields.io/badge/version-1.6.6-6e6e73">
+  <img alt="Version 1.6.7" src="https://img.shields.io/badge/version-1.6.7-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">

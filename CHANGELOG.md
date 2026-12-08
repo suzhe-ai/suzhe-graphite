@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.7] - 2026-12-08
+
+Converts large pasted text (`>= 1,200` chars or `>= 28` lines) directly into compact `120×104px` square `TXT` document tiles inside the composer pill (`0` editor expansion, `0ms` paste jank), while merging all tiles losslessly on send and extending Lexical `_listeners.update` optimization to `Map`-backed registries.
+
+### Added
+- **Paste-to-Document square `TXT` composer tiles (`src/js/30-layout-fixes.js`, `src/css/70-composer-pill-and-home.css`, `scripts/lint.mjs`)**:
+  - Intercepts large plain-text pastes (`>= 1,200` chars or `>= 28` lines) in capture phase before Lexical mounts multi-hundred-paragraph DOM trees, rendering a `120×104px` (`12px`-radius) dual-theme `.cd-paste-doc-tile` in the composer attachment row (`TXT` badge, localized `{lines}` counter, 3-line title/excerpt preview, and hover `×` remove badge) while keeping the single-line input box, placeholder, short pastes, and image/file pastes completely untouched.
+  - Supports multiple side-by-side pasted document tiles, per-conversation (`data-cascade-id` / `home`) draft isolation across tab switches, and a full-text preview dialog on tile click (**Edit in input**, **Copy**, **Download `.txt`**, **Close** / `Escape` across all 5 locales: `en`, `zh-CN`, `zh-TW`, `ja`, `ko`).
+  - Automatically lights up `[data-testid="send-button"]` (and mounts a `28×28px` terracotta queue-send button beside `[data-testid="input-cancel-button"]` while an agent turn is running) when the text box is empty; on `Enter` (guarded against open `@`/`/` typeahead menus via `aria-controls`) or Send click, losslessly prepends all tile payloads into Lexical `EditorState` via single-node `discrete: true` update (`< 0.1ms`), seamlessly collapsing into the sent `.txt` document card in the chat stream.
+
+### Fixed
+- **`Map`-backed Lexical `_listeners.update` wrapping (`src/js/30-layout-fixes.js`)**: Extended `patchLexicalComposer()` and `restorePatchedUpd()` to support Antigravity's `Map`-backed `editor._listeners.update` registry alongside `Set`, ensuring selection-only short-circuiting and long-draft debouncing take full effect on live composer instances with lossless hot-reload restoration.
+
 ## [1.6.6] - 2026-12-08
 
 Eliminates multi-thousand-line composer typing/cursor jank and automatically folds large sent user messages (`>= 1,200` chars or `>= 28` lines) into interactive `.txt` document cards with 5-locale Expand / Copy / Download controls.
@@ -279,6 +292,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4

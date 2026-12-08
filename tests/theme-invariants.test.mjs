@@ -237,6 +237,10 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.match(js, /patchLexicalComposer/);
   assert.match(js, /input-draft-sync/);
   assert.match(js, /history-merge/);
+  assert.match(js, /onComposerPasteCapture/);
+  assert.match(js, /commitPastedDocsToEditor/);
+  assert.match(js, /cd-paste-doc-tile/);
+  assert.match(css, /\.cd-paste-doc-tile\s*\{[^}]*width:\s*120px\s*!important;[^}]*height:\s*104px\s*!important;[^}]*border-radius:\s*12px\s*!important/);
   assert.match(js, /upgradeLargeUserMessages/);
   assert.match(js, /TXT_DOC_LABELS/);
   assert.match(js, /data-cd-txt-collapsed/);

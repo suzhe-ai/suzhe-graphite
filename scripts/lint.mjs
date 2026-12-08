@@ -171,13 +171,16 @@ try {
     if (!txtLabels || !txtLabels[loc]) {
       fail(`TXT_DOC_LABELS: missing locale "${loc}"`);
     } else {
-      for (const k of ["untitled", "meta", "expand", "collapse", "copy", "copied", "download"]) {
+      for (const k of ["untitled", "meta", "tileLines", "removeDoc", "restoreEdit", "closePreview", "expand", "collapse", "copy", "copied", "download"]) {
         if (typeof txtLabels[loc][k] !== "string" || !txtLabels[loc][k].trim()) {
           fail(`TXT_DOC_LABELS.${loc}.${k}: must be a non-empty string`);
         }
       }
       if (!txtLabels[loc].meta.includes("{lines}") || !txtLabels[loc].meta.includes("{size}")) {
         fail(`TXT_DOC_LABELS.${loc}.meta: must include "{lines}" and "{size}" placeholders`);
+      }
+      if (!txtLabels[loc].tileLines.includes("{lines}")) {
+        fail(`TXT_DOC_LABELS.${loc}.tileLines: must include "{lines}" placeholder`);
       }
     }
   }

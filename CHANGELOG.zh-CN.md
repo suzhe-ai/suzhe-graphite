@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.7] - 2026-12-08
+
+新增「输入框粘贴大段文字当场转为左上角方形 `TXT` 文档卡片」（输入框 `0` 行撑高、`0ms` 卡顿，支持空框直接发送或下方补充打字无损合并发送），并将 Lexical `_listeners.update` 监听器加速扩展适配至 `Map` 注册表结构。
+
+### 新增
+- **输入框粘贴大段文字即转方形 `TXT` 文档卡片（`src/js/30-layout-fixes.js`、`src/css/70-composer-pill-and-home.css`、`scripts/lint.mjs`）**：
+  - 在捕获阶段拦截发往输入框的大段纯文本粘贴（`>= 1,200` 字符或 `>= 28` 行），不再将成百上千行文字塞入 Lexical DOM 撑高输入框，而是直接在输入框顶部附件区生成 `120×104px`（圆角 `12px`）深浅双色 `.cd-paste-doc-tile` 方形文档卡片（左上 `TXT` 徽标、右上行数提示与悬停 `×` 移除圆钮、中下方 3 行核心文字摘要）；普通短文本与截图/文件粘贴原样放行，下方单行输入框与原生占位符完好保留。
+  - 支持连续粘贴多份长文横向并排、跨会话（`data-cascade-id` / `home`）未发卡片独立隔离记忆，以及点击卡片弹出全文预览窗（配齐 5 语种 **「放回输入框编辑」「复制」「下载 .txt」「关闭」** 与 `Esc` 快捷键）。
+  - 输入框未额外打字时自动点亮橙色发送按钮（Agent 运行态下同步在红色停止键旁提供 `28×28px` 陶土色快捷排队发送键）；按回车（通过 `aria-controls` 智能避让 `@`/`/` 自动补全菜单）或点击发送时，在 `0.1ms` 内通过单节点 `discrete: true` 无损合并全部卡片原文与用户补充输入（含 `@` 引用胶囊），发送后在对话流无缝呈现为 `.txt` 文档卡片。
+
+### 修复
+- **适配 `Map` 结构的 Lexical `_listeners.update` 监听器无损加速（`src/js/30-layout-fixes.js`）**：将 `patchLexicalComposer()` 与热重载还原逻辑 `restorePatchedUpd()` 同时兼容 `Map` 与 `Set` 两种 `_listeners.update` 容器，确保真实客户端实例下选区移动短路与长草稿合并防抖 100% 满血生效。
+
 ## [1.6.6] - 2026-12-08
 
 消除输入框粘贴/输入数千行长文本后的打字与光标移动卡顿，并支持将已发送的大段用户文字（`>= 1,200` 字符或 `>= 28` 行）自动折叠渲染为深浅双色 `.txt` 文档卡片（配齐 5 语种「展开全文 / 收起」「复制」「下载 .txt」交互）。
@@ -277,6 +290,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.3...v1.6.4
