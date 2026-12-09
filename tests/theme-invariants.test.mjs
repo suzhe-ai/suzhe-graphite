@@ -352,12 +352,15 @@ test("navigator dot jump guards, authentic Claude v18 25-sheet multi-state Worki
   assert.doesNotMatch(js, /\.animate-shimmer-text:first-child/);
   assert.match(
     css,
-    /\.animate-shimmer-text > \.shimmer-text-mask,\s*\[data-testid="conversation-view"\] \.animate-shimmer-text > \.shimmer-text-mask > \.shimmer-text-track\s*\{[\s\S]*?display:\s*contents\s*!important;[\s\S]*?animation:\s*none\s*!important;[\s\S]*?transform:\s*none\s*!important/
+    /\.animate-shimmer-text \.shimmer-text-mask,\s*\[data-testid="conversation-view"\] \.animate-shimmer-text \.shimmer-text-track\s*\{[\s\S]*?display:\s*contents\s*!important;[\s\S]*?animation:\s*none\s*!important;[\s\S]*?transform:\s*none\s*!important/
   );
   assert.match(
     css,
-    /\.shimmer-text-content\s*\{[\s\S]*?max-width:\s*100%\s*!important;[\s\S]*?transform:\s*none\s*!important;[\s\S]*?animation:\s*cd-shimmer-ltr-soft 3\.2s linear infinite\s*!important/
+    /\.animate-shimmer-text \.shimmer-text-content\s*\{[\s\S]*?max-width:\s*100%\s*!important;[\s\S]*?white-space:\s*nowrap\s*!important;[\s\S]*?transform:\s*none\s*!important;[\s\S]*?animation:\s*cd-shimmer-ltr-soft 3\.2s linear infinite\s*!important/
   );
+  assert.doesNotMatch(css, /\.shimmer-text-track > \.shimmer-text-content/);
+  assert.match(css, /\[data-testid="thinking-collapsible-trigger"\]/);
+  assert.match(js, /thinking-collapsible-trigger/);
   assert.match(css, /html\[data-cd-win-unfocused="1"\]\)/);
 });
 

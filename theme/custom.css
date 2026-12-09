@@ -2464,7 +2464,7 @@ body.dark [data-testid="conversation-view"] [data-testid="status-loading-spinner
   will-change: auto !important;
 }
 
-[data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track > .shimmer-text-content {
+[data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .animate-shimmer-text .shimmer-text-content {
   background-image: none !important;
   -webkit-text-fill-color: currentColor !important;
   color: inherit !important;
@@ -2674,6 +2674,16 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
 
 [data-testid="conversation-view"] [data-cd-active-step="1"] > .cd-dot-ind {
   margin-right: 7px;
+}
+
+[data-testid="conversation-view"] .gap-1 > .cd-dot-ind,
+[data-testid="conversation-view"] [data-cd-active-step="1"].gap-1 > .cd-dot-ind {
+  margin-right: 3px;
+}
+
+[data-testid="conversation-view"] .gap-1\.5 > .cd-dot-ind,
+[data-testid="conversation-view"] [data-cd-active-step="1"].gap-1\.5 > .cd-dot-ind {
+  margin-right: 1px;
 }
 
 .cd-dot-ind::before,
@@ -2941,7 +2951,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
     animation: none !important;
   }
 
-  [data-testid="conversation-view"] .animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track > .shimmer-text-content {
+  [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content {
     background-image: none !important;
     -webkit-text-fill-color: currentColor !important;
     color: inherit !important;
@@ -2964,10 +2974,12 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
 [data-testid="conversation-view"] [data-testid="tool-group-collapsible"],
 [data-testid="conversation-view"] [data-testid="worked-for-collapsible"],
 [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"],
-[data-testid="conversation-view"] [data-testid="thought-collapsible"] {
+[data-testid="conversation-view"] [data-testid="thought-collapsible"],
+[data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"] {
   font-size: 15px !important;
   line-height: 22px !important;
   min-height: 34px !important;
+  white-space: nowrap !important;
 }
 
 @keyframes cd-shimmer-ltr-soft {
@@ -2987,6 +2999,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
   display: inline-block !important;
   max-width: 100% !important;
   overflow: clip !important;
+  white-space: nowrap !important;
   font-size: 15px !important;
   line-height: 22px !important;
   color: #6E6B64 !important;
@@ -3001,8 +3014,8 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-for
   color: #96948F !important;
 }
 
-[data-testid="conversation-view"] .animate-shimmer-text > .shimmer-text-mask,
-[data-testid="conversation-view"] .animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track {
+[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-mask,
+[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-track {
   display: contents !important;
   width: auto !important;
   -webkit-mask-image: none !important;
@@ -3013,7 +3026,7 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-for
   will-change: auto !important;
 }
 
-[data-testid="conversation-view"] .animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track > .shimmer-text-content {
+[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content {
   display: block !important;
   max-width: 100% !important;
   overflow: hidden !important;
@@ -3043,7 +3056,7 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-for
   animation: cd-shimmer-ltr-soft 3.2s linear infinite !important;
 }
 
-body.dark [data-testid="conversation-view"] .animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track > .shimmer-text-content {
+body.dark [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content {
   background-image: linear-gradient(
     115deg,
     #96948F 0%,
@@ -3058,7 +3071,7 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text > .shimmer-tex
   ) !important;
 }
 
-[data-testid="conversation-view"] .animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track > .shimmer-text-content * {
+[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content * {
   color: inherit !important;
   -webkit-text-fill-color: transparent !important;
 }
@@ -5282,6 +5295,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) .agy-takeover-card:not([data-cd-ask-card="
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"] {
   border-radius: 7px !important;
@@ -5289,11 +5303,11 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
   transform: none !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) svg {
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) svg {
   transition: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]):not(:disabled):active {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]):not(:disabled):active {
   transition: none !important;
   transform: none !important;
   background-color: var(--cd-surface-hover-strong) !important;
@@ -5302,6 +5316,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]),
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"]:not([data-cd-active-step="1"]) {
   font-size: 14px !important;
@@ -5316,6 +5331,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]):hover,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"]:not([data-cd-active-step="1"]):hover {
   background-color: var(--cd-surface-hover) !important;
@@ -5325,6 +5341,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"] {
   font-size: 13px !important;
   line-height: 20px !important;

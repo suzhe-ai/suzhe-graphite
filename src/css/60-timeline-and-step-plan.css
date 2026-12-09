@@ -7,6 +7,7 @@
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"] {
   border-radius: 7px !important;
@@ -14,11 +15,11 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
   transform: none !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) svg {
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) svg {
   transition: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]):not(:disabled):active {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]):not(:disabled):active {
   transition: none !important;
   transform: none !important;
   background-color: var(--cd-surface-hover-strong) !important;
@@ -27,6 +28,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]),
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"]:not([data-cd-active-step="1"]) {
   font-size: 14px !important;
@@ -41,6 +43,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]):hover,
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]):hover,
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"]:not([data-cd-active-step="1"]):hover {
   background-color: var(--cd-surface-hover) !important;
@@ -50,6 +53,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="worked-for-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-group-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"] {
   font-size: 13px !important;
   line-height: 20px !important;

@@ -64,15 +64,15 @@
   const WRITE_RE = /\b(?:writ(?:e|ing)|edit(?:ing)?|updat(?:e|ing)|creat(?:e|ing)|patch(?:ing)?|refactor(?:ing)?|fix(?:ing)?|styl(?:e|ing)|implement(?:ing)?|modify(?:ing)?|align(?:ing)?|port(?:ing)?|restor(?:e|ing)|rewrit(?:e|ing))\b|写入|编辑|修改|重构|重塑|修复|补齐|恢复|重写|适配|对齐|移植|锁死|优化|调整|精简/i;
   const THINK_RE = /\b(?:think(?:ing)?|thought|reason(?:ing)?|plan(?:ning)?|analyz(?:e|ing)|diagnos(?:e|ing)|investigat(?:e|ing)|design(?:ing)?|evaluat(?:e|ing))\b|思考|推理|规划|分析|排查|定位|设计|评估|诊断/i;
 
-  const LEAD_COMPOSE_RE = /^(?:draft(?:ing)?|compos(?:e|ing)|author(?:ing)?|撰写|起草|写文章|发文|编写(?:文档|说明|手册|日志|规则|提示词))/i;
-  const LEAD_CODE_RE = /^(?:run(?:ning)?|ran|execut(?:e|ing)|build(?:ing)?|compil(?:e|ing)|test(?:ing)?|lint(?:ing)?|install(?:ing)?|deploy(?:ing)?|verif(?:y|ying)|render(?:ing)?|运行|执行|构建|编译|测试|单测|压测|实测|热安装|热更新|安装|部署|校验|重跑|渲染|抓帧|截图)/i;
-  const LEAD_SEARCH_RE = /^(?:search(?:ing)?|grep(?:ping)?|glob(?:bing)?|find(?:ing)?|fetch(?:ing)?|lookup|query(?:ing)?|brows(?:e|ing)|搜索|检索|查找|抓取|查询|浏览)/i;
-  const LEAD_READ_RE = /^(?:read(?:ing)?|view(?:ing)?|explor(?:e|ing)|inspect(?:ing)?|examin(?:e|ing)|scan(?:ning)?|audit(?:ing)?|check(?:ing)?|unpack(?:ing)?|extract(?:ing)?|reconcil(?:e|ing)|compar(?:e|ing)|读取|查看|探索|对账|比对|对照|拆解|梳理|调研|核查|核对|检查|解包|调取|提取|采集|采样|扫描|列出|审计)/i;
-  const LEAD_THINK_RE = /^(?:think(?:ing)?|thought|reason(?:ing)?|plan(?:ning)?|analyz(?:e|ing)|diagnos(?:e|ing)|investigat(?:e|ing)|design(?:ing)?|思考|推理|规划|分析|排查|定位|设计|评估|诊断)/i;
-  const LEAD_WRITE_RE = /^(?:writ(?:e|ing)|edit(?:ing)?|updat(?:e|ing)|creat(?:e|ing)|patch(?:ing)?|refactor(?:ing)?|fix(?:ing)?|styl(?:e|ing)|implement(?:ing)?|modify(?:ing)?|align(?:ing)?|port(?:ing)?|restor(?:e|ing)|rewrit(?:e|ing)|写入|编辑|修改|重构|重塑|修复|补齐|恢复|重写|适配|对齐|移植|锁死|优化|调整|精简)/i;
+  const LEAD_COMPOSE_RE = /^(?:(?:正在|已)?(?:撰写|起草|写文章|发文|编写(?:文档|说明|手册|日志|规则|提示词))|draft(?:ing)?|compos(?:e|ing)|author(?:ing)?)/i;
+  const LEAD_CODE_RE = /^(?:(?:正在|已)?(?:运行|执行|构建|编译|测试|单测|压测|实测|热安装|热更新|安装|部署|校验|重跑|渲染|抓帧|截图)|run(?:ning)?|ran|execut(?:e|ing)|build(?:ing)?|compil(?:e|ing)|test(?:ing)?|lint(?:ing)?|install(?:ing)?|deploy(?:ing)?|verif(?:y|ying)|render(?:ing)?)/i;
+  const LEAD_SEARCH_RE = /^(?:(?:正在|已)?(?:搜索|检索|查找|抓取|查询|浏览)|search(?:ing)?|grep(?:ping)?|glob(?:bing)?|find(?:ing)?|fetch(?:ing)?|lookup|query(?:ing)?|brows(?:e|ing))/i;
+  const LEAD_READ_RE = /^(?:(?:正在|已)?(?:读取|查看|探索|对账|比对|对照|拆解|梳理|调研|核查|核对|检查|解包|调取|提取|采集|采样|扫描|列出|审计)|read(?:ing)?|view(?:ing)?|explor(?:e|ing)|inspect(?:ing)?|examin(?:e|ing)|scan(?:ning)?|audit(?:ing)?|check(?:ing)?|unpack(?:ing)?|extract(?:ing)?|reconcil(?:e|ing)|compar(?:e|ing))/i;
+  const LEAD_THINK_RE = /^(?:(?:正在|已)?(?:思考|推理|规划|分析|排查|定位|设计|评估|诊断)|think(?:ing)?|thought|reason(?:ing)?|plan(?:ning)?|analyz(?:e|ing)|diagnos(?:e|ing)|investigat(?:e|ing)|design(?:ing)?)/i;
+  const LEAD_WRITE_RE = /^(?:(?:正在|已)?(?:写入|编辑|修改|重构|重塑|修复|补齐|恢复|重写|适配|对齐|移植|锁死|优化|调整|精简)|writ(?:e|ing)|edit(?:ing)?|updat(?:e|ing)|creat(?:e|ing)|patch(?:ing)?|refactor(?:ing)?|fix(?:ing)?|styl(?:e|ing)|implement(?:ing)?|modify(?:ing)?|align(?:ing)?|port(?:ing)?|restor(?:e|ing)|rewrit(?:e|ing))/i;
 
   const classifyActivity = (rawText, hostEl) => {
-    if (hostEl && hostEl.closest && hostEl.closest('[data-testid="thought-collapsible"]')) return "think";
+    if (hostEl && hostEl.closest && hostEl.closest('[data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"]')) return "think";
     const t = (rawText || "").trim();
     if (!t || DEFAULT_ONLY_RE.test(t)) return "default";
     if (LEAD_COMPOSE_RE.test(t)) return "compose";
@@ -713,7 +713,7 @@
             activeDots.add(dot);
             trackDot(dot, activity, isExplicitWaitRow);
           }
-          const col = el.closest('[data-testid$="-collapsible"]');
+          const col = el.closest('[data-testid$="-collapsible"], [data-testid="thinking-collapsible-trigger"]');
           if (col) {
             activeCols.add(col);
             if (col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");

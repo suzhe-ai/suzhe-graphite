@@ -231,6 +231,7 @@
           if (
             etid === "tool-group-collapsible" ||
             etid === "thought-collapsible" ||
+            etid === "thinking-collapsible-trigger" ||
             etid === "subagent-group-collapsible" ||
             etid === "progress-updates-collapsible"
           ) {

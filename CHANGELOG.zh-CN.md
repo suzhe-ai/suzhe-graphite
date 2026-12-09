@@ -4,6 +4,17 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.10] - 2026-12-09
+
+修复跨版本双层/三层流光 DOM 结构及中文汉化环境下「已思考 4s」等思考状态行被 `25%` 宽度压缩成单字竖排的问题，补齐 Antigravity `2.39.0` 新版思考折叠触发器 `thinking-collapsible-trigger` 全链路兼容，并将各状态行图标与文字间距统一对齐为 `7px`。
+
+### 修复
+- **跨版本双层/三层流光 `.animate-shimmer-text` 单字竖排挤压修复（`src/css/30-motion-and-indicators.css`、`tests/theme-invariants.test.mjs`）**：
+  - 将原先依赖 `.animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track > .shimmer-text-content` 直系三层子选择器的流光规则统一升级为后代选择器（`.animate-shimmer-text .shimmer-text-mask`、`.animate-shimmer-text .shimmer-text-track`、`.animate-shimmer-text .shimmer-text-content`），并在外层 `.animate-shimmer-text` 直接锁定 `white-space: nowrap !important`。彻底消除无 `.shimmer-text-track` 中间层的双层流光 DOM 因外层 `400%` 遮罩被 `display: contents` 展开而内层回退原生 `max-width: 25%` 导致的 `15px` 单字列竖排折行问题。
+- **Antigravity `2.39.0` 新版思考折叠行 `thinking-collapsible-trigger` 全量对齐与 `7px` 恒定图标间距（`src/css/30-motion-and-indicators.css`、`60-timeline-and-step-plan.css`、`src/js/10-graphite-core.js`、`30-layout-fixes.js`、`60-status-stages.js`、`70-tooltip-and-observer.js`）**：
+  - 在运行态/完成态字号色阶、`0ms` `pointerdown` 瞬时展开、展开态左侧竖向引导线（`data-cd-exp-rail="1"`）、`MutationObserver` 状态监听及 `WorkingMark` 思考态归类中完整补齐 `[data-testid="thinking-collapsible-trigger"]`，并在 `LEAD_*_RE` 中支持 `正在` / `已` 等中文状态前缀直配。
+  - 消除 `.gap-1`（`4px`）与 `.gap-1.5`（`6px`）弹性状态行内 `.cd-dot-ind` 的双倍右边距叠加，统一校准为 `3px + 4px = 7px` 与 `1px + 6px = 7px`，确保全状态行图标与文字间距恒定 `7px` 零跳动。
+
 ## [1.6.9] - 2026-12-08
 
 完整适配 **Google Antigravity `2.39.0`** 官方更新（重构后的侧栏项目头、单行底栏 `input-box-bottom-toolbar`、覆盖自定义 DOM 三键与 Windows 原生 `titleBarOverlay` 的三档右上角按钮防遮挡、以及安装后默认自动关闭不兼容的官方冬季飘雪/冰霜动画），上线双缓冲 25 张雪碧图多状态机引擎与文字 `0.00px` 零位移 `3.2s` 余弦羽化柔和左→右流光，并补齐单层 `#303030` / `#FFFFFF` `AskUserQuestion` 交互选择卡片、左侧导航圆点防回拉、切会话零跳动与后台未聚焦窗口延时省电。

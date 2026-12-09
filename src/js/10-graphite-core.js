@@ -783,10 +783,10 @@
     }
 
     const colBtn = tgt.closest(
-      '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="worked-for-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]'
+      '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="worked-for-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]'
     );
     if (colBtn && !colBtn.disabled && colBtn.getAttribute("aria-disabled") !== "true") {
-      if (tgt.closest('a[href], [role="button"]:not([data-testid$="-collapsible"])')) return;
+      if (tgt.closest('a[href], [role="button"]:not([data-testid$="-collapsible"]):not([data-testid="thinking-collapsible-trigger"])')) return;
       suppressClickTarget = colBtn;
       suppressClickUntil = performance.now() + 560;
       inInstantPress = true;

@@ -5,6 +5,17 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.10] - 2026-12-09
+
+Fixes single-character vertical wrapping on 2-layer `.animate-shimmer-text` thinking/status rows across Antigravity builds and CJK i18n packs, adds full `thinking-collapsible-trigger` parity for Antigravity `2.39.0`, and unifies `.cd-dot-ind` icon-to-label spacing to `7px`.
+
+### Fixed
+- **Cross-version 2-layer / 3-layer `.animate-shimmer-text` vertical text-wrap fix (`src/css/30-motion-and-indicators.css`, `tests/theme-invariants.test.mjs`)**:
+  - Replaced rigid 3-layer direct-child chains (`.animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track > .shimmer-text-content`) with descendant selectors (`.animate-shimmer-text .shimmer-text-mask`, `.animate-shimmer-text .shimmer-text-track`, `.animate-shimmer-text .shimmer-text-content`) and enforced root-level `white-space: nowrap !important` on `.animate-shimmer-text`. Prevents 2-layer shimmer DOM variants (where `.shimmer-text-track` is absent or wrapped) from inheriting `display: contents` on `.shimmer-text-mask` while falling back to native `max-width: 25%` without `nowrap` (which previously squeezed CJK labels such as `已思考 4s` into `15px`-wide 1-character vertical columns).
+- **Antigravity `2.39.0` `thinking-collapsible-trigger` parity & uniform `7px` status-dot spacing (`src/css/30-motion-and-indicators.css`, `60-timeline-and-step-plan.css`, `src/js/10-graphite-core.js`, `30-layout-fixes.js`, `60-status-stages.js`, `70-tooltip-and-observer.js`)**:
+  - Added `[data-testid="thinking-collapsible-trigger"]` alongside `[data-testid="thought-collapsible"]` across active/completed typography, `0ms` `pointerdown` toggle handling, expanded timeline rail guides (`data-cd-exp-rail="1"`), `MutationObserver` `aria-expanded` tracking, and `WorkingMark` `"think"` classification (including `正在` / `已` CJK prefix matching in `LEAD_*_RE`).
+  - Compensated `.cd-dot-ind` right margin inside `.gap-1` (`3px + 4px = 7px`) and `.gap-1.5` (`1px + 6px = 7px`) flex status rows so all live status indicators share an identical `7px` icon-to-text gap without horizontal handover jumps.
+
 ## [1.6.9] - 2026-12-08
 
 Delivers full zero-day compatibility with **Google Antigravity `2.39.0`** (restructured sidebar project headers, single-row `input-box-bottom-toolbar`, 3-tier top-right window-controls anti-occlusion across custom DOM controls and native Windows `titleBarOverlay`, and default-off seasonal snow/frost compatibility), upgrades live agent activity indicators to a dual-buffer 25-sheet multi-state `WorkingMark` engine with zero-drift `3.2s` cosine-feathered left-to-right text shimmer, and refines interactive `AskUserQuestion` cards, navigator dot scrolling, and zero-jump conversation switching.
