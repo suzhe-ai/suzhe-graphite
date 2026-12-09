@@ -4,6 +4,20 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.11] - 2026-12-09
+
+将交互式提问点选卡片（`[data-testid="interaction-takeover-card"]`）100% 像素级对齐 Claude Desktop `v18` 官方原版 `AskUserQuestion` 组件（`16px` 圆角单层浮层、`28×28px` 中性 `bg-alpha-2` 数字键帽、`44px` 行高与 `0.5px` 缩进细分割线、悬停右侧 `↵` 回车微标、以及带原版铅笔图标的单行紧凑自由输入底栏），并加固中英双语配套提示词以彻底杜绝轻量模型「只写引导语却漏调 `ask_question` 工具」的断尾问题。
+
+### 优化
+- **提问选择卡片 100% 对齐 Claude Desktop `v18` 官方原版（`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 外层卡片升级为 `16px` 圆角（深色 `#303030` / 浅色 `#FFFFFF`）与 `8px 6px 6px` 紧凑内边距，清理内嵌包装层多余间距（`data-cd-ask-head-wrap` / `data-cd-ask-body` / `data-cd-ask-list`），问题标题升级为 `15px / 500` 自然字重并与下方键帽左边缘严丝合缝锁定在 `16px` 轴线。
+  - 彻底移除选中项刺眼的橙色数字方块，升级为 Claude 原版 `28×28px`（`8px` 圆角）中性键帽（常态 `bg-alpha-1`，悬停/选中统一为中性 `bg-alpha-2` 高亮）；底部自由输入行左侧数字徽标升级为 Claude 原版 `Edit` 铅笔矢量图标。
+  - 选项行高对齐至 `min-height: 44px`，相邻行间加入 `12px` 缩进 `0.5px` 细分割线（`data-cd-ask-opt-item`，悬停/聚焦/选中时自动消隐，全程 `0` `:has()` 选择器），单选项悬停时右侧浮现 `↵` 回车微标；单选模式下 `[data-cd-ask-bottom="1"]` 恢复单行水平内联，将 `Skip` 与陶土色紧凑 `Submit ↵` 直接收进自由输入行右侧，整卡高度立减 `42px`。
+
+### 修复
+- **配套全局提示词 `ask_question` 真卡片硬绑定防断尾加固（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 增补真卡片工具绑定规范：凡遇风险/安全提醒按停确认、方案分歧拍板、浏览器登录验证接力或阶段下一步预判，必须在当轮真正发出 `ask_question` 工具调用；严禁在正文末尾画 `---` 分割线或写“接下来怎么处理？可以直接点选：”等悬空冒号引导句，杜绝 `Medium` / `Flash` 档模型写完冒号误结束回合而漏出卡片。
+
 ## [1.6.10] - 2026-12-09
 
 修复跨版本双层/三层流光 DOM 结构及中文汉化环境下「已思考 4s」等思考状态行被 `25%` 宽度压缩成单字竖排的问题，补齐 Antigravity `2.39.0` 新版思考折叠触发器 `thinking-collapsible-trigger` 全链路兼容，并将各状态行图标与文字间距统一对齐为 `7px`。

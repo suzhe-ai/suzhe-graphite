@@ -389,11 +389,19 @@ test("exact Claude v18 surface locks, hover preview card clipping fix, zero-jump
   assert.match(css, /\[data-cd-ask-frame="1"\]\s*\{[^}]*background-color:\s*transparent\s*!important;[^}]*border:\s*0\s*!important/);
   assert.match(css, /\[data-testid="ask-question-writein"\]\s*\{[^}]*background-color:\s*transparent\s*!important;[^}]*border:\s*0\s*!important/);
   assert.match(css, /\[data-cd-ask-footer="1"\]\s*\{[^}]*justify-content:\s*space-between\s*!important/);
+  assert.match(css, /\[data-cd-ask-bottom="1"\]\s*\{[^}]*flex-direction:\s*row\s*!important;[^}]*min-height:\s*44px\s*!important/);
+  assert.match(css, /\[data-testid="ask-question-option"\]\s*\{[^}]*min-height:\s*44px\s*!important;[^}]*border-radius:\s*8px\s*!important/);
+  assert.match(css, /\[data-testid="ask-question-shortcut-badge"\],\s*\[data-testid="ask-question-writein-shortcut-badge"\]\)\s*\{[^}]*width:\s*28px\s*!important;[^}]*height:\s*28px\s*!important/);
+  assert.match(css, /\[data-testid="ask-question-writein-shortcut-badge"\]::before/);
+  assert.doesNotMatch(css, /ask-question-shortcut-badge[\s\S]{0,120}#D97757/);
+  assert.match(js, /data-cd-ask-opt-item/);
   assert.match(js, /beginCascadeSwitch/);
   assert.match(js, /pinAndRevealSwitch/);
   assert.match(js, /tagPortalCards/);
   assert.match(promptZh, /已完成登录 \/ 验证，继续执行/);
+  assert.match(promptZh, /禁悬空点选引导语/);
   assert.match(promptEn, /Logged in \/ verified, continue/);
+  assert.match(promptEn, /never dangle "choose below:" text/);
 });
 
 test("Antigravity 2.39.0 project-header-container, input-box-bottom-toolbar, window-controls-reserve, and NUX variable guards", () => {

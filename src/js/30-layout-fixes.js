@@ -1434,6 +1434,15 @@
       for (let s = 0; headRow && s < 4 && headRow !== document.body; s++) {
         if (headRow.classList && headRow.classList.contains("justify-between")) {
           if (headRow.getAttribute("data-cd-ask-head") !== "1") headRow.setAttribute("data-cd-ask-head", "1");
+          const headWrap = headRow.parentElement;
+          if (
+            headWrap &&
+            headWrap !== document.body &&
+            headWrap.children.length === 1 &&
+            headWrap.getAttribute("data-cd-ask-head-wrap") !== "1"
+          ) {
+            headWrap.setAttribute("data-cd-ask-head-wrap", "1");
+          }
           break;
         }
         headRow = headRow.parentElement;
@@ -1466,8 +1475,15 @@
           !surfaceEl.querySelector('[data-testid="permission-target-editor"]');
         if (isQuestionOnly) {
           if (surfaceEl.getAttribute("data-cd-ask-kind") !== "question") surfaceEl.setAttribute("data-cd-ask-kind", "question");
-        } else if (surfaceEl.hasAttribute("data-cd-ask-kind")) {
-          surfaceEl.removeAttribute("data-cd-ask-kind");
+          const isMulti = !!surfaceEl.querySelector('input[type="checkbox"], [role="checkbox"]');
+          if (isMulti) {
+            if (surfaceEl.getAttribute("data-cd-ask-multi") !== "1") surfaceEl.setAttribute("data-cd-ask-multi", "1");
+          } else if (surfaceEl.hasAttribute("data-cd-ask-multi")) {
+            surfaceEl.removeAttribute("data-cd-ask-multi");
+          }
+        } else {
+          if (surfaceEl.hasAttribute("data-cd-ask-kind")) surfaceEl.removeAttribute("data-cd-ask-kind");
+          if (surfaceEl.hasAttribute("data-cd-ask-multi")) surfaceEl.removeAttribute("data-cd-ask-multi");
         }
       }
       if (takeoverCard && innerRoot && innerRoot !== takeoverCard) {
@@ -1501,9 +1517,40 @@
       }
       if (!grp || seenGroups.has(grp)) continue;
       seenGroups.add(grp);
+      if (grp.getAttribute("data-cd-ask-list") !== "1") grp.setAttribute("data-cd-ask-list", "1");
+      if (
+        grp.parentElement &&
+        grp.parentElement !== document.body &&
+        grp.parentElement.getAttribute("data-cd-ask-card") !== "1" &&
+        grp.parentElement.getAttribute("data-cd-ask-inner") !== "1" &&
+        grp.parentElement.getAttribute("data-cd-ask-body") !== "1"
+      ) {
+        grp.parentElement.setAttribute("data-cd-ask-body", "1");
+      }
       const list = grp.querySelectorAll('[data-testid="ask-question-option"]');
       let marked = false;
       for (let j = 0; j < list.length; j++) {
+        const itemHost =
+          list[j].parentElement && list[j].parentElement !== grp && list[j].parentElement.tagName === "DIV"
+            ? list[j].parentElement
+            : list[j];
+        if (itemHost.getAttribute("data-cd-ask-opt-item") !== "1") {
+          itemHost.setAttribute("data-cd-ask-opt-item", "1");
+        }
+        const inp = list[j].querySelector("input");
+        const isSel =
+          !!(inp && inp.checked) ||
+          list[j].classList.contains("bg-secondary") ||
+          list[j].getAttribute("aria-checked") === "true" ||
+          list[j].getAttribute("data-selected") === "true" ||
+          list[j].getAttribute("data-state") === "checked";
+        if (isSel) {
+          if (list[j].getAttribute("data-cd-ask-sel") !== "1") list[j].setAttribute("data-cd-ask-sel", "1");
+          if (itemHost.getAttribute("data-cd-ask-sel") !== "1") itemHost.setAttribute("data-cd-ask-sel", "1");
+        } else {
+          if (list[j].hasAttribute("data-cd-ask-sel")) list[j].removeAttribute("data-cd-ask-sel");
+          if (itemHost.hasAttribute("data-cd-ask-sel")) itemHost.removeAttribute("data-cd-ask-sel");
+        }
         const txt = (list[j].textContent || "").trim();
         if (!marked && ASK_PRIMARY_RE.test(txt)) {
           if (list[j].getAttribute("data-cd-ask-primary") !== "1") list[j].setAttribute("data-cd-ask-primary", "1");

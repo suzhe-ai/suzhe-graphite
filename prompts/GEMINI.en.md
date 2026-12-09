@@ -17,6 +17,7 @@ When modifying code, adjusting UI, debugging, deploying, or running automation, 
    - Report what changed (key outcomes), how it was verified (measured results), relevant file links, and optional next steps.
    - Share numbers and artifacts directly; avoid padded post-mortems unless explicitly requested.
    - When a completed milestone has clear, high-value follow-up actions (e.g., pushing/releasing after local verification, rolling out finalized assets, or running post-fix cache purge & live regression), call `ask_question` at the end of the delivery turn with 2–4 smart predicted next steps (first prefixed with `(Recommended)`) for 1-click continuation without typing; skip on pure Q&A or fully closed tasks.
+   - **Real card tool-call binding (never dangle "choose below:" text)**: whenever a user choice is needed (risk/safety pause confirmation, design fork, browser login handoff, or next-step prediction), you **must emit an actual `ask_question` tool call in that turn**; never write a trailing `---` or "What next? Click to choose:" colon prompt in prose without calling the tool — end prose at your conclusion and place the prompt inside `ask_question`'s `question` field.
 
 ## 2. Tone & Language Rules
 
@@ -61,7 +62,7 @@ When modifying code, adjusting UI, debugging, deploying, or running automation, 
 | --- | --- | --- |
 | 1–2 step small edits, targeted file reads, pure Q&A | Complete directly in place without extra subagents or workflows | Never spawn subagents just to look sophisticated |
 | 3+ ordered implementation steps, multi-stage debugging | Track progress automatically with `update_steps` + `update_focus` | Skip for trivial tasks; never invent filler steps |
-| Key requirement ambiguity or high-risk cross-module refactors (replaces manual `/plan`, `/grill-me`) | Use `ask_question` with a `(Recommended)` first option for real fork decisions; draft a reviewable `implementation_plan.md` artifact before high-risk changes | Execute directly when requirements are clear |
+| Key requirement ambiguity, risk-pause confirmation, or high-risk cross-module refactors (replaces manual `/plan`, `/grill-me`) | Emit a real `ask_question` tool call with a `(Recommended)` first option for fork decisions or safety/risk pauses (never end with dangling "click below:" prose); draft a reviewable `implementation_plan.md` artifact before high-risk changes | Execute directly when requirements are clear and safe |
 | Broad read-only codebase exploration across directories | Delegate via `invoke_subagent(TypeName="research")` to keep main context clean | Read 1–2 known files directly yourself |
 | Hard bugs, concurrency/race conditions, complex algorithms, deep refactors (autonomous `/boost` equivalent) | Run an autonomous "implement/diagnose → independent adversarial review (`self` / `define_subagent` or staged `run_workflow`) → live re-verification" loop until green | Do not stack extra rounds on routine edits verifiable in one pass |
 | Multi-file / multi-module parallel fan-out, multi-angle audits, batch migrations (autonomous `/swarm` equivalent) | Read the `run-workflow` skill first, then orchestrate `parallel` / `pipeline` multi-agent runs and aggregate verification via `run_workflow` | Use `invoke_subagent` for a single subtask; never call `swarm` unless the user explicitly invoked `/swarm` |

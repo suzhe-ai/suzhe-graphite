@@ -5,6 +5,20 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.11] - 2026-12-09
+
+Aligns interactive `AskUserQuestion` cards (`[data-testid="interaction-takeover-card"]`) 100% pixel-for-pixel with Claude Desktop `v18` (`16px` surface radius, `28×28px` neutral `bg-alpha-2` keycaps, `44px` rows with `0.5px` inset hairlines, hover `↵` return cues, and single-row inline write-in input with Pencil badge), and hardens opt-in bilingual companion prompts against dangling "choose below:" prose truncation on medium/lightweight models.
+
+### Changed
+- **100% Claude Desktop `v18` `AskUserQuestion` card parity (`src/css/60-timeline-and-step-plan.css`, `src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Upgraded the card shell to `16px` radius (`#303030` dark / `#FFFFFF` light) with compact `8px 6px 6px` padding and pixel-locked `16px` left alignment between the `15px / 500` question title and option badges (`data-cd-ask-head-wrap`, `data-cd-ask-body`, `data-cd-ask-list` zero-gap normalization).
+  - Replaced `24×24px` orange-selected shortcut squares with Claude's `28×28px` `8px`-radius neutral keycaps (`bg-alpha-1` idle → `bg-alpha-2` hover/selected, zero `#D97757` badge fill), and upgraded `ask-question-writein-shortcut-badge` on the free-text row to Claude's `Edit` pencil SVG vector mask.
+  - Raised option rows to `min-height: 44px` (`--cds-question-row-h: 2.75rem`) with `12px`-inset `0.5px` row hairlines (`data-cd-ask-opt-item`, auto-fading on hover/focus/selection with `0` `:has()` selectors), added right-aligned `↵` hover / `✓` selected cues on single-select cards, and collapsed single-select `[data-cd-ask-bottom="1"]` into a single `44px` inline row placing `Skip` and terracotta `Submit ↵` directly beside the write-in field (`-42px` total card height).
+
+### Fixed
+- **Companion `GEMINI.md` tool-call binding guard against missing `ask_question` cards (`prompts/GEMINI.md`, `prompts/GEMINI.en.md`)**:
+  - Added an explicit anti-truncation rule requiring an actual `ask_question` tool call whenever pausing for risk/safety confirmation, fork decisions, browser login handoffs, or post-milestone next steps, and forbidding trailing `---` or `"What next? Click to choose:"` colon prompts in prose that cause medium/flash models to hit `<EOS>` without emitting the tool call.
+
 ## [1.6.10] - 2026-12-09
 
 Fixes single-character vertical wrapping on 2-layer `.animate-shimmer-text` thinking/status rows across Antigravity builds and CJK i18n packs, adds full `thinking-collapsible-trigger` parity for Antigravity `2.39.0`, and unifies `.cd-dot-ind` icon-to-label spacing to `7px`.
