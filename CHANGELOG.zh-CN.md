@@ -4,6 +4,26 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.9] - 2026-12-08
+
+完整适配 **Google Antigravity `2.39.0`** 官方更新（重构后的侧栏项目头、单行底栏 `input-box-bottom-toolbar`、覆盖自定义 DOM 三键与 Windows 原生 `titleBarOverlay` 的三档右上角按钮防遮挡、以及安装后默认自动关闭不兼容的官方冬季飘雪/冰霜动画），上线双缓冲 25 张雪碧图多状态机引擎与文字 `0.00px` 零位移 `3.2s` 余弦羽化柔和左→右流光，并补齐单层 `#303030` / `#FFFFFF` `AskUserQuestion` 交互选择卡片、左侧导航圆点防回拉、切会话零跳动与后台未聚焦窗口延时省电。
+
+### 新增
+- **Antigravity `2.39.0` 官方更新全量兼容 + 默认自动关闭官方下雪动画（`src/css/00-base-and-settings.css`、`50-light-theme.css`、`70-composer-pill-and-home.css`、`80-titlebar-and-calibration.css`、`src/js/00-bus.js`、`30-layout-fixes.js`、`scripts/install.mjs`、`scripts/uninstall.mjs`）**：
+  - 适配 `2.39.0` 侧栏 `project-header-container` 新结构（恢复工作区文件夹图标与自动化角标，改为悬停时才预留右侧 `58px` 操作位以彻底消除常态 `+v` 箭头撞字与 `49px` 空隙，适配 `sidecar-workspace-overlay` 与左上 `app-logo-menu-trigger`，统一 `--shell` / `--shell-canvas` 为 `#191919` / `#FAF9F5` 并修正 `--font-weight-medium: 500`），将新版 `input-box-bottom-toolbar` 收敛为单行外置底栏（覆盖会话页与 NUX 首页），并兼容 `conversation-navigator-group-card`。
+  - 安装或一键升级主题后**默认自动关闭**官方冬季飘雪与输入框四角冰霜动画（`jetski.seasonalTouches.enabled = "false"`）：同时覆盖 `scripts/install.mjs` 冷态写入 `app_storage.json`（Win/macOS/Linux）与运行态 `window.nativeStorage.updateItems` 热重载同步（无需重启即刻卸载 `60fps` 飘雪画布；保留用户后续在设置中手动重开的选择，`uninstall.mjs` 无损还原，并在样式层隔离 `[data-testid^="holiday-"]` 防止冰霜层破坏输入框圆角）。
+- **双缓冲 25 张雪碧图多状态机引擎 + 零位移柔和左→右流光（`src/js/60-status-stages.js`、`src/css/30-motion-and-indicators.css`、`50-light-theme.css`）**：
+  - `.cd-dot-ind` 升级为双驻留纹理层（`slot="a"` / `slot="b"` 提前预热）25 张 `30fps` WebP 多状态机（`grow` + 8 类语义状态 `think` / `read` / `search` / `code` / `write` / `compose` / `blocked` / `default` 的 `in / loop / out`），支持 `33.33ms` VSync 帧网格相位锁定、原生接缝帧/自然周期末帧/20 帧 `300ms` 交叉淡入收尾、`500ms` 跨步骤毫秒级无缝续播与扩展中英文动词归类。
+  - 废除易受后台暂停影响的双层反向 `transform`，将 `.shimmer-text-mask` 与 `.shimmer-text-track` 锁定为 `display: contents; transform: none`（实测文字水平漂移恒为 `0.00px`），改用 `3.2s` 7 段余弦羽化暖银左→右柔和渐变扫光（`cd-shimmer-ltr-soft`，`cubic-bezier(0.38, 0.04, 0.28, 0.96)`），并消除 `:first-child` 变化引发的图标闪烁与底部重复 `Thinking` 占位行。
+- **单层 `#303030` / `#FFFFFF` `AskUserQuestion` 交互选择卡片与配套提示词升级（`src/css/70-composer-pill-and-home.css`、`src/js/30-layout-fixes.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 将 `[data-testid="interaction-takeover-card"]` 重塑为单层 `#303030`（深色）/ `#FFFFFF`（浅色）`16px` 圆角交互卡片（内部选项去框透明、底部自由输入行与操作按钮对齐）；同步升级可选中英双语 `GEMINI.md` 提示词，支持浏览器遇登录/验证时弹出一键继续卡片以及阶段收尾智能预判下一步卡片。
+
+### 修复
+- **三档跨平台右上角窗口三按钮与工具栏防遮挡（`src/js/00-bus.js`、`src/css/80-titlebar-and-calibration.css`）**：
+  - 精准区分 `2.39.0` 原生 `window-controls-reserve`（`data-cd-win-controls="native"`，消除重复叠加的 `104px` 多余空隙并将 `custom-window-controls` 提至 `z-index: 100000`）、无原生预留的自定义三键（`104px`）、以及 Windows/Linux 原生 Electron `titleBarOverlay` 模式（自动按缩放比预留 `--cd-win-reserve: 144px` 并调用 `electronNative.setTitleBarOverlay` 同步 `#191919` / `#FAF9F5` 底色，彻底解决部分用户右上角操作按钮被系统 `— ❐ ×` 遮挡的问题）。
+- **左侧消息导航圆点点击回拉到底部、切会话闪烁乱跳、侧栏悬停预览卡裁角与多窗口 GPU 减负（`src/js/10-graphite-core.js`、`30-layout-fixes.js`、`70-tooltip-and-observer.js`、`80-new-divider.js`、`src/css/00-base-and-settings.css`、`30-motion-and-indicators.css`、`60-timeline-and-step-plan.css`）**：
+  - 点击左侧消息圆点跳转历史轮次后自动脱离底部跟随（`_cdNavDetached` + `1400ms` 程序化回滚拦截 + 目标消息高亮提示），会话切换期启用 `data-cd-hydrating` / `data-cd-switching` 与 `overflow-anchor: none` 消除内容跳动，修复侧栏悬停预览小卡片圆角裁切（`border-radius: 12px; overflow: hidden`），并新增后台未聚焦窗口 `12s` 延迟停帧省电与聊天图片 `decoding="async"` 异步解码（全套 `38/38` 项单测全绿）。
+
 ## [1.6.8] - 2026-12-08
 
 将上下文与额度入口统一收敛为顶栏动态进度圆环（右侧大面板默认折叠），将官方模型额度（`Usage` / `模型额度`）锚定在右侧面板最底部并全套改用 `4px` 横向细进度条，上线左侧会话与折叠行 `0ms` `pointerdown` 瞬时响应及深浅双色微立体键帽/气泡质感，修复回到底部 `↓` 箭头按压跳动，并消除长对话 JS 热路径与内存 GC 暗耗。

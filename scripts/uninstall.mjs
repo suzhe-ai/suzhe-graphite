@@ -9,11 +9,27 @@ const option = (name) => {
   return index >= 0 ? args[index + 1] : undefined;
 };
 
-const home = path.resolve(option("--home") || os.homedir());
+const homeOptVal = option("--home");
+const home = path.resolve(homeOptVal || os.homedir());
+const explicitHome = homeOptVal !== undefined;
 const userDir = path.join(home, ".gemini", "antigravity", "theme-patch", "user");
 const promptTarget = path.join(home, ".gemini", "config", "GEMINI.md");
 const markerFile = path.join(userDir, ".graphite.json");
 const managedFiles = ["custom.css", "custom.js", "config.json"];
+const SEASONAL_KEY = "jetski.seasonalTouches.enabled";
+const SEASONAL_SEED_KEY = "graphite.seasonalTouches.defaultOffSeeded";
+const resolveAppStoragePath = (homeDir, useExplicitHome) => {
+  if (process.platform === "win32") {
+    const roaming = !useExplicitHome && process.env.APPDATA ? process.env.APPDATA : path.join(homeDir, "AppData", "Roaming");
+    return path.join(roaming, "Antigravity", "app_storage.json");
+  }
+  if (process.platform === "darwin") {
+    return path.join(homeDir, "Library", "Application Support", "Antigravity", "app_storage.json");
+  }
+  const cfgRoot = !useExplicitHome && process.env.XDG_CONFIG_HOME ? process.env.XDG_CONFIG_HOME : path.join(homeDir, ".config");
+  return path.join(cfgRoot, "Antigravity", "app_storage.json");
+};
+const appStoragePath = resolveAppStoragePath(home, explicitHome);
 
 const fail = (message) => {
   console.error(`\n[graphite] ${message}\n`);
@@ -57,6 +73,32 @@ if (manifest.promptInstalled === true) {
     fs.rmSync(promptTarget);
     console.log("[graphite] Removed GEMINI.md (it did not exist before Graphite was installed)");
   }
+}
+
+if (fs.existsSync(appStoragePath) && (manifest.seasonalStorageTouched === true || !("seasonalStorageTouched" in manifest))) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(appStoragePath, "utf8"));
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      let changed = false;
+      if (!manifest.hadSeasonalSeed && Object.prototype.hasOwnProperty.call(parsed, SEASONAL_SEED_KEY)) {
+        delete parsed[SEASONAL_SEED_KEY];
+        changed = true;
+      }
+      if (manifest.seasonalStorageTouched === true) {
+        if (manifest.hadSeasonalKey) {
+          parsed[SEASONAL_KEY] = manifest.prevSeasonalValue;
+        } else {
+          delete parsed[SEASONAL_KEY];
+        }
+        changed = true;
+      }
+      if (changed) {
+        const tmpStorage = `${appStoragePath}.graphite-${process.pid}.tmp`;
+        fs.writeFileSync(tmpStorage, JSON.stringify(parsed, null, 2));
+        fs.renameSync(tmpStorage, appStoragePath);
+      }
+    }
+  } catch {}
 }
 
 if (fs.existsSync(markerFile)) fs.rmSync(markerFile);

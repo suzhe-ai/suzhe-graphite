@@ -609,16 +609,16 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-se
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"],
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]:hover {
-  --cd-row-fill: #2E2E2D;
+  --cd-row-fill: #3B3B3B;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):not([data-cd-opt-sel="1"]):active {
-  --cd-row-fill: #333331;
+  --cd-row-fill: #313131;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary],
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary]:hover {
-  --cd-row-fill: #2D2D2D;
+  --cd-row-fill: #272727;
 }
 
 html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-actions::before,
@@ -627,6 +627,11 @@ html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [d
   top: 1px !important;
   bottom: 1px !important;
   transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-status-overflow {
+  background: var(--cd-row-fill) !important;
+  box-shadow: 0 0 0 1px var(--cd-row-fill) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-actions::before,

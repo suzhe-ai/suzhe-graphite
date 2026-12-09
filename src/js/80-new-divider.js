@@ -355,22 +355,58 @@
     const onSendClick = (ev) => {
       const btn = ev.target && ev.target.closest && ev.target.closest('[data-testid="send-button"]:not(:disabled)');
       if (btn) clearNewDivider(btn.closest('[data-testid="conversation-view"]') || getPrimaryView(), true);
-      const navTurn = ev.target && ev.target.closest && ev.target.closest('[data-testid="conversation-navigator-turn"]');
+      const navTurn =
+        ev.target &&
+        ev.target.closest &&
+        ev.target.closest(
+          '[data-testid="conversation-navigator-turn"], [data-testid="conversation-navigator-group-card"] button, [data-testid="conversation-navigator-item"]'
+        );
       if (navTurn) {
         const nav = navTurn.closest('[data-testid="conversation-navigator"]');
         const view = (nav && nav.closest('[data-testid="conversation-view"]')) || getPrimaryView();
         if (nav && view) {
           const turns = Array.from(nav.querySelectorAll('[data-testid="conversation-navigator-turn"]'));
-          const idx = turns.indexOf(navTurn);
-          const msgs = view.querySelectorAll('[data-testid="user-message"]');
-          const targetMsg = idx >= 0 && idx < msgs.length ? msgs[idx] : null;
-          const bubble = (targetMsg && targetMsg.querySelector(".agy-user-bubble")) || targetMsg;
-          if (bubble) {
-            bubble.classList.remove("cd-scroll-flash");
-            void bubble.offsetWidth;
-            bubble.classList.add("cd-scroll-flash");
-            bubble.addEventListener("animationend", () => bubble.classList.remove("cd-scroll-flash"), { once: true });
-          }
+          const rawTurnAttr = navTurn.getAttribute("data-turn-index");
+          const idx = rawTurnAttr !== null ? Number(rawTurnAttr) : turns.indexOf(navTurn);
+          const totalTurns = Number(nav.getAttribute("data-turn-count")) || turns.length;
+          const startVp = view.querySelector('[data-testid="autoscroll-viewport"]');
+          const clickScrollTop = startVp ? startVp.scrollTop : 0;
+          const tryFlashLandedTurn = (attempt) => {
+            if (!view.isConnected) return;
+            const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+            const msgs = view.querySelectorAll('[data-testid="user-message"]');
+            if (!msgs.length) return;
+            let targetMsg = null;
+            if (msgs.length === totalTurns && idx >= 0 && idx < msgs.length) {
+              targetMsg = msgs[idx];
+            } else if (vp) {
+              if (Math.abs(vp.scrollTop - clickScrollTop) <= 12 && attempt < 6) {
+                window.setTimeout(() => tryFlashLandedTurn(attempt + 1), 65);
+                return;
+              }
+              const vr = vp.getBoundingClientRect();
+              let bestDist = 96;
+              for (let i = 0; i < msgs.length; i++) {
+                const d = Math.abs(msgs[i].getBoundingClientRect().top - vr.top - 16);
+                if (d < bestDist) {
+                  bestDist = d;
+                  targetMsg = msgs[i];
+                }
+              }
+            }
+            if (!targetMsg && attempt < 6) {
+              window.setTimeout(() => tryFlashLandedTurn(attempt + 1), 65);
+              return;
+            }
+            const bubble = (targetMsg && targetMsg.querySelector(".agy-user-bubble")) || targetMsg;
+            if (bubble) {
+              bubble.classList.remove("cd-scroll-flash");
+              void bubble.offsetWidth;
+              bubble.classList.add("cd-scroll-flash");
+              bubble.addEventListener("animationend", () => bubble.classList.remove("cd-scroll-flash"), { once: true });
+            }
+          };
+          requestAnimationFrame(() => tryFlashLandedTurn(0));
         }
       }
     };

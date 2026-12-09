@@ -117,12 +117,12 @@ html:is(#cd#cd#cd, *) body:not(.dark) {
   --cd-surface-1: #F2F0EA;
   --cd-surface-2: #ECE9E1;
   --cd-surface-3: #FFFFFF;
-  --cd-surface-bubble: #EFECE6;
+  --cd-surface-bubble: #F0EEE7;
   --cd-surface-code: #F4F2EC;
   --cd-surface-code-inline: #EBE8E0;
   --cd-surface-hover: rgba(26, 25, 24, 0.05);
   --cd-surface-hover-strong: rgba(26, 25, 24, 0.085);
-  --cd-surface-selected: #E4E0D6;
+  --cd-surface-selected: #DFDCD3;
   --cd-surface-split: #EBE7DE;
   --cd-ink-1: #1A1918;
   --cd-ink-2: #2E2C29;
@@ -194,10 +194,20 @@ html:is(#cd#cd#cd, *) body:not(.dark) {
 
   --font-sans: var(--cd-sans) !important;
   --font-mono: var(--cd-mono) !important;
+  --font-weight-light: 300 !important;
+  --font-weight-normal: 400 !important;
+  --font-weight-medium: 500 !important;
+  --font-weight-semibold: 600 !important;
+  --font-weight-bold: 700 !important;
+  --font-weight-black: 800 !important;
+  --agy-gsf-bold-wght: 600 !important;
+  --agy-gsf-fvs: normal !important;
   --background: var(--cd-surface-0) !important;
   --body-background: var(--cd-surface-0) !important;
   --content: var(--cd-surface-0) !important;
   --shell: var(--cd-surface-1) !important;
+  --shell-canvas: var(--cd-surface-0) !important;
+  --nux-focus-ring: rgba(198, 97, 63, 0.38) !important;
   --sidebar: var(--cd-surface-1) !important;
   --sidebar-strong: var(--cd-surface-1) !important;
   --sidebar-secondary: var(--cd-surface-selected) !important;
@@ -230,6 +240,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) {
   color: var(--cd-ink-1) !important;
   color-scheme: light !important;
   font-family: var(--cd-sans) !important;
+  font-variation-settings: normal !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) {
@@ -241,17 +252,17 @@ html:is(#cd#cd#cd, *) body.dark {
   --cd-surface-0: #191919;
   --cd-surface-1: #1F1F1F;
   --cd-surface-2: #222222;
-  --cd-surface-3: #262626;
-  --cd-surface-bubble: #262626;
-  --cd-bubble: #262626;
-  --cd-composer: #2C2C2C;
+  --cd-surface-3: #303030;
+  --cd-surface-bubble: #252525;
+  --cd-bubble: #252525;
+  --cd-composer: #303030;
   --cd-composer-line: #3C3C3C;
   --cd-hr: #2A2A2A;
   --cd-surface-code: #1F1F1F;
   --cd-surface-code-inline: #282828;
   --cd-surface-hover: rgba(255, 255, 255, 0.06);
   --cd-surface-hover-strong: rgba(255, 255, 255, 0.09);
-  --cd-surface-selected: #404040;
+  --cd-surface-selected: #3B3B3B;
   --cd-surface-split: #303030;
   --cd-ink-1: #F5F5F5;
   --cd-ink-2: #E5E5E5;
@@ -357,6 +368,9 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] samp {
 
 /* Zero backdrop-filter: blur() across all high-frequency surfaces */
 html:is(#cd#cd#cd, *) body .surface-glass,
+html:is(#cd#cd#cd, *) body .agy-fastpick.surface-glass,
+html:is(#cd#cd#cd, *) body .quick-input-widget.surface-glass,
+html:is(#cd#cd#cd, *) body [data-testid="app-logo-menu"],
 html:is(#cd#cd#cd, *) body .surface-composer > .surface-composer-card,
 html:is(#cd#cd#cd, *) body .agy-overlay,
 html:is(#cd#cd#cd, *) body .compact-tooltip,

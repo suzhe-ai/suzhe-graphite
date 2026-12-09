@@ -33,16 +33,77 @@
   const _cdOs = /mac/i.test(_platRaw) ? "mac" : /win/i.test(_platRaw) ? "win" : "linux";
   if (_rootEl.getAttribute("data-cd-os") !== _cdOs) _rootEl.setAttribute("data-cd-os", _cdOs);
   let _winCtrlRaf = 0;
+  let _lastOverlayKey = "";
+  const _syncNativeOverlayTheme = () => {
+    const en = window.electronNative;
+    if (!en || typeof en.setTitleBarOverlay !== "function" || en.customWindowControls === true) return;
+    const isDark = !!(document.body && document.body.classList.contains("dark"));
+    const color = isDark ? "#191919" : "#FAF9F5";
+    const symbolColor = isDark ? "#D4D4D4" : "#3D3B36";
+    const key = color + "|" + symbolColor;
+    if (key === _lastOverlayKey) return;
+    _lastOverlayKey = key;
+    try {
+      en.setTitleBarOverlay({ color, symbolColor });
+    } catch {}
+  };
   const _syncWinControls = () => {
     _winCtrlRaf = 0;
+    if (_cdOs === "mac") {
+      if (_rootEl.getAttribute("data-cd-win-controls") !== "0") _rootEl.setAttribute("data-cd-win-controls", "0");
+      _rootEl.style.removeProperty("--cd-win-reserve");
+      return;
+    }
+    const nativeReserve = document.querySelector('[data-testid="window-controls-reserve"]');
+    if (nativeReserve && nativeReserve.offsetWidth > 0) {
+      if (_rootEl.getAttribute("data-cd-win-controls") !== "native") _rootEl.setAttribute("data-cd-win-controls", "native");
+      _rootEl.style.removeProperty("--cd-win-reserve");
+      _syncNativeOverlayTheme();
+      return;
+    }
     const ctrl = document.querySelector('[data-testid="custom-window-controls"]');
-    const visible = !!(ctrl && ctrl.offsetWidth > 0);
-    const next = visible ? "1" : "0";
-    if (_rootEl.getAttribute("data-cd-win-controls") !== next) _rootEl.setAttribute("data-cd-win-controls", next);
+    if (ctrl && ctrl.offsetWidth > 0) {
+      const w = Math.max(104, Math.ceil(ctrl.offsetWidth) + 4) + "px";
+      if (_rootEl.getAttribute("data-cd-win-controls") !== "1") _rootEl.setAttribute("data-cd-win-controls", "1");
+      if (_rootEl.style.getPropertyValue("--cd-win-reserve") !== w) _rootEl.style.setProperty("--cd-win-reserve", w);
+      return;
+    }
+    const wco = navigator.windowControlsOverlay;
+    const hasDesktopOverlay = !!(
+      window.electronNative ||
+      (wco && wco.visible) ||
+      document.querySelector('[data-testid="legacy-window-controls-reserve"], [data-testid="title-menu-bar"]')
+    );
+    if (hasDesktopOverlay) {
+      let px = 144;
+      if (wco && wco.visible && typeof wco.getTitlebarAreaRect === "function") {
+        const rect = wco.getTitlebarAreaRect();
+        if (rect && rect.width > 0) px = Math.max(138, Math.ceil(window.innerWidth - rect.right) + 6);
+      } else if (window.electronNative && typeof window.electronNative.getZoomLevel === "function") {
+        try {
+          const z = Number(window.electronNative.getZoomLevel());
+          if (Number.isFinite(z) && z >= 0.25 && z <= 5) px = Math.ceil(138 / z) + 6;
+        } catch {}
+      }
+      const val = px + "px";
+      if (_rootEl.getAttribute("data-cd-win-controls") !== "1") _rootEl.setAttribute("data-cd-win-controls", "1");
+      if (_rootEl.style.getPropertyValue("--cd-win-reserve") !== val) _rootEl.style.setProperty("--cd-win-reserve", val);
+      _syncNativeOverlayTheme();
+      return;
+    }
+    if (_rootEl.getAttribute("data-cd-win-controls") !== "0") _rootEl.setAttribute("data-cd-win-controls", "0");
+    _rootEl.style.removeProperty("--cd-win-reserve");
   };
   const _ensureWinControlsReady = () => {
-    if (_cdOs === "mac" || _rootEl.getAttribute("data-cd-win-controls") === "1") return;
-    if (document.querySelector('[data-testid="custom-window-controls"]')) _queueWinControls();
+    if (_cdOs === "mac") return;
+    _syncNativeOverlayTheme();
+    const cur = _rootEl.getAttribute("data-cd-win-controls");
+    if (
+      (cur !== "native" && document.querySelector('[data-testid="window-controls-reserve"]')) ||
+      (cur === "0" && document.querySelector('[data-testid="custom-window-controls"], [data-testid="legacy-window-controls-reserve"], [data-testid="title-menu-bar"]'))
+    ) {
+      _queueWinControls();
+    }
   };
   const _queueWinControls = () => {
     if (_winCtrlRaf) return;
@@ -69,14 +130,48 @@
     return "en";
   };
   _bus.normLocale = _normLocale;
+  const _SEASONAL_KEY = "jetski.seasonalTouches.enabled";
+  const _SEASONAL_SEED = "graphite.seasonalTouches.defaultOffSeeded";
+  const _seedSeasonalDefaultOff = () => {
+    const dismissHolidayDom = () => {
+      const btn = document.querySelector('[data-testid="holiday-frost-dismiss-button"]');
+      if (btn && typeof btn.click === "function") {
+        try {
+          btn.click();
+        } catch {}
+      }
+    };
+    const ns = window.nativeStorage;
+    if (ns && typeof ns.getItems === "function" && typeof ns.updateItems === "function") {
+      Promise.resolve(ns.getItems())
+        .then((items) => {
+          if (_bus.gen !== window.__cdPatchGen) return;
+          if (items && items[_SEASONAL_SEED] === "1") return;
+          dismissHolidayDom();
+          return ns.updateItems({ [_SEASONAL_KEY]: "false", [_SEASONAL_SEED]: "1" });
+        })
+        .catch(() => {});
+      return;
+    }
+    try {
+      if (window.localStorage && window.localStorage.getItem(_SEASONAL_SEED) !== "1") {
+        dismissHolidayDom();
+        window.localStorage.setItem(_SEASONAL_KEY, "false");
+        window.localStorage.setItem(_SEASONAL_SEED, "1");
+      }
+    } catch {}
+  };
+  _seedSeasonalDefaultOff();
   _syncWinControls();
   _bus.slowTicks.push(_ensureWinControlsReady);
-  window.setTimeout(_ensureWinControlsReady, 150);
+  _bus.styleHandlers.push(_syncNativeOverlayTheme);
+  window.setTimeout(_queueWinControls, 150);
   window.addEventListener("resize", _queueWinControls, { passive: true });
   onClean(() => {
     if (_winCtrlRaf) cancelAnimationFrame(_winCtrlRaf);
     window.removeEventListener("resize", _queueWinControls);
     _rootEl.removeAttribute("data-cd-os");
     _rootEl.removeAttribute("data-cd-win-controls");
+    _rootEl.style.removeProperty("--cd-win-reserve");
   });
 

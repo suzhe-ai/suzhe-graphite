@@ -435,3 +435,38 @@ test("updater aborts on tampered SHA-256 checksum leaving user/ untouched", asyn
     await srv.close();
   }
 });
+
+test("installer disables official seasonal snow animation by default, respects manual user re-enable, and uninstall restores prior state", async () => {
+  await withSandbox(async ({ home }) => {
+    const appStoragePath =
+      process.platform === "win32"
+        ? path.join(home, "AppData", "Roaming", "Antigravity", "app_storage.json")
+        : process.platform === "darwin"
+        ? path.join(home, "Library", "Application Support", "Antigravity", "app_storage.json")
+        : path.join(home, ".config", "Antigravity", "app_storage.json");
+    fs.mkdirSync(path.dirname(appStoragePath), { recursive: true });
+    fs.writeFileSync(appStoragePath, JSON.stringify({ "jetski.typeface": "google-sans" }, null, 2));
+
+    runNode(installScript, ["--home", home]);
+    const afterFirstInstall = JSON.parse(fs.readFileSync(appStoragePath, "utf8"));
+    assert.equal(afterFirstInstall["jetski.seasonalTouches.enabled"], "false");
+    assert.equal(afterFirstInstall["graphite.seasonalTouches.defaultOffSeeded"], "1");
+    assert.equal(afterFirstInstall["jetski.typeface"], "google-sans");
+
+    const firstBackup = JSON.parse(
+      fs.readFileSync(path.join(home, ".gemini", "antigravity", "theme-patch", "user", ".graphite.json"), "utf8")
+    ).backup;
+
+    afterFirstInstall["jetski.seasonalTouches.enabled"] = "true";
+    fs.writeFileSync(appStoragePath, JSON.stringify(afterFirstInstall, null, 2));
+    runNode(installScript, ["--home", home]);
+    const afterSecondInstall = JSON.parse(fs.readFileSync(appStoragePath, "utf8"));
+    assert.equal(afterSecondInstall["jetski.seasonalTouches.enabled"], "true");
+
+    runNode(uninstallScript, ["--home", home, "--backup", firstBackup]);
+    const afterUninstall = JSON.parse(fs.readFileSync(appStoragePath, "utf8"));
+    assert.equal("jetski.seasonalTouches.enabled" in afterUninstall, false);
+    assert.equal("graphite.seasonalTouches.defaultOffSeeded" in afterUninstall, false);
+    assert.equal(afterUninstall["jetski.typeface"], "google-sans");
+  });
+});

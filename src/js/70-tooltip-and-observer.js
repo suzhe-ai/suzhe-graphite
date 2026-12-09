@@ -97,18 +97,57 @@
     modelFocusTip = false;
     syncModelTooltip();
   };
+  let winBlurTimer = 0;
+  const clearWinBlurTimer = () => {
+    if (winBlurTimer) {
+      window.clearTimeout(winBlurTimer);
+      winBlurTimer = 0;
+    }
+  };
+  const wakeWinFocus = () => {
+    clearWinBlurTimer();
+    if (ROOT_EL.hasAttribute("data-cd-win-unfocused")) {
+      ROOT_EL.removeAttribute("data-cd-win-unfocused");
+    }
+  };
+  const scheduleWinUnfocused = () => {
+    clearWinBlurTimer();
+    winBlurTimer = window.setTimeout(() => {
+      winBlurTimer = 0;
+      if (typeof document.hasFocus === "function" && !document.hasFocus()) {
+        if (ROOT_EL.getAttribute("data-cd-win-unfocused") !== "1") {
+          ROOT_EL.setAttribute("data-cd-win-unfocused", "1");
+        }
+      }
+    }, 12000);
+  };
+  ROOT_EL.removeAttribute("data-cd-win-unfocused");
+  if (typeof document.hasFocus === "function" && !document.hasFocus()) {
+    scheduleWinUnfocused();
+  }
+  window.addEventListener("focus", wakeWinFocus, { passive: true });
+  window.addEventListener("blur", scheduleWinUnfocused, { passive: true });
+  document.addEventListener("pointerenter", wakeWinFocus, { passive: true });
+  document.addEventListener("pointerdown", wakeWinFocus, { passive: true });
+
   document.addEventListener("pointerover", onTipPointerOver, { passive: true });
   document.addEventListener("pointerout", onTipPointerOut, { passive: true });
   document.addEventListener("focusin", onTipFocusIn, { passive: true });
   document.addEventListener("focusout", onTipFocusOut, { passive: true });
   window.addEventListener("blur", onTipWinBlur, { passive: true });
   onClean(() => {
+    clearWinBlurTimer();
     document.removeEventListener("pointerover", onTipPointerOver);
     document.removeEventListener("pointerout", onTipPointerOut);
     document.removeEventListener("focusin", onTipFocusIn);
     document.removeEventListener("focusout", onTipFocusOut);
+    document.removeEventListener("pointerenter", wakeWinFocus);
+    document.removeEventListener("pointerdown", wakeWinFocus);
     window.removeEventListener("blur", onTipWinBlur);
+    window.removeEventListener("focus", wakeWinFocus);
+    window.removeEventListener("blur", scheduleWinUnfocused);
     ROOT_EL.removeAttribute("data-cd-model-tip-off");
+    ROOT_EL.removeAttribute("data-cd-win-unfocused");
     document.querySelectorAll("[data-cd-suppress-tip]").forEach((el) => el.removeAttribute("data-cd-suppress-tip"));
   });
 
@@ -119,7 +158,7 @@
     (node.firstElementChild !== null && node.getElementsByTagName("style").length > 0);
 
   const STATUS_HIT_SEL =
-    '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"], .animate-shimmer-text';
+    '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"], .animate-shimmer-text';
   const STATUS_REM_SEL = STATUS_HIT_SEL + ", .cd-dot-ind, [data-cd-stage]";
 
   const classifyTargetZone = (el) => {
@@ -227,6 +266,9 @@
         } else if (node.firstElementChild && node.getElementsByTagName("pre").length > 0) {
           _bus.tagCodeHosts && _bus.tagCodeHosts(node);
         }
+        if (node.tagName === "IMG" || (node.firstElementChild && node.getElementsByTagName("img").length > 0)) {
+          _bus.markAsyncImages && _bus.markAsyncImages(node);
+        }
         if (inMd) continue;
         if (node.classList) {
           if (!settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
@@ -240,6 +282,26 @@
         }
         if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
         const tid = node.getAttribute("data-testid") || "";
+        if (
+          tid === "sidebar-agent-hover-card-title" ||
+          tid === "coordinator-hover-card-title" ||
+          tid === "context-provider-hover-card-title" ||
+          tid === "interaction-takeover-card" ||
+          tid === "battle-winner-survey" ||
+          tid === "ask-question-header-text" ||
+          tid === "ask-question-option" ||
+          tid === "ask-question-writein" ||
+          tid === "interaction-continue-button"
+        ) {
+          _bus.tagPortalCards && _bus.tagPortalCards(node);
+        } else if (
+          node.firstElementChild &&
+          node.querySelector(
+            '[data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-writein"]'
+          )
+        ) {
+          _bus.tagPortalCards && _bus.tagPortalCards(node);
+        }
         if (tid) {
           if (tid === "user-message") {
             layoutChanged = true;
@@ -322,11 +384,11 @@
     if (sbSpinChanged && _bus.syncSbSpin) _bus.syncSbSpin();
     if (langChanged) for (let i = 0; i < _bus.langHandlers.length; i++) _bus.langHandlers[i]();
     if (splitChanged) for (let i = 0; i < _bus.splitHandlers.length; i++) _bus.splitHandlers[i]();
-    if (cascadeChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); for (let i = 0; i < _bus.cascadeHandlers.length; i++) _bus.cascadeHandlers[i](); }
+    if (cascadeChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); for (let i = 0; i < _bus.cascadeHandlers.length; i++) _bus.cascadeHandlers[i](); }
     if (settingsChanged && _bus.settingsKick) _bus.settingsKick();
-    if (layoutChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); if (_bus.layoutKick) _bus.layoutKick(); }
+    if (layoutChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); if (_bus.layoutKick) _bus.layoutKick(); }
     if (railChanged && _bus.railKick) _bus.railKick();
-    if (statusChanged && _bus.statusKick) _bus.statusKick();
+    if (statusChanged && _bus.statusKick) { if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); _bus.statusKick(); }
     if ((statusChanged || layoutChanged || cascadeChanged) && _bus.dividerKick) _bus.dividerKick();
     if (stylesChanged) for (let i = 0; i < _bus.styleHandlers.length; i++) _bus.styleHandlers[i]();
   });

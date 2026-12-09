@@ -129,7 +129,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card [data-lexical-edito
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] {
-  background-color: #2C2C2C !important;
+  background-color: #303030 !important;
   color: #F3F3F3 !important;
   caret-color: #D97757 !important;
 }
@@ -364,21 +364,32 @@ html:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
   min-height: 43px !important;
 }
 
-html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div,
+html[data-cd-win-controls="native"]:is(#cd#cd#cd#cd, *) body [data-main-content-header] > div {
   padding-right: 0 !important;
 }
 
 html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body :is([data-main-content-header], [data-tiling-pane="top"][data-edge-right]) [data-testid="pane-titlebar-toolbar"] {
-  padding-right: max(8px, calc(max(44px, var(--right-cluster-width, 44px)) + 104px - var(--aux-pane-width, 0px))) !important;
+  padding-right: max(8px, calc(max(44px, var(--right-cluster-width, 44px)) + var(--cd-win-reserve, 104px) - var(--aux-pane-width, 0px))) !important;
+  transition: none !important;
+}
+
+html[data-cd-win-controls="native"]:is(#cd#cd#cd#cd, *) body :is([data-main-content-header], [data-tiling-pane="top"][data-edge-right]) [data-testid="pane-titlebar-toolbar"] {
+  padding-right: max(8px, calc(max(140px, var(--right-cluster-width, 144px)) - var(--aux-pane-width, 0px))) !important;
   transition: none !important;
 }
 
 html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell [data-side-panel-strip] {
-  padding-right: calc(max(72px, var(--right-cluster-width, 76px)) + 104px) !important;
+  padding-right: calc(max(72px, var(--right-cluster-width, 76px)) + var(--cd-win-reserve, 104px)) !important;
   transition: none !important;
 }
 
-html:not([data-cd-win-controls="1"]):is(#cd#cd#cd#cd, *) body .agy-inset-shell [data-side-panel-strip] {
+html[data-cd-win-controls="native"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell [data-side-panel-strip] {
+  padding-right: max(140px, var(--right-cluster-width, 144px)) !important;
+  transition: none !important;
+}
+
+html:not([data-cd-win-controls="1"]):not([data-cd-win-controls="native"]):is(#cd#cd#cd#cd, *) body .agy-inset-shell [data-side-panel-strip] {
   padding-right: max(80px, var(--right-cluster-width, 80px)) !important;
   transition: none !important;
 }
@@ -388,7 +399,8 @@ html:is(#cd#cd#cd#cd, *) body [data-bottom-sheet-popup] [data-side-panel-strip] 
   -webkit-app-region: no-drag;
 }
 
-html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-testid="side-panel-drag-spacer"] {
+html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-testid="side-panel-drag-spacer"],
+html[data-cd-win-controls="native"]:is(#cd#cd#cd#cd, *) body [data-testid="side-panel-drag-spacer"] {
   min-width: 0 !important;
 }
 
@@ -440,11 +452,13 @@ html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.left-0.top-0.z-50 {
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] {
+  z-index: 100000 !important;
   height: 43px !important;
   min-height: 43px !important;
   align-items: center !important;
   padding-right: 4px !important;
   background-color: transparent !important;
+  pointer-events: auto !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
@@ -454,6 +468,8 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
   padding-bottom: 0 !important;
   align-self: center !important;
   align-items: center !important;
+  pointer-events: auto !important;
+  -webkit-app-region: no-drag !important;
 }
 
 /* Native "Toggle Side Panel" cluster is a direct child of .agy-inset-shell */
@@ -464,7 +480,11 @@ html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
 }
 
 html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
-  right: 104px !important;
+  right: var(--cd-win-reserve, 104px) !important;
+}
+
+html[data-cd-win-controls="native"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
+  right: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 > div {

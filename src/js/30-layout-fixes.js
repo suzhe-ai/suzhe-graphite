@@ -27,14 +27,13 @@
       if (!st || st.h === h) continue;
       const prevH = st.h;
       const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
-      const atBottom = vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < 18;
+      const navLocked = !!(view._cdNavDetached || performance.now() < (view._cdNavGuardUntil || 0));
+      const atBottom = !navLocked && vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < 18;
       view.style.setProperty("--cd-composer-h", h + "px");
       st.h = h;
-      // Only assist keeping bottom on composer GROWTH (multi-line typing). Never slam scrollTop synchronously
-      // inside ResizeObserver on composer SHRINK (pressing Enter), which races native AutoScroll/ykd/lPb.
       if (vp && atBottom && prevH > 0 && h > prevH) {
         requestAnimationFrame(() => {
-          if (!vp.isConnected) return;
+          if (!vp.isConnected || view._cdNavDetached || performance.now() < (view._cdNavGuardUntil || 0)) return;
           const dist = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
           if (dist > 2 && dist <= h - prevH + 48) {
             vp.scrollTo({ top: vp.scrollHeight, behavior: "instant" });
@@ -60,6 +59,137 @@
     }
   });
   const contentState = new WeakMap();
+  const vpCleanups = new WeakMap();
+  const bindViewportTracker = (vp, view, meta) => {
+    const prev = vpCleanups.get(vp);
+    if (prev) prev();
+    const onVpScroll = () => {
+      const now = performance.now();
+      const dist = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
+      if (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)) {
+        meta.atBottom = false;
+        return;
+      }
+      meta.atBottom = dist <= 32;
+    };
+    const onVpWheel = (ev) => {
+      if (ev.deltaY < -2) {
+        view._cdNavDetached = true;
+        meta.atBottom = false;
+      } else if (ev.deltaY > 0) {
+        requestAnimationFrame(() => {
+          if (!vp.isConnected) return;
+          if (vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 18) {
+            view._cdNavDetached = false;
+            view._cdNavGuardUntil = 0;
+            meta.atBottom = true;
+          }
+        });
+      }
+    };
+    vp.addEventListener("scroll", onVpScroll, { passive: true });
+    vp.addEventListener("wheel", onVpWheel, { passive: true });
+    const clean = () => {
+      vp.removeEventListener("scroll", onVpScroll);
+      vp.removeEventListener("wheel", onVpWheel);
+      vpCleanups.delete(vp);
+    };
+    vpCleanups.set(vp, clean);
+  };
+
+  const NAV_JUMP_SEL =
+    '[data-testid="conversation-navigator-turn"], [data-testid="conversation-navigator-group-card"] button, [data-testid="conversation-navigator-item"]';
+
+  const onNavPointerDownCapture = (ev) => {
+    const tgt = ev.target;
+    if (!tgt || !tgt.closest) return;
+    const navTurn = tgt.closest(NAV_JUMP_SEL);
+    if (navTurn) {
+      const view =
+        navTurn.closest('[data-testid="conversation-view"]') ||
+        document.querySelector('[data-testid="conversation-view"]');
+      if (!view) return;
+      view._cdNavDetached = true;
+      view._cdNavGuardUntil = performance.now() + 6500;
+      const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+      const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
+      const meta = content ? contentState.get(content) : null;
+      if (meta) meta.atBottom = false;
+      if (vp && vp.scrollTop > 2 && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 84) {
+        vp.scrollTop = Math.max(0, vp.scrollTop - 4);
+        vp.dispatchEvent(new Event("scroll"));
+      }
+      return;
+    }
+    const toBottomBtn = tgt.closest("[data-autoscroll-overlay-host] > button, .agy-scroll-bottom");
+    if (toBottomBtn) {
+      const view = toBottomBtn.closest('[data-testid="conversation-view"]');
+      if (view) {
+        view._cdNavDetached = false;
+        view._cdNavGuardUntil = 0;
+        const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
+        const meta = content ? contentState.get(content) : null;
+        if (meta) meta.atBottom = true;
+      }
+    }
+  };
+
+  const onNavClickCapture = (ev) => {
+    const tgt = ev.target;
+    if (!tgt || !tgt.closest) return;
+    const navTurn = tgt.closest(NAV_JUMP_SEL);
+    if (!navTurn) return;
+    const view =
+      navTurn.closest('[data-testid="conversation-view"]') ||
+      document.querySelector('[data-testid="conversation-view"]');
+    if (!view) return;
+    view._cdNavDetached = true;
+    view._cdNavGuardUntil = performance.now() + 6500;
+    requestAnimationFrame(() => {
+      const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+      if (!vp || !view._cdNavDetached) return;
+      const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+      if (vp.scrollTop > 2 && maxTop - vp.scrollTop <= 70) {
+        vp.scrollTop = Math.max(0, vp.scrollTop - 1);
+        vp.dispatchEvent(new Event("scroll"));
+      }
+    });
+  };
+
+  const onNavKeyDownCapture = (ev) => {
+    const k = ev.key;
+    if (k !== "PageUp" && k !== "Home" && k !== "ArrowUp" && k !== "End" && k !== "PageDown" && k !== "ArrowDown") return;
+    const tgt = ev.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, [contenteditable="true"]')) return;
+    const view =
+      (tgt && tgt.closest && tgt.closest('[data-testid="conversation-view"]')) ||
+      document.querySelector('[data-testid="conversation-view"]');
+    if (!view) return;
+    if (k === "PageUp" || k === "Home" || k === "ArrowUp") {
+      view._cdNavDetached = true;
+      const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+      const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
+      const meta = content ? contentState.get(content) : null;
+      if (meta) meta.atBottom = false;
+    } else {
+      requestAnimationFrame(() => {
+        const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        if (vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 18) {
+          view._cdNavDetached = false;
+          view._cdNavGuardUntil = 0;
+          const content = vp.querySelector(":scope > .mx-auto > div");
+          const meta = content ? contentState.get(content) : null;
+          if (meta) meta.atBottom = true;
+        }
+      });
+    }
+  };
+
+  document.addEventListener("pointerdown", onNavPointerDownCapture, true);
+  document.addEventListener("click", onNavClickCapture, true);
+  document.addEventListener("keydown", onNavKeyDownCapture, true);
+
   const contentObserver = new ResizeObserver((entries) => {
     for (const entry of entries) {
       const content = entry.target;
@@ -72,16 +202,22 @@
       const prevH = meta.h;
       meta.h = newH;
       if (prevH <= 0 || newH === prevH) continue;
+      const now = performance.now();
+      if (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)) {
+        meta.atBottom = false;
+        continue;
+      }
       const dh = newH - prevH;
+      if (dh <= 0) continue;
       const prevScrollH = vp.scrollHeight - dh;
       const prevDist = prevScrollH - vp.scrollTop - vp.clientHeight;
-      const now = performance.now();
-      const freshSwitch = now - meta.enteredAt < 950;
-      if (prevDist <= 36 || (freshSwitch && prevDist <= Math.max(96, Math.abs(dh) + 48))) {
+      const freshSwitch = now - meta.enteredAt < 950 || view.hasAttribute("data-cd-switching");
+      if (view.hasAttribute("data-cd-switching") || (meta.atBottom && prevDist >= -24 && prevDist <= 36) || (freshSwitch && prevDist >= -24 && prevDist <= Math.max(96, dh + 48))) {
         const targetTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
         const oldTop = vp.scrollTop;
         if (Math.abs(oldTop - targetTop) > 0.5) {
           vp.scrollTop = targetTop;
+          meta.atBottom = true;
           if (targetTop > oldTop) {
             view._cdAutoScrollDelta = Math.round(targetTop - oldTop);
             view._cdAutoScrollAt = now;
@@ -155,6 +291,25 @@
       }
       if (!addBtn || !modelWrap || !actionsWrap) return;
       if (shell.getAttribute("data-cd-comp-shell") !== "1") shell.setAttribute("data-cd-comp-shell", "1");
+      let hasBottomToolbar = false;
+      for (let i = 0; i < shell.children.length; i++) {
+        const sch = shell.children[i];
+        if (sch === card || sch.hasAttribute("data-ag-plugin-ui")) continue;
+        const isToolbar =
+          sch.getAttribute("data-testid") === "input-box-bottom-toolbar" ||
+          !!(sch.querySelector && sch.querySelector('[data-testid="input-box-bottom-toolbar"]'));
+        if (isToolbar) {
+          hasBottomToolbar = true;
+          if (sch.getAttribute("data-cd-comp-toolbar") !== "1") sch.setAttribute("data-cd-comp-toolbar", "1");
+        } else if (sch.hasAttribute("data-cd-comp-toolbar")) {
+          sch.removeAttribute("data-cd-comp-toolbar");
+        }
+      }
+      if (hasBottomToolbar) {
+        if (shell.getAttribute("data-cd-has-toolbar") !== "1") shell.setAttribute("data-cd-has-toolbar", "1");
+      } else if (shell.hasAttribute("data-cd-has-toolbar")) {
+        shell.removeAttribute("data-cd-has-toolbar");
+      }
       if (card.getAttribute("data-cd-comp-card") !== "1") card.setAttribute("data-cd-comp-card", "1");
       if (editorWrap.getAttribute("data-cd-comp-editor") !== "1") editorWrap.setAttribute("data-cd-comp-editor", "1");
       for (let i = 0; i < editorWrap.children.length; i++) {
@@ -973,7 +1128,13 @@
 
   const upgradeLargeUserMessages = (root) => {
     const scope = root || document;
-    const nodes = scope.querySelectorAll('[data-testid="conversation-view"] [data-testid="user-message-content"]');
+    const inView =
+      scope.nodeType === 1 &&
+      ((scope.matches && scope.matches('[data-testid="conversation-view"]')) ||
+        (scope.closest && !!scope.closest('[data-testid="conversation-view"]')));
+    const nodes = scope.querySelectorAll(
+      inView ? '[data-testid="user-message-content"]' : '[data-testid="conversation-view"] [data-testid="user-message-content"]'
+    );
     if (!nodes.length) return;
     const copy = getTxtCopy();
     for (let i = 0; i < nodes.length; i++) {
@@ -1187,6 +1348,300 @@
   };
 
   const EXP_RAIL_SEL = '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]';
+  const HOVER_CARD_TITLE_SEL = '[data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"]';
+  const ASK_PRIMARY_RE = /\(Recommended\)|（推荐）|\bRecommended\b|已完成登录|已登录|继续执行|Continue/i;
+
+  const isPositionerNode = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    if (
+      el.hasAttribute("data-side") ||
+      el.hasAttribute("data-radix-popper-content-wrapper") ||
+      el.getAttribute("role") === "presentation"
+    ) {
+      return true;
+    }
+    const st = el.getAttribute("style") || "";
+    return st.includes("position:") && (st.includes("fixed") || st.includes("absolute") || st.includes("translate"));
+  };
+
+  const tagSingleHoverTitle = (titleEl) => {
+    if (!titleEl || titleEl.nodeType !== 1) return;
+    const chain = [];
+    let cur = titleEl.parentElement;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.classList && cur.classList.contains("bg-sidebar")) break;
+      chain.push(cur);
+      cur = cur.parentElement;
+    }
+    if (!chain.length) return;
+    let posIdx = chain.length;
+    for (let i = 0; i < chain.length; i++) {
+      if (isPositionerNode(chain[i])) {
+        posIdx = i;
+        break;
+      }
+    }
+    const titleLen = (titleEl.textContent || "").trim().length;
+    let cardIdx = 0;
+    const limit = Math.max(1, posIdx);
+    for (let i = 0; i < limit; i++) {
+      const cand = chain[i];
+      const candLen = (cand.textContent || "").trim().length;
+      if (cand.children.length >= 2 || candLen > titleLen + 2) {
+        cardIdx = i;
+        break;
+      }
+      cardIdx = i;
+    }
+    const cardEl = chain[cardIdx];
+    if (cardEl && cardEl.getAttribute("data-cd-hover-card") !== "1") {
+      cardEl.setAttribute("data-cd-hover-card", "1");
+    }
+    for (let i = cardIdx + 1; i < chain.length; i++) {
+      if (chain[i].getAttribute("data-cd-hover-shell") !== "1") {
+        chain[i].setAttribute("data-cd-hover-shell", "1");
+      }
+    }
+  };
+
+  const tagAskQuestionCards = (root) => {
+    let scope = document;
+    if (root && root.nodeType === 1) {
+      scope =
+        (root.closest &&
+          root.closest(
+            '[data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], .agy-takeover-frame, .agy-takeover-card, [data-cd-ask-card="1"]'
+          )) ||
+        (root.parentElement && root.parentElement.parentElement) ||
+        root;
+    }
+    const frames = scope.querySelectorAll('.agy-takeover-frame, [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"]');
+    for (let i = 0; i < frames.length; i++) {
+      if (frames[i].getAttribute("data-cd-ask-frame") !== "1") frames[i].setAttribute("data-cd-ask-frame", "1");
+    }
+    if (
+      scope !== document &&
+      scope.matches &&
+      scope.matches('.agy-takeover-frame, [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"]') &&
+      scope.getAttribute("data-cd-ask-frame") !== "1"
+    ) {
+      scope.setAttribute("data-cd-ask-frame", "1");
+    }
+    const headers = scope.querySelectorAll('[data-testid="ask-question-header-text"]');
+    for (let i = 0; i < headers.length; i++) {
+      const hdr = headers[i];
+      let headRow = hdr.parentElement;
+      for (let s = 0; headRow && s < 4 && headRow !== document.body; s++) {
+        if (headRow.classList && headRow.classList.contains("justify-between")) {
+          if (headRow.getAttribute("data-cd-ask-head") !== "1") headRow.setAttribute("data-cd-ask-head", "1");
+          break;
+        }
+        headRow = headRow.parentElement;
+      }
+      const takeoverCard =
+        hdr.closest &&
+        hdr.closest('.agy-takeover-card, [data-testid="battle-winner-survey"] > div');
+      let innerRoot = hdr.parentElement;
+      for (let s = 0; innerRoot && s < 6 && innerRoot !== document.body; s++) {
+        if (innerRoot === takeoverCard) {
+          innerRoot = null;
+          break;
+        }
+        if (
+          innerRoot.querySelector &&
+          (innerRoot.querySelector('[data-testid="ask-question-option"]') ||
+            innerRoot.querySelector('[data-testid="ask-question-writein"]') ||
+            innerRoot.querySelector('[data-testid="permission-target-editor"]'))
+        ) {
+          break;
+        }
+        innerRoot = innerRoot.parentElement;
+      }
+      const surfaceEl = takeoverCard || innerRoot;
+      if (surfaceEl) {
+        if (surfaceEl.getAttribute("data-cd-ask-card") !== "1") surfaceEl.setAttribute("data-cd-ask-card", "1");
+        if (surfaceEl.hasAttribute("data-cd-ask-inner")) surfaceEl.removeAttribute("data-cd-ask-inner");
+        const isQuestionOnly =
+          !!surfaceEl.querySelector('[data-testid="ask-question-option"]') &&
+          !surfaceEl.querySelector('[data-testid="permission-target-editor"]');
+        if (isQuestionOnly) {
+          if (surfaceEl.getAttribute("data-cd-ask-kind") !== "question") surfaceEl.setAttribute("data-cd-ask-kind", "question");
+        } else if (surfaceEl.hasAttribute("data-cd-ask-kind")) {
+          surfaceEl.removeAttribute("data-cd-ask-kind");
+        }
+      }
+      if (takeoverCard && innerRoot && innerRoot !== takeoverCard) {
+        if (innerRoot.hasAttribute("data-cd-ask-card")) innerRoot.removeAttribute("data-cd-ask-card");
+        if (innerRoot.getAttribute("data-cd-ask-inner") !== "1") innerRoot.setAttribute("data-cd-ask-inner", "1");
+      }
+    }
+    const writeIns = scope.querySelectorAll('[data-testid="ask-question-writein"]');
+    for (let i = 0; i < writeIns.length; i++) {
+      const lbl = writeIns[i].closest("label");
+      if (lbl) {
+        if (lbl.getAttribute("data-cd-ask-writein-row") !== "1") lbl.setAttribute("data-cd-ask-writein-row", "1");
+        const wrap = lbl.parentElement;
+        if (wrap && wrap.getAttribute("data-cd-ask-bottom") !== "1") wrap.setAttribute("data-cd-ask-bottom", "1");
+      }
+    }
+    const submitBtns = scope.querySelectorAll('[data-testid="interaction-continue-button"], [data-testid="interaction-skip-button"]');
+    for (let i = 0; i < submitBtns.length; i++) {
+      const bar = submitBtns[i].parentElement;
+      if (bar && bar.tagName === "DIV" && bar.getAttribute("data-cd-ask-footer") !== "1") {
+        bar.setAttribute("data-cd-ask-footer", "1");
+      }
+    }
+    const opts = scope.querySelectorAll('[data-testid="ask-question-option"]');
+    const seenGroups = new WeakSet();
+    for (let i = 0; i < opts.length; i++) {
+      const opt = opts[i];
+      let grp = opt.parentElement;
+      if (grp && grp.parentElement && grp.parentElement.getAttribute("role") === "radiogroup") {
+        grp = grp.parentElement;
+      }
+      if (!grp || seenGroups.has(grp)) continue;
+      seenGroups.add(grp);
+      const list = grp.querySelectorAll('[data-testid="ask-question-option"]');
+      let marked = false;
+      for (let j = 0; j < list.length; j++) {
+        const txt = (list[j].textContent || "").trim();
+        if (!marked && ASK_PRIMARY_RE.test(txt)) {
+          if (list[j].getAttribute("data-cd-ask-primary") !== "1") list[j].setAttribute("data-cd-ask-primary", "1");
+          marked = true;
+        } else if (list[j].hasAttribute("data-cd-ask-primary")) {
+          list[j].removeAttribute("data-cd-ask-primary");
+        }
+      }
+    }
+  };
+
+  const tagPortalCards = (root) => {
+    const scope = root && root.nodeType === 1 ? root : document;
+    if (scope.matches && scope.matches(HOVER_CARD_TITLE_SEL)) {
+      tagSingleHoverTitle(scope);
+    }
+    if (scope.querySelectorAll) {
+      const titles = scope.querySelectorAll(HOVER_CARD_TITLE_SEL);
+      for (let i = 0; i < titles.length; i++) tagSingleHoverTitle(titles[i]);
+    }
+    tagAskQuestionCards(scope);
+  };
+
+  const getActiveSwitchView = () => {
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    if (views.length === 1) return views[0];
+    for (let i = 0; i < views.length; i++) {
+      if (!views[i].closest("[data-pane-unfocused]")) return views[i];
+    }
+    return views[0] || null;
+  };
+
+  const finishViewSwitch = (view) => {
+    if (!view) return;
+    if (view._cdHydrateTimer) {
+      window.clearTimeout(view._cdHydrateTimer);
+      view._cdHydrateTimer = 0;
+    }
+    if (view._cdSwitchEndTimer) {
+      window.clearTimeout(view._cdSwitchEndTimer);
+      view._cdSwitchEndTimer = 0;
+    }
+    view._cdSwitchingUntil = 0;
+    view._cdSwitchTargetCid = "";
+    if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+    if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
+  };
+
+  const pinAndRevealSwitch = (view) => {
+    if (!view || !view.isConnected) return;
+    if (view._cdHydrateTimer) {
+      window.clearTimeout(view._cdHydrateTimer);
+      view._cdHydrateTimer = 0;
+    }
+    upgradeLargeUserMessages(view);
+    const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    if (vp && !view._cdNavDetached) {
+      const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+      if (Math.abs(vp.scrollTop - maxTop) > 0.5) vp.scrollTop = maxTop;
+      const content = vp.querySelector(":scope > .mx-auto > div");
+      const meta = content ? contentState.get(content) : null;
+      if (meta) {
+        meta.h = content.offsetHeight;
+        meta.atBottom = true;
+        meta.enteredAt = performance.now();
+      }
+    }
+    if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+  };
+
+  const armViewSwitch = (view, targetCid) => {
+    if (!view) return;
+    if (view._cdHydrateTimer) window.clearTimeout(view._cdHydrateTimer);
+    if (view._cdSwitchEndTimer) window.clearTimeout(view._cdSwitchEndTimer);
+    const now = performance.now();
+    const normTarget = (targetCid || "").trim().toLowerCase();
+    view._cdNavDetached = false;
+    view._cdNavGuardUntil = 0;
+    view._cdSwitchingUntil = now + 380;
+    view._cdSwitchTargetCid = normTarget;
+    if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
+    const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const hasBody = !!view.querySelector('[data-quotable-root="true"] > .gap-y-3 > *, [data-testid="home-greeting"]');
+    if ((!normTarget || curCid === normTarget) && hasBody) {
+      pinAndRevealSwitch(view);
+    } else {
+      if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
+      view._cdHydrateTimer = window.setTimeout(() => pinAndRevealSwitch(view), 95);
+    }
+    view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 390);
+  };
+
+  const beginCascadeSwitch = (targetCid) => {
+    const view = getActiveSwitchView();
+    if (!view) return;
+    const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const normTarget = (targetCid || "").trim().toLowerCase();
+    if (normTarget && normTarget === curCid) return;
+    armViewSwitch(view, normTarget);
+  };
+
+  const checkSwitchProgress = () => {
+    const views = document.querySelectorAll('[data-testid="conversation-view"][data-cd-switching="1"]');
+    const now = performance.now();
+    for (let i = 0; i < views.length; i++) {
+      const view = views[i];
+      if (view._cdNavDetached || now > (view._cdSwitchingUntil || 0)) {
+        finishViewSwitch(view);
+        continue;
+      }
+      const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+      const target = view._cdSwitchTargetCid || "";
+      const hasBody = !!view.querySelector('[data-quotable-root="true"] > .gap-y-3 > *, [data-testid="home-greeting"]');
+      if ((!target || curCid === target) && hasBody) {
+        pinAndRevealSwitch(view);
+      }
+    }
+  };
+
+  const markAsyncImages = (root) => {
+    const scope = root && root.nodeType === 1 ? root : document;
+    if (scope.tagName === "IMG") {
+      if (scope.decoding !== "async") scope.decoding = "async";
+      return;
+    }
+    if (!scope.querySelectorAll) return;
+    const imgs = scope.querySelectorAll(
+      scope === document ? '[data-testid="conversation-view"] img' : "img"
+    );
+    for (let i = 0; i < imgs.length; i++) {
+      if (imgs[i].decoding !== "async") imgs[i].decoding = "async";
+    }
+  };
+
+  _bus.tagPortalCards = tagPortalCards;
+  _bus.markAsyncImages = markAsyncImages;
+  _bus.beginCascadeSwitch = beginCascadeSwitch;
+  _bus.checkSwitchProgress = checkSwitchProgress;
   const syncViewAuxTags = (view) => {
     const qr = view.querySelector('[data-quotable-root="true"]');
     if (qr) {
@@ -1242,11 +1697,20 @@
         let st = viewState.get(view);
         if (st && st.region === region && st.vp === vp && st.content === content) {
           if (st.cid !== cid) {
+            const hadPrevCid = !!st.cid;
             st.cid = cid;
+            view._cdNavDetached = false;
+            view._cdNavGuardUntil = 0;
+            if (hadPrevCid && !view.hasAttribute("data-cd-switching")) {
+              armViewSwitch(view, cid);
+            } else if (view.hasAttribute("data-cd-switching")) {
+              checkSwitchProgress();
+            }
             const meta = content ? contentState.get(content) : null;
             if (meta) {
               meta.enteredAt = performance.now();
               meta.h = content.offsetHeight;
+              meta.atBottom = vp ? vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36 : true;
             }
           }
           vp && vp.querySelectorAll('[data-testid="agent-embed"]').forEach((embed) => {
@@ -1256,7 +1720,11 @@
         }
         if (st) {
           regionObserver.unobserve(st.region);
-          if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.vp) {
+            viewportObserver.unobserve(st.vp);
+            const cleanVp = vpCleanups.get(st.vp);
+            if (cleanVp) cleanVp();
+          }
           if (st.content) contentObserver.unobserve(st.content);
         }
         if (!region || !region.classList.contains("flex-shrink-0")) {
@@ -1276,14 +1744,21 @@
         regionObserver.observe(region);
         if (vp) viewportObserver.observe(vp);
         if (content && vp) {
-          contentState.set(content, { vp, view, h: content.offsetHeight, enteredAt: performance.now() });
+          const initAtBottom = !view._cdNavDetached && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36;
+          const meta = { vp, view, h: content.offsetHeight, enteredAt: performance.now(), atBottom: initAtBottom };
+          contentState.set(content, meta);
+          bindViewportTracker(vp, view, meta);
           contentObserver.observe(content);
         }
       });
       for (const [view, st] of viewState) {
         if (!view.isConnected) {
           regionObserver.unobserve(st.region);
-          if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.vp) {
+            viewportObserver.unobserve(st.vp);
+            const cleanVp = vpCleanups.get(st.vp);
+            if (cleanVp) cleanVp();
+          }
           if (st.content) contentObserver.unobserve(st.content);
           viewState.delete(view);
         }
@@ -1319,7 +1794,11 @@
       for (const [view, st] of viewState) {
         if (!view.isConnected) {
           regionObserver.unobserve(st.region);
-          if (st.vp) viewportObserver.unobserve(st.vp);
+          if (st.vp) {
+            viewportObserver.unobserve(st.vp);
+            const cleanVp = vpCleanups.get(st.vp);
+            if (cleanVp) cleanVp();
+          }
           if (st.content) contentObserver.unobserve(st.content);
           viewState.delete(view);
         }
@@ -1327,6 +1806,8 @@
     } catch {}
   };
   scan();
+  tagPortalCards(document);
+  markAsyncImages(document);
   queueMicrotask(scan);
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
@@ -1339,6 +1820,9 @@
   _bus.slowTicks.push(pruneViews);
 
   onClean(() => {
+    document.removeEventListener("pointerdown", onNavPointerDownCapture, true);
+    document.removeEventListener("click", onNavClickCapture, true);
+    document.removeEventListener("keydown", onNavKeyDownCapture, true);
     document.removeEventListener("paste", onComposerPasteCapture, true);
     document.removeEventListener("keydown", onPasteDocKeyDownCapture, true);
     document.removeEventListener("click", onPasteDocClickCapture, true);
@@ -1357,15 +1841,26 @@
     regionObserver.disconnect();
     viewportObserver.disconnect();
     contentObserver.disconnect();
-    for (const view of viewState.keys()) {
+    for (const [view, st] of viewState.entries()) {
+      if (st.vp) {
+        const cleanVp = vpCleanups.get(st.vp);
+        if (cleanVp) cleanVp();
+      }
+      finishViewSwitch(view);
       view.style.removeProperty("--cd-composer-h");
       view.removeAttribute("data-cd-odd-w");
       delete view._cdAutoScrollDelta;
       delete view._cdAutoScrollAt;
+      delete view._cdNavDetached;
+      delete view._cdNavGuardUntil;
+      delete view._cdSwitchingUntil;
+      delete view._cdSwitchTargetCid;
+      delete view._cdHydrateTimer;
+      delete view._cdSwitchEndTimer;
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-has-paste-docs"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-has-paste-docs","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-head","data-cd-ask-bottom","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

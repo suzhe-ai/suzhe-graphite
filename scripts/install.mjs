@@ -127,10 +127,26 @@ const promptLang = rawPromptLang === "en" ? "en" : "zh";
 const promptRel = promptLang === "en" ? "prompts/GEMINI.en.md" : "prompts/GEMINI.md";
 
 const home = path.resolve(homeOpt.value || os.homedir());
+const explicitHome = homeOpt.present;
 const dryRun = flag("--dry-run");
 const withPrompt = flag("--with-prompt") && !flag("--skip-prompt");
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+
+const resolveAppStoragePath = (homeDir, useExplicitHome) => {
+  if (process.platform === "win32") {
+    const roaming = !useExplicitHome && process.env.APPDATA ? process.env.APPDATA : path.join(homeDir, "AppData", "Roaming");
+    return path.join(roaming, "Antigravity", "app_storage.json");
+  }
+  if (process.platform === "darwin") {
+    return path.join(homeDir, "Library", "Application Support", "Antigravity", "app_storage.json");
+  }
+  const cfgRoot = !useExplicitHome && process.env.XDG_CONFIG_HOME ? process.env.XDG_CONFIG_HOME : path.join(homeDir, ".config");
+  return path.join(cfgRoot, "Antigravity", "app_storage.json");
+};
+const SEASONAL_KEY = "jetski.seasonalTouches.enabled";
+const SEASONAL_SEED_KEY = "graphite.seasonalTouches.defaultOffSeeded";
+const appStoragePath = resolveAppStoragePath(home, explicitHome);
 
 const patchDir = path.join(home, ".gemini", "antigravity", "theme-patch");
 const userDir = path.join(patchDir, "user");
@@ -183,6 +199,13 @@ log(MSG.promptLine(installPrompt, promptTarget, promptRel));
 log(MSG.backupDir(backupDir));
 
 if (dryRun) {
+  const existingAppStorage = fs.existsSync(appStoragePath) ? readJson(appStoragePath, null) : null;
+  const willDisableSeasonal = !!(
+    existingAppStorage &&
+    typeof existingAppStorage === "object" &&
+    !Array.isArray(existingAppStorage) &&
+    existingAppStorage[SEASONAL_SEED_KEY] !== "1"
+  );
   log(MSG.dryRun);
   log(
     JSON.stringify(
@@ -191,6 +214,8 @@ if (dryRun) {
         darkPreset: nextConfig.darkPreset,
         metricsMode: nextConfig.metricsMode,
         modules: nextConfig.modules,
+        seasonalTouchesDefaultOff: true,
+        appStorageWillUpdate: willDisableSeasonal,
         installPrompt,
         promptLang: installPrompt ? promptLang : null,
         promptSource: installPrompt ? promptRel : null,
@@ -220,6 +245,28 @@ if (installPrompt && hadPrompt) {
   fs.copyFileSync(promptTarget, path.join(backupDir, "GEMINI.md"));
 }
 
+let seasonalStorageTouched = false;
+let hadSeasonalKey = false;
+let prevSeasonalValue = null;
+let hadSeasonalSeed = false;
+let pendingAppStorage = null;
+if (fs.existsSync(appStoragePath)) {
+  const parsedStorage = readJson(appStoragePath, null);
+  if (parsedStorage && typeof parsedStorage === "object" && !Array.isArray(parsedStorage)) {
+    hadSeasonalKey = Object.prototype.hasOwnProperty.call(parsedStorage, SEASONAL_KEY);
+    prevSeasonalValue = hadSeasonalKey ? parsedStorage[SEASONAL_KEY] : null;
+    hadSeasonalSeed = Object.prototype.hasOwnProperty.call(parsedStorage, SEASONAL_SEED_KEY);
+    if (parsedStorage[SEASONAL_SEED_KEY] !== "1") {
+      seasonalStorageTouched = true;
+      pendingAppStorage = {
+        ...parsedStorage,
+        [SEASONAL_KEY]: "false",
+        [SEASONAL_SEED_KEY]: "1"
+      };
+    }
+  }
+}
+
 fs.writeFileSync(
   path.join(backupDir, "manifest.json"),
   JSON.stringify(
@@ -230,7 +277,11 @@ fs.writeFileSync(
       files: backedUp,
       promptInstalled: installPrompt,
       promptLang: installPrompt ? promptLang : null,
-      hadPrompt
+      hadPrompt,
+      seasonalStorageTouched,
+      hadSeasonalKey,
+      prevSeasonalValue,
+      hadSeasonalSeed
     },
     null,
     2
@@ -240,6 +291,14 @@ fs.writeFileSync(
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.css"), path.join(userDir, "custom.css"));
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.js"), path.join(userDir, "custom.js"));
 fs.writeFileSync(currentConfigPath, JSON.stringify(nextConfig, null, 2) + "\n");
+
+if (pendingAppStorage) {
+  try {
+    const tmpStorage = `${appStoragePath}.graphite-${process.pid}.tmp`;
+    fs.writeFileSync(tmpStorage, JSON.stringify(pendingAppStorage, null, 2));
+    fs.renameSync(tmpStorage, appStoragePath);
+  } catch {}
+}
 
 if (installPrompt) {
   fs.mkdirSync(promptConfigDir, { recursive: true });
