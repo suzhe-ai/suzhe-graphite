@@ -174,6 +174,7 @@
         if (cl.contains("surface-composer")) flags |= 16;
         if (cl.contains("compact-tooltip")) flags |= 32;
       }
+      if ((flags & 16) === 0 && cur.id === "antigravity.agentSidePanelInputBox") flags |= 16;
       if ((flags & 32) === 0 && cur.getAttribute("role") === "tooltip") flags |= 32;
     }
     return flags;
@@ -311,6 +312,7 @@
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           } else if (tid === "home-greeting") {
+            layoutChanged = true;
             _bus.tagHome && _bus.tagHome();
           } else if (tid === "agent-embed") {
             _bus.evalEmbed && _bus.evalEmbed(node);
@@ -341,7 +343,10 @@
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }
-          if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
+          if (node.querySelector('[data-testid="home-greeting"]')) {
+            layoutChanged = true;
+            _bus.tagHome && _bus.tagHome();
+          }
           if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
@@ -360,7 +365,12 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
-            if (rtid === "permissions-selector-trigger" || rtid === "context-usage-indicator") {
+            if (
+              rtid === "permissions-selector-trigger" ||
+              rtid === "context-usage-indicator" ||
+              rtid === "home-greeting" ||
+              (rn.firstElementChild && rn.querySelector('[data-testid="home-greeting"]'))
+            ) {
               layoutChanged = true;
             }
             const directHit =

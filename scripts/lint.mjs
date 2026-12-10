@@ -187,7 +187,7 @@ try {
     if (!txtLabels || !txtLabels[loc]) {
       fail(`TXT_DOC_LABELS: missing locale "${loc}"`);
     } else {
-      for (const k of ["untitled", "meta", "tileLines", "removeDoc", "restoreEdit", "closePreview", "expand", "collapse", "copy", "copied", "download"]) {
+      for (const k of ["untitled", "meta", "tileLines", "removeDoc", "restoreEdit", "closePreview", "expand", "collapse", "showMore", "showLess", "copy", "copied", "download"]) {
         if (typeof txtLabels[loc][k] !== "string" || !txtLabels[loc][k].trim()) {
           fail(`TXT_DOC_LABELS.${loc}.${k}: must be a non-empty string`);
         }

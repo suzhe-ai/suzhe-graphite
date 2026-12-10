@@ -590,9 +590,6 @@ html body .cd-rail .cd-q-sub {
   }
 }
 
-/* ---------- Sidebar row action fade: follow the real row colour ---------- */
-/* Tailwind's layered `hover:![--row-bg:...]` beats unlayered !important, so the fade
-   behind the row icons uses its own variable that nothing else writes. */
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"],
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
   --cd-row-fill: #1F1F1F;
@@ -600,25 +597,28 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
-  --cd-row-fill: #262626;
+  --cd-row-fill: #272727;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]),
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"],
-html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]):hover,
-html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"]:hover,
-html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"],
-html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]:hover {
-  --cd-row-fill: #3B3B3B;
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"] {
+  --cd-row-fill: #2D2D2D;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):not([data-cd-opt-sel="1"]):active {
-  --cd-row-fill: #313131;
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]):hover,
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"]:hover,
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]:hover {
+  --cd-row-fill: #303030;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):not([data-cd-opt-sel="1"]):is(:active, [data-cd-pressing="1"]) {
+  --cd-row-fill: #323232;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary],
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary]:hover {
-  --cd-row-fill: #272727;
+  --cd-row-fill: #252525;
 }
 
 html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-actions::before,
@@ -637,6 +637,24 @@ html:is(#cd#cd#cd, *) body.dark :is([data-testid="conversation-row-sidebar"], [d
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-actions::before,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:active .agy-row-shortcut-badge::before {
   transition-duration: 0ms !important;
+}
+
+@layer theme {
+  [data-testid="conversation-row-sidebar"],
+  [data-testid="conversation-row-history"] {
+    --row-bg: var(--cd-row-fill) !important;
+  }
+}
+
+@layer base {
+  [data-testid="conversation-row-sidebar"],
+  [data-testid="conversation-row-history"] {
+    --row-bg: var(--cd-row-fill) !important;
+  }
+}
+
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-status [class*="ring-"] {
+  --tw-ring-color: var(--cd-row-fill) !important;
 }
 
 html body [data-testid="overview-panel-host"] > .cd-rail:not([data-cd-gen]),

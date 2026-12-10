@@ -711,11 +711,45 @@
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
   let optSelTimer = 0;
+  let pendingNavRaf = 0;
+  let pressingRow = null;
+  let pressingAnchor = null;
+  let pressingPointerId = null;
   let suppressClickTarget = null;
   let suppressClickUntil = 0;
   let inInstantPress = false;
 
-  const clearOptimisticSidebarSel = () => {
+  const isPointerInsideRow = (r, ev) => {
+    if (!r || !r.isConnected) return false;
+    if (ev.clientX !== 0 || ev.clientY !== 0) {
+      const rect = r.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return (
+          ev.clientX >= rect.left - 2 &&
+          ev.clientX <= rect.right + 2 &&
+          ev.clientY >= rect.top - 2 &&
+          ev.clientY <= rect.bottom + 2
+        );
+      }
+    }
+    return !!(ev.target && r.contains && r.contains(ev.target));
+  };
+
+  const clearSidebarPressState = () => {
+    document.removeEventListener("pointermove", onSidebarPressMove, true);
+    document.removeEventListener("pointerup", onSidebarPressUp, true);
+    document.removeEventListener("pointercancel", onSidebarPressCancel, true);
+    window.removeEventListener("blur", onSidebarPressCancel);
+    if (pressingRow && pressingRow.hasAttribute("data-cd-pressing")) {
+      pressingRow.removeAttribute("data-cd-pressing");
+    }
+    pressingRow = null;
+    pressingAnchor = null;
+    pressingPointerId = null;
+    document.querySelectorAll("[data-cd-pressing]").forEach((el) => el.removeAttribute("data-cd-pressing"));
+  };
+
+  const clearOptimisticOnly = () => {
     if (optSelTimer) {
       window.clearTimeout(optSelTimer);
       optSelTimer = 0;
@@ -724,15 +758,92 @@
     document.querySelectorAll("[data-cd-opt-desel]").forEach((el) => el.removeAttribute("data-cd-opt-desel"));
   };
 
+  const clearOptimisticSidebarSel = () => {
+    if (pendingNavRaf) {
+      cancelAnimationFrame(pendingNavRaf);
+      pendingNavRaf = 0;
+    }
+    clearSidebarPressState();
+    clearOptimisticOnly();
+  };
+
   const reconcileOptimisticSidebarSel = () => {
     const optRow = document.querySelector('[data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]');
-    if (!optRow || optRow.getAttribute("data-selected") === "true") {
-      clearOptimisticSidebarSel();
+    if (optRow && optRow.getAttribute("data-selected") === "true") {
+      clearOptimisticOnly();
     }
   };
 
   _bus.splitHandlers.push(reconcileOptimisticSidebarSel);
   _bus.cascadeHandlers.push(reconcileOptimisticSidebarSel);
+
+  function onSidebarPressMove(event) {
+    if (!pressingRow) return;
+    if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
+    const inside = isPointerInsideRow(pressingRow, event);
+    if (inside) {
+      if (pressingRow.getAttribute("data-cd-pressing") !== "1") pressingRow.setAttribute("data-cd-pressing", "1");
+    } else if (pressingRow.hasAttribute("data-cd-pressing")) {
+      pressingRow.removeAttribute("data-cd-pressing");
+    }
+  }
+
+  function onSidebarPressCancel(event) {
+    if (
+      event &&
+      event.type === "pointercancel" &&
+      pressingPointerId !== null &&
+      event.pointerId !== undefined &&
+      event.pointerId !== pressingPointerId
+    ) {
+      return;
+    }
+    clearSidebarPressState();
+  }
+
+  function onSidebarPressUp(event) {
+    if (!pressingRow || !pressingAnchor) {
+      clearSidebarPressState();
+      return;
+    }
+    if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
+    const row = pressingRow;
+    const anchor = pressingAnchor;
+    const shouldCommit = event.button === 0 && isPointerInsideRow(row, event);
+    clearSidebarPressState();
+
+    if (!shouldCommit || !row.isConnected || !anchor.isConnected) {
+      suppressClickTarget = anchor;
+      suppressClickUntil = performance.now() + 320;
+      return;
+    }
+
+    clearOptimisticSidebarSel();
+    const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
+    list
+      .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
+      .forEach((prev) => {
+        if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
+      });
+    row.setAttribute("data-cd-opt-sel", "1");
+    optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+
+    const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
+
+    suppressClickTarget = anchor;
+    suppressClickUntil = performance.now() + 560;
+    pendingNavRaf = requestAnimationFrame(() => {
+      pendingNavRaf = 0;
+      if (!anchor.isConnected) return;
+      inInstantPress = true;
+      try {
+        anchor.click();
+      } finally {
+        inInstantPress = false;
+      }
+    });
+  }
 
   const onInstantPointerDown = (event) => {
     if (
@@ -758,27 +869,20 @@
       if (!anchor) return;
       if (row.getAttribute("data-selected") === "true" && !row.hasAttribute("data-cd-split-secondary")) return;
 
-      clearOptimisticSidebarSel();
-      const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
-      list
-        .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
-        .forEach((prev) => {
-          if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
-        });
-      row.setAttribute("data-cd-opt-sel", "1");
-      optSelTimer = window.setTimeout(clearOptimisticSidebarSel, 420);
-
-      const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
-      if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
-
-      suppressClickTarget = anchor;
-      suppressClickUntil = performance.now() + 560;
-      inInstantPress = true;
-      try {
-        anchor.click();
-      } finally {
-        inInstantPress = false;
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
+        activeEl.blur();
       }
+
+      clearSidebarPressState();
+      pressingRow = row;
+      pressingAnchor = anchor;
+      pressingPointerId = event.pointerId !== undefined ? event.pointerId : null;
+      row.setAttribute("data-cd-pressing", "1");
+      document.addEventListener("pointermove", onSidebarPressMove, true);
+      document.addEventListener("pointerup", onSidebarPressUp, true);
+      document.addEventListener("pointercancel", onSidebarPressCancel, true);
+      window.addEventListener("blur", onSidebarPressCancel);
       return;
     }
 

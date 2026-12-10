@@ -179,8 +179,7 @@ html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"
    ============================================================================ */
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root],
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] p,
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li,
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] td {
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li {
   font-size: 15px !important;
   line-height: 24px !important;
 }

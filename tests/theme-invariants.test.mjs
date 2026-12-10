@@ -249,6 +249,10 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.match(js, /cd-paste-doc-tile/);
   assert.match(css, /\.cd-paste-doc-tile\s*\{[^}]*width:\s*120px\s*!important;[^}]*height:\s*104px\s*!important;[^}]*border-radius:\s*12px\s*!important/);
   assert.match(js, /upgradeLargeUserMessages/);
+  assert.match(js, /extractBlockAwareText/);
+  assert.match(js, /cd-um-fold-btn/);
+  assert.doesNotMatch(css, /\[data-testid="user-message-content"\]\s*\{[^}]*max-height:\s*360px/);
+  assert.match(css, /\[data-cd-um-host="1"\]\[data-cd-um-folded="1"\] > \[data-testid="user-message-content"\]\s*\{[^}]*max-height:\s*200px\s*!important;[^}]*overflow:\s*hidden\s*!important/);
   assert.match(js, /TXT_DOC_LABELS/);
   assert.match(js, /data-cd-txt-collapsed/);
   assert.match(js, /fillPlainTextIntoLexical/);
@@ -266,6 +270,10 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.doesNotMatch(css, /\.cd-sp-meter\b/);
   assert.match(css, /\[data-testid="step-plan-item"\]\[data-status="done"\] > span:nth-child\(2\)\s*\{[^}]*text-decoration:\s*line-through/);
   assert.match(css, /\[data-markdown-root\] \.md-table-scroll\s*\{[^}]*mask-image:\s*none\s*!important/);
+  assert.match(css, /\.md-table-bleed \[data-markdown-root\] \.md-table-host\[data-width-mode="column"\][\s\S]*?transform:\s*none\s*!important/);
+  assert.match(css, /\[data-markdown-root\] \[data-md-table\]\s*\{[^}]*border:\s*0\s*!important/);
+  assert.match(css, /\[data-lexical-editor="true"\] \[data-lexical-decorator="true"\] \.inline-pill[\s\S]*?height:\s*22px\s*!important/);
+  assert.match(css, /@layer base\s*\{\s*\[data-testid="conversation-row-sidebar"\][\s\S]*?--row-bg:\s*var\(--cd-row-fill\)\s*!important/);
   assert.match(css, /\[data-markdown-root\] \.md-table-host table :is\(th,\s*td\):last-child\s*\{\s*padding-right:\s*36px\s*!important/);
   assert.match(css, /\[data-markdown-root\] \[data-testid="markdown-table-menu"\]\s*\{/);
   assert.match(js, /onEmbedFillMessage/);
@@ -307,6 +315,9 @@ test("scroll-to-bottom button preserves translate(-50%) center lock on press and
 
 test("0ms pointerdown task switching, micro-3D keycap/bubble craft, and bottom horizontal quota bars", () => {
   assert.match(js, /onInstantPointerDown/);
+  assert.match(js, /onSidebarPressUp/);
+  assert.match(js, /data-cd-pressing/);
+  assert.match(js, /pendingNavRaf/);
   assert.match(js, /onSuppressDuplicateInstantClick/);
   assert.match(js, /data-cd-opt-sel/);
   assert.match(js, /data-cd-opt-desel/);
@@ -314,9 +325,31 @@ test("0ms pointerdown task switching, micro-3D keycap/bubble craft, and bottom h
   assert.match(js, /cd-q-bar/);
   assert.doesNotMatch(js, /quotaRingSvg/);
   assert.doesNotMatch(css, /\.cd-q-ring\b/);
+  assert.doesNotMatch(css, /conversation-row-sidebar[\s\S]{0,220}#3B3B3B/);
   assert.match(
     css,
-    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]:hover\s*\{[^}]*background-color:\s*#3B3B3B\s*!important;[^}]*font-weight:\s*500\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
+    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]\s*\{[^}]*background-color:\s*#2D2D2D\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]:hover\s*\{[^}]*background-color:\s*#303030\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /body \[data-testid="conversation-row-sidebar"\]\s*\{[^}]*min-height:\s*34px\s*!important;[^}]*height:\s*34px\s*!important/
+  );
+  assert.doesNotMatch(
+    css,
+    /conversation-row-sidebar"\] span\.truncate[\s\S]{0,160}mask-image:\s*linear-gradient/
+  );
+  assert.doesNotMatch(css, /-electron-corner-smoothing/);
+  assert.doesNotMatch(
+    css,
+    /\[data-testid="overlay-scrollbar-thumb"\][\s\S]{0,220}transition:[^;}]*transform/
+  );
+  assert.match(
+    css,
+    /\[data-testid="conversation-row-sidebar"\] span\.truncate::after[\s\S]*?linear-gradient\(90deg,\s*transparent 0%,\s*var\(--cd-row-fill/
   );
   assert.match(
     css,
@@ -403,13 +436,18 @@ test("exact Claude v18 surface locks, hover preview card clipping fix, zero-jump
   assert.match(css, /\[data-cd-hover-shell="1"\]\s*\{[^}]*background-color:\s*transparent\s*!important/);
   assert.match(css, /body\.dark \[data-cd-hover-card="1"\]\s*\{[^}]*background-color:\s*#303030\s*!important/);
   assert.match(css, /\[data-cd-hover-card="1"\]\s*\{[^}]*border-radius:\s*12px\s*!important;[^}]*overflow:\s*hidden\s*!important/);
-  assert.match(css, /\[data-testid="conversation-view"\]\[data-cd-hydrating="1"\]/);
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\]\[data-cd-hydrating="1"\] \[data-testid="autoscroll-viewport"\]\s*\{[^}]*opacity:\s*0\.45\s*!important;[^}]*transition:\s*opacity 120ms cubic-bezier\(0\.32,\s*0\.72,\s*0,\s*1\) 200ms\s*!important/
+  );
   assert.match(css, /\[data-testid="conversation-view"\]\[data-cd-switching="1"\]/);
   assert.doesNotMatch(css, /#2E2522/);
   assert.match(css, /\[data-cd-ask-frame="1"\]\s*\{[^}]*background-color:\s*transparent\s*!important;[^}]*border:\s*0\s*!important/);
   assert.match(css, /\[data-testid="ask-question-writein"\]\s*\{[^}]*background-color:\s*transparent\s*!important;[^}]*border:\s*0\s*!important/);
   assert.match(css, /\[data-cd-ask-footer="1"\]\s*\{[^}]*justify-content:\s*space-between\s*!important/);
   assert.match(css, /\[data-cd-ask-bottom="1"\]\s*\{[^}]*flex-direction:\s*row\s*!important;[^}]*min-height:\s*44px\s*!important/);
+  assert.doesNotMatch(css, /\[data-cd-ask-bottom="1"\]:is\(:hover,\s*:focus-within\)/);
+  assert.match(css, /\[data-cd-ask-writein-row="1"\]:hover:not\(\.cursor-not-allowed\)/);
   assert.match(css, /\[data-testid="ask-question-option"\]\s*\{[^}]*min-height:\s*44px\s*!important;[^}]*border-radius:\s*8px\s*!important/);
   assert.match(css, /\[data-testid="ask-question-shortcut-badge"\],\s*\[data-testid="ask-question-writein-shortcut-badge"\]\)\s*\{[^}]*width:\s*28px\s*!important;[^}]*height:\s*28px\s*!important/);
   assert.match(css, /\[data-testid="ask-question-writein-shortcut-badge"\]::before/);
@@ -439,6 +477,18 @@ test("Antigravity 2.39.0 project-header-container, input-box-bottom-toolbar, win
   assert.match(js, /jetski\.seasonalTouches\.enabled/);
   assert.match(js, /graphite\.seasonalTouches\.defaultOffSeeded/);
   assert.match(css, /\[data-testid="holiday-frost-overlay"\]\s*\{\s*display:\s*none\s*!important/);
+  assert.match(
+    css,
+    /\.surface-composer-card\[data-cd-has-paste-docs="1"\] \[data-testid="voice-start-button"\],\s*html:is\(#cd#cd#cd#cd,\s*\*\) body \.surface-composer-card\[data-cd-has-paste-docs="1"\] \[data-cd-voice-slot="1"\]\s*\{\s*display:\s*none\s*!important/
+  );
+  assert.match(js, /if \(!sendBtn && !isBusy\)/);
+  assert.doesNotMatch(js, /if \(!sendBtn && cancelBtn && !isBusy\)/);
+  assert.match(css, /\[data-testid="home-greeting"\]\s*\{[^}]*animation:\s*none\s*!important;[^}]*transition:\s*none\s*!important/);
+  assert.doesNotMatch(css, /\[data-testid="home-greeting"\][\s\S]{0,200}cd-rise/);
+  assert.doesNotMatch(css, /\.home-greeting-title\s*\{[^}]*font-size:\s*32px/);
+  assert.match(css, /body\.dark \[data-project-card="true"\]\s*\{[^}]*height:\s*32px\s*!important;[^}]*padding:\s*6px 58px 6px 10px\s*!important/);
+  assert.match(css, /\[data-testid="ask-question-writein-mic"\]\s*\{\s*display:\s*none\s*!important/);
+  assert.doesNotMatch(css, /\[data-cd-ask-writein-row="1"\] > div:not/);
 });
 
 

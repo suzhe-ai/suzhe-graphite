@@ -5,6 +5,30 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.14] - 2026-12-10
+
+Aligns the left task sidebar 100% with Claude Desktop `v18.35363.2.0` (eliminating the `#3B3B3B` glare bar and selected bold-jump in favor of authentic CDS surface steps, tactile `paintFirst` press-then-switch feedback, and zero-`mask-image` `240Hz` virtualized scrolling), replaces inner user-bubble vertical scrollbars with Claude's `> 300px → 200px` gradient auto-fold (`Show more / Show less`), and fixes idle/Home pasted `TXT` send buttons, folder-switch greeting jumps, `AskUserQuestion` `Other` row isolation & stray dictation mic, `@` inline-pill badges, and `.md-table-bleed` left-shift clipping.
+
+### Added
+- **Claude Desktop `v18.35363.2.0` user-bubble `300px → 200px` gradient auto-fold (`src/css/50-light-theme.css`, `src/css/60-timeline-and-step-plan.css`, `src/js/30-layout-fixes.js`, `scripts/lint.mjs`)**:
+  - Removed the native `360px` inner vertical scrollbar inside `.agy-user-bubble` (`[data-testid="user-message-content"]`), replacing it with Claude's `> 300px → max-height: 200px` bottom-gradient fold and localized `Show more / Show less` toggle (`.cd-um-fold-btn` across all 5 locales `en` / `zh-CN` / `zh-TW` / `ja` / `ko`), while automatically upgrading `>= 20`-line or `>= 900`-char messages into collapsible `.txt` document cards via block-aware newline extraction (`extractBlockAwareText`).
+- **Idle & Home pasted `TXT` attachment send button (`src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `src/css/70-composer-pill-and-home.css`)**:
+  - Whenever `>= 20`-line pasted text is condensed into a `.cd-paste-doc-tile` (`data-cd-has-paste-docs="1"`) while the Lexical editor is empty on idle chat or NUX/project Home views, hides `[data-testid="voice-start-button"]` (`data-cd-voice-slot`) and mounts a `28×28px` `#C6613F` send button (`.cd-paste-queue-send-btn`) that commits all queued `TXT` blocks, synchronously flushes deferred `patchLexicalComposer` draft listeners (`flushAllPatchedEditors`), and dispatches immediate send.
+
+### Changed
+- **100% Claude Desktop `v18.35363.2.0` sidebar surface hierarchy, `paintFirst` press cadence & `240Hz` zero-mask scroll engine (`src/css/00-base-and-settings.css`, `src/css/10-usage-rail.css`, `src/css/30-motion-and-indicators.css`, `src/css/50-light-theme.css`, `src/js/10-graphite-core.js`)**:
+  - Replaced the high-contrast `#3B3B3B` selected glare bar and `500` bold jump with Claude's flat `400`-weight CDS steps (`#1F1F1F` canvas → `#272727` hover → `#323232` pressing → `#2D2D2D` selected → `#303030` selected-hover in dark; `#F2F0EA` → `#EAE6DE` → `#DFDBD0` → `#E5E1D8` → `#E1DDD3` in light) and `@layer theme` / `@layer base` `--row-bg: var(--cd-row-fill)` ring matching.
+  - Upgraded sidebar row clicks to Claude's `paintFirst` tactile press-then-switch flow (`data-cd-pressing` instant `pointerdown` feedback + active composer blur → optimistic active lock on `pointerup` Frame 1 → deferred React route navigation on Frame 2 + `200ms`-delayed `120ms` `0.45` soft hydration veil only for slow renders).
+  - Kept `0` `mask-image` offscreen GPU `RenderSurface` FBOs and `0` custom squircle `SkPath` tessellations inside `.bg-sidebar` (using opaque `--cd-row-fill` `24px` `span.truncate::after` tail fading, `34px`/`35px` virtualizer-locked conversation slots, and `0ms` instant `transform` tracking on `[data-testid="overlay-scrollbar-thumb"]` without `transform` transition lag).
+
+### Fixed
+- **Zero-jump project folder switching & Frame-0 Home greeting lock (`src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `src/css/70-composer-pill-and-home.css`, `src/js/70-tooltip-and-observer.js`)**:
+  - Removed legacy `32px` left-aligned + `cd-rise` (`translateY(10px)`) greeting rules that caused upward text flight before `data-cd-page="home"` attached, locking `[data-testid="home-greeting"]` to `28px` centered with `animation: none` from Frame 0 (`0px` displacement), and locked `[data-project-card="true"]` virtual slots to `37px` (`4 + 32 + 1`) with static `58px` right padding to prevent virtualizer jump and hover text squeeze.
+- **`AskUserQuestion` bottom `Other` row isolation & stray dictation mic removal (`src/css/60-timeline-and-step-plan.css`)**:
+  - Isolated `:hover` and `:focus-within` fill strictly to the left `[data-cd-ask-writein-row="1"]` capsule so hovering or clicking `Submit ↵` / `Skip` never lights up the entire bottom bar, narrowed the textarea wrapper selector to `> [data-testid="ask-question-writein-shortcut-badge"] + div`, and hid the stray native `[data-testid="ask-question-writein-mic"]` icon inside the `Other` capsule.
+- **`@` inline-pill badge styling & `.md-table-bleed` wide-table clipping (`src/css/40-typography-and-markdown.css`, `src/css/70-composer-pill-and-home.css`, `src/css/80-titlebar-and-calibration.css`)**:
+  - Styled `@` code/file `.inline-pill` mention capsules (`22px` height, `#3E3E3E` / `#F2EFE9` surface, `14px` aligned `<>` icon) across Lexical composers and sent bubbles, and neutralized Antigravity `2.39.0`'s `.md-table-bleed` `margin-left: 50%; transform: translateX(-50%)` left-shift clipping on wide Markdown tables.
+
 ## [1.6.13] - 2026-12-10
 
 Fixes Markdown table `⋮` options button overlapping and clipping rightmost table headers in Antigravity `2.39.0`, aligns the live task execution step panel (`[data-testid="step-plan"]`) 100% with Claude Desktop `v18.35363.2.0` (`EpitaxyTurnBox` — headerless, `×`-free list with CDS neutral graphite/alabaster tokens and paused-step `0ms` composer prefill), and upgrades the `cd-fill-composer` bridge to 3 execution modes (`prefill` / `send` / `new-conversation`) with Claude's smart prefix-replacement algorithm (`candidates`).
@@ -385,6 +409,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.13...v1.6.14
 [1.6.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.12...v1.6.13
 [1.6.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.11...v1.6.12
 [1.6.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.10...v1.6.11

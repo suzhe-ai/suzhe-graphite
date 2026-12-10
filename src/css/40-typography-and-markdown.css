@@ -1084,10 +1084,29 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .hljs-title.class_ {
   color: #E6C07B !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host {
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host,
+html:is(#cd#cd#cd, *) body .md-table-bleed [data-markdown-root] .md-table-host[data-width-mode="column"],
+html:is(#cd#cd#cd, *) body .md-table-bleed .bleed-contain [data-markdown-root] .md-table-host[data-width-mode] {
   width: 100% !important;
+  min-width: 0 !important;
   max-width: 100% !important;
   margin: 14px 0 !important;
+  margin-inline-start: 0 !important;
+  margin-inline-end: 0 !important;
+  transform: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .md-table-bleed [data-markdown-root] > .md-table-host[data-width-mode="full"] {
+  width: max(100%, calc(100cqw - 72px)) !important;
+  min-width: 100% !important;
+  max-width: max(100%, calc(100cqw - 72px)) !important;
+  margin-top: 14px !important;
+  margin-bottom: 14px !important;
+  margin-left: min(0px, calc((100% - 100cqw) / 2 + 40px)) !important;
+  margin-right: 0 !important;
+  margin-inline-start: min(0px, calc((100% - 100cqw) / 2 + 40px)) !important;
+  margin-inline-end: 0 !important;
+  transform: none !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-scroll {
@@ -1148,7 +1167,10 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] [data-testid="markdown-tabl
   color: #F5F5F5 !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-frame {
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-frame,
+html:is(#cd#cd#cd, *) body [data-markdown-root] [data-md-table] {
+  width: 100% !important;
+  min-width: 100% !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
@@ -1216,6 +1238,128 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host table :is(th, td)
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] table tbody tr:last-child td {
   border-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention {
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: -4px !important;
+  height: 22px !important;
+  max-height: 22px !important;
+  margin: 0 3px 0 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  padding: 0 7px 0 5px !important;
+  border-radius: 6px !important;
+  box-sizing: border-box !important;
+  background-color: #E3DFD4 !important;
+  border: 1px solid rgba(20, 20, 19, 0.12) !important;
+  color: #191918 !important;
+  font-family: var(--cd-sans) !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill:hover {
+  background-color: #DAD5C8 !important;
+  border-color: rgba(20, 20, 19, 0.20) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill {
+  background-color: #343434 !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  color: #F0F0F0 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill:hover {
+  background-color: #3D3D3D !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span.whitespace-nowrap {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span.whitespace-nowrap > span:first-child,
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span:first-child:not(.whitespace-nowrap):not(.select-text) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 4px 0 0 !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill :is(svg, img, .google-symbols) {
+  width: 14px !important;
+  height: 14px !important;
+  font-size: 14px !important;
+  line-height: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #6B6760 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill :is(svg, img, .google-symbols) {
+  color: #B8B8B8 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill span.select-text {
+  white-space: pre !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+  color: inherit !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span.select-text:last-child {
+  max-width: 260px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inline="true"] {
+  background-color: #EFECE5 !important;
+  border: 1px solid rgba(20, 20, 19, 0.08) !important;
+  border-radius: 5px !important;
+  padding: 1px 6px 1px 5px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #1A1918 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inline="true"]:hover {
+  background-color: #E5E1D6 !important;
+  border-color: rgba(20, 20, 19, 0.16) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .inline-pill[data-quotable-inline="true"] {
+  background-color: #252525 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #ECECEC !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .inline-pill[data-quotable-inline="true"]:hover {
+  background-color: #2E2E2E !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inline="true"] > span.whitespace-nowrap > span:first-child,
+html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inline="true"] > span:first-child:not(.whitespace-nowrap):not(.select-text) {
+  vertical-align: -2px !important;
+  margin-right: 3px !important;
 }
 
 html:is(#cd#cd#cd, *) body kbd {

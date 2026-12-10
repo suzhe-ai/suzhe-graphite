@@ -335,7 +335,7 @@ html:is(#cd#cd#cd#cd, *) body.dark :is([data-cd-ask-opt-item="1"] + [data-cd-ask
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-ask-opt-item="1"]:is(:hover, :focus-within, [data-cd-ask-sel="1"])::before,
 html:is(#cd#cd#cd#cd, *) body [data-cd-ask-opt-item="1"]:is(:hover, :focus-within, [data-cd-ask-sel="1"]) + :is([data-cd-ask-opt-item="1"], [data-cd-ask-bottom="1"])::before,
-html:is(#cd#cd#cd#cd, *) body [data-cd-ask-bottom="1"]:is(:hover, :focus-within)::before {
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-bottom="1"][data-cd-ask-writein-sel="1"]::before {
   opacity: 0 !important;
 }
 
@@ -347,6 +347,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-option"] {
   padding: 6px 10px !important;
   background-color: transparent !important;
   border: 0 !important;
+  outline: none !important;
   border-radius: 8px !important;
   box-shadow: none !important;
   color: #141413 !important;
@@ -478,8 +479,7 @@ html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="ask-question-shortcut-badge
 html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-option"] > input:checked + [data-testid="ask-question-shortcut-badge"],
 html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"] > input:checked + [data-testid="ask-question-writein-shortcut-badge"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-option"]:is(:hover:not(.cursor-not-allowed), .bg-secondary, [aria-checked="true"], [data-selected="true"], [data-state="checked"], [data-cd-ask-sel="1"]) [data-testid="ask-question-shortcut-badge"],
-html:is(#cd#cd#cd#cd, *) body [data-cd-ask-bottom="1"]:is(:hover, :focus-within) [data-testid="ask-question-writein-shortcut-badge"],
-html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"]:is(:hover, :focus-within, .bg-secondary) [data-testid="ask-question-writein-shortcut-badge"] {
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"]:is(:hover:not(.cursor-not-allowed), :focus-within, .bg-secondary, [data-cd-ask-sel="1"]) [data-testid="ask-question-writein-shortcut-badge"] {
   background-color: rgba(20, 20, 19, 0.10) !important;
   color: #141413 !important;
 }
@@ -487,8 +487,7 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"]:is(:hover, :focus-wi
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-option"] > input:checked + [data-testid="ask-question-shortcut-badge"],
 html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-writein-row="1"] > input:checked + [data-testid="ask-question-writein-shortcut-badge"],
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-option"]:is(:hover:not(.cursor-not-allowed), .bg-secondary, [aria-checked="true"], [data-selected="true"], [data-state="checked"], [data-cd-ask-sel="1"]) [data-testid="ask-question-shortcut-badge"],
-html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-bottom="1"]:is(:hover, :focus-within) [data-testid="ask-question-writein-shortcut-badge"],
-html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-writein-row="1"]:is(:hover, :focus-within, .bg-secondary) [data-testid="ask-question-writein-shortcut-badge"] {
+html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-writein-row="1"]:is(:hover:not(.cursor-not-allowed), :focus-within, .bg-secondary, [data-cd-ask-sel="1"]) [data-testid="ask-question-writein-shortcut-badge"] {
   background-color: rgba(255, 255, 255, 0.12) !important;
   color: #F5F5F5 !important;
 }
@@ -526,19 +525,11 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-ask-bottom="1"] {
   gap: 6px !important;
   width: 100% !important;
   min-height: 44px !important;
-  padding: 0 6px 0 0 !important;
+  padding: 2px 6px 0 0 !important;
   border-radius: 8px !important;
+  background: transparent !important;
   background-color: transparent !important;
   box-sizing: border-box !important;
-  transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
-}
-
-html:is(#cd#cd#cd#cd, *) body [data-cd-ask-bottom="1"]:is(:hover, :focus-within) {
-  background-color: rgba(20, 20, 19, 0.045) !important;
-}
-
-html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-bottom="1"]:is(:hover, :focus-within) {
-  background-color: rgba(255, 255, 255, 0.055) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"] {
@@ -547,23 +538,60 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"] {
   gap: 10px !important;
   flex: 1 1 auto !important;
   min-width: 0 !important;
-  min-height: 44px !important;
-  padding: 6px 4px 6px 10px !important;
+  min-height: 42px !important;
+  padding: 5px 10px !important;
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;
+  outline: none !important;
   border-radius: 8px !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
+  transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"] > div {
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"]:hover:not(.cursor-not-allowed) {
+  background-color: rgba(20, 20, 19, 0.045) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"]:is(:focus-within, .bg-secondary, [data-selected="true"], [aria-checked="true"], [data-cd-ask-sel="1"]) {
+  background-color: rgba(20, 20, 19, 0.055) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"]:active:not(.cursor-not-allowed) {
+  background-color: rgba(20, 20, 19, 0.08) !important;
+  transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-writein-row="1"]:hover:not(.cursor-not-allowed) {
+  background-color: rgba(255, 255, 255, 0.055) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-writein-row="1"]:is(:focus-within, .bg-secondary, [data-selected="true"], [aria-checked="true"], [data-cd-ask-sel="1"]) {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-writein-row="1"]:active:not(.cursor-not-allowed) {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"] > [data-testid="ask-question-writein-shortcut-badge"] + div {
   display: flex !important;
   align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
   min-height: 20px !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-writein-row="1"] > [data-testid="ask-question-writein-shortcut-badge"] + div ~ div,
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-writein-mic"] {
+  display: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-writein"] {
+  width: 100% !important;
+  resize: none !important;
   background: transparent !important;
   background-color: transparent !important;
   border: 0 !important;
@@ -594,22 +622,6 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-writein"]::placeholder 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-writein"]::placeholder {
   color: #8E8E8E !important;
   opacity: 1 !important;
-}
-
-html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-writein-mic"] {
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  min-height: 26px !important;
-  border-radius: 6px !important;
-  background-color: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  color: #8A867E !important;
-}
-
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-writein-mic"] {
-  color: #8E8E8E !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-ask-footer="1"] {
@@ -659,6 +671,10 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="interaction-skip-button"]:hover:not(
   color: #141413 !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-testid="interaction-skip-button"]:active:not(:disabled) {
+  background-color: rgba(20, 20, 19, 0.09) !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="interaction-skip-button"] {
   color: #9E9E9E !important;
 }
@@ -666,6 +682,10 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="interaction-skip-button"] {
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="interaction-skip-button"]:hover:not(:disabled) {
   background-color: rgba(255, 255, 255, 0.07) !important;
   color: #F5F5F5 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="interaction-skip-button"]:active:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.11) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="interaction-continue-button"] {
@@ -703,6 +723,11 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="interaction-continue-button"] {
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="interaction-continue-button"]:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: #E28365 !important;
   color: #FFFFFF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="interaction-continue-button"]:active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: #C6613F !important;
+  transform: scale(0.98) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="interaction-continue-button"] > span {
@@ -1219,13 +1244,83 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"][data-cd-txt-collapsed="1"] 
 html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"][data-cd-txt-collapsed="0"] > [data-testid="user-message-content"] {
   padding-top: 10px !important;
   border-top: 1px solid rgba(26, 25, 24, 0.09) !important;
-  max-height: 340px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-cd-txt-host="1"][data-cd-txt-collapsed="0"] > [data-testid="user-message-content"] {
   border-top-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-um-host="1"] {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-um-host="1"][data-cd-um-folded="1"] > [data-testid="user-message-content"] {
+  position: relative !important;
+  max-height: 200px !important;
+  overflow: hidden !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-um-host="1"][data-cd-um-folded="1"] > [data-testid="user-message-content"]::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 48px !important;
+  pointer-events: none !important;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--cd-surface-bubble, #F0EEE7) 0%, transparent) 0%, var(--cd-surface-bubble, #F0EEE7) 100%) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-cd-um-host="1"][data-cd-um-folded="1"] > [data-testid="user-message-content"]::after {
+  background: linear-gradient(to bottom, rgba(37, 37, 37, 0) 0%, #252525 100%) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-um-host="1"][data-cd-um-folded="0"] > [data-testid="user-message-content"] {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .cd-um-fold-btn {
+  align-self: flex-start !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  margin: 2px 0 -2px -6px !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background-color: transparent !important;
+  color: #6B6760 !important;
+  font-family: var(--cd-sans) !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  box-shadow: none !important;
+  transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .cd-um-fold-btn:hover {
+  background-color: rgba(20, 20, 19, 0.06) !important;
+  color: #191918 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .cd-um-fold-btn {
+  color: rgba(255, 255, 255, 0.57) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .cd-um-fold-btn:hover {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  color: #EDEDED !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message"] .agy-user-bubble-frame,

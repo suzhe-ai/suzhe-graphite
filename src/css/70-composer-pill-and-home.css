@@ -168,6 +168,125 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-l
   transition: none !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: top !important;
+  height: 22px !important;
+  max-height: 22px !important;
+  line-height: 22px !important;
+  margin: 1px 3px 1px 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 22px !important;
+  max-width: 100% !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill,
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] code {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  padding: 0 7px 0 5px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  box-sizing: border-box !important;
+  background-color: #F2EFE9 !important;
+  border: 1px solid rgba(20, 20, 19, 0.12) !important;
+  color: #191918 !important;
+  font-family: var(--cd-sans) !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transition: background-color 50ms var(--cd-ease), border-color 50ms var(--cd-ease) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):hover {
+  background-color: #EAE6DD !important;
+  border-color: rgba(20, 20, 19, 0.20) !important;
+  color: #141413 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):is(.bg-secondary, :focus-visible, [data-popup-open]) {
+  background-color: #F7ECE6 !important;
+  border-color: #C6613F !important;
+  color: #141413 !important;
+  outline: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill,
+html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] code {
+  background-color: #3E3E3E !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #F0F0F0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):hover {
+  background-color: #464646 !important;
+  border-color: rgba(255, 255, 255, 0.20) !important;
+  color: #FFFFFF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):is(.bg-secondary, :focus-visible, [data-popup-open]) {
+  background-color: #48413D !important;
+  border-color: #D97757 !important;
+  color: #FFFFFF !important;
+  outline: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill > span.whitespace-nowrap {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill > span.whitespace-nowrap > span:first-child,
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill > span:first-child:not(.whitespace-nowrap):not(.select-text) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 4px 0 0 !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill :is(svg, img, .google-symbols) {
+  width: 14px !important;
+  height: 14px !important;
+  font-size: 14px !important;
+  line-height: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #6B6760 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill :is(svg, img, .google-symbols) {
+  color: #BDBDBD !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill span.select-text {
+  white-space: pre !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  font-weight: 500 !important;
+  color: inherit !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill > span.select-text:last-child {
+  max-width: 260px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-placeholder="true"],
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] ~ p.pointer-events-none {
   top: 6px !important;
@@ -429,9 +548,7 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-l
   transition: none !important;
 }
 
-/* ---------- Home Page Only (body[data-cd-page="home"]): Claude Desktop 680px double-row card & unified bottom toolbar ---------- */
-/* Strictly scoped to body[data-cd-page="home"] so conversation view keeps its compact 46px single-row pill untouched. */
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="top"] {
+html:is(#cd#cd#cd#cd, *) body [data-cd-home="top"] {
   flex: 0.92 1 0 !important;
   justify-content: flex-end !important;
   align-items: center !important;
@@ -442,16 +559,16 @@ html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="top"] {
   box-sizing: border-box !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="top"] > .shrink {
+html:is(#cd#cd#cd#cd, *) body [data-cd-home="top"] > .shrink {
   display: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="top"] > .mt-auto {
+html:is(#cd#cd#cd#cd, *) body [data-cd-home="top"] > .mt-auto {
   margin-top: 0 !important;
   max-width: 680px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="bottom"] {
+html:is(#cd#cd#cd#cd, *) body [data-cd-home="bottom"] {
   flex: 1.08 1 0 !important;
   justify-content: flex-start !important;
   align-items: center !important;
@@ -460,14 +577,16 @@ html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="bottom"] {
   box-sizing: border-box !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-cd-home="bottom"] > * {
+html:is(#cd#cd#cd#cd, *) body [data-cd-home="bottom"] > * {
   width: 100% !important;
   max-width: 680px !important;
   margin-left: auto !important;
   margin-right: auto !important;
+  animation: none !important;
+  transition: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="home-greeting"] {
+html:is(#cd#cd#cd#cd, *) body [data-testid="home-greeting"] {
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
@@ -476,25 +595,37 @@ html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="home-greeting"]
   max-width: 760px !important;
   margin: 0 auto !important;
   gap: 12px !important;
+  animation: none !important;
+  transition: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="home-greeting"] .home-greeting-mark {
+html:is(#cd#cd#cd#cd, *) body [data-testid="home-greeting"] .home-greeting-mark {
   width: 30px !important;
   height: 30px !important;
   flex-shrink: 0 !important;
   opacity: 0.92 !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  animation: none !important;
+  transition: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="home-greeting"] .home-greeting-title {
+html:is(#cd#cd#cd#cd, *) body [data-testid="home-greeting"] .home-greeting-title {
   margin: 0 !important;
   font-family: Georgia, "Source Han Serif SC", "Noto Serif SC", "Microsoft YaHei", serif !important;
   font-size: 28px !important;
   line-height: 36px !important;
   font-weight: 400 !important;
   letter-spacing: -0.01em !important;
-  color: var(--cd-ink-1, #EFEFEF) !important;
+  color: var(--cd-ink-1, #191918) !important;
   text-align: center !important;
   white-space: nowrap !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="home-greeting"] .home-greeting-title {
+  color: #F3F3F3 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] [data-testid="agent-input-box"] {
@@ -987,6 +1118,11 @@ html:is(#cd#cd#cd#cd, *) body .cd-paste-tile-rm svg {
   flex-shrink: 0 !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card[data-cd-has-paste-docs="1"] [data-testid="voice-start-button"],
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card[data-cd-has-paste-docs="1"] [data-cd-voice-slot="1"] {
+  display: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"][data-cd-paste-ready="1"],
 html:is(#cd#cd#cd#cd, *) body .cd-paste-queue-send-btn {
   width: 28px !important;
@@ -997,21 +1133,30 @@ html:is(#cd#cd#cd#cd, *) body .cd-paste-queue-send-btn {
   padding: 0 !important;
   border: 0 !important;
   border-radius: 8px !important;
+  box-shadow: none !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   background-color: #C6613F !important;
   color: #FFFFFF !important;
+  text-shadow: none !important;
   opacity: 1 !important;
   cursor: pointer !important;
   pointer-events: auto !important;
   box-sizing: border-box !important;
+  transition: background-color 45ms var(--cd-ease), transform 55ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"][data-cd-paste-ready="1"]:hover,
 html:is(#cd#cd#cd#cd, *) body .cd-paste-queue-send-btn:hover {
-  background-color: #B25232 !important;
+  background-color: #D97757 !important;
   color: #FFFFFF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"][data-cd-paste-ready="1"]:active,
+html:is(#cd#cd#cd#cd, *) body .cd-paste-queue-send-btn:active {
+  background-color: #BA5B3C !important;
+  transform: scale(0.97) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][data-cd-paste-ready="1"]:hover,
@@ -1024,6 +1169,7 @@ html:is(#cd#cd#cd#cd, *) body .cd-paste-queue-send-btn svg {
   width: 15px !important;
   height: 15px !important;
   flex-shrink: 0 !important;
+  color: #FFFFFF !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body .cd-paste-preview-backdrop {

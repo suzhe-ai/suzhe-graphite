@@ -888,11 +888,45 @@
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
   let optSelTimer = 0;
+  let pendingNavRaf = 0;
+  let pressingRow = null;
+  let pressingAnchor = null;
+  let pressingPointerId = null;
   let suppressClickTarget = null;
   let suppressClickUntil = 0;
   let inInstantPress = false;
 
-  const clearOptimisticSidebarSel = () => {
+  const isPointerInsideRow = (r, ev) => {
+    if (!r || !r.isConnected) return false;
+    if (ev.clientX !== 0 || ev.clientY !== 0) {
+      const rect = r.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return (
+          ev.clientX >= rect.left - 2 &&
+          ev.clientX <= rect.right + 2 &&
+          ev.clientY >= rect.top - 2 &&
+          ev.clientY <= rect.bottom + 2
+        );
+      }
+    }
+    return !!(ev.target && r.contains && r.contains(ev.target));
+  };
+
+  const clearSidebarPressState = () => {
+    document.removeEventListener("pointermove", onSidebarPressMove, true);
+    document.removeEventListener("pointerup", onSidebarPressUp, true);
+    document.removeEventListener("pointercancel", onSidebarPressCancel, true);
+    window.removeEventListener("blur", onSidebarPressCancel);
+    if (pressingRow && pressingRow.hasAttribute("data-cd-pressing")) {
+      pressingRow.removeAttribute("data-cd-pressing");
+    }
+    pressingRow = null;
+    pressingAnchor = null;
+    pressingPointerId = null;
+    document.querySelectorAll("[data-cd-pressing]").forEach((el) => el.removeAttribute("data-cd-pressing"));
+  };
+
+  const clearOptimisticOnly = () => {
     if (optSelTimer) {
       window.clearTimeout(optSelTimer);
       optSelTimer = 0;
@@ -901,15 +935,92 @@
     document.querySelectorAll("[data-cd-opt-desel]").forEach((el) => el.removeAttribute("data-cd-opt-desel"));
   };
 
+  const clearOptimisticSidebarSel = () => {
+    if (pendingNavRaf) {
+      cancelAnimationFrame(pendingNavRaf);
+      pendingNavRaf = 0;
+    }
+    clearSidebarPressState();
+    clearOptimisticOnly();
+  };
+
   const reconcileOptimisticSidebarSel = () => {
     const optRow = document.querySelector('[data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]');
-    if (!optRow || optRow.getAttribute("data-selected") === "true") {
-      clearOptimisticSidebarSel();
+    if (optRow && optRow.getAttribute("data-selected") === "true") {
+      clearOptimisticOnly();
     }
   };
 
   _bus.splitHandlers.push(reconcileOptimisticSidebarSel);
   _bus.cascadeHandlers.push(reconcileOptimisticSidebarSel);
+
+  function onSidebarPressMove(event) {
+    if (!pressingRow) return;
+    if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
+    const inside = isPointerInsideRow(pressingRow, event);
+    if (inside) {
+      if (pressingRow.getAttribute("data-cd-pressing") !== "1") pressingRow.setAttribute("data-cd-pressing", "1");
+    } else if (pressingRow.hasAttribute("data-cd-pressing")) {
+      pressingRow.removeAttribute("data-cd-pressing");
+    }
+  }
+
+  function onSidebarPressCancel(event) {
+    if (
+      event &&
+      event.type === "pointercancel" &&
+      pressingPointerId !== null &&
+      event.pointerId !== undefined &&
+      event.pointerId !== pressingPointerId
+    ) {
+      return;
+    }
+    clearSidebarPressState();
+  }
+
+  function onSidebarPressUp(event) {
+    if (!pressingRow || !pressingAnchor) {
+      clearSidebarPressState();
+      return;
+    }
+    if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
+    const row = pressingRow;
+    const anchor = pressingAnchor;
+    const shouldCommit = event.button === 0 && isPointerInsideRow(row, event);
+    clearSidebarPressState();
+
+    if (!shouldCommit || !row.isConnected || !anchor.isConnected) {
+      suppressClickTarget = anchor;
+      suppressClickUntil = performance.now() + 320;
+      return;
+    }
+
+    clearOptimisticSidebarSel();
+    const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
+    list
+      .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
+      .forEach((prev) => {
+        if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
+      });
+    row.setAttribute("data-cd-opt-sel", "1");
+    optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+
+    const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
+
+    suppressClickTarget = anchor;
+    suppressClickUntil = performance.now() + 560;
+    pendingNavRaf = requestAnimationFrame(() => {
+      pendingNavRaf = 0;
+      if (!anchor.isConnected) return;
+      inInstantPress = true;
+      try {
+        anchor.click();
+      } finally {
+        inInstantPress = false;
+      }
+    });
+  }
 
   const onInstantPointerDown = (event) => {
     if (
@@ -935,27 +1046,20 @@
       if (!anchor) return;
       if (row.getAttribute("data-selected") === "true" && !row.hasAttribute("data-cd-split-secondary")) return;
 
-      clearOptimisticSidebarSel();
-      const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
-      list
-        .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
-        .forEach((prev) => {
-          if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
-        });
-      row.setAttribute("data-cd-opt-sel", "1");
-      optSelTimer = window.setTimeout(clearOptimisticSidebarSel, 420);
-
-      const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
-      if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
-
-      suppressClickTarget = anchor;
-      suppressClickUntil = performance.now() + 560;
-      inInstantPress = true;
-      try {
-        anchor.click();
-      } finally {
-        inInstantPress = false;
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
+        activeEl.blur();
       }
+
+      clearSidebarPressState();
+      pressingRow = row;
+      pressingAnchor = anchor;
+      pressingPointerId = event.pointerId !== undefined ? event.pointerId : null;
+      row.setAttribute("data-cd-pressing", "1");
+      document.addEventListener("pointermove", onSidebarPressMove, true);
+      document.addEventListener("pointerup", onSidebarPressUp, true);
+      document.addEventListener("pointercancel", onSidebarPressCancel, true);
+      window.addEventListener("blur", onSidebarPressCancel);
       return;
     }
 
@@ -2215,15 +2319,19 @@
   const viewportObserver = new ResizeObserver((entries) => {
     for (const entry of entries) {
       const vp = entry.target;
+      const box = entry.borderBoxSize && entry.borderBoxSize[0];
+      const w = Math.round(box ? box.inlineSize : vp.offsetWidth);
       const view = vp.closest && vp.closest('[data-testid="conversation-view"]');
       if (view) {
-        const box = entry.borderBoxSize && entry.borderBoxSize[0];
-        const w = Math.round(box ? box.inlineSize : vp.offsetWidth);
         const odd = (w & 1) === 1;
         if (odd !== (view.getAttribute("data-cd-odd-w") === "1")) {
           if (odd) view.setAttribute("data-cd-odd-w", "1");
           else view.removeAttribute("data-cd-odd-w");
         }
+      }
+      if (w > 0 && Math.abs((vp._cdUmW || 0) - w) >= 24) {
+        vp._cdUmW = w;
+        upgradeLargeUserMessages(vp);
       }
       evalEmbeds(vp);
     }
@@ -2454,7 +2562,11 @@
       for (let i = 0; i < rightGrp.children.length; i++) {
         const ch = rightGrp.children[i];
         if (ch.id === "ag-live-metrics-pill") continue;
-        if (ch.querySelector('[data-testid="send-button"], [data-testid="input-cancel-button"], [data-testid="voice-live-pill"], button[aria-label*="voice" i], button[aria-label*="语音"]')) {
+        if (
+          ch.querySelector(
+            '[data-testid="send-button"], [data-testid="voice-start-button"], [data-testid="input-cancel-button"], button[data-tooltip-id="input-send-button-cancel-tooltip"], [data-testid="send-button-pending"], [data-testid="send-button-loading"], [data-testid="voice-live-pill"], button[aria-label*="voice" i], button[aria-label*="语音"]'
+          )
+        ) {
           actionsWrap = ch;
           break;
         }
@@ -2742,6 +2854,8 @@
       closePreview: "Close",
       expand: "Expand",
       collapse: "Collapse",
+      showMore: "Show more",
+      showLess: "Show less",
       copy: "Copy",
       copied: "Copied",
       download: "Download .txt"
@@ -2755,6 +2869,8 @@
       closePreview: "关闭",
       expand: "展开全文",
       collapse: "收起",
+      showMore: "展开",
+      showLess: "收起",
       copy: "复制",
       copied: "已复制",
       download: "下载 .txt"
@@ -2768,6 +2884,8 @@
       closePreview: "關閉",
       expand: "展開全文",
       collapse: "收起",
+      showMore: "展開",
+      showLess: "收起",
       copy: "複製",
       copied: "已複製",
       download: "下載 .txt"
@@ -2781,6 +2899,8 @@
       closePreview: "閉じる",
       expand: "全文を表示",
       collapse: "折りたたむ",
+      showMore: "もっと見る",
+      showLess: "折りたたむ",
       copy: "コピー",
       copied: "コピー済み",
       download: ".txt を保存"
@@ -2794,6 +2914,8 @@
       closePreview: "닫기",
       expand: "전문 펼치기",
       collapse: "접기",
+      showMore: "더보기",
+      showLess: "접기",
       copy: "복사",
       copied: "복사됨",
       download: ".txt 다운로드"
@@ -2920,12 +3042,17 @@
   let activePreviewModal = null;
 
   const getComposerScopeKey = (card) => {
+    if (
+      (document.body && document.body.getAttribute("data-cd-page") === "home") ||
+      !!document.querySelector('[data-testid="home-greeting"]')
+    ) {
+      return "home";
+    }
     const view = card && card.closest && card.closest('[data-testid="conversation-view"]');
     if (view) {
       const cid = (view.getAttribute("data-cascade-id") || "").trim();
       if (cid) return "conv:" + cid;
     }
-    if (document.body && document.body.getAttribute("data-cd-page") === "home") return "home";
     let fid = fallbackCardIds.get(card);
     if (!fid) {
       fid = "card:" + nextPasteDocSeq++;
@@ -3106,17 +3233,32 @@
       }
     }
     if (actionsWrap) {
-      const cancelBtn = actionsWrap.querySelector('[data-testid="input-cancel-button"]');
+      const cancelBtn = actionsWrap.querySelector('[data-testid="input-cancel-button"], button[data-tooltip-id="input-send-button-cancel-tooltip"]');
+      const voiceBtn = actionsWrap.querySelector('[data-testid="voice-start-button"]');
+      const voiceSlot =
+        voiceBtn && voiceBtn.parentElement && voiceBtn.parentElement !== actionsWrap && voiceBtn.parentElement.tagName === "SPAN"
+          ? voiceBtn.parentElement
+          : null;
+      if (voiceSlot && voiceSlot.getAttribute("data-cd-voice-slot") !== "1") {
+        voiceSlot.setAttribute("data-cd-voice-slot", "1");
+      }
       let qBtn = actionsWrap.querySelector(".cd-paste-queue-send-btn");
-      if (!sendBtn && cancelBtn && !isBusy) {
+      if (!sendBtn && !isBusy) {
+        const refNode = cancelBtn || voiceSlot || voiceBtn;
+        const hostBox = (refNode && refNode.parentElement) || actionsWrap;
         if (!qBtn) {
           qBtn = document.createElement("button");
           qBtn.type = "button";
           qBtn.className = "cd-paste-queue-send-btn";
+          qBtn.setAttribute("aria-label", "Send message");
           qBtn.setAttribute("data-ag-plugin-ui", "1");
           qBtn.setAttribute("data-cd-paste-qsend", "1");
           qBtn.innerHTML = TXT_SVG_SEND;
-          actionsWrap.insertBefore(qBtn, cancelBtn);
+        }
+        if (cancelBtn && cancelBtn.parentElement === hostBox) {
+          if (qBtn.nextSibling !== cancelBtn) hostBox.insertBefore(qBtn, cancelBtn);
+        } else if (qBtn.parentElement !== hostBox) {
+          hostBox.appendChild(qBtn);
         }
       } else if (qBtn) {
         qBtn.remove();
@@ -3132,7 +3274,9 @@
     pastedDocsByScope.delete(key);
     closePastePreview();
     syncPasteDocStrip(card, lexEl);
-    return insertPlainTextIntoLexical(lexEl, mergedText, true);
+    const ok = insertPlainTextIntoLexical(lexEl, mergedText, true);
+    flushAllPatchedEditors();
+    return ok;
   };
 
   const openPastePreviewModal = (card, docItem) => {
@@ -3310,19 +3454,31 @@
       if (!card || !lexEl || !getScopeDocs(card).length) return;
       commitPastedDocsToEditor(card, lexEl);
       lexEl.focus();
-      const ed = lexEl.__lexicalEditor;
-      let dispatched = false;
-      if (ed && ed._commands instanceof Map) {
-        for (const [cmd] of ed._commands.entries()) {
-          if (cmd && cmd.type === "KEY_ENTER_COMMAND") {
-            dispatched = ed.dispatchCommand(cmd, new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-            break;
+      const fireNativeOrEnter = (triesLeft) => {
+        const liveSend = card.querySelector('[data-testid="send-button"]:not(:disabled):not([aria-disabled="true"])');
+        if (liveSend) {
+          liveSend.click();
+          return;
+        }
+        if (triesLeft > 0) {
+          window.setTimeout(() => fireNativeOrEnter(triesLeft - 1), 16);
+          return;
+        }
+        const ed = lexEl.__lexicalEditor;
+        let dispatched = false;
+        if (ed && ed._commands instanceof Map) {
+          for (const [cmd] of ed._commands.entries()) {
+            if (cmd && cmd.type === "KEY_ENTER_COMMAND") {
+              dispatched = ed.dispatchCommand(cmd, new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+              break;
+            }
           }
         }
-      }
-      if (!dispatched) {
-        lexEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
-      }
+        if (!dispatched) {
+          lexEl.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+        }
+      };
+      window.setTimeout(() => fireNativeOrEnter(3), 0);
       return;
     }
     const sendBtn = t.closest('[data-testid="send-button"]');
@@ -3337,6 +3493,58 @@
 
   const seenTxtContents = new WeakMap();
   const utf8Encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+  const UM_FOLD_THRESHOLD_PX = 300;
+  const BLOCK_TAG_RE = /^(?:P|DIV|LI|UL|OL|PRE|BLOCKQUOTE|H[1-6]|TR|HR|SECTION|ARTICLE)$/;
+
+  const extractBlockAwareText = (el) => {
+    if (!el) return "";
+    if (!el.firstElementChild) return el.textContent || "";
+    const parts = [];
+    let hasTrailingNl = true;
+    const walk = (node) => {
+      const nt = node.nodeType;
+      if (nt === 3) {
+        const v = node.nodeValue;
+        if (v) {
+          parts.push(v);
+          hasTrailingNl = v.charCodeAt(v.length - 1) === 10;
+        }
+        return;
+      }
+      if (nt !== 1) return;
+      if (node.hasAttribute("data-ag-plugin-ui")) return;
+      const tag = node.tagName;
+      if (tag === "BR") {
+        parts.push("\n");
+        hasTrailingNl = true;
+        return;
+      }
+      const isBlk = BLOCK_TAG_RE.test(tag);
+      if (isBlk && !hasTrailingNl && parts.length > 0) {
+        parts.push("\n");
+        hasTrailingNl = true;
+      }
+      for (let c = node.firstChild; c; c = c.nextSibling) walk(c);
+      if (isBlk && !hasTrailingNl) {
+        parts.push("\n");
+        hasTrailingNl = true;
+      }
+    };
+    walk(el);
+    let out = parts.join("");
+    if (out.endsWith("\n") && !(el.textContent || "").endsWith("\n")) {
+      out = out.slice(0, -1);
+    }
+    return out;
+  };
+
+  const clearUmFoldState = (host) => {
+    if (!host) return;
+    if (host.hasAttribute("data-cd-um-host")) host.removeAttribute("data-cd-um-host");
+    if (host.hasAttribute("data-cd-um-folded")) host.removeAttribute("data-cd-um-folded");
+    const oldBtn = host.querySelector(":scope > .cd-um-fold-btn");
+    if (oldBtn) oldBtn.remove();
+  };
 
   const formatTxtMeta = (copy, lines, sizeStr) =>
     copy.meta.replace("{lines}", lines.toLocaleString()).replace("{size}", sizeStr);
@@ -3352,6 +3560,10 @@
     );
     if (!nodes.length) return;
     const copy = getTxtCopy();
+    const scopeW =
+      (scope.nodeType === 1 && scope.offsetWidth) ||
+      (document.documentElement && document.documentElement.clientWidth) ||
+      0;
     for (let i = 0; i < nodes.length; i++) {
       const contentEl = nodes[i];
       const host = contentEl.parentElement;
@@ -3369,16 +3581,54 @@
         prevSig.cnt === cnt &&
         prevSig.fLen === fLen &&
         prevSig.lLen === lLen &&
-        (!prevSig.upgraded || host.querySelector(":scope > .cd-txt-doc-card"))
+        (!prevSig.upgraded || host.querySelector(":scope > .cd-txt-doc-card")) &&
+        (!prevSig.folded || host.querySelector(":scope > .cd-um-fold-btn")) &&
+        (!prevSig.mayOverflow || scopeW <= 0 || Math.abs((prevSig.w || 0) - scopeW) < 24)
       ) {
         continue;
       }
-      const raw = contentEl.textContent || "";
+      const raw = extractBlockAwareText(contentEl);
       const charLen = raw.length;
-      const lines = charLen >= TXT_CHAR_THRESHOLD ? countLinesFast(raw) : charLen > 120 ? countLinesFast(raw) : 1;
+      const lines = charLen > 80 || contentEl.firstElementChild ? countLinesFast(raw) : 1;
       const shouldUpgrade = charLen >= TXT_CHAR_THRESHOLD || lines >= TXT_LINE_THRESHOLD;
-      seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: shouldUpgrade });
-      if (!shouldUpgrade) continue;
+      if (!shouldUpgrade) {
+        const mayOverflow = charLen >= 150 || lines >= 7;
+        if (!mayOverflow) {
+          clearUmFoldState(host);
+          seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: false, folded: false, mayOverflow: false, w: 0 });
+          continue;
+        }
+        const cw = contentEl.offsetWidth;
+        if (cw <= 0) continue;
+        const wasFolded = host.getAttribute("data-cd-um-folded") === "1";
+        if (wasFolded) host.setAttribute("data-cd-um-folded", "0");
+        const sh = contentEl.scrollHeight;
+        if (wasFolded) host.setAttribute("data-cd-um-folded", "1");
+        if (sh <= UM_FOLD_THRESHOLD_PX) {
+          clearUmFoldState(host);
+          seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: false, folded: false, mayOverflow: true, w: scopeW });
+          continue;
+        }
+        if (host.getAttribute("data-cd-um-host") !== "1") host.setAttribute("data-cd-um-host", "1");
+        if (!host.hasAttribute("data-cd-um-folded")) host.setAttribute("data-cd-um-folded", "1");
+        const isFolded = host.getAttribute("data-cd-um-folded") !== "0";
+        let fBtn = host.querySelector(":scope > .cd-um-fold-btn");
+        if (!fBtn) {
+          fBtn = document.createElement("button");
+          fBtn.type = "button";
+          fBtn.className = "cd-um-fold-btn";
+          fBtn.setAttribute("data-testid", "user-message-show-more");
+          fBtn.setAttribute("data-ag-plugin-ui", "1");
+          fBtn.setAttribute("data-ag-no-i18n", "1");
+          host.appendChild(fBtn);
+        }
+        fBtn.setAttribute("aria-expanded", isFolded ? "false" : "true");
+        fBtn.textContent = isFolded ? copy.showMore : copy.showLess;
+        seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: false, folded: true, mayOverflow: true, w: scopeW });
+        continue;
+      }
+      clearUmFoldState(host);
+      seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: true, folded: false, mayOverflow: false, w: 0 });
       const bytes = utf8Encoder ? utf8Encoder.encode(raw).length : charLen;
       const sizeStr = formatBytes(bytes);
       const fileName = deriveTxtFileName(raw, copy.untitled);
@@ -3428,7 +3678,7 @@
     document.querySelectorAll(".cd-txt-doc-card").forEach((card) => {
       const host = card.parentElement;
       const contentEl = host && host.querySelector(':scope > [data-testid="user-message-content"]');
-      const raw = contentEl ? contentEl.textContent || "" : "";
+      const raw = contentEl ? extractBlockAwareText(contentEl) : "";
       const lines = Number(card.getAttribute("data-cd-lines") || "1") || 1;
       const sizeStr = card.getAttribute("data-cd-size") || "0 B";
       const fileName = deriveTxtFileName(raw, copy.untitled);
@@ -3451,6 +3701,12 @@
       }
       const dBtn = card.querySelector('[data-cd-txt-act="download"] > span');
       if (dBtn) dBtn.textContent = copy.download;
+    });
+    document.querySelectorAll(".cd-um-fold-btn").forEach((fBtn) => {
+      const host = fBtn.parentElement;
+      const isFolded = !host || host.getAttribute("data-cd-um-folded") !== "0";
+      fBtn.setAttribute("aria-expanded", isFolded ? "false" : "true");
+      fBtn.textContent = isFolded ? copy.showMore : copy.showLess;
     });
     document.querySelectorAll('.surface-composer-card[data-cd-comp-card="1"]').forEach((card) => syncPasteDocStrip(card));
     syncStepPlans(document);
@@ -3478,6 +3734,26 @@
   };
 
   const onTxtCardClick = (ev) => {
+    const foldBtn = ev.target && ev.target.closest && ev.target.closest(".cd-um-fold-btn");
+    if (foldBtn) {
+      const host = foldBtn.parentElement;
+      if (!host) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const copy = getTxtCopy();
+      const nextFolded = host.getAttribute("data-cd-um-folded") === "0" ? "1" : "0";
+      host.setAttribute("data-cd-um-folded", nextFolded);
+      const isFolded = nextFolded === "1";
+      foldBtn.setAttribute("aria-expanded", isFolded ? "false" : "true");
+      foldBtn.textContent = isFolded ? copy.showMore : copy.showLess;
+      if (isFolded) {
+        const rect = host.getBoundingClientRect();
+        if (rect.top < 56 && typeof host.scrollIntoView === "function") {
+          host.scrollIntoView({ block: "nearest" });
+        }
+      }
+      return;
+    }
     const btn = ev.target && ev.target.closest && ev.target.closest(".cd-txt-doc-btn[data-cd-txt-act]");
     if (!btn) return;
     const card = btn.closest(".cd-txt-doc-card");
@@ -3495,7 +3771,7 @@
       btn.innerHTML = (isCol ? TXT_SVG_EXPAND : TXT_SVG_COLLAPSE) + "<span>" + escHtml(isCol ? copy.expand : copy.collapse) + "</span>";
       return;
     }
-    const raw = contentEl.textContent || "";
+    const raw = extractBlockAwareText(contentEl);
     if (act === "copy") {
       writeClipboardText(raw).then(() => {
         btn.setAttribute("data-cd-copied", "1");
@@ -4101,8 +4377,27 @@
       const lbl = writeIns[i].closest("label");
       if (lbl) {
         if (lbl.getAttribute("data-cd-ask-writein-row") !== "1") lbl.setAttribute("data-cd-ask-writein-row", "1");
+        const wInp = lbl.querySelector("input");
+        const wSel =
+          !!(wInp && wInp.checked) ||
+          lbl.classList.contains("bg-secondary") ||
+          lbl.getAttribute("data-selected") === "true" ||
+          lbl.getAttribute("aria-checked") === "true" ||
+          lbl.getAttribute("data-state") === "checked";
+        if (wSel) {
+          if (lbl.getAttribute("data-cd-ask-sel") !== "1") lbl.setAttribute("data-cd-ask-sel", "1");
+        } else if (lbl.hasAttribute("data-cd-ask-sel")) {
+          lbl.removeAttribute("data-cd-ask-sel");
+        }
         const wrap = lbl.parentElement;
-        if (wrap && wrap.getAttribute("data-cd-ask-bottom") !== "1") wrap.setAttribute("data-cd-ask-bottom", "1");
+        if (wrap) {
+          if (wrap.getAttribute("data-cd-ask-bottom") !== "1") wrap.setAttribute("data-cd-ask-bottom", "1");
+          if (wSel) {
+            if (wrap.getAttribute("data-cd-ask-writein-sel") !== "1") wrap.setAttribute("data-cd-ask-writein-sel", "1");
+          } else if (wrap.hasAttribute("data-cd-ask-writein-sel")) {
+            wrap.removeAttribute("data-cd-ask-writein-sel");
+          }
+        }
       }
     }
     const submitBtns = scope.querySelectorAll('[data-testid="interaction-continue-button"], [data-testid="interaction-skip-button"]');
@@ -4179,6 +4474,14 @@
     tagAskQuestionCards(scope);
   };
 
+  const onAskCardChange = (event) => {
+    const tgt = event && event.target;
+    if (!tgt || !tgt.closest) return;
+    const card = tgt.closest('[data-cd-ask-card="1"], [data-cd-ask-frame="1"]');
+    if (card) tagAskQuestionCards(card);
+  };
+  document.addEventListener("change", onAskCardChange, true);
+
   const getActiveSwitchView = () => {
     const views = document.querySelectorAll('[data-testid="conversation-view"]');
     if (views.length === 1) return views[0];
@@ -4234,7 +4537,7 @@
     const normTarget = (targetCid || "").trim().toLowerCase();
     view._cdNavDetached = false;
     view._cdNavGuardUntil = 0;
-    view._cdSwitchingUntil = now + 380;
+    view._cdSwitchingUntil = now + 900;
     view._cdSwitchTargetCid = normTarget;
     if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
@@ -4243,9 +4546,9 @@
       pinAndRevealSwitch(view);
     } else {
       if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
-      view._cdHydrateTimer = window.setTimeout(() => pinAndRevealSwitch(view), 95);
+      view._cdHydrateTimer = window.setTimeout(() => pinAndRevealSwitch(view), 820);
     }
-    view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 390);
+    view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 900);
   };
 
   const beginCascadeSwitch = (targetCid) => {
@@ -4482,6 +4785,7 @@
     document.removeEventListener("click", onPasteDocClickCapture, true);
     document.removeEventListener("click", onTxtCardClick, false);
     document.removeEventListener("click", onStepPlanItemClick, false);
+    document.removeEventListener("change", onAskCardChange, true);
     window.removeEventListener("message", onEmbedFillMessage);
     window.removeEventListener("pagehide", onPageHideFlush);
     closePastePreview();
@@ -4490,7 +4794,7 @@
       restorePatchedUpd(st);
     }
     patchedEditors.clear();
-    document.querySelectorAll(".cd-txt-doc-card, .cd-paste-doc-strip, .cd-paste-queue-send-btn, .cd-sp-head").forEach((el) => el.remove());
+    document.querySelectorAll(".cd-txt-doc-card, .cd-um-fold-btn, .cd-paste-doc-strip, .cd-paste-queue-send-btn, .cd-sp-head").forEach((el) => el.remove());
     document.querySelectorAll('[data-testid="step-plan-item"]').forEach((el) => {
       if (el._cdSpTimer) window.clearTimeout(el._cdSpTimer);
       el.removeAttribute("data-cd-sp-cta");
@@ -4506,6 +4810,7 @@
       if (st.vp) {
         const cleanVp = vpCleanups.get(st.vp);
         if (cleanVp) cleanVp();
+        delete st.vp._cdUmW;
       }
       finishViewSwitch(view);
       view.style.removeProperty("--cd-composer-h");
@@ -4521,7 +4826,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-has-paste-docs","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-head","data-cd-ask-bottom","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -5966,6 +6271,7 @@
         if (cl.contains("surface-composer")) flags |= 16;
         if (cl.contains("compact-tooltip")) flags |= 32;
       }
+      if ((flags & 16) === 0 && cur.id === "antigravity.agentSidePanelInputBox") flags |= 16;
       if ((flags & 32) === 0 && cur.getAttribute("role") === "tooltip") flags |= 32;
     }
     return flags;
@@ -6103,6 +6409,7 @@
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           } else if (tid === "home-greeting") {
+            layoutChanged = true;
             _bus.tagHome && _bus.tagHome();
           } else if (tid === "agent-embed") {
             _bus.evalEmbed && _bus.evalEmbed(node);
@@ -6133,7 +6440,10 @@
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }
-          if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
+          if (node.querySelector('[data-testid="home-greeting"]')) {
+            layoutChanged = true;
+            _bus.tagHome && _bus.tagHome();
+          }
           if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
@@ -6152,7 +6462,12 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
-            if (rtid === "permissions-selector-trigger" || rtid === "context-usage-indicator") {
+            if (
+              rtid === "permissions-selector-trigger" ||
+              rtid === "context-usage-indicator" ||
+              rtid === "home-greeting" ||
+              (rn.firstElementChild && rn.querySelector('[data-testid="home-greeting"]'))
+            ) {
               layoutChanged = true;
             }
             const directHit =

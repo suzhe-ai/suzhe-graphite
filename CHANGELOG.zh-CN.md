@@ -4,6 +4,30 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.14] - 2026-12-10
+
+将左侧任务栏 100% 对齐 Claude Desktop `v18.35363.2.0`（去除 `#3B3B3B` 刺眼灰白反光条与选中跳粗，对齐原版 CDS 平面色阶、`paintFirst` 按压微动分帧秒切与零 `mask-image` `240Hz` 虚拟列表丝滑滚动），取消用户长消息气泡内部纵向滚动条并对齐 Claude `> 300px → 200px` 底部渐隐自动折叠（`展开 / 收起`），同时修复首页与空闲态粘贴 `TXT` 卡片无发送按钮、左侧切换项目文件夹文字上飞跳动、`AskUserQuestion` 底部 `Other` 输入栏整行误亮与中间多余麦克风、`@` 代码引用胶囊错位以及 `.md-table-bleed` 宽表格左移裁切问题。
+
+### 新增
+- **用户长消息气泡对齐 Claude `300px → 200px` 渐隐自动折叠（`src/css/50-light-theme.css`、`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`、`scripts/lint.mjs`）**：
+  - 彻底移除 `.agy-user-bubble`（`[data-testid="user-message-content"]`）内部的 `360px` 纵向滚动条，改为对齐 Claude Desktop 原版的 `> 300px → max-height: 200px` 底部渐隐遮罩与五语种自适应 `展开 / 收起` 按钮（`.cd-um-fold-btn`，覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`）；达到 `>= 20` 行或 `>= 900` 字的超长消息通过块级换行感知提取（`extractBlockAwareText`）自动升级为可展开/复制/下载的 `.txt` 文档卡。
+- **首页与空闲态粘贴 `TXT` 附件块专属发送按钮（`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`src/css/70-composer-pill-and-home.css`）**：
+  - 当在项目首页或会话空闲态粘贴长文本生成 `.cd-paste-doc-tile`（`data-cd-has-paste-docs="1"`）且输入框正文为空时，自动隐藏右下角 `[data-testid="voice-start-button"]`（`data-cd-voice-slot`）并挂载 `28×28px` `#C6613F` 陶土橙发送按钮（`.cd-paste-queue-send-btn`）；点击即合并写入全部 `TXT` 文本、同步刷空 `patchLexicalComposer` 防卡顿缓冲（`flushAllPatchedEditors`）并立即触发真实发送。
+
+### 优化
+- **左侧任务栏 100% 对齐 Claude `v18.35363.2.0` 色阶、`paintFirst` 按压秒切与 `240Hz` 零遮罩滚动引擎（`src/css/00-base-and-settings.css`、`src/css/10-usage-rail.css`、`src/css/30-motion-and-indicators.css`、`src/css/50-light-theme.css`、`src/js/10-graphite-core.js`）**：
+  - 彻底消除选中项 `#3B3B3B` 高反差反光条与 `500` 字重跳粗，锁定全程 `400` 字重与 Claude 原版平面色阶（深色 `#1F1F1F` 底 → `#272727` 悬停 → `#323232` 按压 → `#2D2D2D` 选中 → `#303030` 选中悬停；浅色 `#F2F0EA` → `#EAE6DE` → `#DFDBD0` → `#E5E1D8` → `#E1DDD3`），并通过 `@layer theme` / `@layer base` 同步 `--row-bg: var(--cd-row-fill)` 消除选中行右侧状态点灰圈断层。
+  - 点击交互对齐 Claude `paintFirst` 分帧调度：`pointerdown` 瞬间触发按压底色反馈（`data-cd-pressing`）并收起旧会话焦点，`pointerup` 第 1 帧优先锁定新选中态绘制，第 2 帧异步触发 React 路由跳转，且仅当大会话切换耗时超过 `200ms` 时才渐入 `120ms` 轻雾过渡（`opacity: 0.45`）。
+  - 保持侧栏 `0` `mask-image` 离屏 GPU 遮罩纹理与 `0` 自定义曲率光栅路径：标题尾部采用跟随 `--cd-row-fill` 的纯不透明 `24px` `span.truncate::after` 背景渐变渐隐，会话行维持 `34px`/`35px` 锁死 TanStack Virtual `estimateSize`，并移除 `[data-testid="overlay-scrollbar-thumb"]` 上的 `transform` 过渡延迟，实现滚动条滑块 `0ms` 瞬时跟手（120 行连续下滑实测单步仅 `0.40–0.98ms`）。
+
+### 修复
+- **左侧切换项目文件夹零跳动与首页问候语首帧锁死（`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`src/css/70-composer-pill-and-home.css`、`src/js/70-tooltip-and-observer.js`）**：
+  - 清理旧版残留的 `32px` 左对齐与 `cd-rise`（`translateY(10px)` 上飞动画）冲突规则，使 `[data-testid="home-greeting"]` 从挂载第 0 帧起直接锁死 `28px` 居中与 `animation: none`（首帧→次帧位移 `0px`）；同时将 `[data-project-card="true"]` 外部虚拟槽位锁定为 `37px`（`4 + 32 + 1`）并固定 `58px` 右内边距，彻底消除展开/悬停时的列表回跳与文字挤压。
+- **`AskUserQuestion` 提问卡片底部 `Other` 输入栏独立高亮与去多余麦克风（`src/css/60-timeline-and-step-plan.css`）**：
+  - 将 `:hover` 与 `:focus-within` 高亮严格收拢至左侧 `[data-cd-ask-writein-row="1"]` 胶囊，悬停或点击右侧 `Submit ↵` / `Skip` 时底栏保持 100% 透明不误亮；将文本框容器选择器收窄为 `> [data-testid="ask-question-writein-shortcut-badge"] + div`，并彻底隐藏 `Other` 输入框内部多余的原生 `[data-testid="ask-question-writein-mic"]` 听写图标。
+- **`@` 代码引用胶囊对齐与 `.md-table-bleed` 宽表格左移裁切修复（`src/css/40-typography-and-markdown.css`、`src/css/70-composer-pill-and-home.css`、`src/css/80-titlebar-and-calibration.css`）**：
+  - 补齐输入框与消息气泡内 `@` 代码/文件引用 `.inline-pill` 胶囊样式（`22px` 高、`#3E3E3E` / `#F2EFE9` 底色与 `14px` `<>` 图标垂直居中），并重置 Antigravity `2.39.0` `.md-table-bleed` 的 `margin-left: 50%; transform: translateX(-50%)` 偏移，防止宽表格左侧被裁切。
+
 ## [1.6.13] - 2026-12-10
 
 修复 Antigravity `2.39.0` 下 Markdown 表格右上角 `⋮` 菜单按钮压住最右列表头及末列文字右半边被渐隐裁切的问题，将实时任务执行步骤面板（`[data-testid="step-plan"]`）100% 像素级对齐 Claude Desktop `v18.35363.2.0` 原生 `EpitaxyTurnBox`（无顶栏、绝无 `×` 关闭钮、纯中性 CDS 石墨/冷白色阶与暂停态未完成项 `0ms` 单击直填），并将 `cd-fill-composer` 桥接协议升级为三模式（`prefill` 直填 / `send` 当前会话直发 / `new-conversation` 新开会话直填）与 Claude 原版智能前缀替换（`candidates`）。
@@ -383,6 +407,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.13...v1.6.14
 [1.6.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.12...v1.6.13
 [1.6.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.11...v1.6.12
 [1.6.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.10...v1.6.11

@@ -93,6 +93,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] b
   font-weight: 400 !important;
   min-height: 34px !important;
   height: 34px !important;
+  max-height: 34px !important;
   padding: 7px 10px !important;
   border-radius: 8px !important;
   opacity: 1 !important;
@@ -154,13 +155,14 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"] {
   --cd-row-fill: #F2F0EA;
   border: 0 !important;
   border-radius: 8px !important;
-  color: #262522 !important;
+  color: #3D3B37 !important;
   box-shadow: none !important;
   font-size: 14px !important;
   line-height: 20px !important;
   font-weight: 400 !important;
   min-height: 34px !important;
   height: 34px !important;
+  max-height: 34px !important;
   padding: 7px 8px 7px 10px !important;
   box-sizing: border-box !important;
   mask-image: none !important;
@@ -183,9 +185,10 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][d
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]):hover .truncate,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"] .truncate,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]:hover .truncate,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-cd-pressing="1"] .truncate,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:active .truncate {
-  color: #141312 !important;
-  font-weight: 500 !important;
+  color: #141413 !important;
+  font-weight: 400 !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:hover,
@@ -194,41 +197,51 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"]:h
   --row-bg: #EAE6DE !important;
   --cd-row-fill: #EAE6DE;
   color: #181715 !important;
+  font-weight: 400 !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]),
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"][data-selected="true"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"] {
+  background-color: #E5E1D8 !important;
+  --row-bg: #E5E1D8 !important;
+  --cd-row-fill: #E5E1D8;
+  color: #141413 !important;
+  font-weight: 400 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]):hover,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"][data-selected="true"]:hover,
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"],
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]:hover {
-  background-color: #DFDCD3 !important;
-  --row-bg: #DFDCD3 !important;
-  --cd-row-fill: #DFDCD3;
-  color: #141312 !important;
-  font-weight: 500 !important;
+  background-color: #E1DDD3 !important;
+  --row-bg: #E1DDD3 !important;
+  --cd-row-fill: #E1DDD3;
+  color: #141413 !important;
+  font-weight: 400 !important;
   border: 0 !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary],
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"][data-selected="true"][data-cd-split-secondary]:hover {
-  background-color: #EAE6DD !important;
-  --row-bg: #EAE6DD !important;
-  --cd-row-fill: #EAE6DD;
+  background-color: #ECE8E0 !important;
+  --row-bg: #ECE8E0 !important;
+  --cd-row-fill: #ECE8E0;
   border: 0 !important;
   box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):not([data-cd-opt-sel="1"]):active,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):not([data-cd-opt-sel="1"]):is(:active, [data-cd-pressing="1"]),
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] a:active,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] button:active,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"]:active {
-  background-color: #E2DDD2 !important;
-  --row-bg: #E2DDD2 !important;
-  --cd-row-fill: #E2DDD2;
-  color: #141312 !important;
+  background-color: #DFDBD0 !important;
+  --row-bg: #DFDBD0 !important;
+  --cd-row-fill: #DFDBD0;
+  color: #141413 !important;
   transition-duration: 0ms !important;
 }
 
@@ -260,15 +273,16 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"]:a
 html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] {
   background-color: #F2F0EA !important;
   border: 0 !important;
+  outline: none !important;
   border-radius: 8px !important;
   color: #6B6760 !important;
   font-size: 13px !important;
-  line-height: 18px !important;
+  line-height: 20px !important;
   font-weight: 500 !important;
-  min-height: 30px !important;
-  height: 30px !important;
-  max-height: 30px !important;
-  padding: 6px 8px 6px 10px !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  max-height: 32px !important;
+  padding: 6px 58px 6px 10px !important;
   overflow: hidden !important;
   box-shadow: none !important;
   opacity: 1 !important;
@@ -349,7 +363,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="project-header-container"]:i
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"]:active [data-testid="sidecar-workspace-overlay"] {
-  background-color: #E2DDD2 !important;
+  background-color: #DFDBD0 !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-section-drop-id] {
@@ -367,14 +381,14 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-section-drop-id$="section-he
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-section-drop-id]:not([data-sidebar-section-drop-id="pinned"]):not([data-sidebar-section-drop-id$="section-header"]) {
-  padding-top: 3px !important;
+  padding-top: 4px !important;
   padding-bottom: 1px !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="overlay-scrollbar-thumb"] {
   background-color: rgba(26, 25, 24, 0.16) !important;
   transform-origin: right center !important;
-  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), transform var(--cd-dur-instant, 90ms) var(--cd-ease) !important;
+  transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease), width var(--cd-dur-instant, 90ms) var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="overlay-scrollbar"][data-hovered="true"] [data-testid="overlay-scrollbar-thumb"],
@@ -456,10 +470,9 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] {
   margin: 0 !important;
   font-size: 15px !important;
   line-height: 22px !important;
-  max-height: 360px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  overscroll-behavior: contain;
+  max-height: none !important;
+  overflow: visible !important;
+  scrollbar-width: none !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   cursor: text !important;
@@ -468,40 +481,26 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] {
   background-color: #252525 !important;
-  max-height: 360px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  overscroll-behavior: contain;
+  max-height: none !important;
+  overflow: visible !important;
+  scrollbar-width: none !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   cursor: text !important;
   outline: none !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="user-message-content"]::-webkit-scrollbar {
-  width: 5px;
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="user-message"], [data-testid="user-message-bubble"]) [data-testid="overlay-scrollbar"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"]::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="user-message-content"]::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"]::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-}
-
-html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"]::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.28);
-}
-
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"]::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.14);
-  border-radius: 999px;
-}
-
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"]::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(0, 0, 0, 0.24);
+html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-bubble"] > .overflow-y-auto {
+  max-height: none !important;
+  overflow: visible !important;
+  scrollbar-width: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] > div,
