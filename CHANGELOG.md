@@ -5,6 +5,16 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.12] - 2026-12-09
+
+Adds a split-pane-safe `<agent-embed>` → Lexical composer 1-click autofill `postMessage` bridge (`cd-fill-composer` / `cd-fill-composer-ack`) so interactive `generative_ui` widgets (such as non-blocking scheduled monitor cards) can populate and focus the conversation composer directly without manual copy-paste, and updates opt-in bilingual companion prompts with CSP-safe `generative_ui` styling and autofill conventions.
+
+### Added
+- **1-click `<agent-embed>` to Lexical composer autofill bridge (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added `onEmbedFillMessage`, `resolveEmbedFrame`, `resolveTargetLexicalForEmbed`, and `fillPlainTextIntoLexical` (with full hot-reload listener cleanup in `onClean`): verifies that `ev.source` originates from a live `[data-testid="agent-embed-iframe"]` / conversation or artifact `<iframe>` inside the Hub document, resolves the owning `[data-testid="conversation-view"]` composer (split-pane safe), writes single- or multi-line plain text directly into the Lexical editor (`replace: true` overwrites prior drafts cleanly without stacking; `replace: false` appends), flushes draft sync at `0ms`, focuses the caret at the end without auto-submitting, and replies with `{ type: "cd-fill-composer-ack", ok: true, id }` so widgets can confirm autofill or fall back to clipboard copy when the theme is inactive.
+- **CSP-safe `generative_ui` & 1-click autofill guidance in companion prompts (`prompts/GEMINI.md`, `prompts/GEMINI.en.md`)**:
+  - Updated `generative_ui` routing guidance to enforce Antigravity's allowlisted `gstatic` Tailwind script or self-contained `<style>` CSS (preventing CSP-blocked external CDN layout breakage), reserve native `ask_question` for interactive user choices, and document the `cd-fill-composer` `postMessage` protocol for non-blocking scheduled widgets.
+
 ## [1.6.11] - 2026-12-09
 
 Aligns interactive `AskUserQuestion` cards (`[data-testid="interaction-takeover-card"]`) 100% pixel-for-pixel with Claude Desktop `v18` (`16px` surface radius, `28×28px` neutral `bg-alpha-2` keycaps, `44px` rows with `0.5px` inset hairlines, hover `↵` return cues, and single-row inline write-in input with Pencil badge), and hardens opt-in bilingual companion prompts against dangling "choose below:" prose truncation on medium/lightweight models.

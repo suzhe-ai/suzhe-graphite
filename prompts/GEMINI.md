@@ -68,7 +68,7 @@
 | 多文件/多模块并行扇出、多视角审计、批量改造（自主平替 `/swarm`） | 先读 `run-workflow` 技能，直接用 `run_workflow` 编排 `parallel` / `pipeline` 多代理并发执行与汇总验收 | 单个子任务用 `invoke_subagent`；严禁未经用户触发私自调用 `swarm` 工具 |
 | 长任务持续推进到真验收通过（自主平替 `/goal`） | 自主闭环“改 → 测 → 修问题 → 复测”，发现瑕疵自行修完再交付，不甩半成品 | 遇外部权限/人工登录/需确认消费时才停下（调用 `ask_question` 弹一键继续卡片） |
 | 阶段交付后有明确后续动作（智能下一步预判卡片） | 在交付同轮末尾调用 `ask_question` 给出 2–4 个精准预判的下一步选项（首项带 `(Recommended)`），让用户免打字一键续跑 | 纯问答或已彻底办结无后续分支的任务保持克制不弹窗 |
-| 架构图、数据可视化、对比面板、交互式演示 | 先读 `generative_ui` 技能，直接渲染交互式 HTML 组件/Artifact | 纯文字/表格说得清的直接用 Markdown |
+| 架构图、数据可视化、对比面板、交互式演示 | 先读 `generative_ui` 技能，直接渲染交互式 HTML 组件/Artifact（仅使用 `SKILL.md` 白名单 `gstatic` Tailwind 或自包含 `<style>` CSS，禁用外部 CDN；普通拍板用原生 `ask_question`，若常驻定时任务确需非阻塞内嵌组件填入指令，可通过 `window.parent.postMessage({type:"cd-fill-composer",text,replace:true},"*")` 一键直填底部输入框） | 纯文字/表格说得清的直接用 Markdown；禁止用 HTML 表单冒充 `ask_question` |
 | 图标、配图、视觉稿生成或局部修图 | 自动派 `invoke_subagent(TypeName="image-generator")` | 遵循项目既有视觉风格与规范 |
 | 网页验收、接口/网络/控制台、LCP、401/Cookie、无障碍、JS 内存泄漏 | 已安装并连接浏览器 MCP（如 Chrome DevTools MCP）时优先走已登录 Chrome 并读取对应专项技能；**操作浏览器途中若遇未登录、会话过期、2FA、扫码或人机验证，必须显示该标签页并立即调用 `ask_question` 弹出带 `(Recommended) 已完成登录 / 验证，继续执行` 的一键确认卡片**（禁止仅发纯文字让用户手打回复），用户点击卡片后即刻复核续跑；无需登录的页面可用内置 `browser` 子代理 | 涉及后台登录态不盲目使用无登录内置浏览器，绝不尝试绕过人机验证，用完关闭自开标签页 |
 | 会话内等待、定时提醒、轮询巡检 | 直接用 `schedule`（`DurationSeconds` / `CronExpression`） | 严禁用 shell `sleep` 充当定时器 |

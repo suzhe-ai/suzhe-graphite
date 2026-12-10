@@ -251,6 +251,10 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.match(js, /upgradeLargeUserMessages/);
   assert.match(js, /TXT_DOC_LABELS/);
   assert.match(js, /data-cd-txt-collapsed/);
+  assert.match(js, /fillPlainTextIntoLexical/);
+  assert.match(js, /onEmbedFillMessage/);
+  assert.match(js, /cd-fill-composer-ack/);
+  assert.match(js, /removeEventListener\("message",\s*onEmbedFillMessage\)/);
 });
 
 test("scroll-to-bottom button preserves translate(-50%) center lock on press and low-spec GPU/reflow guards stay active", () => {

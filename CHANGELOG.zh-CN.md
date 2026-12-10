@@ -4,6 +4,16 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.12] - 2026-12-09
+
+新增支持分屏隔离的 `<agent-embed>` 内嵌组件 → 底部 Lexical 输入框一键直填 `postMessage` 桥接协议（`cd-fill-composer` / `cd-fill-composer-ack`），让非阻塞定时巡检等 `generative_ui` 交互卡片点击一次即可将指令直接填入当前会话输入框并聚焦光标（免手动复制粘贴），并同步加固双语配套提示词的 `generative_ui` CSP 安全样式与直填规范。
+
+### 新增
+- **`<agent-embed>` 内嵌组件一键直填底部输入框桥接（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 新增 `onEmbedFillMessage`、`resolveEmbedFrame`、`resolveTargetLexicalForEmbed` 与 `fillPlainTextIntoLexical`（并在 `onClean` 中完整注销热重载监听）：严格校验消息来源 `ev.source` 必须归属当前窗口会话或 Artifact 面板内的受控 `<iframe>`，自动定位所属 `[data-testid="conversation-view"]` 的底部 Lexical 输入框（多栏分屏互不串窗），将单行或多行文本 `0ms` 直接写入编辑器草稿（默认 `replace: true` 改选重填自动覆盖不堆叠，绝不越权自动发送），聚焦光标至末尾并回传 `{ type: "cd-fill-composer-ack", ok: true, id }` 供组件即时反馈（未启用主题时组件可无缝回退剪贴板复制）。
+- **双语配套提示词 `generative_ui` CSP 防破版与直填协议同步（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 明确 `generative_ui` 仅允许使用官方白名单 `gstatic` Tailwind 或自包含 `<style>` CSS（杜绝外部 CDN 被 CSP 拦截导致布局崩坏），普通拍板统一走原生 `ask_question`，常驻定时任务非阻塞组件统一接入 `cd-fill-composer` 一键直填协议。
+
 ## [1.6.11] - 2026-12-09
 
 将交互式提问点选卡片（`[data-testid="interaction-takeover-card"]`）100% 像素级对齐 Claude Desktop `v18` 官方原版 `AskUserQuestion` 组件（`16px` 圆角单层浮层、`28×28px` 中性 `bg-alpha-2` 数字键帽、`44px` 行高与 `0.5px` 缩进细分割线、悬停右侧 `↵` 回车微标、以及带原版铅笔图标的单行紧凑自由输入底栏），并加固中英双语配套提示词以彻底杜绝轻量模型「只写引导语却漏调 `ask_question` 工具」的断尾问题。

@@ -3480,11 +3480,136 @@
     }
   };
 
+  const fillPlainTextIntoLexical = (lexEl, textToFill, replaceExisting) => {
+    const cleanText = String(textToFill == null ? "" : textToFill).replace(/\r\n/g, "\n").trim();
+    if (!cleanText || !lexEl) return false;
+    if (!replaceExisting) return insertPlainTextIntoLexical(lexEl, cleanText, false);
+    const ed = lexEl.__lexicalEditor;
+    if (ed && typeof ed.update === "function" && ed._nodes && typeof ed._nodes.get === "function") {
+      const pEntry = ed._nodes.get("paragraph");
+      const tEntry = ed._nodes.get("text");
+      if (pEntry && pEntry.klass && tEntry && tEntry.klass) {
+        let ok = false;
+        try {
+          ed.update(
+            () => {
+              const st = ed._pendingEditorState || ed._editorState;
+              const root = st && st._nodeMap && st._nodeMap.get("root");
+              const wRoot = root && typeof root.getWritable === "function" ? root.getWritable() : root;
+              if (!wRoot) return;
+              if (typeof wRoot.clear === "function") wRoot.clear();
+              const lines = cleanText.split("\n");
+              let lastP = null;
+              for (let i = 0; i < lines.length; i++) {
+                const pNode = new pEntry.klass();
+                if (lines[i]) pNode.append(new tEntry.klass(lines[i]));
+                wRoot.append(pNode);
+                lastP = pNode;
+              }
+              if (lastP && typeof lastP.selectEnd === "function") lastP.selectEnd();
+              ok = true;
+            },
+            { discrete: true }
+          );
+        } catch {}
+        if (ok) return true;
+      }
+    }
+    try {
+      lexEl.focus({ preventScroll: true });
+      const sel = window.getSelection && window.getSelection();
+      if (sel) {
+        const rng = document.createRange();
+        rng.selectNodeContents(lexEl);
+        sel.removeAllRanges();
+        sel.addRange(rng);
+      }
+    } catch {}
+    if (ed && ed._commands instanceof Map) {
+      for (const [cmd] of ed._commands.entries()) {
+        if (cmd && cmd.type === "CONTROLLED_TEXT_INSERTION_COMMAND") {
+          try {
+            ed.dispatchCommand(cmd, cleanText);
+            return true;
+          } catch {}
+        }
+      }
+    }
+    internalBypassPaste = true;
+    try {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", cleanText);
+      const pasted = !lexEl.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      if (!pasted) {
+        lexEl.textContent = cleanText;
+        lexEl.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste", data: cleanText }));
+      }
+      return true;
+    } catch {} finally {
+      internalBypassPaste = false;
+    }
+    return false;
+  };
+
+  const resolveEmbedFrame = (srcWin) => {
+    if (!srcWin || srcWin === window) return null;
+    const frames = document.querySelectorAll(
+      '[data-testid="agent-embed-iframe"], [data-testid="agent-embed"] iframe, [data-testid="conversation-view"] iframe, [data-testid*="artifact"] iframe'
+    );
+    let parentWin = null;
+    try {
+      parentWin = srcWin.parent;
+    } catch {}
+    for (let i = 0; i < frames.length; i++) {
+      const cw = frames[i].contentWindow;
+      if (cw && (cw === srcWin || (parentWin && parentWin !== window && cw === parentWin))) {
+        return frames[i];
+      }
+    }
+    return null;
+  };
+
+  const resolveTargetLexicalForEmbed = (frameEl) => {
+    const view = frameEl && frameEl.closest && frameEl.closest('[data-testid="conversation-view"]');
+    if (view) {
+      const localLex = view.querySelector('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
+      if (localLex) return localLex;
+    }
+    const allLex = document.querySelectorAll('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
+    for (let i = 0; i < allLex.length; i++) {
+      const r = allLex[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return allLex[i];
+    }
+    return allLex[0] || null;
+  };
+
+  const onEmbedFillMessage = (ev) => {
+    const data = ev && ev.data;
+    if (!data || typeof data !== "object") return;
+    if (data.type !== "cd-fill-composer" && data.type !== "suzhe-fill-composer") return;
+    if (typeof data.text !== "string" || !/\S/.test(data.text) || data.text.length > 65536) return;
+    const frameEl = resolveEmbedFrame(ev.source);
+    if (!frameEl) return;
+    const lexEl = resolveTargetLexicalForEmbed(frameEl);
+    if (!lexEl) return;
+    const ok = fillPlainTextIntoLexical(lexEl, data.text, data.replace !== false);
+    if (ok) {
+      flushAllPatchedEditors();
+      try {
+        lexEl.focus({ preventScroll: true });
+      } catch {}
+      try {
+        ev.source.postMessage({ type: "cd-fill-composer-ack", ok: true, id: data.id || "" }, "*");
+      } catch {}
+    }
+  };
+
   const onPageHideFlush = () => flushAllPatchedEditors();
   document.addEventListener("paste", onComposerPasteCapture, true);
   document.addEventListener("keydown", onPasteDocKeyDownCapture, true);
   document.addEventListener("click", onPasteDocClickCapture, true);
   document.addEventListener("click", onTxtCardClick, false);
+  window.addEventListener("message", onEmbedFillMessage);
   window.addEventListener("pagehide", onPageHideFlush, { passive: true });
 
   // Offline fallback for [data-testid="model-selector-icon"] when external gstatic.com fails and React unmounts <img>
@@ -4044,6 +4169,7 @@
     document.removeEventListener("keydown", onPasteDocKeyDownCapture, true);
     document.removeEventListener("click", onPasteDocClickCapture, true);
     document.removeEventListener("click", onTxtCardClick, false);
+    window.removeEventListener("message", onEmbedFillMessage);
     window.removeEventListener("pagehide", onPageHideFlush);
     closePastePreview();
     pastedDocsByScope.clear();
