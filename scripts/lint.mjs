@@ -165,9 +165,25 @@ try {
   const dv = extractConstObj(divSrc, "DIVIDER_LABELS");
   const layoutSrc = readUtf8("src/js/30-layout-fixes.js");
   const txtLabels = extractConstObj(layoutSrc, "TXT_DOC_LABELS");
+  const spLabels = extractConstObj(layoutSrc, "STEP_PLAN_LABELS");
   for (const loc of expectedLocales) {
     if (!wk || !wk[loc]) fail(`WORKING_LABELS: missing locale "${loc}"`);
     if (!dv || !dv[loc] || !dv[loc].text || !dv[loc].aria) fail(`DIVIDER_LABELS: missing locale/fields for "${loc}"`);
+    if (!spLabels || !spLabels[loc]) {
+      fail(`STEP_PLAN_LABELS: missing locale "${loc}"`);
+    } else {
+      for (const k of ["running", "remaining", "complete", "cta", "filled", "promptPrefix"]) {
+        if (typeof spLabels[loc][k] !== "string" || !spLabels[loc][k].trim()) {
+          fail(`STEP_PLAN_LABELS.${loc}.${k}: must be a non-empty string`);
+        }
+      }
+      if (!spLabels[loc].running.includes("{rem}") || !spLabels[loc].remaining.includes("{rem}")) {
+        fail(`STEP_PLAN_LABELS.${loc}: running/remaining must include "{rem}" placeholder`);
+      }
+      if (!spLabels[loc].complete.includes("{total}")) {
+        fail(`STEP_PLAN_LABELS.${loc}.complete: must include "{total}" placeholder`);
+      }
+    }
     if (!txtLabels || !txtLabels[loc]) {
       fail(`TXT_DOC_LABELS: missing locale "${loc}"`);
     } else {

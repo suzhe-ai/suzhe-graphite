@@ -204,6 +204,7 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ul,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ol,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + blockquote,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + pre,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-host,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scroll {
   margin-top: 12px !important;
 }

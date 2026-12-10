@@ -3691,6 +3691,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ul,
 html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ol,
 html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + blockquote,
 html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + pre,
+html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-host,
 html:is(#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scroll {
   margin-top: 16px !important;
 }
@@ -4247,12 +4248,68 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .hljs-title.class_ {
   color: #E6C07B !important;
 }
 
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 14px 0 !important;
+}
+
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-scroll {
   width: 100% !important;
   max-width: 100% !important;
   margin: 14px 0 !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host > .md-table-scroll {
+  margin: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host > .sticky {
+  height: 36px !important;
+  margin-bottom: -36px !important;
+  padding: 0 4px 0 0 !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host > .sticky > div {
+  margin-top: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] [data-testid="markdown-table-menu"] {
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  border-radius: 6px !important;
+  background-color: #F3F1EB !important;
+  border: 1px solid #DCD7CC !important;
+  color: #5C5851 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] [data-testid="markdown-table-menu"]:is(:hover, [aria-expanded="true"], [data-popup-open]) {
+  background-color: #EAE6DC !important;
+  border-color: #CFC9BC !important;
+  color: #141413 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] [data-testid="markdown-table-menu"] {
+  background-color: #252525 !important;
+  border-color: #383838 !important;
+  color: #B5B3AB !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] [data-testid="markdown-table-menu"]:is(:hover, [aria-expanded="true"], [data-popup-open]) {
+  background-color: #303030 !important;
+  border-color: #464646 !important;
+  color: #F5F5F5 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-frame {
@@ -4283,7 +4340,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] table th {
   font-size: 13px !important;
   line-height: 20px !important;
   font-weight: 600 !important;
-  padding: 8px 12px !important;
+  padding: 8px 16px 8px 0 !important;
   text-align: start;
 }
 
@@ -4301,7 +4358,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] table td {
   color: var(--cd-ink-2) !important;
   font-size: 14px !important;
   line-height: 22px !important;
-  padding: 8px 12px !important;
+  padding: 8px 16px 8px 0 !important;
   vertical-align: top;
 }
 
@@ -4314,11 +4371,11 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] table :is(th, td):first-child {
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] table :is(th, td):last-child {
-  padding-right: 0 !important;
+  padding-right: 16px !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] table :is(th, td):not(:first-child) {
-  padding-left: 20px !important;
+html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host table :is(th, td):last-child {
+  padding-right: 36px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] table tbody tr:last-child td {
@@ -6302,19 +6359,77 @@ html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="overla
   z-index: 30 !important;
 }
 
-/* ---------- Item 3: Unified quiet 3-state step-plan card & icons ---------- */
 html:is(#cd#cd#cd, *) body [data-testid="step-plan"] {
   background-color: #F4F3EE !important;
-  border: 1px solid rgba(26, 25, 24, 0.085) !important;
+  border: 1px solid rgba(0, 0, 0, 0.075) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
-  padding: 10px 14px !important;
+  padding: 12px 14px !important;
+  box-sizing: border-box !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"] {
   background-color: #202020 !important;
-  border-color: #2A2A2A !important;
+  border-color: rgba(255, 255, 255, 0.065) !important;
   box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"] {
+  position: relative !important;
+  border-radius: 6px !important;
+  padding: 3px 6px !important;
+  margin: 0 -6px !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"]:is([data-status="pending"], [data-status="failed"]) {
+  cursor: pointer !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"]:is([data-status="pending"], [data-status="failed"]):hover {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"]:is([data-status="pending"], [data-status="failed"]):hover {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-cd-sp-cta]::after {
+  content: attr(data-cd-sp-cta) !important;
+  margin-left: auto !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  font-family: var(--cd-sans) !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 500 !important;
+  color: #191919 !important;
+  background-color: rgba(0, 0, 0, 0.055) !important;
+  flex-shrink: 0 !important;
+  opacity: 0 !important;
+  transition: opacity 80ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-cd-sp-cta]::after {
+  color: #EDEDED !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-cd-sp-cta]:hover::after,
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-cd-sp-filled="1"]::after {
+  opacity: 1 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-cd-sp-filled="1"]::after {
+  color: #191919 !important;
+  background-color: rgba(0, 0, 0, 0.09) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-cd-sp-filled="1"]::after {
+  color: #EDEDED !important;
+  background-color: rgba(255, 255, 255, 0.20) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"] > span:first-child {
@@ -6344,13 +6459,12 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"]
   mask-size: 16px 16px;
 }
 
-/* Done: low-contrast soft gray solid circle with clean dark knocked-out checkmark */
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child {
-  color: #ABA59A !important;
+  color: rgba(0, 0, 0, 0.36) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done"] > span:first-child {
-  color: #525252 !important;
+  color: rgba(255, 255, 255, 0.38) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child::before {
@@ -6359,46 +6473,75 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > 
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:nth-child(2) {
-  color: #7D786F !important;
+  color: rgba(0, 0, 0, 0.52) !important;
+  text-decoration: line-through !important;
+  text-decoration-color: rgba(0, 0, 0, 0.32) !important;
+  text-decoration-thickness: 1px !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done"] > span:nth-child(2) {
-  color: #878787 !important;
+  color: rgba(255, 255, 255, 0.52) !important;
+  text-decoration: line-through !important;
+  text-decoration-color: rgba(255, 255, 255, 0.32) !important;
+  text-decoration-thickness: 1px !important;
 }
 
-/* Pending: ultra-thin dashed hollow circle (stroke-dasharray 2.4 2.2, r=5.86 => 8 exact symmetric dashes) */
+html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"]:hover > span:nth-child(2) {
+  text-decoration: none !important;
+  color: rgba(0, 0, 0, 0.72) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done"]:hover > span:nth-child(2) {
+  text-decoration: none !important;
+  color: rgba(255, 255, 255, 0.74) !important;
+}
+
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child {
-  color: rgba(36, 35, 32, 0.28) !important;
+  color: rgba(0, 0, 0, 0.36) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="pending"] > span:first-child {
-  color: rgba(255, 255, 255, 0.28) !important;
+  color: rgba(255, 255, 255, 0.38) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child::before {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Ccircle cx='8' cy='8' r='5.86' fill='none' stroke='black' stroke-width='1.25' stroke-dasharray='2.4 2.2' stroke-linecap='round'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Ccircle cx='8' cy='8' r='5.86' fill='none' stroke='black' stroke-width='1.25' stroke-dasharray='2.4 2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Ccircle cx='8' cy='8' r='5.86' fill='none' stroke='black' stroke-width='1.3' stroke-dasharray='1.6 2.25' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='geometricPrecision'%3E%3Ccircle cx='8' cy='8' r='5.86' fill='none' stroke='black' stroke-width='1.3' stroke-dasharray='1.6 2.25' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
-  color: #7D786F !important;
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-running="1"] [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
+  color: rgba(0, 0, 0, 0.56) !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
-  color: #959595 !important;
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"][data-cd-sp-running="1"] [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
+  color: rgba(255, 255, 255, 0.57) !important;
 }
 
-/* In progress: softened 2.0s thin spinner + crisp bright white label */
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
+  color: rgba(0, 0, 0, 0.90) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
+  color: #EDEDED !important;
+}
+
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
   opacity: 1 !important;
+  color: rgba(0, 0, 0, 0.90) !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
+  color: #EDEDED !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] > span:nth-child(2) {
-  color: #1C1B18 !important;
+  color: rgba(0, 0, 0, 0.90) !important;
+  font-weight: 400 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="in_progress"] > span:nth-child(2) {
-  color: #F3F3F3 !important;
+  color: #EDEDED !important;
+  font-weight: 400 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="skipped"] > span:first-child > svg {
@@ -7934,6 +8077,7 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ul,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ol,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + blockquote,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + pre,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-host,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scroll {
   margin-top: 12px !important;
 }

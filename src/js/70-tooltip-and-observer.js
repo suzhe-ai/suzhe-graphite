@@ -238,6 +238,8 @@
             const btnRef = tgt;
             queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
           }
+        } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
+          layoutChanged = true;
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
@@ -318,7 +320,7 @@
             statusChanged = true;
           } else if (tid === "overview-panel-host" || tid === "pane-titlebar-toolbar") {
             railChanged = true;
-          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator") {
+          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator" || tid === "step-plan" || tid === "step-plan-item") {
             layoutChanged = true;
           } else if (
             tid === "input-cancel-button" ||
@@ -340,7 +342,7 @@
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }
           if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"]')) {
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');

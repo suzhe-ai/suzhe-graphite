@@ -2814,6 +2814,51 @@
 
   const getTxtCopy = () => TXT_DOC_LABELS[getTxtLocale()] || TXT_DOC_LABELS.en;
 
+  const STEP_PLAN_LABELS = {
+    en: {
+      running: "Status · {rem} remaining",
+      remaining: "Status · {rem} remaining",
+      complete: "Status · {total} completed",
+      cta: "+ Add to chat",
+      filled: "✓ Added",
+      promptPrefix: "Continue unfinished step: "
+    },
+    "zh-CN": {
+      running: "状态 · 剩余 {rem} 项",
+      remaining: "状态 · 尚余 {rem} 项",
+      complete: "状态 · 全部 {total} 项已完成",
+      cta: "+ 填入对话框",
+      filled: "✓ 已填入",
+      promptPrefix: "继续完成未完成步骤："
+    },
+    "zh-TW": {
+      running: "狀態 · 剩餘 {rem} 項",
+      remaining: "狀態 · 尚餘 {rem} 項",
+      complete: "狀態 · 全部 {total} 項已完成",
+      cta: "+ 填入對話框",
+      filled: "✓ 已填入",
+      promptPrefix: "繼續完成未完成步驟："
+    },
+    ja: {
+      running: "ステータス · 残り {rem} 件",
+      remaining: "ステータス · 残り {rem} 件",
+      complete: "ステータス · 全 {total} 件完了",
+      cta: "+ チャットに追加",
+      filled: "✓ 追加済み",
+      promptPrefix: "未完了のステップを続行："
+    },
+    ko: {
+      running: "상태 · {rem}개 남음",
+      remaining: "상태 · {rem}개 남음",
+      complete: "상태 · 전체 {total}개 완료",
+      cta: "+ 채팅에 추가",
+      filled: "✓ 추가됨",
+      promptPrefix: "미완료 단계 계속 진행: "
+    }
+  };
+
+  const getStepPlanCopy = () => STEP_PLAN_LABELS[getTxtLocale()] || STEP_PLAN_LABELS.en;
+
   const escHtml = (v) =>
     String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -3408,6 +3453,7 @@
       if (dBtn) dBtn.textContent = copy.download;
     });
     document.querySelectorAll('.surface-composer-card[data-cd-comp-card="1"]').forEach((card) => syncPasteDocStrip(card));
+    syncStepPlans(document);
   };
 
   const writeClipboardText = async (text) => {
@@ -3480,10 +3526,25 @@
     }
   };
 
+  const placeCaretAtLexicalEnd = (lexEl) => {
+    try {
+      lexEl.focus({ preventScroll: true });
+      const sel = window.getSelection && window.getSelection();
+      if (sel) {
+        sel.selectAllChildren(lexEl);
+        sel.collapseToEnd();
+      }
+    } catch {}
+  };
+
   const fillPlainTextIntoLexical = (lexEl, textToFill, replaceExisting) => {
     const cleanText = String(textToFill == null ? "" : textToFill).replace(/\r\n/g, "\n").trim();
     if (!cleanText || !lexEl) return false;
-    if (!replaceExisting) return insertPlainTextIntoLexical(lexEl, cleanText, false);
+    if (!replaceExisting) {
+      const okAppend = insertPlainTextIntoLexical(lexEl, cleanText, false);
+      if (okAppend) placeCaretAtLexicalEnd(lexEl);
+      return okAppend;
+    }
     const ed = lexEl.__lexicalEditor;
     if (ed && typeof ed.update === "function" && ed._nodes && typeof ed._nodes.get === "function") {
       const pEntry = ed._nodes.get("paragraph");
@@ -3499,20 +3560,20 @@
               if (!wRoot) return;
               if (typeof wRoot.clear === "function") wRoot.clear();
               const lines = cleanText.split("\n");
-              let lastP = null;
               for (let i = 0; i < lines.length; i++) {
                 const pNode = new pEntry.klass();
                 if (lines[i]) pNode.append(new tEntry.klass(lines[i]));
                 wRoot.append(pNode);
-                lastP = pNode;
               }
-              if (lastP && typeof lastP.selectEnd === "function") lastP.selectEnd();
               ok = true;
             },
-            { discrete: true }
+            { discrete: true, tag: "skip-dom-selection" }
           );
         } catch {}
-        if (ok) return true;
+        if (ok) {
+          placeCaretAtLexicalEnd(lexEl);
+          return true;
+        }
       }
     }
     try {
@@ -3530,20 +3591,33 @@
         if (cmd && cmd.type === "CONTROLLED_TEXT_INSERTION_COMMAND") {
           try {
             ed.dispatchCommand(cmd, cleanText);
+            placeCaretAtLexicalEnd(lexEl);
             return true;
           } catch {}
         }
       }
     }
+    const headProbe = cleanText.split("\n")[0].slice(0, 24);
+    try {
+      if (
+        document.execCommand &&
+        document.execCommand("insertText", false, cleanText) &&
+        (lexEl.textContent || "").indexOf(headProbe) !== -1
+      ) {
+        placeCaretAtLexicalEnd(lexEl);
+        return true;
+      }
+    } catch {}
     internalBypassPaste = true;
     try {
       const dt = new DataTransfer();
       dt.setData("text/plain", cleanText);
       const pasted = !lexEl.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
-      if (!pasted) {
+      if (!pasted || (lexEl.textContent || "").indexOf(headProbe) === -1) {
         lexEl.textContent = cleanText;
         lexEl.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste", data: cleanText }));
       }
+      placeCaretAtLexicalEnd(lexEl);
       return true;
     } catch {} finally {
       internalBypassPaste = false;
@@ -3583,6 +3657,210 @@
     return allLex[0] || null;
   };
 
+  const readLexicalPlainText = (lexEl) => {
+    if (!lexEl) return "";
+    return String(lexEl.innerText || lexEl.textContent || "")
+      .replace(/\u200B/g, "")
+      .replace(/\r\n/g, "\n")
+      .trim();
+  };
+
+  const computeClaudeSmartFillText = (lexEl, rawText, candidates, replaceExisting) => {
+    const nextPrompt = String(rawText == null ? "" : rawText).replace(/\r\n/g, "\n").trim();
+    if (!nextPrompt || !replaceExisting) return nextPrompt;
+    const cur = readLexicalPlainText(lexEl);
+    if (!cur) return nextPrompt;
+    const pool = [];
+    if (Array.isArray(candidates)) {
+      for (let i = 0; i < candidates.length && i < 32; i++) {
+        if (typeof candidates[i] === "string" && candidates[i].length <= 65536) {
+          const item = candidates[i].replace(/\r\n/g, "\n").trim();
+          if (item) pool.push(item);
+        }
+      }
+    }
+    if (typeof lexEl.__cdLastCardFill === "string" && lexEl.__cdLastCardFill) {
+      pool.push(lexEl.__cdLastCardFill);
+    }
+    let maxLen = 0;
+    for (let i = 0; i < pool.length; i++) {
+      const p = pool[i];
+      if (
+        p.length > maxLen &&
+        cur.startsWith(p) &&
+        (cur.length === p.length || /^[\s\n]/.test(cur.slice(p.length)))
+      ) {
+        maxLen = p.length;
+      }
+    }
+    if (maxLen > 0) {
+      const suffix = cur.slice(maxLen).trim();
+      return suffix ? nextPrompt + "\n\n" + suffix : nextPrompt;
+    }
+    return nextPrompt;
+  };
+
+  const startInNewConversation = (cleanPrompt, autoSendNew, fallbackLex) => {
+    const newBtn = document.querySelector('[data-testid="new-conversation-button"]');
+    if (!newBtn) {
+      if (fallbackLex && fillPlainTextIntoLexical(fallbackLex, cleanPrompt, true)) {
+        fallbackLex.__cdLastCardFill = cleanPrompt;
+        flushAllPatchedEditors();
+        try {
+          fallbackLex.focus({ preventScroll: true });
+        } catch {}
+        return true;
+      }
+      return false;
+    }
+    try {
+      newBtn.click();
+    } catch {
+      return false;
+    }
+    let tries = 0;
+    const pollNewLex = () => {
+      tries++;
+      const allLex = document.querySelectorAll('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
+      let targetLex = null;
+      for (let i = 0; i < allLex.length; i++) {
+        const r = allLex[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          targetLex = allLex[i];
+          break;
+        }
+      }
+      const switched =
+        targetLex &&
+        (targetLex !== fallbackLex ||
+          !!document.querySelector('[data-testid="home-greeting"]') ||
+          (tries >= 8 && readLexicalPlainText(targetLex) === ""));
+      if (switched || (tries >= 26 && targetLex)) {
+        if (fillPlainTextIntoLexical(targetLex, cleanPrompt, true)) {
+          targetLex.__cdLastCardFill = cleanPrompt;
+          flushAllPatchedEditors();
+          try {
+            targetLex.focus({ preventScroll: true });
+          } catch {}
+          if (autoSendNew) {
+            const scope =
+              (targetLex.closest && targetLex.closest(".surface-composer-card")) ||
+              (targetLex.closest && targetLex.closest('[data-testid="conversation-view"]')) ||
+              document;
+            window.requestAnimationFrame(() => {
+              if (scope.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) return;
+              const sendBtn = scope.querySelector('[data-testid="send-button"]:not([disabled])');
+              if (sendBtn) sendBtn.click();
+            });
+          }
+        }
+        return;
+      }
+      if (tries < 28) window.requestAnimationFrame(pollNewLex);
+    };
+    window.requestAnimationFrame(pollNewLex);
+    return true;
+  };
+
+  const syncStepPlans = (root) => {
+    const scope = root && root.nodeType === 1 ? root : document;
+    const plans =
+      scope.matches && scope.matches('[data-testid="step-plan"]')
+        ? [scope]
+        : scope.querySelectorAll
+          ? scope.querySelectorAll('[data-testid="step-plan"]')
+          : [];
+    if (!plans.length) return;
+    const spCopy = getStepPlanCopy();
+    for (let p = 0; p < plans.length; p++) {
+      const plan = plans[p];
+      const items = plan.querySelectorAll('[data-testid="step-plan-item"]');
+      const legacyHead = plan.querySelector(":scope > .cd-sp-head");
+      if (legacyHead) legacyHead.remove();
+      if (plan.hasAttribute("data-cd-sp-dismissed")) plan.removeAttribute("data-cd-sp-dismissed");
+      if (!items.length) continue;
+      const total = items.length;
+      let activeCount = 0;
+      for (let i = 0; i < total; i++) {
+        if ((items[i].getAttribute("data-status") || "") === "in_progress") activeCount++;
+      }
+      const runningVal = activeCount > 0 ? "1" : "0";
+      if (plan.getAttribute("data-cd-sp-running") !== runningVal) {
+        plan.setAttribute("data-cd-sp-running", runningVal);
+      }
+      for (let i = 0; i < total; i++) {
+        const it = items[i];
+        const st = it.getAttribute("data-status") || "";
+        if (activeCount > 0 || st === "done" || st === "skipped" || st === "in_progress") {
+          if (it.hasAttribute("data-cd-sp-cta")) it.removeAttribute("data-cd-sp-cta");
+          if (it.hasAttribute("data-cd-sp-filled")) it.removeAttribute("data-cd-sp-filled");
+        } else if (it.getAttribute("data-cd-sp-filled") !== "1" && it.getAttribute("data-cd-sp-cta") !== spCopy.cta) {
+          it.setAttribute("data-cd-sp-cta", spCopy.cta);
+        }
+      }
+    }
+  };
+
+  const onStepPlanItemClick = (ev) => {
+    const item = ev.target && ev.target.closest && ev.target.closest('[data-testid="step-plan-item"]');
+    if (!item) return;
+    const hostPlan = item.closest('[data-testid="step-plan"]');
+    if (hostPlan && hostPlan.getAttribute("data-cd-sp-running") === "1") return;
+    const st = item.getAttribute("data-status") || "";
+    if (st !== "pending" && st !== "failed") return;
+    const labelSpan = item.children && item.children.length > 1 ? item.children[1] : item.querySelector("span:nth-child(2)");
+    const rawTitle = String((labelSpan ? labelSpan.textContent : item.textContent) || "").trim();
+    if (!rawTitle) return;
+    const lexEl = resolveTargetLexicalForEmbed(item);
+    if (!lexEl) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const spCopy = getStepPlanCopy();
+    const plan = item.closest('[data-testid="step-plan"]');
+    const candidates = [];
+    if (plan) {
+      const sibs = plan.querySelectorAll('[data-testid="step-plan-item"]');
+      for (let i = 0; i < sibs.length; i++) {
+        const sp = sibs[i].children && sibs[i].children.length > 1 ? sibs[i].children[1] : sibs[i].querySelector("span:nth-child(2)");
+        const t = String((sp ? sp.textContent : "") || "").trim();
+        if (t) candidates.push(spCopy.promptPrefix + t);
+      }
+    }
+    const cleanPrompt = spCopy.promptPrefix + rawTitle;
+    const finalText = computeClaudeSmartFillText(lexEl, cleanPrompt, candidates, true);
+    if (fillPlainTextIntoLexical(lexEl, finalText, true)) {
+      lexEl.__cdLastCardFill = cleanPrompt;
+      flushAllPatchedEditors();
+      try {
+        lexEl.focus({ preventScroll: true });
+      } catch {}
+      item.setAttribute("data-cd-sp-filled", "1");
+      item.setAttribute("data-cd-sp-cta", spCopy.filled);
+      if (item._cdSpTimer) window.clearTimeout(item._cdSpTimer);
+      item._cdSpTimer = window.setTimeout(() => {
+        if (!item.isConnected) return;
+        item.removeAttribute("data-cd-sp-filled");
+        const curSt = item.getAttribute("data-status") || "";
+        if (curSt === "pending" || curSt === "failed") {
+          item.setAttribute("data-cd-sp-cta", getStepPlanCopy().cta);
+        } else {
+          item.removeAttribute("data-cd-sp-cta");
+        }
+      }, 1300);
+      if (ev.ctrlKey || ev.metaKey) {
+        const scope =
+          (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
+          (item.closest && item.closest('[data-testid="conversation-view"]')) ||
+          document;
+        window.requestAnimationFrame(() => {
+          if (scope.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) return;
+          const sendBtn = scope.querySelector('[data-testid="send-button"]:not([disabled])');
+          if (sendBtn) sendBtn.click();
+        });
+      }
+    }
+  };
+
   const onEmbedFillMessage = (ev) => {
     const data = ev && ev.data;
     if (!data || typeof data !== "object") return;
@@ -3591,15 +3869,46 @@
     const frameEl = resolveEmbedFrame(ev.source);
     if (!frameEl) return;
     const lexEl = resolveTargetLexicalForEmbed(frameEl);
+    const cleanPrompt = String(data.text).replace(/\r\n/g, "\n").trim();
+    if (data.mode === "new-conversation") {
+      const okNew = startInNewConversation(cleanPrompt, data.autoSend === true, lexEl);
+      if (okNew) {
+        try {
+          ev.source.postMessage(
+            { type: "cd-fill-composer-ack", ok: true, mode: "new-conversation", id: data.id || "" },
+            "*"
+          );
+        } catch {}
+      }
+      return;
+    }
     if (!lexEl) return;
-    const ok = fillPlainTextIntoLexical(lexEl, data.text, data.replace !== false);
+    const replaceExisting = data.replace !== false;
+    const finalText = computeClaudeSmartFillText(lexEl, cleanPrompt, data.candidates, replaceExisting);
+    const ok = fillPlainTextIntoLexical(lexEl, finalText, replaceExisting);
     if (ok) {
+      lexEl.__cdLastCardFill = cleanPrompt;
       flushAllPatchedEditors();
       try {
         lexEl.focus({ preventScroll: true });
       } catch {}
+      const wantSend = data.mode === "send";
+      if (wantSend) {
+        const scope =
+          (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
+          (frameEl.closest && frameEl.closest('[data-testid="conversation-view"]')) ||
+          document;
+        window.requestAnimationFrame(() => {
+          if (scope.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) return;
+          const sendBtn = scope.querySelector('[data-testid="send-button"]:not([disabled])');
+          if (sendBtn) sendBtn.click();
+        });
+      }
       try {
-        ev.source.postMessage({ type: "cd-fill-composer-ack", ok: true, id: data.id || "" }, "*");
+        ev.source.postMessage(
+          { type: "cd-fill-composer-ack", ok: true, mode: wantSend ? "send" : "prefill", id: data.id || "" },
+          "*"
+        );
       } catch {}
     }
   };
@@ -3609,6 +3918,7 @@
   document.addEventListener("keydown", onPasteDocKeyDownCapture, true);
   document.addEventListener("click", onPasteDocClickCapture, true);
   document.addEventListener("click", onTxtCardClick, false);
+  document.addEventListener("click", onStepPlanItemClick, false);
   window.addEventListener("message", onEmbedFillMessage);
   window.addEventListener("pagehide", onPageHideFlush, { passive: true });
 
@@ -4021,6 +4331,7 @@
     }
   };
   _bus.syncExpRailBtn = syncExpRailBtn;
+  _bus.syncStepPlans = syncStepPlans;
   _bus.evalEmbed = (el) => {
     if (el && !seenEmbeds.has(el)) evalEmbeds(el.parentElement || el);
   };
@@ -4030,6 +4341,7 @@
     try {
       if (!compTaggedThisTurn) tagComposers();
       upgradeLargeUserMessages(document);
+      syncStepPlans(document);
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
         syncViewAuxTags(view);
         const region = view.lastElementChild;
@@ -4169,6 +4481,7 @@
     document.removeEventListener("keydown", onPasteDocKeyDownCapture, true);
     document.removeEventListener("click", onPasteDocClickCapture, true);
     document.removeEventListener("click", onTxtCardClick, false);
+    document.removeEventListener("click", onStepPlanItemClick, false);
     window.removeEventListener("message", onEmbedFillMessage);
     window.removeEventListener("pagehide", onPageHideFlush);
     closePastePreview();
@@ -4177,7 +4490,12 @@
       restorePatchedUpd(st);
     }
     patchedEditors.clear();
-    document.querySelectorAll(".cd-txt-doc-card, .cd-paste-doc-strip, .cd-paste-queue-send-btn").forEach((el) => el.remove());
+    document.querySelectorAll(".cd-txt-doc-card, .cd-paste-doc-strip, .cd-paste-queue-send-btn, .cd-sp-head").forEach((el) => el.remove());
+    document.querySelectorAll('[data-testid="step-plan-item"]').forEach((el) => {
+      if (el._cdSpTimer) window.clearTimeout(el._cdSpTimer);
+      el.removeAttribute("data-cd-sp-cta");
+      el.removeAttribute("data-cd-sp-filled");
+    });
     document.querySelectorAll('[data-testid="send-button"][data-cd-paste-ready="1"]').forEach((btn) => {
       btn.removeAttribute("data-cd-paste-ready");
     });
@@ -5712,6 +6030,8 @@
             const btnRef = tgt;
             queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
           }
+        } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
+          layoutChanged = true;
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
@@ -5792,7 +6112,7 @@
             statusChanged = true;
           } else if (tid === "overview-panel-host" || tid === "pane-titlebar-toolbar") {
             railChanged = true;
-          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator") {
+          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator" || tid === "step-plan" || tid === "step-plan-item") {
             layoutChanged = true;
           } else if (
             tid === "input-cancel-button" ||
@@ -5814,7 +6134,7 @@
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           }
           if (node.querySelector('[data-testid="home-greeting"]')) _bus.tagHome && _bus.tagHome();
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"]')) {
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');

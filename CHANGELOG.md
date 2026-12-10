@@ -5,6 +5,25 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.13] - 2026-12-10
+
+Fixes Markdown table `⋮` options button overlapping and clipping rightmost table headers in Antigravity `2.39.0`, aligns the live task execution step panel (`[data-testid="step-plan"]`) 100% with Claude Desktop `v18.35363.2.0` (`EpitaxyTurnBox` — headerless, `×`-free list with CDS neutral graphite/alabaster tokens and paused-step `0ms` composer prefill), and upgrades the `cd-fill-composer` bridge to 3 execution modes (`prefill` / `send` / `new-conversation`) with Claude's smart prefix-replacement algorithm (`candidates`).
+
+### Added
+- **3-mode `cd-fill-composer` bridge & smart prefix replacement (`src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `scripts/lint.mjs`, `tests/theme-invariants.test.mjs`)**:
+  - Upgraded `onEmbedFillMessage` with `computeClaudeSmartFillText` (porting Claude Desktop's smart candidate-prefix replacement so switching options replaces the prior option prefix while preserving any trailing user-typed notes), plus `mode: "send"` (immediate `0ms` composer submit in the active pane) and `mode: "new-conversation"` (`startInNewConversation` opening a fresh conversation and populating its Lexical composer).
+  - Added paused-step `0ms` composer prefill on `[data-testid="step-plan"]` (`onStepPlanItemClick`, `STEP_PLAN_LABELS` across all 5 locales `en` / `zh-CN` / `zh-TW` / `ja` / `ko` validated by `scripts/lint.mjs`): clicking a remaining `pending` / `failed` step after execution pauses populates the composer (`Ctrl`/`Cmd`+Click sends immediately).
+- **100% Claude Desktop `v18.35363.2.0` CDS parity for post-task cards in companion prompts (`prompts/GEMINI.md`, `prompts/GEMINI.en.md`)**:
+  - Documented exact CDS-token conventions for live execution step lists (Card A), `480px` transparent-canvas `1px`-hairline `Suggested tasks` cards with `Do it here` + `#EFEFEF` / `#191919` joined `Start | ▾` split buttons (Card B), and transparent-canvas `1px`-ring `Turn Wrap-Up` cards with `28px` borderless `rgba(255,255,255,0.14)` secondary pills and transparent-fill `Ctrl+↵` shortcut caps (Card C).
+
+### Changed
+- **100% Claude `EpitaxyTurnBox` (`Bu`) live execution step panel parity (`src/css/60-timeline-and-step-plan.css`, `src/js/30-layout-fixes.js`)**:
+  - Locked `[data-testid="step-plan"]` to a clean headerless, `×`-free `12px`-radius (`rounded-card`) list (`#202020` dark / `#F4F3EE` light, `box-shadow: none`): muted `CheckCircleFilled` + `1px` strikethrough completed rows (un-striking on `:hover`), `#EDEDED` / `#191919` spinner + regular-weight `400` active row, `Placeholder` dotted-circle secondary-grey upcoming rows while running (`data-cd-sp-running="1"`), and bright primary remaining rows with borderless hover `+ Add to chat` pills when paused (`data-cd-sp-running="0"`).
+
+### Fixed
+- **Antigravity `2.39.0` Markdown table `⋮` menu overlap & rightmost header clipping (`src/css/40-typography-and-markdown.css`, `src/css/80-titlebar-and-calibration.css`)**:
+  - Eliminated margin conflict between `2.39.0`'s `.md-table-host > .sticky` (`-mb-8`) toolbar and `.md-table-scroll`, disabled desktop `24px` right-edge `mask-image` text fading (preserving rightmost CJK glyphs and Windows 1080p DirectWrite ClearType), unified cell spacing to Claude's `py-2 pr-4` (`8px 16px 8px 0`), reserved a dedicated `36px` right parking bay on `.md-table-host table :is(th, td):last-child`, and vertically centered `[data-testid="markdown-table-menu"]` (`24×24px`, `6px`-radius opaque button) with `+8px` clean clearance from rightmost headers.
+
 ## [1.6.12] - 2026-12-09
 
 Adds a split-pane-safe `<agent-embed>` → Lexical composer 1-click autofill `postMessage` bridge (`cd-fill-composer` / `cd-fill-composer-ack`) so interactive `generative_ui` widgets (such as non-blocking scheduled monitor cards) can populate and focus the conversation composer directly without manual copy-paste, and updates opt-in bilingual companion prompts with CSP-safe `generative_ui` styling and autofill conventions.
@@ -366,6 +385,11 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.12...v1.6.13
+[1.6.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.11...v1.6.12
+[1.6.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.10...v1.6.11
+[1.6.10]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.9...v1.6.10
+[1.6.9]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.8...v1.6.9
 [1.6.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.7...v1.6.8
 [1.6.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6

@@ -4,6 +4,25 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.13] - 2026-12-10
+
+修复 Antigravity `2.39.0` 下 Markdown 表格右上角 `⋮` 菜单按钮压住最右列表头及末列文字右半边被渐隐裁切的问题，将实时任务执行步骤面板（`[data-testid="step-plan"]`）100% 像素级对齐 Claude Desktop `v18.35363.2.0` 原生 `EpitaxyTurnBox`（无顶栏、绝无 `×` 关闭钮、纯中性 CDS 石墨/冷白色阶与暂停态未完成项 `0ms` 单击直填），并将 `cd-fill-composer` 桥接协议升级为三模式（`prefill` 直填 / `send` 当前会话直发 / `new-conversation` 新开会话直填）与 Claude 原版智能前缀替换（`candidates`）。
+
+### 新增
+- **三模式 `cd-fill-composer` 桥接引擎与智能前缀替换（`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`scripts/lint.mjs`、`tests/theme-invariants.test.mjs`）**：
+  - `onEmbedFillMessage` 新增 `computeClaudeSmartFillText`（100% 移植 Claude Desktop 智能前缀替换逻辑：切换选项时自动替换旧前缀并完整保留用户手写补充备注），并在原有 `prefill`（`0ms` 直填草稿）基础上新增 `mode: "send"`（当前窗格 `0ms` 直填并触发发送）与 `mode: "new-conversation"`（`startInNewConversation` 自动新开会话并将任务指令填入新会话输入框）。
+  - 为暂停待续的 `[data-testid="step-plan"]` 未完成步骤行补齐 `0ms` 点击直填（`onStepPlanItemClick` 及覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko` 五语种的 `STEP_PLAN_LABELS` 字典，纳入 `scripts/lint.mjs` 静态门禁；`Ctrl`/`Cmd+单击` 直接发送执行）。
+- **双语配套提示词同步 Claude `v18.35363.2.0` 原生 CDS 三类任务面板规范（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 完整对齐无 `×` 执行步骤面板（卡片 A）、`480px` 透明画布底 `1px` 细框 `Suggested tasks` 建议任务卡（`在此执行` + `#EFEFEF` / `#191919` 纯中性 `启动 | ▾` 双段连体按钮，卡片 B）、以及透明画布底 `1px` 内描边 `Turn Wrap-Up` 收尾小结卡（`28px` 无边框 `rgba(255,255,255,0.14)` 次级胶囊按钮与透明底线框 `Ctrl+↵` 键帽，卡片 C）。
+
+### 优化
+- **执行步骤面板 100% 还原 Claude `EpitaxyTurnBox`（`Bu`）无叉号纯净形态（`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`）**：
+  - 锁定 `[data-testid="step-plan"]` 为无顶栏、无 `×` 号的 `12px` 圆角（`rounded-card`）扁平列表（深色 `#202020` / 浅色 `#F4F3EE`，`box-shadow: none`）：已完成项采用 `CheckCircleFilled` 灰圆对勾 + `1px` 细删除线（`:hover` 悬停取消删除线方便阅读），执行中项采用 `#EDEDED` / `#191919` 纯白转圈 + `400` 常规字重，运行期（`data-cd-sp-running="1"`）后续待执行项采用点状虚线圆 `Placeholder` + `0.57` 次级中性灰字；阶段停下尚余未完成项时（`data-cd-sp-running="0"`）转为 `#EDEDED` / `#191919` 主色亮字，悬停右侧浮现无边框胶囊 `+ 填入对话框`。
+
+### 修复
+- **Antigravity `2.39.0` Markdown 表格右上角 `⋮` 按钮重叠与末列裁切修复（`src/css/40-typography-and-markdown.css`、`src/css/80-titlebar-and-calibration.css`）**：
+  - 消除 `2.39.0` 新增外层 `.md-table-host > .sticky`（`-mb-8`）悬浮菜单栏与内层 `.md-table-scroll` 外边距的顶撞偏移，清除桌面端导致末列汉字右半边发虚被切的 `24px` 渐隐 `mask-image`（同时保护整表 Windows 1080p DirectWrite ClearType 清晰度），统一单元格留白为 Claude 原版 `py-2 pr-4`（`8px 16px 8px 0`），并在 `.md-table-host` 末列预留 `36px` 专属右侧停靠区、将 `[data-testid="markdown-table-menu"]`（`24×24px`、`6px` 圆角实心按钮）垂直居中对齐表头（实测与最右表头文字保持 `+8px` 净间距、零重叠零溢出）。
+
 ## [1.6.12] - 2026-12-09
 
 新增支持分屏隔离的 `<agent-embed>` 内嵌组件 → 底部 Lexical 输入框一键直填 `postMessage` 桥接协议（`cd-fill-composer` / `cd-fill-composer-ack`），让非阻塞定时巡检等 `generative_ui` 交互卡片点击一次即可将指令直接填入当前会话输入框并聚焦光标（免手动复制粘贴），并同步加固双语配套提示词的 `generative_ui` CSP 安全样式与直填规范。
@@ -364,6 +383,11 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.12...v1.6.13
+[1.6.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.11...v1.6.12
+[1.6.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.10...v1.6.11
+[1.6.10]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.9...v1.6.10
+[1.6.9]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.8...v1.6.9
 [1.6.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.7...v1.6.8
 [1.6.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.5...v1.6.6

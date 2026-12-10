@@ -1,6 +1,6 @@
 {
   "name": "suzhe-graphite",
-  "version": "1.6.12",
+  "version": "1.6.13",
   "description": "Neutral graphite design layer and rendering-performance patch for Google Antigravity Desktop: modular build, 5-locale UI support, Overview-priority usage rail, platform-aware 43px title bar, Windows ClearType calibration, offline model-icon fallback, and opt-in bilingual GEMINI.md prompts.",
   "type": "module",
   "license": "Apache-2.0",
