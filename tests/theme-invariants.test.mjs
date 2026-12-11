@@ -256,8 +256,8 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.match(js, /TXT_DOC_LABELS/);
   assert.match(js, /data-cd-txt-collapsed/);
   assert.match(js, /fillPlainTextIntoLexical/);
-  assert.match(js, /computeClaudeSmartFillText/);
-  assert.match(js, /__cdLastCardFill/);
+  assert.match(js, /computeMultiCardComposerFill/);
+  assert.match(js, /__cdCardSlots/);
   assert.match(js, /startInNewConversation/);
   assert.match(js, /STEP_PLAN_LABELS/);
   assert.match(js, /syncStepPlans/);
@@ -479,8 +479,28 @@ test("Antigravity 2.39.0 project-header-container, input-box-bottom-toolbar, win
   assert.match(css, /\[data-testid="holiday-frost-overlay"\]\s*\{\s*display:\s*none\s*!important/);
   assert.match(
     css,
-    /\.surface-composer-card\[data-cd-has-paste-docs="1"\] \[data-testid="voice-start-button"\],\s*html:is\(#cd#cd#cd#cd,\s*\*\) body \.surface-composer-card\[data-cd-has-paste-docs="1"\] \[data-cd-voice-slot="1"\]\s*\{\s*display:\s*none\s*!important/
+    /\.surface-composer-card:is\(\[data-cd-has-paste-docs="1"\],\s*\[data-cd-has-unrecognized-text="1"\]\) \[data-testid="voice-start-button"\]/
   );
+  assert.match(js, /applyTextViaLexicalState/);
+  assert.match(js, /ensureComposerSendReady/);
+  assert.match(js, /cd-embed-align-v1/);
+  assert.match(js, /cd-embed-lifecycle-v1/);
+  assert.match(js, /cd-embed-visibility/);
+  assert.match(js, /cd-embed-preclick/);
+  assert.match(js, /cd-embed-row-handled/);
+  assert.match(js, /computeMultiCardComposerFill/);
+  assert.match(js, /graphite\.handledEmbedActions\.v1/);
+  assert.match(js, /user-input-step/);
+  assert.match(js, /user-message-bubble/);
+  assert.match(js, /data-cd-turn-wrapup/);
+  assert.match(css, /\[data-testid="agent-embed"\]\[data-cd-embed-hidden="1"\]/);
+  assert.match(js, /data-cd-has-unrecognized-text/);
+  const pZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
+  const pEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"), "utf8");
+  assert.doesNotMatch(pZh, /max-w-\[480px\]/);
+  assert.doesNotMatch(pEn, /max-w-\[480px\]/);
+  assert.doesNotMatch(pZh, /次级胶囊按钮/);
+  assert.doesNotMatch(pEn, /secondary pills/);
   assert.match(js, /if \(!sendBtn && !isBusy\)/);
   assert.doesNotMatch(js, /if \(!sendBtn && cancelBtn && !isBusy\)/);
   assert.match(css, /\[data-testid="home-greeting"\]\s*\{[^}]*animation:\s*none\s*!important;[^}]*transition:\s*none\s*!important/);
@@ -490,6 +510,30 @@ test("Antigravity 2.39.0 project-header-container, input-box-bottom-toolbar, win
   assert.match(css, /\[data-testid="ask-question-writein-mic"\]\s*\{\s*display:\s*none\s*!important/);
   assert.doesNotMatch(css, /\[data-cd-ask-writein-row="1"\] > div:not/);
 });
+
+test("v1.6.15 multi-card multi-select, Claude CDS Turn Wrap-Up & Suggested Tasks lifecycle, 2.39.0 historical card auto-hide, and Invalid embed governance", () => {
+  const pZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
+  const pEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"), "utf8");
+
+  assert.match(js, /const fnv1aHex = \(str\) => \{\s*const s = String\(str == null \? "" : str\);/);
+  assert.match(js, /computeMultiCardComposerFill/);
+  assert.match(js, /__cdCardSlots/);
+  assert.match(js, /extractLexicalNodeText/);
+  assert.match(js, /clearLexicalComposer/);
+  assert.match(js, /extractCardIdentityTokens/);
+  assert.match(js, /getFollowingUserTurns/);
+  assert.match(js, /data-cd-task-row/);
+  assert.match(js, /\[data-cd-turn-chip="1"\]\{height:28px!important;min-height:28px!important;padding:0 10px!important;border-radius:8px!important/);
+  assert.match(js, /syncInvalidEmbeds/);
+  assert.match(js, /INVALID_EMBED_LABELS/);
+  assert.match(css, /\[data-cd-invalid-embed-hidden="1"\]/);
+  assert.match(css, /div\.p-2\.border\.border-red-500\.text-red-500\.rounded\.text-sm:not\(\[data-cd-invalid-embed-hidden="1"\]\)/);
+  assert.match(css, /\.cd-inv-file/);
+  assert.match(css, /\.cd-inv-x/);
+  assert.match(pZh, /Invalid embed/);
+  assert.match(pEn, /Invalid embed/);
+});
+
 
 
 

@@ -149,10 +149,123 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] {
   scroll-behavior: auto !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"]),
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > * {
   transition: none !important;
   animation: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"]) {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-sizing: border-box !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-hidden="1"],
+html:is(#cd#cd#cd#cd, *) body [data-cd-invalid-embed-hidden="1"],
+html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"] {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded.text-sm:not([data-cd-invalid-embed-hidden="1"]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="agent-embed-fallback"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: flex-start !important;
+  gap: 7px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 30px !important;
+  margin: 4px 0 0 0 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(20, 20, 19, 0.10) !important;
+  background-color: rgba(20, 20, 19, 0.03) !important;
+  color: #6B6A65 !important;
+  font-family: var(--cd-sans) !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded.text-sm:not([data-cd-invalid-embed-hidden="1"]),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] [data-testid="agent-embed-fallback"] {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.035) !important;
+  color: #9A9890 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-inv-ico {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  opacity: 0.78 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-inv-lbl {
+  white-space: nowrap !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-inv-file {
+  font-family: var(--cd-mono) !important;
+  font-size: 11px !important;
+  line-height: 16px !important;
+  padding: 1px 6px !important;
+  border-radius: 5px !important;
+  border: 0 !important;
+  background-color: rgba(20, 20, 19, 0.055) !important;
+  color: #3D3C38 !important;
+  max-width: 280px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] .cd-inv-file {
+  background-color: rgba(255, 255, 255, 0.065) !important;
+  color: #D5D3CB !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-inv-x {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  margin: 0 -4px 0 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-inv-x:hover {
+  background-color: rgba(20, 20, 19, 0.07) !important;
+  color: #191918 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] .cd-inv-x:hover {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  color: #EDEDED !important;
 }
 
 @keyframes cd-backdrop-in {

@@ -1118,8 +1118,8 @@ html:is(#cd#cd#cd#cd, *) body .cd-paste-tile-rm svg {
   flex-shrink: 0 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body .surface-composer-card[data-cd-has-paste-docs="1"] [data-testid="voice-start-button"],
-html:is(#cd#cd#cd#cd, *) body .surface-composer-card[data-cd-has-paste-docs="1"] [data-cd-voice-slot="1"] {
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card:is([data-cd-has-paste-docs="1"], [data-cd-has-unrecognized-text="1"]) [data-testid="voice-start-button"],
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card:is([data-cd-has-paste-docs="1"], [data-cd-has-unrecognized-text="1"]) [data-cd-voice-slot="1"] {
   display: none !important;
 }
 

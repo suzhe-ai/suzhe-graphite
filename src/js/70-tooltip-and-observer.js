@@ -273,6 +273,26 @@
         if (node.tagName === "IMG" || (node.firstElementChild && node.getElementsByTagName("img").length > 0)) {
           _bus.markAsyncImages && _bus.markAsyncImages(node);
         }
+        if (_bus.evalEmbed) {
+          const mdTid = node.getAttribute("data-testid") || "";
+          if (mdTid === "agent-embed" || mdTid === "agent-embed-iframe" || mdTid === "artifact-dynamic-ui-iframe") {
+            _bus.evalEmbed(mdTid === "agent-embed" ? node : node.parentElement || node);
+          } else if (node.tagName === "IFRAME" || (node.firstElementChild && node.getElementsByTagName("iframe").length > 0)) {
+            const emb = node.closest ? node.closest('[data-testid="agent-embed"]') : null;
+            if (emb) _bus.evalEmbed(emb);
+            else if (node.querySelectorAll) {
+              const embs = node.querySelectorAll('[data-testid="agent-embed"]');
+              for (let e = 0; e < embs.length; e++) _bus.evalEmbed(embs[e]);
+            }
+          }
+        }
+        if (_bus.syncInvalidEmbeds) {
+          if (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) {
+            _bus.syncInvalidEmbeds(node);
+          } else if (node.firstElementChild && node.querySelector("div.border-red-500.text-red-500")) {
+            _bus.syncInvalidEmbeds(node);
+          }
+        }
         if (inMd) continue;
         if (node.classList) {
           if (!settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
@@ -307,15 +327,15 @@
           _bus.tagPortalCards && _bus.tagPortalCards(node);
         }
         if (tid) {
-          if (tid === "user-message") {
+          if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble") {
             layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           } else if (tid === "home-greeting") {
             layoutChanged = true;
             _bus.tagHome && _bus.tagHome();
-          } else if (tid === "agent-embed") {
-            _bus.evalEmbed && _bus.evalEmbed(node);
+          } else if (tid === "agent-embed" || tid === "agent-embed-iframe" || tid === "artifact-dynamic-ui-iframe") {
+            _bus.evalEmbed && _bus.evalEmbed(tid === "agent-embed" ? node : node.parentElement || node);
           } else if (tid === "conversation-view" || tid === "autoscroll-viewport") {
             layoutChanged = true;
             railChanged = true;
@@ -334,11 +354,12 @@
           ) {
             statusChanged = true;
             railChanged = true;
+            if (tid === "input-cancel-button" || tid === "agent-loading") layoutChanged = true;
           }
         }
         if (node.firstElementChild) {
           if (!settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
-          if (node.querySelector('[data-testid="user-message"]')) {
+          if (node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"]')) {
             layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
@@ -352,6 +373,12 @@
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');
             for (let e = 0; e < embeds.length; e++) _bus.evalEmbed(embeds[e]);
+            if (!embeds.length) {
+              const frames = node.querySelectorAll('[data-testid="agent-embed-iframe"]');
+              for (let e = 0; e < frames.length; e++) {
+                if (frames[e].parentElement) _bus.evalEmbed(frames[e].parentElement);
+              }
+            }
           }
           if (!railChanged && node.querySelector('[data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"], [data-testid="input-cancel-button"]')) railChanged = true;
           if (!statusChanged && node.querySelector(STATUS_HIT_SEL)) statusChanged = true;

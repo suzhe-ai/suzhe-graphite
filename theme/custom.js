@@ -2275,9 +2275,738 @@
 (function initLayoutFixes() {
   const viewState = new Map();
   const seenEmbeds = new WeakSet();
+  const executedEmbedPrompts = new Set();
+  const LEDGER_STORAGE_KEY = "graphite.handledEmbedActions.v1";
+  const LEDGER_MAX_ITEMS = 400;
+  const handledLedgerSet = new Set();
+  const handledLedgerList = [];
+  let nextEmbedSlotSeq = 1;
+
+  const fnv1aHex = (str) => {
+    const s = String(str == null ? "" : str);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return "h" + (h >>> 0).toString(16).padStart(8, "0");
+  };
+
+  try {
+    const savedRaw = window.localStorage && window.localStorage.getItem(LEDGER_STORAGE_KEY);
+    if (savedRaw) {
+      const parsed = JSON.parse(savedRaw);
+      if (Array.isArray(parsed)) {
+        for (let i = 0; i < parsed.length && handledLedgerList.length < LEDGER_MAX_ITEMS; i++) {
+          const item = parsed[i];
+          if (typeof item === "string" && /^h[0-9a-f]{8}$/.test(item) && !handledLedgerSet.has(item)) {
+            handledLedgerSet.add(item);
+            handledLedgerList.push(item);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  const recordHandledKey = (rawKey) => {
+    const hash = /^h[0-9a-f]{8}$/.test(rawKey) ? rawKey : fnv1aHex(rawKey);
+    if (handledLedgerSet.has(hash)) return hash;
+    handledLedgerSet.add(hash);
+    handledLedgerList.push(hash);
+    while (handledLedgerList.length > LEDGER_MAX_ITEMS) {
+      const oldest = handledLedgerList.shift();
+      if (oldest) handledLedgerSet.delete(oldest);
+    }
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(LEDGER_STORAGE_KEY, JSON.stringify(handledLedgerList));
+      }
+    } catch {}
+    return hash;
+  };
+
+  const hasHandledKey = (rawKey) => {
+    const hash = /^h[0-9a-f]{8}$/.test(rawKey) ? rawKey : fnv1aHex(rawKey);
+    return handledLedgerSet.has(hash);
+  };
+
+  const getCascadeScopeId = (el) => {
+    const view =
+      el && el.getAttribute && el.getAttribute("data-testid") === "conversation-view"
+        ? el
+        : el && el.closest && el.closest('[data-testid="conversation-view"]');
+    return (view && (view.getAttribute("data-cascade-id") || "").trim()) || "global";
+  };
+
+  const extractBodySignatureSource = (rawInput) => {
+    const clean = stripInjectedEmbedPatches(rawInput);
+    if (!clean) return "";
+    const bIdx = clean.indexOf("<body");
+    const sub = bIdx !== -1 ? clean.slice(bIdx) : clean;
+    return sub.replace(/\s+/g, " ").trim();
+  };
+
+  const getEmbedSigHash = (cid, rawInput) => {
+    const bodySrc = extractBodySignatureSource(rawInput);
+    if (!bodySrc) return "";
+    return fnv1aHex(cid + "|emb|" + bodySrc.length + "|" + bodySrc.slice(0, 2400));
+  };
+
+  const normPromptPrefix = (s) =>
+    String(s == null ? "" : s)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 72);
+
+  const getEmbedThemeMode = () => {
+    const rootMode = document.documentElement && document.documentElement.getAttribute("data-ag-theme-mode");
+    if (rootMode === "light") return "light";
+    if (rootMode === "dark") return "dark";
+    if (document.body) {
+      if (document.body.getAttribute("data-agy-theme") === "light") return "light";
+      if (!document.body.classList.contains("dark") && document.documentElement && !document.documentElement.classList.contains("dark")) {
+        return "light";
+      }
+    }
+    return "dark";
+  };
+
+  const stripInjectedEmbedPatches = (raw) => {
+    if (!raw) return "";
+    let s = raw;
+    const stStart = s.indexOf('<style id="cd-embed-align-v1"');
+    if (stStart !== -1) {
+      const stEnd = s.indexOf("</style>", stStart);
+      if (stEnd !== -1) s = s.slice(0, stStart) + s.slice(stEnd + 8);
+    }
+    const scStart = s.indexOf('<script id="cd-embed-lifecycle-v1">');
+    if (scStart !== -1) {
+      const scEnd = s.indexOf("<" + "/script>", scStart);
+      if (scEnd !== -1) s = s.slice(0, scStart) + s.slice(scEnd + 9);
+    }
+    return s;
+  };
+
+  const hasTurnWrapUpHtml = (rawInput) => {
+    const raw = stripInjectedEmbedPatches(rawInput);
+    if (!raw) return false;
+    if (
+      raw.indexOf("data-turn-next") !== -1 ||
+      raw.indexOf("data-turn-box") !== -1 ||
+      raw.indexOf("next-step-chip") !== -1 ||
+      raw.indexOf("data-chip-prompt") !== -1 ||
+      raw.indexOf("turn-box") !== -1 ||
+      raw.indexOf("wrapup-card") !== -1 ||
+      raw.indexOf('id="cardC"') !== -1 ||
+      raw.indexOf("id='cardC'") !== -1
+    ) {
+      return true;
+    }
+    if (raw.indexOf("cd-fill-composer") !== -1 || raw.indexOf("suzhe-fill-composer") !== -1) {
+      if (
+        raw.indexOf("Ctrl+") !== -1 ||
+        raw.indexOf("Cmd+") !== -1 ||
+        raw.indexOf("\u2318") !== -1 ||
+        raw.indexOf("\u21b5") !== -1 ||
+        raw.indexOf("&crarr;") !== -1
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const hasProposedTasksHtml = (rawInput) => {
+    const raw = stripInjectedEmbedPatches(rawInput);
+    return (
+      !!raw &&
+      (raw.indexOf("data-proposed-task-state") !== -1 ||
+        raw.indexOf("suggested-card") !== -1 ||
+        raw.indexOf('id="cardB"') !== -1 ||
+        raw.indexOf("id='cardB'") !== -1)
+    );
+  };
+
+  const isTurnWrapUpOnlyHtml = (raw) => hasTurnWrapUpHtml(raw) && !hasProposedTasksHtml(raw);
+
+  const isInteractiveActionCardHtml = (rawInput) => {
+    const raw = stripInjectedEmbedPatches(rawInput);
+    if (!raw) return false;
+    return (
+      raw.indexOf("cd-fill-composer") !== -1 ||
+      raw.indexOf("suzhe-fill-composer") !== -1 ||
+      hasTurnWrapUpHtml(raw) ||
+      hasProposedTasksHtml(raw)
+    );
+  };
+
+  const extractCardIdentityTokens = (rawInput) => {
+    const src = extractBodySignatureSource(rawInput);
+    if (!src) return [];
+    const textOnly = src
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ");
+    const tokens = [];
+    const addTok = (t) => {
+      const low = String(t || "").trim().toLowerCase();
+      if (low && tokens.indexOf(low) === -1) tokens.push(low);
+    };
+    const handleWithIdRe = /@([a-zA-Z0-9_]{3,32})\s*\((?:id\s*:\s*)?\d{5,}/gi;
+    let m;
+    while ((m = handleWithIdRe.exec(textOnly)) !== null) {
+      addTok("@" + m[1]);
+    }
+    const numIdRe = /\b\d{7,15}\b/g;
+    while ((m = numIdRe.exec(textOnly)) !== null) {
+      addTok(m[0]);
+    }
+    const orderCodeRe = /\b(?:GEM|CKV|BAL|ORD|TKT)-[A-Z0-9-]{4,20}\b/g;
+    while ((m = orderCodeRe.exec(textOnly)) !== null) {
+      addTok(m[0]);
+    }
+    return tokens;
+  };
+
+  const setEmbedHidden = (embed, hidden) => {
+    if (!embed || embed.nodeType !== 1) return;
+    if (hidden) {
+      if (embed.getAttribute("data-cd-embed-hidden") !== "1") {
+        embed.setAttribute("data-cd-embed-hidden", "1");
+      }
+      const p = embed.parentElement;
+      if (
+        p &&
+        (p.tagName === "P" || p.tagName === "DIV") &&
+        !p.hasAttribute("data-testid") &&
+        !p.hasAttribute("data-markdown-root") &&
+        p.children.length === 1 &&
+        (p.textContent || "").trim() === ""
+      ) {
+        p.setAttribute("data-cd-embed-wrap-hidden", "1");
+      }
+    } else {
+      if (embed.hasAttribute("data-cd-embed-hidden")) embed.removeAttribute("data-cd-embed-hidden");
+      const p = embed.parentElement;
+      if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
+    }
+  };
+
+  const getFollowingUserTurns = (view, embed) => {
+    if (!view || !embed) return [];
+    let steps = view.querySelectorAll('[data-testid="user-input-step"], [data-testid="user-message"]');
+    if (!steps.length) {
+      steps = view.querySelectorAll('[data-testid="user-message-bubble"], [data-testid="user-message-content"]');
+    }
+    const out = [];
+    for (let i = 0; i < steps.length; i++) {
+      if (embed.compareDocumentPosition(steps[i]) & 4) {
+        out.push(steps[i]);
+      }
+    }
+    return out;
+  };
+
+  const collectFollowingUserPrefixes = (view, embed, followingTurns) => {
+    const out = Array.from(executedEmbedPrompts);
+    const turns = followingTurns || getFollowingUserTurns(view, embed);
+    for (let i = 0; i < turns.length; i++) {
+      const rawTxt = String(turns[i].textContent || "");
+      const blocks = rawTxt.split(/\n\s*\n/);
+      for (let b = 0; b < blocks.length; b++) {
+        const pref = normPromptPrefix(blocks[b]);
+        if (pref && out.indexOf(pref) === -1) out.push(pref);
+      }
+      const wholePref = normPromptPrefix(rawTxt);
+      if (wholePref && out.indexOf(wholePref) === -1) out.push(wholePref);
+    }
+    return out;
+  };
+
+  const buildEmbedAlignStyle = (themeMode) =>
+    '<style id="cd-embed-align-v1" data-cd-embed-theme="' +
+    themeMode +
+    '">' +
+    ":root{" +
+    "--cd-tw-ring:rgba(255,255,255,0.10);" +
+    "--cd-tw-pri:rgba(255,255,255,0.93);" +
+    "--cd-tw-sec:rgba(255,255,255,0.57);" +
+    "--cd-tw-ghost-hv:rgba(255,255,255,0.075);" +
+    "--cd-tw-chip-pri:#EFEFEF;" +
+    "--cd-tw-chip-pri-hv:#D7D7D7;" +
+    "--cd-tw-on-pri:#191919;" +
+    "--cd-tw-chip-sec:rgba(255,255,255,0.10);" +
+    "--cd-tw-chip-sec-hv:rgba(255,255,255,0.16);" +
+    "--cd-tw-kbd-line:rgba(25,25,25,0.22);" +
+    "}" +
+    'html[data-cd-theme="light"],html.light,html.is-light{' +
+    "--cd-tw-ring:rgba(0,0,0,0.10);" +
+    "--cd-tw-pri:rgba(0,0,0,0.90);" +
+    "--cd-tw-sec:rgba(0,0,0,0.60);" +
+    "--cd-tw-ghost-hv:rgba(0,0,0,0.05);" +
+    "--cd-tw-chip-pri:#191919;" +
+    "--cd-tw-chip-pri-hv:#3C3C3C;" +
+    "--cd-tw-on-pri:#FFFFFF;" +
+    "--cd-tw-chip-sec:rgba(0,0,0,0.055);" +
+    "--cd-tw-chip-sec-hv:rgba(0,0,0,0.09);" +
+    "--cd-tw-kbd-line:rgba(255,255,255,0.26);" +
+    "}" +
+    "html{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;}" +
+    'body{margin:0!important;padding:1px!important;width:100%!important;max-width:100%!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
+    "body>div,body>section,body>main,body>div>div:only-child{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}" +
+    ".stack{padding:0!important;width:100%!important;max-width:100%!important;}" +
+    '.suggested-card,.wrapup-card,.turn-box,.tasks-card,.task-card,.card,#cardB,#cardC,.stack>div,[data-turn-box],[data-turn-next],[data-cd-turn-wrapup="1"],[class*="max-w-"]{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}' +
+    '[data-cd-dismissed="1"]{display:none!important;height:0!important;margin:0!important;padding:0!important;}' +
+    '[data-cd-turn-wrapup="1"]:not([data-cd-dismissed="1"]){position:relative!important;background:transparent!important;background-color:transparent!important;border:0!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px var(--cd-tw-ring)!important;padding:16px!important;display:flex!important;flex-direction:column!important;gap:12px!important;}' +
+    '[data-cd-turn-wrapup="1"] [data-turn-next]:not([data-cd-turn-top="1"]){padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;}' +
+    '[data-cd-turn-wrapup="1"] [data-cd-turn-top="1"]{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;}' +
+    '[data-cd-turn-recap="1"]{margin:0!important;padding:0!important;font-size:14px!important;line-height:20px!important;font-weight:400!important;color:var(--cd-tw-sec)!important;flex:1 1 auto!important;min-width:0!important;word-break:break-word!important;}' +
+    '[data-cd-turn-ask="1"],[data-cd-turn-ask="1"] strong,[data-cd-turn-ask="1"] b{margin:0!important;padding:0!important;font-size:14px!important;line-height:20px!important;font-weight:400!important;color:var(--cd-tw-pri)!important;word-break:break-word!important;}' +
+    '[data-cd-turn-dismiss="1"]{position:static!important;width:28px!important;height:28px!important;min-width:28px!important;padding:0!important;margin:-4px -6px -4px 0!important;border:0!important;border-radius:8px!important;box-shadow:none!important;background:transparent!important;color:var(--cd-tw-sec)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;flex-shrink:0!important;}' +
+    '[data-cd-turn-dismiss="1"]:hover{background:var(--cd-tw-ghost-hv)!important;color:var(--cd-tw-pri)!important;}' +
+    '[data-cd-turn-chips="1"]{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;margin:0!important;padding:0!important;width:100%!important;}' +
+    '[data-cd-turn-chip="1"]{height:28px!important;min-height:28px!important;padding:0 10px!important;border-radius:8px!important;border:0!important;outline:none!important;box-shadow:none!important;background:var(--cd-tw-chip-sec)!important;color:var(--cd-tw-pri)!important;font-family:inherit!important;font-size:13px!important;line-height:18px!important;font-weight:400!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;cursor:pointer!important;white-space:nowrap!important;max-width:100%!important;}' +
+    '[data-cd-turn-chip="1"]:hover{background:var(--cd-tw-chip-sec-hv)!important;}' +
+    '[data-cd-turn-chip="1"][data-cd-chip-primary="1"]{background:var(--cd-tw-chip-pri)!important;color:var(--cd-tw-on-pri)!important;font-weight:500!important;}' +
+    '[data-cd-turn-chip="1"][data-cd-chip-primary="1"]:hover{background:var(--cd-tw-chip-pri-hv)!important;}' +
+    '[data-cd-turn-chip="1"][data-cd-has-sc="1"]{padding-right:6px!important;}' +
+    ".cd-chip-lbl{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}" +
+    ".cd-sc{display:inline-flex!important;align-items:center!important;gap:2px!important;margin-left:2px!important;flex-shrink:0!important;}" +
+    ".cd-kbd{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:18px!important;min-width:18px!important;padding:0 4px!important;border-radius:4px!important;background:transparent!important;border:1px solid var(--cd-tw-kbd-line)!important;color:inherit!important;font-family:inherit!important;font-size:11px!important;font-weight:500!important;line-height:1!important;box-sizing:border-box!important;}" +
+    ".cd-kbd-sq{width:18px!important;padding:0!important;}" +
+    "</style>";
+
+  const buildEmbedLifecycleScript = (themeMode, cidScope) =>
+    '<script id="cd-embed-lifecycle-v1">' +
+    "(function(){" +
+    'var root=document.documentElement;if(root)root.setAttribute("data-cd-theme",' +
+    JSON.stringify(themeMode) +
+    ");" +
+    "var CID=" +
+    JSON.stringify(cidScope || "global") +
+    ";" +
+    'var X_SVG=\'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>\';' +
+    "var sentHide=false,lastActEl=null;" +
+    "function fnvHex(str){var s=String(str==null?'':str),h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}var x=(h>>>0).toString(16);while(x.length<8)x='0'+x;return 'h'+x;}" +
+    "function normPref(s){return String(s==null?'':s).replace(/\\s+/g,' ').trim().slice(0,72);}" +
+    "function notifyHidden(){if(sentHide)return;sentHide=true;if(document.body)document.body.style.display='none';try{window.parent.postMessage({type:'cd-embed-visibility',hidden:true},'*');}catch(e){}}" +
+    "function hideBox(el){if(!el)return;el.setAttribute('data-cd-dismissed','1');el.style.setProperty('display','none','important');}" +
+    "function isVis(el){if(!el||el.getAttribute('data-cd-dismissed')==='1')return false;var cs=window.getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||el.hidden)return false;var bh=document.body?document.body.getBoundingClientRect().height:0;return bh<=0||el.getBoundingClientRect().height>4;}" +
+    "function isExecWordBtn(b){if(!b)return false;if(b.matches('[data-act=\"here\"],[data-act=\"new\"],.btn-here,.btn-start,.joined-main'))return true;var t=(b.textContent||'').replace(/\\s+/g,' ').trim();return /^(\\u5728\\u6b64\\u6267\\u884c|\\u5728\\u6b64\\u4f1a\\u8bdd\\u6267\\u884c|\\u542f\\u52a8|\\u7acb\\u5373\\u6267\\u884c|Do it here|Start|Run here)$/i.test(t);}" +
+    "function isStartAllBtn(b){if(!b)return false;if(b.matches('#startAllBtn,.sc-start-all,[data-act=\"start-all\"]'))return true;var t=(b.textContent||'').replace(/\\s+/g,' ').trim();return /^(\\u5168\\u90e8\\u542f\\u52a8|\\u5168\\u90e8\\u6267\\u884c|Start all|Run all)$/i.test(t);}" +
+    "function resolveTaskRow(btn){" +
+    "if(!btn||!btn.closest)return null;" +
+    "var ex=btn.closest('[data-cd-task-row=\"1\"],[data-proposed-task-state],.sc-row,.task-row,.task-item,.proposed-row');" +
+    "if(ex){ex.setAttribute('data-cd-task-row','1');return ex;}" +
+    "var btnClusterLen=(btn.parentElement?(btn.parentElement.textContent||'').length:0)+12;" +
+    "var cur=btn.parentElement;" +
+    "while(cur&&cur!==document.body){" +
+    "var p=cur.parentElement;if(!p)break;" +
+    "var sibRows=[],hasBannerSib=false;for(var i=0;i<p.children.length;i++){" +
+    "var ch=p.children[i];if(!isVis(ch))continue;" +
+    "var bs=ch.querySelectorAll('button');var hasEx=false;" +
+    "for(var b=0;b<bs.length;b++){if(isExecWordBtn(bs[b])){hasEx=true;break;}}" +
+    "if(hasEx)sibRows.push(ch);else if(/(\\u5efa\\u8bae\\u4efb\\u52a1|suggested task|\\u5168\\u90e8\\u542f\\u52a8|start all)/i.test(ch.textContent||''))hasBannerSib=true;" +
+    "}" +
+    "if((sibRows.length>=2||hasBannerSib)&&(cur.textContent||'').length>btnClusterLen){" +
+    "for(var s=0;s<sibRows.length;s++)sibRows[s].setAttribute('data-cd-task-row','1');" +
+    "return cur;" +
+    "}" +
+    "cur=p;" +
+    "}" +
+    "return null;" +
+    "}" +
+    "function findTaskRows(scope){" +
+    "var rootEl=scope||document.body;if(!rootEl)return [];" +
+    "var explicit=rootEl.querySelectorAll('[data-cd-task-row=\"1\"]:not([data-cd-dismissed=\"1\"]),[data-proposed-task-state=\"proposed\"],.sc-row:not(.is-sent):not([data-cd-dismissed=\"1\"]),.task-row:not([data-cd-dismissed=\"1\"]),.task-item:not([data-cd-dismissed=\"1\"])');" +
+    "if(explicit.length){var arr=[];for(var i=0;i<explicit.length;i++){if(isVis(explicit[i])){explicit[i].setAttribute('data-cd-task-row','1');arr.push(explicit[i]);}}return arr;}" +
+    "var allBtns=rootEl.querySelectorAll('button');var execBtns=[];" +
+    "for(var j=0;j<allBtns.length;j++){if(isExecWordBtn(allBtns[j])&&isVis(allBtns[j]))execBtns.push(allBtns[j]);}" +
+    "if(execBtns.length<1)return [];" +
+    "var rows=[];" +
+    "for(var k=0;k<execBtns.length;k++){" +
+    "var r=resolveTaskRow(execBtns[k]);" +
+    "if(r&&rows.indexOf(r)===-1&&isVis(r))rows.push(r);" +
+    "}" +
+    "return rows;" +
+    "}" +
+    "function getRowSig(row){" +
+    "if(!row)return '';" +
+    "var dp=normPref(row.getAttribute('data-prompt')||'');" +
+    "if(dp)return dp;" +
+    "var ttl=row.querySelector('.sc-title,.task-title,.title,strong,h3,h4');" +
+    "var raw=ttl?(ttl.textContent||''):(row.textContent||'');" +
+    "return normPref(raw);" +
+    "}" +
+    "function checkRemaining(){" +
+    "if(!document.body){return;}" +
+    "var propRows=findTaskRows(document.body);" +
+    "var tws=document.querySelectorAll('[data-cd-turn-wrapup=\"1\"]');" +
+    "var anyTw=false;for(var i=0;i<tws.length;i++){if(isVis(tws[i]))anyTw=true;}" +
+    "if(propRows.length>0||anyTw)return;" +
+    "var cards=document.querySelectorAll('.suggested-card,#cardB,[data-proposed-task-state],[data-cd-turn-wrapup=\"1\"]');" +
+    "if(cards.length>0){notifyHidden();return;}" +
+    "if(document.body.getBoundingClientRect().height<=6){notifyHidden();}" +
+    "}" +
+    "function syncProposedBanner(card){" +
+    "var host=card||document.querySelector('.suggested-card,#cardB')||document.body;" +
+    "var rem=findTaskRows(host);" +
+    "if(!rem.length){if(card&&card!==document.body)hideBox(card);notifyHidden();return;}" +
+    "var cnt=host.querySelector('#scCount,.sc-banner-title');" +
+    "if(!cnt){var sp=host.querySelectorAll('span,div');for(var i=0;i<sp.length&&i<8;i++){if(/\\d+\\s*(\\u9879\\u5efa\\u8bae\\u4efb\\u52a1|suggested tasks)/i.test((sp[i].textContent||'').trim())&&!sp[i].children.length){cnt=sp[i];break;}}}" +
+    "if(cnt){var txt=cnt.textContent||'';if(/Suggested|task/i.test(txt))cnt.textContent=rem.length>1?(rem.length+' suggested tasks'):'Suggested task';else cnt.textContent=rem.length>1?(rem.length+' \\u9879\\u5efa\\u8bae\\u4efb\\u52a1'):'\\u5efa\\u8bae\\u4efb\\u52a1';}" +
+    "var sa=host.querySelector('#startAllBtn,.sc-start-all,[data-act=\"start-all\"]');" +
+    "if(sa)sa.style.display=rem.length>1?'inline-flex':'none';" +
+    "}" +
+    "function rememberInitialOptionBadges(){" +
+    "if(!document.body)return;" +
+    "var els=document.body.querySelectorAll('span,div,button');" +
+    "for(var i=0;i<els.length;i++){" +
+    "var el=els[i];if(el.children.length>0)continue;" +
+    "var t=(el.textContent||'').trim();" +
+    "if(t==='\\u5355\\u51fb\\u586b\\u5165'||t==='Click to fill'||t==='+ \\u586b\\u5165\\u5bf9\\u8bdd\\u6846'){" +
+    "el.setAttribute('data-cd-init-badge',t);" +
+    "}" +
+    "}" +
+    "}" +
+    "function resolveSubCardInfo(targetEl){" +
+    "if(!document.body)return{subGroup:'sc0',subCardCount:1};" +
+    "var topChildren=[];for(var i=0;i<document.body.children.length;i++){var c=document.body.children[i];if(c.tagName!=='SCRIPT'&&c.tagName!=='STYLE'&&isVis(c))topChildren.push(c);}" +
+    "var container=topChildren.length===1?topChildren[0]:document.body;" +
+    "var subCards=[];" +
+    "if(container!==document.body){" +
+    "var kids=[];for(var j=0;j<container.children.length;j++){var kc=container.children[j];if(kc.tagName!=='SCRIPT'&&kc.tagName!=='STYLE'&&isVis(kc)&&kc.querySelectorAll('button,[onclick],input').length>=2)kids.push(kc);}" +
+    "if(kids.length>=2&&(container.classList.contains('stack')||/@[a-zA-Z0-9_]{3,}|\\u5f85\\u62cd\\u677f/.test(kids[0].textContent||''))){subCards=kids;}" +
+    "}else if(topChildren.length>=2){" +
+    "subCards=topChildren;" +
+    "}" +
+    "if(subCards.length<2){return{subGroup:'sc0',subCardCount:1,box:container};}" +
+    "for(var s=0;s<subCards.length;s++){" +
+    "if(!subCards[s].getAttribute('data-cd-subcard-id'))subCards[s].setAttribute('data-cd-subcard-id','sc'+s);" +
+    "if(targetEl&&subCards[s].contains(targetEl))return{subGroup:subCards[s].getAttribute('data-cd-subcard-id'),subCardCount:subCards.length,box:subCards[s]};" +
+    "}" +
+    "return{subGroup:'sc0',subCardCount:subCards.length,box:subCards[0]};" +
+    "}" +
+    "function resetSubCardSelectionUI(subGroup){" +
+    "var info=resolveSubCardInfo(null);" +
+    "var scope=(subGroup&&document.querySelector('[data-cd-subcard-id=\"'+subGroup+'\"]'))||info.box||document.body;" +
+    "if(!scope)return;" +
+    "var sel=scope.querySelectorAll('.selected,.is-selected,.active,.is-active,.filled,.is-filled,[data-selected=\"true\"],[data-filled=\"1\"]');" +
+    "for(var i=0;i<sel.length;i++){sel[i].classList.remove('selected','is-selected','active','is-active','filled','is-filled');sel[i].removeAttribute('data-selected');sel[i].removeAttribute('data-filled');}" +
+    "var badges=scope.querySelectorAll('[data-cd-init-badge]');" +
+    "for(var b=0;b<badges.length;b++){badges[b].textContent=badges[b].getAttribute('data-cd-init-badge');badges[b].classList.remove('selected','is-selected','active','filled','is-filled');}" +
+    "var allLeaf=scope.querySelectorAll('span,div');" +
+    "for(var k=0;k<allLeaf.length;k++){if(!allLeaf[k].children.length&&/\\u5df2\\u586b\\u5165/.test((allLeaf[k].textContent||'').trim())){allLeaf[k].textContent='\\u5355\\u51fb\\u586b\\u5165';allLeaf[k].style.background='';allLeaf[k].style.color='';allLeaf[k].style.borderColor='';}}" +
+    "}" +
+    "window.addEventListener('click',function(ev){" +
+    "var t=ev.target;if(!t)return;" +
+    "lastActEl=(t.closest&&t.closest('button,[role=\"button\"],[data-act],[data-chip-prompt],.opt,.option,label,[onclick]'))||t;" +
+    "var info=resolveSubCardInfo(lastActEl);" +
+    "try{window.parent.postMessage({type:'cd-embed-preclick',subGroup:info.subGroup,subCardCount:info.subCardCount},'*');}catch(e){}" +
+    "},true);" +
+    "window.addEventListener('keydown',function(ev){" +
+    "if(ev.key!=='Enter')return;" +
+    "var t=ev.target;if(!t)return;" +
+    "lastActEl=t;" +
+    "var info=resolveSubCardInfo(t);" +
+    "try{window.parent.postMessage({type:'cd-embed-preclick',subGroup:info.subGroup,subCardCount:info.subCardCount},'*');}catch(e){}" +
+    "},true);" +
+    "function isDismissBtn(b){" +
+    "if(!b)return false;" +
+    "if(b.matches('[data-turn-dismiss],#dismissC,.icon-x,[data-act=\"dismiss\"]'))return true;" +
+    "var al=(b.getAttribute('aria-label')||b.getAttribute('title')||'').toLowerCase();" +
+    "if(/dismiss|close|\\u5173\\u95ed|\\u5ffd\\u7565/.test(al))return true;" +
+    "var t=(b.textContent||'').trim();" +
+    "return t==='\\u00d7'||t==='\\u2715'||t==='\\u2716'||t==='x'||t==='X'||(t===''&&!!b.querySelector('svg')&&b.getBoundingClientRect().width<=36);" +
+    "}" +
+    "function upgradeTurnWrapUp(){" +
+    "if(!document.body)return;" +
+    "var tw=document.querySelector('[data-turn-box],#cardC,.turn-box,.wrapup-card,[data-turn-next]');" +
+    "if(!tw&&!document.querySelector('[data-proposed-task-state]')){" +
+    "var allBtns=document.querySelectorAll('button');" +
+    "for(var i=0;i<allBtns.length;i++){" +
+    "var bt=allBtns[i];" +
+    "if(bt.matches('[data-testid=\"next-step-chip\"],[data-chip-prompt]')||/(?:Ctrl|Cmd|\\u2318)\\s*\\+?\\s*(?:\\u21b5|\\u23ce|Enter)/i.test(bt.textContent||'')){" +
+    "var cur=bt;while(cur&&cur.parentElement&&cur.parentElement!==document.body&&!cur.parentElement.classList.contains('stack')){cur=cur.parentElement;}" +
+    "tw=cur;break;" +
+    "}" +
+    "}" +
+    "}" +
+    "if(!tw||tw.getAttribute('data-cd-turn-wrapup')==='1')return;" +
+    "tw.setAttribute('data-cd-turn-wrapup','1');" +
+    "var btns=Array.prototype.slice.call(tw.querySelectorAll('button'));" +
+    "var dis=null,chips=[];" +
+    "for(var j=0;j<btns.length;j++){if(!dis&&isDismissBtn(btns[j]))dis=btns[j];else chips.push(btns[j]);}" +
+    "if(dis){dis.setAttribute('data-cd-turn-dismiss','1');dis.style.position='';dis.style.top='';dis.style.right='';dis.innerHTML=X_SVG;dis.addEventListener('click',function(ev){ev.stopPropagation();hideBox(tw);checkRemaining();});}" +
+    "var chipsRow=chips.length?chips[0].parentElement:null;" +
+    "if(chipsRow)chipsRow.setAttribute('data-cd-turn-chips','1');" +
+    "var isMac=/mac|iphone|ipad|ipod/i.test(navigator.userAgent||'');" +
+    "var modLbl=isMac?'\\u2318':'Ctrl';" +
+    "for(var c=0;c<chips.length;c++){" +
+    "var ch=chips[c];ch.setAttribute('data-cd-turn-chip','1');" +
+    "if(c===0){" +
+    "ch.setAttribute('data-cd-chip-primary','1');" +
+    "var kbds=ch.querySelectorAll('kbd,.kbd,.kbd-row,.cd-sc,[data-cds=\"Shortcut\"]');" +
+    "for(var k=0;k<kbds.length;k++)kbds[k].remove();" +
+    "var rawLbl=(ch.textContent||'').replace(/\\s*(?:Ctrl|Cmd|\\u2318|\\u2303)\\s*\\+?\\s*(?:\\u21b5|\\u23ce|Enter)\\s*$/i,'').trim();" +
+    "if(rawLbl){ch.setAttribute('data-cd-has-sc','1');ch.innerHTML='<span class=\"cd-chip-lbl\"></span><span class=\"cd-sc\" aria-hidden=\"true\"><kbd class=\"cd-kbd\">'+modLbl+'</kbd><kbd class=\"cd-kbd cd-kbd-sq\">\\u21b5</kbd></span>';ch.querySelector('.cd-chip-lbl').textContent=rawLbl;}" +
+    "}" +
+    "(function(chipRef){chipRef.addEventListener('click',function(ev){if(ev.ctrlKey||ev.metaKey)return;window.setTimeout(function(){hideBox(tw);checkRemaining();},0);});})(ch);" +
+    "}" +
+    "var recapEl=tw.querySelector('[data-turn-recap],.tb-recap,.recap');" +
+    "var askEl=tw.querySelector('[data-turn-ask],.tb-ask,.ask,.question');" +
+    "if(!recapEl&&!askEl){" +
+    "var cands=tw.querySelectorAll('p,div,h1,h2,h3,h4');var leaves=[];" +
+    "for(var m=0;m<cands.length;m++){" +
+    "var el=cands[m];" +
+    "if(el===tw||el===chipsRow||(chipsRow&&(el.contains(chipsRow)||chipsRow.contains(el)))||(dis&&dis.contains(el)))continue;" +
+    "var hasBlockChild=false;for(var q=0;q<el.children.length;q++){var tag=el.children[q].tagName;if((tag==='P'||tag==='DIV')&&el.children[q]!==dis&&(el.children[q].textContent||'').trim()){hasBlockChild=true;break;}}" +
+    "if(!hasBlockChild&&(el.textContent||'').trim())leaves.push(el);" +
+    "}" +
+    "if(leaves.length>=2){recapEl=leaves[0];askEl=leaves[1];}else if(leaves.length===1){askEl=leaves[0];}" +
+    "}" +
+    "if(recapEl)recapEl.setAttribute('data-cd-turn-recap','1');" +
+    "if(askEl)askEl.setAttribute('data-cd-turn-ask','1');" +
+    "var leadEl=recapEl||askEl;" +
+    "if(dis&&leadEl){" +
+    "var lp=leadEl.parentElement;" +
+    "if(lp&&lp!==tw&&lp.contains(dis)){lp.setAttribute('data-cd-turn-top','1');}else{" +
+    "var topWrap=document.createElement('div');topWrap.setAttribute('data-cd-turn-top','1');" +
+    "leadEl.parentElement.insertBefore(topWrap,leadEl);topWrap.appendChild(leadEl);topWrap.appendChild(dis);" +
+    "}" +
+    "}" +
+    "}" +
+    "function bindProposedTasks(){" +
+    "if(!document.body||document.body.getAttribute('data-cd-prop-bound')==='1')return;" +
+    "document.body.setAttribute('data-cd-prop-bound','1');" +
+    "document.addEventListener('click',function(ev){" +
+    "var t=ev.target;if(!t||!t.closest)return;" +
+    "var disRowBtn=t.closest('[data-act=\"dismiss\"],.sc-row .icon-x');" +
+    "if(!disRowBtn){var b=t.closest('button');if(b&&isDismissBtn(b)&&!b.closest('[data-cd-turn-wrapup=\"1\"]'))disRowBtn=b;}" +
+    "if(disRowBtn){" +
+    "var row=resolveTaskRow(disRowBtn)||disRowBtn.closest('[data-proposed-task-state],.sc-row,.task-row');" +
+    "if(row){var sig=getRowSig(row);if(sig){try{window.parent.postMessage({type:'cd-embed-row-handled',rowSig:sig},'*');}catch(e){}}window.setTimeout(function(){if(row.isConnected)row.remove();syncProposedBanner(null);},0);}" +
+    "}" +
+    "});" +
+    "}" +
+    "function handleExecAck(d){" +
+    "if(d.id==='start-all'||isStartAllBtn(lastActEl)){notifyHidden();return;}" +
+    "var tw=lastActEl&&lastActEl.closest&&lastActEl.closest('[data-cd-turn-wrapup=\"1\"]');" +
+    "if(tw){hideBox(tw);checkRemaining();return;}" +
+    "var row=resolveTaskRow(lastActEl);" +
+    "if(row){" +
+    "var sig=getRowSig(row)||normPref(d.promptPrefix||'');" +
+    "if(sig){try{window.parent.postMessage({type:'cd-embed-row-handled',rowSig:sig},'*');}catch(e){}}" +
+    "hideBox(row);if(row.parentElement)row.remove();" +
+    "syncProposedBanner(null);" +
+    "return;" +
+    "}" +
+    "notifyHidden();" +
+    "}" +
+    "function boot(){rememberInitialOptionBadges();upgradeTurnWrapUp();bindProposedTasks();window.setTimeout(function(){try{window.dispatchEvent(new Event('resize'));}catch(e){}checkRemaining();},20);}" +
+    "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();" +
+    "window.addEventListener('message',function(ev){" +
+    "var d=ev&&ev.data;if(!d||typeof d!=='object')return;" +
+    "if(d.type==='cd-fill-composer-ack'){" +
+    "if(d.mode==='send'||d.mode==='new-conversation'){handleExecAck(d);return;}" +
+    "if(d.mode==='toggled-off'){window.setTimeout(function(){resetSubCardSelectionUI(d.subGroup||'sc0');},0);return;}" +
+    "return;" +
+    "}" +
+    "if(d.type!=='cd-embed-sync-state')return;" +
+    "if(d.theme&&root)root.setAttribute('data-cd-theme',d.theme);" +
+    "if(d.hasFollowingTurn||d.isBusy){var tws=document.querySelectorAll('[data-cd-turn-wrapup=\"1\"]');for(var i=0;i<tws.length;i++)hideBox(tws[i]);}" +
+    "var rows=findTaskRows(document.body);var touched=false;" +
+    "var usedP=Array.isArray(d.usedPrefixes)?d.usedPrefixes:[];" +
+    "var usedH=Array.isArray(d.handledHashes)?d.handledHashes:[];" +
+    "if(rows.length&&(usedP.length||usedH.length)){" +
+    "for(var r=0;r<rows.length;r++){" +
+    "var rowEl=rows[r];var p=normPref(rowEl.getAttribute('data-prompt')||'');var rs=getRowSig(rowEl);" +
+    "var hit=(p&&usedP.indexOf(p)!==-1)||(rs&&usedP.indexOf(rs)!==-1)||(rs&&usedH.indexOf(fnvHex(CID+'|row|'+rs))!==-1)||(p&&usedH.indexOf(fnvHex(CID+'|row|'+p))!==-1);" +
+    "if(hit){hideBox(rowEl);if(rowEl.parentElement)rowEl.remove();touched=true;}" +
+    "}" +
+    "}" +
+    "if(touched)syncProposedBanner(null);else checkRemaining();" +
+    "});" +
+    "})();" +
+    "<" +
+    "/script>";
+
+  const syncEmbedLifecycleForView = (view, singleEmbed) => {
+    if (!view) return;
+    if (!singleEmbed) syncInvalidEmbeds(view);
+    const isBusy = !!view.querySelector(
+      '[data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="input-cancel-button"], [data-testid="agent-loading"]'
+    );
+    const cid = getCascadeScopeId(view);
+    const themeMode = getEmbedThemeMode();
+    const allViewEmbeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    const embeds = singleEmbed ? [singleEmbed] : allViewEmbeds;
+    for (let i = 0; i < embeds.length; i++) {
+      const embed = embeds[i];
+      if (!embed) continue;
+      if (embed._cdForceHidden) {
+        setEmbedHidden(embed, true);
+        continue;
+      }
+      const frame = embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
+      let raw = "";
+      try {
+        raw = (frame && (frame.srcdoc || frame.getAttribute("srcdoc"))) || "";
+      } catch {}
+      if (!raw || !isInteractiveActionCardHtml(raw)) continue;
+      const embedSigHash = getEmbedSigHash(cid, raw);
+      if (embedSigHash && hasHandledKey(embedSigHash)) {
+        embed._cdForceHidden = true;
+        setEmbedHidden(embed, true);
+        continue;
+      }
+      const followingTurns = getFollowingUserTurns(view, embed);
+      const followingTurn = followingTurns.length > 0;
+      if (isTurnWrapUpOnlyHtml(raw)) {
+        if (followingTurn) {
+          embed._cdForceHidden = true;
+          if (embedSigHash) recordHandledKey(embedSigHash);
+          setEmbedHidden(embed, true);
+          continue;
+        }
+        if (isBusy) {
+          setEmbedHidden(embed, true);
+          continue;
+        }
+        if (!embed._cdForceHidden && embed.hasAttribute("data-cd-embed-hidden")) {
+          setEmbedHidden(embed, false);
+        }
+      } else if (hasProposedTasksHtml(raw)) {
+        let hasNewerActionEmbed = false;
+        for (let k = allViewEmbeds.length - 1; k >= 0; k--) {
+          const other = allViewEmbeds[k];
+          if (other === embed) break;
+          if (embed.compareDocumentPosition(other) & 4) {
+            const ofr = other.querySelector("iframe");
+            const oraw = (ofr && (ofr.srcdoc || ofr.getAttribute("srcdoc"))) || "";
+            if (isInteractiveActionCardHtml(oraw)) {
+              hasNewerActionEmbed = true;
+              break;
+            }
+          }
+        }
+        if (followingTurns.length >= 2 || (followingTurn && hasNewerActionEmbed)) {
+          embed._cdForceHidden = true;
+          setEmbedHidden(embed, true);
+          continue;
+        }
+      } else {
+        if (followingTurns.length >= 2) {
+          embed._cdForceHidden = true;
+          setEmbedHidden(embed, true);
+          continue;
+        }
+        if (followingTurns.length === 1) {
+          const replyLower = String(followingTurns[0].textContent || "").toLowerCase();
+          const idTokens = extractCardIdentityTokens(raw);
+          let matchedOwn = false;
+          for (let t = 0; t < idTokens.length; t++) {
+            if (replyLower.indexOf(idTokens[t]) !== -1) {
+              matchedOwn = true;
+              break;
+            }
+          }
+          const replyTargetsSpecificId =
+            /\b\d{7,15}\b/.test(replyLower) || /\b(?:gem|ckv|bal|ord|tkt)-[a-z0-9-]{4,20}\b/.test(replyLower);
+          if (matchedOwn || !idTokens.length || !replyTargetsSpecificId) {
+            embed._cdForceHidden = true;
+            if (embedSigHash) recordHandledKey(embedSigHash);
+            setEmbedHidden(embed, true);
+            continue;
+          }
+        }
+      }
+      if (frame && frame.contentWindow) {
+        const usedPrefixes = collectFollowingUserPrefixes(view, embed, followingTurns);
+        try {
+          frame.contentWindow.postMessage(
+            {
+              type: "cd-embed-sync-state",
+              hasFollowingTurn: followingTurn,
+              isBusy,
+              usedPrefixes,
+              handledHashes: handledLedgerList,
+              theme: themeMode
+            },
+            "*"
+          );
+        } catch {}
+      }
+    }
+  };
+
+  const patchCardFrameSrcdoc = (frame) => {
+    if (!frame || frame.nodeType !== 1) return;
+    let raw = "";
+    try {
+      raw = frame.srcdoc || frame.getAttribute("srcdoc") || "";
+    } catch {}
+    if (!raw || raw.indexOf("cd-embed-align-v1") !== -1) return;
+    if (
+      raw.indexOf("cd-fill-composer") === -1 &&
+      raw.indexOf("suzhe-fill-composer") === -1 &&
+      raw.indexOf("data-proposed-task-state") === -1 &&
+      raw.indexOf("data-turn-next") === -1 &&
+      raw.indexOf("data-turn-box") === -1 &&
+      raw.indexOf("next-step-chip") === -1
+    ) {
+      return;
+    }
+    const themeMode = getEmbedThemeMode();
+    const cidScope = getCascadeScopeId(frame);
+    const styleBlock = buildEmbedAlignStyle(themeMode);
+    const scriptBlock = buildEmbedLifecycleScript(themeMode, cidScope);
+    const closeHead = raw.indexOf("</head>");
+    let patched =
+      closeHead !== -1
+        ? raw.slice(0, closeHead) + styleBlock + raw.slice(closeHead)
+        : styleBlock + raw;
+    const closeBody = patched.lastIndexOf("</body>");
+    patched =
+      closeBody !== -1
+        ? patched.slice(0, closeBody) + scriptBlock + patched.slice(closeBody)
+        : patched + scriptBlock;
+    try {
+      frame.srcdoc = patched;
+    } catch {}
+  };
+
+  const normalizeClaudeCardEmbed = (embed) => {
+    if (!embed || !embed.querySelector) return;
+    const view = embed.closest && embed.closest('[data-testid="conversation-view"]');
+    const frame = embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
+    if (!frame) return;
+    patchCardFrameSrcdoc(frame);
+    if (view) syncEmbedLifecycleForView(view, embed);
+    if (!frame._cdAlignBound) {
+      frame._cdAlignBound = true;
+      frame.addEventListener("load", () => {
+        patchCardFrameSrcdoc(frame);
+        const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
+        if (v) syncEmbedLifecycleForView(v, embed);
+      });
+      window.requestAnimationFrame(() => {
+        patchCardFrameSrcdoc(frame);
+        const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
+        if (v) syncEmbedLifecycleForView(v, embed);
+      });
+    }
+  };
 
   const evalEmbeds = (root) => {
-    root.querySelectorAll('[data-testid="agent-embed"]').forEach((embed) => {
+    const scope = root && root.querySelectorAll ? root : document;
+    const list =
+      root && root.nodeType === 1 && root.getAttribute && root.getAttribute("data-testid") === "agent-embed"
+        ? [root]
+        : scope.querySelectorAll('[data-testid="agent-embed"]');
+    list.forEach((embed) => {
+      normalizeClaudeCardEmbed(embed);
       const vp = embed.closest('[data-testid="autoscroll-viewport"]');
       if (!vp) return;
       const room = vp.getBoundingClientRect().right - embed.getBoundingClientRect().right;
@@ -2821,7 +3550,12 @@
     state.onFocusOut = () => flushAll();
     state.onInputSync = () => {
       const card = state.lexEl && state.lexEl.closest && state.lexEl.closest(".surface-composer-card");
-      if (card && card.getAttribute("data-cd-has-paste-docs") === "1") {
+      if (
+        card &&
+        (card.getAttribute("data-cd-has-paste-docs") === "1" ||
+          card.getAttribute("data-cd-has-unrecognized-text") === "1" ||
+          !card.querySelector('[data-testid="send-button"]'))
+      ) {
         requestAnimationFrame(() => {
           if (card.isConnected) syncPasteDocStrip(card, state.lexEl);
         });
@@ -2981,6 +3715,119 @@
 
   const getStepPlanCopy = () => STEP_PLAN_LABELS[getTxtLocale()] || STEP_PLAN_LABELS.en;
 
+  const INVALID_EMBED_LABELS = {
+    en: { unavailable: "Inline preview unavailable", dismiss: "Dismiss" },
+    "zh-CN": { unavailable: "内嵌预览未加载", dismiss: "关闭" },
+    "zh-TW": { unavailable: "內嵌預覽未載入", dismiss: "關閉" },
+    ja: { unavailable: "埋め込みプレビュー未読込", dismiss: "閉じる" },
+    ko: { unavailable: "인라인 미리보기 로드 안 됨", dismiss: "닫기" }
+  };
+
+  const getInvalidEmbedCopy = () => INVALID_EMBED_LABELS[getTxtLocale()] || INVALID_EMBED_LABELS.en;
+
+  const INV_EMBED_SEL = "div.p-2.border.border-red-500.text-red-500.rounded.text-sm";
+  const TRANSIENT_EMBED_SRC_RE =
+    /(?:wrap[-_]?up|turn[-_]?next|turn[-_]?box|suggest|proposed|next[-_]?step|follow[-_]?up|decision|patrol|card[-_]?[bc]|todo|action[-_]?card|autofill|prompt[-_]?card)/i;
+  const INV_WIDGET_SVG =
+    '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.6" width="11.6" height="10.8" rx="2.2"/><path d="M2.4 6h11.2"/><circle cx="4.6" cy="4.3" r="0.6" fill="currentColor" stroke="none"/><circle cx="6.6" cy="4.3" r="0.6" fill="currentColor" stroke="none"/></svg>';
+  const INV_X_SVG =
+    '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+
+  const setInvalidEmbedHidden = (el, hidden) => {
+    if (!el || el.nodeType !== 1) return;
+    if (hidden) {
+      if (el.getAttribute("data-cd-invalid-embed-hidden") !== "1") {
+        el.setAttribute("data-cd-invalid-embed-hidden", "1");
+      }
+      const p = el.parentElement;
+      if (
+        p &&
+        (p.tagName === "P" || p.tagName === "DIV") &&
+        !p.hasAttribute("data-testid") &&
+        !p.hasAttribute("data-markdown-root") &&
+        p.children.length === 1
+      ) {
+        p.setAttribute("data-cd-embed-wrap-hidden", "1");
+      }
+    } else {
+      if (el.hasAttribute("data-cd-invalid-embed-hidden")) el.removeAttribute("data-cd-invalid-embed-hidden");
+      const p = el.parentElement;
+      if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
+    }
+  };
+
+  const syncInvalidEmbeds = (root) => {
+    const scope = root && root.nodeType === 1 ? root : document;
+    const list =
+      scope.matches && scope.matches(INV_EMBED_SEL)
+        ? [scope]
+        : scope.querySelectorAll
+          ? scope.querySelectorAll(INV_EMBED_SEL)
+          : [];
+    if (!list.length) return;
+    const locale = getTxtLocale();
+    const copy = getInvalidEmbedCopy();
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i];
+      const view = el.closest && el.closest('[data-testid="conversation-view"]');
+      if (!view) continue;
+      if (el.getAttribute("data-cd-invalid-embed") !== "1") {
+        const origText = String(el.textContent || "").trim();
+        if (!/^Invalid embed:/i.test(origText)) continue;
+        const rawDetail = origText.replace(/^Invalid embed:\s*/i, "").trim();
+        const srcPart =
+          rawDetail.replace(/\s*\((?:Failed to read|ENOENT|Error|Not found|Invalid)[^()]*\)\s*$/i, "").trim() ||
+          rawDetail;
+        const baseName = srcPart.split(/[\\/]/).pop().split(/[?#]/)[0].trim() || "widget.html";
+        el.setAttribute("data-cd-orig-inv-text", origText);
+        el.setAttribute("data-cd-inv-src", srcPart);
+        el.setAttribute("data-cd-inv-base", baseName);
+        el.setAttribute("data-cd-invalid-embed", "1");
+      }
+      const srcPart = el.getAttribute("data-cd-inv-src") || "";
+      const baseName = el.getAttribute("data-cd-inv-base") || "widget.html";
+      const cid = getCascadeScopeId(view);
+      const invKey = cid + "|inv|" + srcPart;
+      const shouldHide =
+        !srcPart ||
+        TRANSIENT_EMBED_SRC_RE.test(srcPart) ||
+        hasHandledKey(invKey) ||
+        getFollowingUserTurns(view, el).length > 0;
+      if (shouldHide) {
+        setInvalidEmbedHidden(el, true);
+        continue;
+      }
+      setInvalidEmbedHidden(el, false);
+      if (el.getAttribute("data-cd-inv-lang") !== locale || !el.querySelector(".cd-inv-lbl")) {
+        el.setAttribute("data-cd-inv-lang", locale);
+        el.innerHTML =
+          '<span class="cd-inv-ico">' +
+          INV_WIDGET_SVG +
+          "</span>" +
+          '<span class="cd-inv-lbl">' +
+          escHtml(copy.unavailable) +
+          "</span>" +
+          '<code class="cd-inv-file">' +
+          escHtml(baseName) +
+          "</code>" +
+          '<button type="button" class="cd-inv-x" aria-label="' +
+          escHtml(copy.dismiss) +
+          '">' +
+          INV_X_SVG +
+          "</button>";
+        const xBtn = el.querySelector(".cd-inv-x");
+        if (xBtn) {
+          xBtn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            recordHandledKey(invKey);
+            setInvalidEmbedHidden(el, true);
+          });
+        }
+      }
+    }
+  };
+
   const escHtml = (v) =>
     String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -3080,8 +3927,99 @@
     }
   };
 
+  const makeLexicalParagraphObj = (line) => ({
+    children: line
+      ? [
+          {
+            detail: 0,
+            format: 0,
+            mode: "normal",
+            style: "",
+            text: line,
+            type: "text",
+            version: 1
+          }
+        ]
+      : [],
+    direction: "ltr",
+    format: "",
+    indent: 0,
+    textFormat: 0,
+    textStyle: "paragraph",
+    type: "paragraph",
+    version: 1
+  });
+
+  const buildLexicalParagraphObjs = (rawText) => {
+    const lines = String(rawText == null ? "" : rawText).replace(/\r\n?/g, "\n").split("\n");
+    if (!lines.length) return [makeLexicalParagraphObj("")];
+    const out = [];
+    for (let i = 0; i < lines.length; i++) out.push(makeLexicalParagraphObj(lines[i]));
+    return out;
+  };
+
+  const buildLexicalRootObj = (paragraphs) => ({
+    root: {
+      children: paragraphs && paragraphs.length ? paragraphs : [makeLexicalParagraphObj("")],
+      direction: "ltr",
+      format: "",
+      indent: 0,
+      type: "root",
+      version: 1
+    }
+  });
+
+  const hasSerializedContent = (rootChildren) => {
+    if (!Array.isArray(rootChildren)) return false;
+    for (let i = 0; i < rootChildren.length; i++) {
+      const p = rootChildren[i];
+      const ch = p && p.children;
+      if (Array.isArray(ch) && ch.length > 0) {
+        for (let j = 0; j < ch.length; j++) {
+          const n = ch[j];
+          if (!n) continue;
+          if (n.type !== "text" || (typeof n.text === "string" && n.text.length > 0)) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const applyTextViaLexicalState = (ed, textVal, mode) => {
+    if (!ed || typeof ed.parseEditorState !== "function" || typeof ed.setEditorState !== "function") {
+      return false;
+    }
+    try {
+      const curSt = typeof ed.getEditorState === "function" ? ed.getEditorState() : ed._editorState;
+      if (curSt && typeof curSt.isEmpty === "function" && curSt.isEmpty()) {
+        const seed = ed.parseEditorState(JSON.stringify(buildLexicalRootObj([makeLexicalParagraphObj("")])));
+        ed.setEditorState(seed);
+      }
+      const added = buildLexicalParagraphObjs(textVal);
+      let nextObj = null;
+      if (mode !== "replace") {
+        const latestSt = typeof ed.getEditorState === "function" ? ed.getEditorState() : ed._editorState;
+        const curJson = latestSt && typeof latestSt.toJSON === "function" ? latestSt.toJSON() : null;
+        const curChildren = curJson && curJson.root && Array.isArray(curJson.root.children) ? curJson.root.children : null;
+        if (curChildren && hasSerializedContent(curChildren)) {
+          curJson.root.children = mode === "prepend" ? added.concat(curChildren) : curChildren.concat(added);
+          nextObj = curJson;
+        }
+      }
+      if (!nextObj) nextObj = buildLexicalRootObj(added);
+      const parsed = ed.parseEditorState(JSON.stringify(nextObj));
+      ed.setEditorState(parsed);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const insertPlainTextIntoLexical = (lexEl, textToInsert, prepend) => {
     const ed = lexEl && lexEl.__lexicalEditor;
+    if (applyTextViaLexicalState(ed, textToInsert, prepend ? "prepend" : "append")) {
+      return true;
+    }
     if (ed && typeof ed.update === "function" && ed._nodes && typeof ed._nodes.get === "function") {
       const pEntry = ed._nodes.get("paragraph");
       const tEntry = ed._nodes.get("text");
@@ -3169,18 +4107,62 @@
     if (!docs.length) {
       if (strip) strip.remove();
       if (card.hasAttribute("data-cd-has-paste-docs")) card.removeAttribute("data-cd-has-paste-docs");
+      const sendBtnNow = card.querySelector('[data-testid="send-button"]');
+      const isBusyNow = !!card.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]');
+      const rawLexTxt = lexEl
+        ? String(lexEl.innerText || lexEl.textContent || "").replace(/\u200B/g, "").trim()
+        : "";
+      const needOrphanSend = !sendBtnNow && !isBusyNow && rawLexTxt.length > 0;
+      if (needOrphanSend && actionsWrap) {
+        if (card.getAttribute("data-cd-has-unrecognized-text") !== "1") {
+          card.setAttribute("data-cd-has-unrecognized-text", "1");
+        }
+        const cancelBtn0 = actionsWrap.querySelector('[data-testid="input-cancel-button"], button[data-tooltip-id="input-send-button-cancel-tooltip"]');
+        const voiceBtn0 = actionsWrap.querySelector('[data-testid="voice-start-button"]');
+        const voiceSlot0 =
+          voiceBtn0 && voiceBtn0.parentElement && voiceBtn0.parentElement !== actionsWrap && voiceBtn0.parentElement.tagName === "SPAN"
+            ? voiceBtn0.parentElement
+            : null;
+        if (voiceSlot0 && voiceSlot0.getAttribute("data-cd-voice-slot") !== "1") {
+          voiceSlot0.setAttribute("data-cd-voice-slot", "1");
+        }
+        let qBtn0 = actionsWrap.querySelector(".cd-paste-queue-send-btn");
+        const refNode0 = cancelBtn0 || voiceSlot0 || voiceBtn0;
+        const hostBox0 = (refNode0 && refNode0.parentElement) || actionsWrap;
+        if (!qBtn0) {
+          qBtn0 = document.createElement("button");
+          qBtn0.type = "button";
+          qBtn0.className = "cd-paste-queue-send-btn";
+          qBtn0.setAttribute("aria-label", "Send message");
+          qBtn0.setAttribute("data-ag-plugin-ui", "1");
+          qBtn0.setAttribute("data-cd-paste-qsend", "1");
+          qBtn0.innerHTML = TXT_SVG_SEND;
+        }
+        if (cancelBtn0 && cancelBtn0.parentElement === hostBox0) {
+          if (qBtn0.nextSibling !== cancelBtn0) hostBox0.insertBefore(qBtn0, cancelBtn0);
+        } else if (qBtn0.parentElement !== hostBox0) {
+          hostBox0.appendChild(qBtn0);
+        }
+        return;
+      }
+      if (card.hasAttribute("data-cd-has-unrecognized-text")) {
+        card.removeAttribute("data-cd-has-unrecognized-text");
+      }
       const qBtn = actionsWrap && actionsWrap.querySelector(".cd-paste-queue-send-btn");
       if (qBtn) qBtn.remove();
       const sendBtn = card.querySelector('[data-testid="send-button"][data-cd-paste-ready="1"]');
       if (sendBtn) {
         sendBtn.removeAttribute("data-cd-paste-ready");
-        const editorEmpty = !lexEl || !/\S/.test(lexEl.textContent || "");
+        const editorEmpty = !rawLexTxt;
         const hasNativeAtt = !!card.querySelector('[data-testid="input-attachment"]');
         if (editorEmpty && !hasNativeAtt) sendBtn.disabled = true;
       }
       return;
     }
 
+    if (card.hasAttribute("data-cd-has-unrecognized-text")) {
+      card.removeAttribute("data-cd-has-unrecognized-text");
+    }
     if (card.getAttribute("data-cd-has-paste-docs") !== "1") card.setAttribute("data-cd-has-paste-docs", "1");
     let nativeAttHost = null;
     if (attWrapsArg && attWrapsArg.length) {
@@ -3451,8 +4433,16 @@
       ev.stopPropagation();
       const card = qSendBtn.closest(".surface-composer-card");
       const lexEl = card && card.querySelector('[data-lexical-editor="true"]');
-      if (!card || !lexEl || !getScopeDocs(card).length) return;
-      commitPastedDocsToEditor(card, lexEl);
+      if (!card || !lexEl) return;
+      const hasDocs = getScopeDocs(card).length > 0;
+      const existingTxt = String(lexEl.innerText || lexEl.textContent || "").replace(/\u200B/g, "").trim();
+      if (!hasDocs && !existingTxt) return;
+      if (hasDocs) {
+        commitPastedDocsToEditor(card, lexEl);
+      } else {
+        fillPlainTextIntoLexical(lexEl, existingTxt, true);
+        flushAllPatchedEditors();
+      }
       lexEl.focus();
       const fireNativeOrEnter = (triesLeft) => {
         const liveSend = card.querySelector('[data-testid="send-button"]:not(:disabled):not([aria-disabled="true"])');
@@ -3822,6 +4812,10 @@
       return okAppend;
     }
     const ed = lexEl.__lexicalEditor;
+    if (applyTextViaLexicalState(ed, cleanText, "replace")) {
+      placeCaretAtLexicalEnd(lexEl);
+      return true;
+    }
     if (ed && typeof ed.update === "function" && ed._nodes && typeof ed._nodes.get === "function") {
       const pEntry = ed._nodes.get("paragraph");
       const tEntry = ed._nodes.get("text");
@@ -3904,7 +4898,7 @@
   const resolveEmbedFrame = (srcWin) => {
     if (!srcWin || srcWin === window) return null;
     const frames = document.querySelectorAll(
-      '[data-testid="agent-embed-iframe"], [data-testid="agent-embed"] iframe, [data-testid="conversation-view"] iframe, [data-testid*="artifact"] iframe'
+      '[data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], [data-testid="agent-embed"] iframe, [data-testid="conversation-view"] iframe, [data-testid*="artifact"] iframe'
     );
     let parentWin = null;
     try {
@@ -3933,47 +4927,197 @@
     return allLex[0] || null;
   };
 
+  const extractLexicalNodeText = (node) => {
+    if (!node || typeof node !== "object") return "";
+    if (node.type === "linebreak") return "\n";
+    if (node.type === "tab") return "\t";
+    if (typeof node.text === "string") return node.text;
+    if (Array.isArray(node.children)) {
+      let buf = "";
+      for (let i = 0; i < node.children.length; i++) {
+        buf += extractLexicalNodeText(node.children[i]);
+      }
+      return buf;
+    }
+    return "";
+  };
+
   const readLexicalPlainText = (lexEl) => {
     if (!lexEl) return "";
-    return String(lexEl.innerText || lexEl.textContent || "")
+    const ed = lexEl.__lexicalEditor;
+    if (ed) {
+      try {
+        const st = typeof ed.getEditorState === "function" ? ed.getEditorState() : ed._editorState;
+        const json = st && typeof st.toJSON === "function" ? st.toJSON() : null;
+        const rootCh = json && json.root && json.root.children;
+        if (Array.isArray(rootCh) && rootCh.length > 0) {
+          const lines = [];
+          for (let i = 0; i < rootCh.length; i++) {
+            lines.push(extractLexicalNodeText(rootCh[i]));
+          }
+          return lines
+            .join("\n")
+            .replace(/\u200B/g, "")
+            .replace(/\r\n/g, "\n")
+            .trim();
+        }
+      } catch {}
+    }
+    const kids = lexEl.children;
+    if (kids && kids.length > 0) {
+      let allParaBlocks = true;
+      for (let i = 0; i < kids.length; i++) {
+        const tg = kids[i].tagName;
+        if (tg !== "P" && tg !== "DIV") {
+          allParaBlocks = false;
+          break;
+        }
+      }
+      if (allParaBlocks) {
+        const lines = [];
+        for (let i = 0; i < kids.length; i++) {
+          lines.push(extractBlockAwareText(kids[i]));
+        }
+        return lines
+          .join("\n")
+          .replace(/\u200B/g, "")
+          .replace(/\r\n/g, "\n")
+          .trim();
+      }
+    }
+    return String(extractBlockAwareText(lexEl) || lexEl.textContent || "")
       .replace(/\u200B/g, "")
       .replace(/\r\n/g, "\n")
       .trim();
   };
 
-  const computeClaudeSmartFillText = (lexEl, rawText, candidates, replaceExisting) => {
+  const clearLexicalComposer = (lexEl) => {
+    if (!lexEl) return false;
+    const ed = lexEl.__lexicalEditor;
+    if (ed && typeof ed.parseEditorState === "function" && typeof ed.setEditorState === "function") {
+      try {
+        const emptyParsed = ed.parseEditorState(JSON.stringify(buildLexicalRootObj([makeLexicalParagraphObj("")])));
+        ed.setEditorState(emptyParsed);
+        flushAllPatchedEditors();
+        const card = lexEl.closest && lexEl.closest(".surface-composer-card");
+        if (card) syncPasteDocStrip(card, lexEl);
+        return true;
+      } catch {}
+    }
+    try {
+      lexEl.textContent = "";
+      lexEl.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward", data: "" }));
+      const card = lexEl.closest && lexEl.closest(".surface-composer-card");
+      if (card) syncPasteDocStrip(card, lexEl);
+      return true;
+    } catch {}
+    return false;
+  };
+
+  const computeMultiCardComposerFill = (lexEl, slotKey, rawText, candidates, subCardCount, isDirectSend) => {
     const nextPrompt = String(rawText == null ? "" : rawText).replace(/\r\n/g, "\n").trim();
-    if (!nextPrompt || !replaceExisting) return nextPrompt;
+    if (!nextPrompt) return { text: "", action: "noop" };
+    if (isDirectSend) {
+      if (lexEl && lexEl.__cdCardSlots) lexEl.__cdCardSlots.clear();
+      return { text: nextPrompt, action: "send" };
+    }
     const cur = readLexicalPlainText(lexEl);
-    if (!cur) return nextPrompt;
-    const pool = [];
-    if (Array.isArray(candidates)) {
+    const slots = lexEl.__cdCardSlots || (lexEl.__cdCardSlots = new Map());
+    for (const [k, prevVal] of Array.from(slots.entries())) {
+      if (!prevVal || !cur || cur.indexOf(prevVal) === -1) {
+        slots.delete(k);
+      }
+    }
+    if (!cur) {
+      if (slotKey) slots.set(slotKey, nextPrompt);
+      return { text: nextPrompt, action: "added" };
+    }
+    let ownPrev = slotKey ? slots.get(slotKey) : null;
+    if (!ownPrev && (subCardCount || 1) <= 1 && Array.isArray(candidates) && candidates.length > 0) {
+      const foreignOwned = new Set();
+      for (const [k, val] of slots.entries()) {
+        if (k !== slotKey && val) foreignOwned.add(val);
+      }
+      let bestMatch = "";
       for (let i = 0; i < candidates.length && i < 32; i++) {
-        if (typeof candidates[i] === "string" && candidates[i].length <= 65536) {
-          const item = candidates[i].replace(/\r\n/g, "\n").trim();
-          if (item) pool.push(item);
+        if (typeof candidates[i] !== "string" || candidates[i].length > 65536) continue;
+        const item = candidates[i].replace(/\r\n/g, "\n").trim();
+        if (item && !foreignOwned.has(item) && item.length > bestMatch.length && cur.indexOf(item) !== -1) {
+          bestMatch = item;
         }
       }
+      if (bestMatch) ownPrev = bestMatch;
     }
-    if (typeof lexEl.__cdLastCardFill === "string" && lexEl.__cdLastCardFill) {
-      pool.push(lexEl.__cdLastCardFill);
-    }
-    let maxLen = 0;
-    for (let i = 0; i < pool.length; i++) {
-      const p = pool[i];
-      if (
-        p.length > maxLen &&
-        cur.startsWith(p) &&
-        (cur.length === p.length || /^[\s\n]/.test(cur.slice(p.length)))
-      ) {
-        maxLen = p.length;
+    if (ownPrev && cur.indexOf(ownPrev) !== -1) {
+      const pos = cur.indexOf(ownPrev);
+      if (ownPrev === nextPrompt) {
+        if (slotKey) slots.delete(slotKey);
+        const before = cur.slice(0, pos).replace(/\s+$/, "");
+        const after = cur.slice(pos + ownPrev.length).replace(/^\s+/, "");
+        const rest = before && after ? before + "\n\n" + after : before || after;
+        return { text: rest, action: "toggled-off" };
       }
+      const updated = (cur.slice(0, pos) + nextPrompt + cur.slice(pos + ownPrev.length))
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      if (slotKey) slots.set(slotKey, nextPrompt);
+      return { text: updated, action: "replaced" };
     }
-    if (maxLen > 0) {
-      const suffix = cur.slice(maxLen).trim();
-      return suffix ? nextPrompt + "\n\n" + suffix : nextPrompt;
+    if (cur.indexOf(nextPrompt) !== -1) {
+      if (slotKey) slots.set(slotKey, nextPrompt);
+      return { text: cur, action: "kept" };
     }
-    return nextPrompt;
+    const combined = cur + "\n\n" + nextPrompt;
+    if (slotKey) slots.set(slotKey, nextPrompt);
+    return { text: combined, action: "appended" };
+  };
+
+  const ensureComposerSendReady = (lexEl, wantAutoSend, fallbackScope) => {
+    if (!lexEl) return;
+    flushAllPatchedEditors();
+    placeCaretAtLexicalEnd(lexEl);
+    const card = lexEl.closest && lexEl.closest(".surface-composer-card");
+    if (card) syncPasteDocStrip(card, lexEl);
+    let sent = false;
+    const checkStep = (attempt) => {
+      if (!lexEl.isConnected) return;
+      const curCard = (lexEl.closest && lexEl.closest(".surface-composer-card")) || card;
+      const curText = readLexicalPlainText(lexEl);
+      if (!curText) return;
+      const busy =
+        curCard &&
+        curCard.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]');
+      let liveSend =
+        curCard &&
+        curCard.querySelector('[data-testid="send-button"]:not([disabled]):not([aria-disabled="true"])');
+      if (!liveSend && !busy) {
+        if (applyTextViaLexicalState(lexEl.__lexicalEditor, curText, "replace")) {
+          flushAllPatchedEditors();
+          placeCaretAtLexicalEnd(lexEl);
+        }
+        if (curCard) syncPasteDocStrip(curCard, lexEl);
+        liveSend =
+          curCard &&
+          curCard.querySelector('[data-testid="send-button"]:not([disabled]):not([aria-disabled="true"])');
+      } else if (curCard) {
+        syncPasteDocStrip(curCard, lexEl);
+      }
+      if (wantAutoSend && !sent && !busy) {
+        const scope = curCard || fallbackScope || document;
+        const btn =
+          liveSend ||
+          scope.querySelector('[data-testid="send-button"]:not([disabled]):not([aria-disabled="true"])') ||
+          (attempt >= 2 && scope.querySelector(".cd-paste-queue-send-btn"));
+        if (btn) {
+          sent = true;
+          btn.click();
+          return;
+        }
+      }
+    };
+    window.requestAnimationFrame(() => checkStep(1));
+    window.setTimeout(() => checkStep(2), 55);
+    window.setTimeout(() => checkStep(3), 150);
   };
 
   const startInNewConversation = (cleanPrompt, autoSendNew, fallbackLex) => {
@@ -3981,10 +5125,7 @@
     if (!newBtn) {
       if (fallbackLex && fillPlainTextIntoLexical(fallbackLex, cleanPrompt, true)) {
         fallbackLex.__cdLastCardFill = cleanPrompt;
-        flushAllPatchedEditors();
-        try {
-          fallbackLex.focus({ preventScroll: true });
-        } catch {}
+        ensureComposerSendReady(fallbackLex, autoSendNew);
         return true;
       }
       return false;
@@ -4007,32 +5148,24 @@
         }
       }
       const switched =
+        tries >= 2 &&
         targetLex &&
+        (!!targetLex.__lexicalEditor || tries >= 10) &&
         (targetLex !== fallbackLex ||
           !!document.querySelector('[data-testid="home-greeting"]') ||
           (tries >= 8 && readLexicalPlainText(targetLex) === ""));
-      if (switched || (tries >= 26 && targetLex)) {
+      if (switched || (tries >= 28 && targetLex)) {
         if (fillPlainTextIntoLexical(targetLex, cleanPrompt, true)) {
           targetLex.__cdLastCardFill = cleanPrompt;
-          flushAllPatchedEditors();
-          try {
-            targetLex.focus({ preventScroll: true });
-          } catch {}
-          if (autoSendNew) {
-            const scope =
-              (targetLex.closest && targetLex.closest(".surface-composer-card")) ||
-              (targetLex.closest && targetLex.closest('[data-testid="conversation-view"]')) ||
-              document;
-            window.requestAnimationFrame(() => {
-              if (scope.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) return;
-              const sendBtn = scope.querySelector('[data-testid="send-button"]:not([disabled])');
-              if (sendBtn) sendBtn.click();
-            });
-          }
+          const scope =
+            (targetLex.closest && targetLex.closest(".surface-composer-card")) ||
+            (targetLex.closest && targetLex.closest('[data-testid="conversation-view"]')) ||
+            document;
+          ensureComposerSendReady(targetLex, autoSendNew, scope);
         }
         return;
       }
-      if (tries < 28) window.requestAnimationFrame(pollNewLex);
+      if (tries < 30) window.requestAnimationFrame(pollNewLex);
     };
     window.requestAnimationFrame(pollNewLex);
     return true;
@@ -4093,23 +5226,37 @@
     ev.stopPropagation();
     const spCopy = getStepPlanCopy();
     const plan = item.closest('[data-testid="step-plan"]');
-    const candidates = [];
+    if (plan && !plan._cdPlanSlotId) plan._cdPlanSlotId = "sp" + nextEmbedSlotSeq++;
+    let itemIdx = 0;
     if (plan) {
       const sibs = plan.querySelectorAll('[data-testid="step-plan-item"]');
       for (let i = 0; i < sibs.length; i++) {
-        const sp = sibs[i].children && sibs[i].children.length > 1 ? sibs[i].children[1] : sibs[i].querySelector("span:nth-child(2)");
-        const t = String((sp ? sp.textContent : "") || "").trim();
-        if (t) candidates.push(spCopy.promptPrefix + t);
+        if (sibs[i] === item) {
+          itemIdx = i;
+          break;
+        }
       }
     }
+    const slotKey = (plan ? plan._cdPlanSlotId : "sp0") + ":" + itemIdx;
     const cleanPrompt = spCopy.promptPrefix + rawTitle;
-    const finalText = computeClaudeSmartFillText(lexEl, cleanPrompt, candidates, true);
-    if (fillPlainTextIntoLexical(lexEl, finalText, true)) {
-      lexEl.__cdLastCardFill = cleanPrompt;
-      flushAllPatchedEditors();
-      try {
-        lexEl.focus({ preventScroll: true });
-      } catch {}
+    const wantClickSend = ev.ctrlKey || ev.metaKey;
+    const fillPlan = computeMultiCardComposerFill(lexEl, slotKey, cleanPrompt, null, 2, wantClickSend);
+    const applied =
+      fillPlan.action === "toggled-off" && !fillPlan.text
+        ? clearLexicalComposer(lexEl)
+        : fillPlainTextIntoLexical(lexEl, fillPlan.text, true);
+    if (applied) {
+      if (fillPlan.action === "toggled-off") {
+        if (item._cdSpTimer) window.clearTimeout(item._cdSpTimer);
+        item.removeAttribute("data-cd-sp-filled");
+        item.setAttribute("data-cd-sp-cta", spCopy.cta);
+        return;
+      }
+      const scope =
+        (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
+        (item.closest && item.closest('[data-testid="conversation-view"]')) ||
+        document;
+      ensureComposerSendReady(lexEl, wantClickSend, scope);
       item.setAttribute("data-cd-sp-filled", "1");
       item.setAttribute("data-cd-sp-cta", spCopy.filled);
       if (item._cdSpTimer) window.clearTimeout(item._cdSpTimer);
@@ -4123,35 +5270,86 @@
           item.removeAttribute("data-cd-sp-cta");
         }
       }, 1300);
-      if (ev.ctrlKey || ev.metaKey) {
-        const scope =
-          (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
-          (item.closest && item.closest('[data-testid="conversation-view"]')) ||
-          document;
-        window.requestAnimationFrame(() => {
-          if (scope.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) return;
-          const sendBtn = scope.querySelector('[data-testid="send-button"]:not([disabled])');
-          if (sendBtn) sendBtn.click();
-        });
-      }
     }
   };
 
   const onEmbedFillMessage = (ev) => {
     const data = ev && ev.data;
     if (!data || typeof data !== "object") return;
+    if (data.type === "cd-embed-preclick") {
+      const preFrame = resolveEmbedFrame(ev.source);
+      if (preFrame) {
+        preFrame._cdLastSubGroup = typeof data.subGroup === "string" && data.subGroup ? data.subGroup : "sc0";
+        preFrame._cdLastSubCount = typeof data.subCardCount === "number" && data.subCardCount > 0 ? data.subCardCount : 1;
+      }
+      return;
+    }
+    if (data.type === "cd-embed-row-handled") {
+      const rowFrame = resolveEmbedFrame(ev.source);
+      if (rowFrame && typeof data.rowSig === "string" && data.rowSig.trim()) {
+        const cid = getCascadeScopeId(rowFrame);
+        recordHandledKey(cid + "|row|" + normPromptPrefix(data.rowSig));
+      }
+      return;
+    }
+    if (data.type === "cd-embed-visibility") {
+      const visFrame = resolveEmbedFrame(ev.source);
+      const visEmbed = visFrame && visFrame.closest && visFrame.closest('[data-testid="agent-embed"]');
+      if (visEmbed && data.hidden === true) {
+        visEmbed._cdForceHidden = true;
+        setEmbedHidden(visEmbed, true);
+        let rawVis = "";
+        try {
+          rawVis = (visFrame && (visFrame.srcdoc || visFrame.getAttribute("srcdoc"))) || "";
+        } catch {}
+        const sig = getEmbedSigHash(getCascadeScopeId(visEmbed), rawVis);
+        if (sig) recordHandledKey(sig);
+      }
+      return;
+    }
     if (data.type !== "cd-fill-composer" && data.type !== "suzhe-fill-composer") return;
     if (typeof data.text !== "string" || !/\S/.test(data.text) || data.text.length > 65536) return;
     const frameEl = resolveEmbedFrame(ev.source);
     if (!frameEl) return;
+    if (!frameEl._cdSlotId) frameEl._cdSlotId = "f" + nextEmbedSlotSeq++;
+    const subGroup = frameEl._cdLastSubGroup || "sc0";
+    const subCount = frameEl._cdLastSubCount || 1;
+    const slotKey = frameEl._cdSlotId + ":" + subGroup;
+    const hostEmbed = frameEl.closest && frameEl.closest('[data-testid="agent-embed"]');
+    const cid = getCascadeScopeId(frameEl);
     const lexEl = resolveTargetLexicalForEmbed(frameEl);
     const cleanPrompt = String(data.text).replace(/\r\n/g, "\n").trim();
+    const isExecAction = data.mode === "send" || data.mode === "new-conversation";
+    if (isExecAction) {
+      const pref = normPromptPrefix(cleanPrompt);
+      if (pref) {
+        executedEmbedPrompts.add(pref);
+        recordHandledKey(cid + "|row|" + pref);
+      }
+      let rawDoc = "";
+      try {
+        rawDoc = frameEl.srcdoc || frameEl.getAttribute("srcdoc") || "";
+      } catch {}
+      if (hostEmbed && (isTurnWrapUpOnlyHtml(rawDoc) || data.id === "chip" || data.id === "start-all")) {
+        hostEmbed._cdForceHidden = true;
+        setEmbedHidden(hostEmbed, true);
+        const sig = getEmbedSigHash(cid, rawDoc);
+        if (sig) recordHandledKey(sig);
+      }
+    }
     if (data.mode === "new-conversation") {
       const okNew = startInNewConversation(cleanPrompt, data.autoSend === true, lexEl);
       if (okNew) {
         try {
           ev.source.postMessage(
-            { type: "cd-fill-composer-ack", ok: true, mode: "new-conversation", id: data.id || "" },
+            {
+              type: "cd-fill-composer-ack",
+              ok: true,
+              mode: "new-conversation",
+              id: data.id || "",
+              subGroup,
+              promptPrefix: normPromptPrefix(cleanPrompt)
+            },
             "*"
           );
         } catch {}
@@ -4159,30 +5357,34 @@
       return;
     }
     if (!lexEl) return;
+    const wantSend = data.mode === "send";
     const replaceExisting = data.replace !== false;
-    const finalText = computeClaudeSmartFillText(lexEl, cleanPrompt, data.candidates, replaceExisting);
-    const ok = fillPlainTextIntoLexical(lexEl, finalText, replaceExisting);
+    const fillRes = replaceExisting
+      ? computeMultiCardComposerFill(lexEl, slotKey, cleanPrompt, data.candidates, subCount, wantSend)
+      : { text: cleanPrompt, action: "append-raw" };
+    const ok =
+      fillRes.action === "toggled-off" && !fillRes.text
+        ? clearLexicalComposer(lexEl)
+        : fillPlainTextIntoLexical(lexEl, fillRes.text, replaceExisting);
     if (ok) {
-      lexEl.__cdLastCardFill = cleanPrompt;
-      flushAllPatchedEditors();
-      try {
-        lexEl.focus({ preventScroll: true });
-      } catch {}
-      const wantSend = data.mode === "send";
-      if (wantSend) {
-        const scope =
-          (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
-          (frameEl.closest && frameEl.closest('[data-testid="conversation-view"]')) ||
-          document;
-        window.requestAnimationFrame(() => {
-          if (scope.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) return;
-          const sendBtn = scope.querySelector('[data-testid="send-button"]:not([disabled])');
-          if (sendBtn) sendBtn.click();
-        });
+      const scope =
+        (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
+        (frameEl.closest && frameEl.closest('[data-testid="conversation-view"]')) ||
+        document;
+      if (fillRes.action !== "toggled-off" || fillRes.text) {
+        ensureComposerSendReady(lexEl, wantSend, scope);
       }
+      const ackMode = wantSend ? "send" : fillRes.action === "toggled-off" ? "toggled-off" : "prefill";
       try {
         ev.source.postMessage(
-          { type: "cd-fill-composer-ack", ok: true, mode: wantSend ? "send" : "prefill", id: data.id || "" },
+          {
+            type: "cd-fill-composer-ack",
+            ok: true,
+            mode: ackMode,
+            id: data.id || "",
+            subGroup,
+            promptPrefix: normPromptPrefix(cleanPrompt)
+          },
           "*"
         );
       } catch {}
@@ -4198,7 +5400,6 @@
   window.addEventListener("message", onEmbedFillMessage);
   window.addEventListener("pagehide", onPageHideFlush, { passive: true });
 
-  // Offline fallback for [data-testid="model-selector-icon"] when external gstatic.com fails and React unmounts <img>
   const watchedIcons = new WeakSet();
   const syncModelIconFallback = (trigger) => {
     if (!trigger) return;
@@ -4635,8 +5836,15 @@
   };
   _bus.syncExpRailBtn = syncExpRailBtn;
   _bus.syncStepPlans = syncStepPlans;
+  _bus.syncInvalidEmbeds = syncInvalidEmbeds;
   _bus.evalEmbed = (el) => {
-    if (el && !seenEmbeds.has(el)) evalEmbeds(el.parentElement || el);
+    if (!el) return;
+    const embed =
+      el.getAttribute && el.getAttribute("data-testid") === "agent-embed"
+        ? el
+        : el.closest && el.closest('[data-testid="agent-embed"]');
+    if (embed) normalizeClaudeCardEmbed(embed);
+    if (!embed || !seenEmbeds.has(embed)) evalEmbeds((embed && embed.parentElement) || el.parentElement || el);
   };
 
   const scan = () => {
@@ -4647,7 +5855,11 @@
       syncStepPlans(document);
       document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
         syncViewAuxTags(view);
-        const region = view.lastElementChild;
+        const lastCh = view.lastElementChild;
+        const region =
+          lastCh && lastCh.classList && lastCh.classList.contains("flex-shrink-0")
+            ? lastCh
+            : view.querySelector(":scope > .flex-shrink-0");
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
         const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
         const cid = view.getAttribute("data-cascade-id") || "";
@@ -4671,8 +5883,10 @@
             }
           }
           vp && vp.querySelectorAll('[data-testid="agent-embed"]').forEach((embed) => {
+            normalizeClaudeCardEmbed(embed);
             if (!seenEmbeds.has(embed)) evalEmbeds(embed.parentElement || vp);
           });
+          syncEmbedLifecycleForView(view);
           return;
         }
         if (st) {
@@ -4685,6 +5899,8 @@
           if (st.content) contentObserver.unobserve(st.content);
         }
         if (!region || !region.classList.contains("flex-shrink-0")) {
+          if (vp) evalEmbeds(vp);
+          syncEmbedLifecycleForView(view);
           viewState.delete(view);
           return;
         }
@@ -4697,6 +5913,7 @@
           else view.removeAttribute("data-cd-odd-w");
           evalEmbeds(vp);
         }
+        syncEmbedLifecycleForView(view);
         viewState.set(view, st);
         regionObserver.observe(region);
         if (vp) viewportObserver.observe(vp);
@@ -4770,6 +5987,7 @@
   _bus.tagComposers = tagComposers;
   _bus.cascadeHandlers.push(queueScan);
   _bus.langHandlers.push(syncTxtDocLabels);
+  _bus.langHandlers.push(() => syncInvalidEmbeds(document));
   _bus.visHandlers.push(() => {
     if (document.hidden) flushAllPatchedEditors();
     else scan();
@@ -4803,6 +6021,23 @@
     document.querySelectorAll('[data-testid="send-button"][data-cd-paste-ready="1"]').forEach((btn) => {
       btn.removeAttribute("data-cd-paste-ready");
     });
+    document.querySelectorAll('[data-testid="agent-embed"][data-cd-embed-hidden="1"]').forEach((el) => {
+      delete el._cdForceHidden;
+      el.removeAttribute("data-cd-embed-hidden");
+    });
+    document.querySelectorAll('[data-cd-invalid-embed="1"]').forEach((el) => {
+      const orig = el.getAttribute("data-cd-orig-inv-text");
+      if (orig !== null) el.textContent = orig;
+      el.removeAttribute("data-cd-invalid-embed");
+      el.removeAttribute("data-cd-invalid-embed-hidden");
+      el.removeAttribute("data-cd-orig-inv-text");
+      el.removeAttribute("data-cd-inv-src");
+      el.removeAttribute("data-cd-inv-base");
+      el.removeAttribute("data-cd-inv-lang");
+    });
+    document.querySelectorAll('[data-cd-embed-wrap-hidden="1"]').forEach((el) => {
+      el.removeAttribute("data-cd-embed-wrap-hidden");
+    });
     regionObserver.disconnect();
     viewportObserver.disconnect();
     contentObserver.disconnect();
@@ -4826,7 +6061,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -6370,6 +7605,26 @@
         if (node.tagName === "IMG" || (node.firstElementChild && node.getElementsByTagName("img").length > 0)) {
           _bus.markAsyncImages && _bus.markAsyncImages(node);
         }
+        if (_bus.evalEmbed) {
+          const mdTid = node.getAttribute("data-testid") || "";
+          if (mdTid === "agent-embed" || mdTid === "agent-embed-iframe" || mdTid === "artifact-dynamic-ui-iframe") {
+            _bus.evalEmbed(mdTid === "agent-embed" ? node : node.parentElement || node);
+          } else if (node.tagName === "IFRAME" || (node.firstElementChild && node.getElementsByTagName("iframe").length > 0)) {
+            const emb = node.closest ? node.closest('[data-testid="agent-embed"]') : null;
+            if (emb) _bus.evalEmbed(emb);
+            else if (node.querySelectorAll) {
+              const embs = node.querySelectorAll('[data-testid="agent-embed"]');
+              for (let e = 0; e < embs.length; e++) _bus.evalEmbed(embs[e]);
+            }
+          }
+        }
+        if (_bus.syncInvalidEmbeds) {
+          if (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) {
+            _bus.syncInvalidEmbeds(node);
+          } else if (node.firstElementChild && node.querySelector("div.border-red-500.text-red-500")) {
+            _bus.syncInvalidEmbeds(node);
+          }
+        }
         if (inMd) continue;
         if (node.classList) {
           if (!settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
@@ -6404,15 +7659,15 @@
           _bus.tagPortalCards && _bus.tagPortalCards(node);
         }
         if (tid) {
-          if (tid === "user-message") {
+          if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble") {
             layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
           } else if (tid === "home-greeting") {
             layoutChanged = true;
             _bus.tagHome && _bus.tagHome();
-          } else if (tid === "agent-embed") {
-            _bus.evalEmbed && _bus.evalEmbed(node);
+          } else if (tid === "agent-embed" || tid === "agent-embed-iframe" || tid === "artifact-dynamic-ui-iframe") {
+            _bus.evalEmbed && _bus.evalEmbed(tid === "agent-embed" ? node : node.parentElement || node);
           } else if (tid === "conversation-view" || tid === "autoscroll-viewport") {
             layoutChanged = true;
             railChanged = true;
@@ -6431,11 +7686,12 @@
           ) {
             statusChanged = true;
             railChanged = true;
+            if (tid === "input-cancel-button" || tid === "agent-loading") layoutChanged = true;
           }
         }
         if (node.firstElementChild) {
           if (!settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
-          if (node.querySelector('[data-testid="user-message"]')) {
+          if (node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"]')) {
             layoutChanged = true;
             _bus.turnCheck && _bus.turnCheck();
             if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
@@ -6449,6 +7705,12 @@
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');
             for (let e = 0; e < embeds.length; e++) _bus.evalEmbed(embeds[e]);
+            if (!embeds.length) {
+              const frames = node.querySelectorAll('[data-testid="agent-embed-iframe"]');
+              for (let e = 0; e < frames.length; e++) {
+                if (frames[e].parentElement) _bus.evalEmbed(frames[e].parentElement);
+              }
+            }
           }
           if (!railChanged && node.querySelector('[data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"], [data-testid="input-cancel-button"]')) railChanged = true;
           if (!statusChanged && node.querySelector(STATUS_HIT_SEL)) statusChanged = true;

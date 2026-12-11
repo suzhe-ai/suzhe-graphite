@@ -166,9 +166,19 @@ try {
   const layoutSrc = readUtf8("src/js/30-layout-fixes.js");
   const txtLabels = extractConstObj(layoutSrc, "TXT_DOC_LABELS");
   const spLabels = extractConstObj(layoutSrc, "STEP_PLAN_LABELS");
+  const invLabels = extractConstObj(layoutSrc, "INVALID_EMBED_LABELS");
   for (const loc of expectedLocales) {
     if (!wk || !wk[loc]) fail(`WORKING_LABELS: missing locale "${loc}"`);
     if (!dv || !dv[loc] || !dv[loc].text || !dv[loc].aria) fail(`DIVIDER_LABELS: missing locale/fields for "${loc}"`);
+    if (!invLabels || !invLabels[loc]) {
+      fail(`INVALID_EMBED_LABELS: missing locale "${loc}"`);
+    } else {
+      for (const k of ["unavailable", "dismiss"]) {
+        if (typeof invLabels[loc][k] !== "string" || !invLabels[loc][k].trim()) {
+          fail(`INVALID_EMBED_LABELS.${loc}.${k}: must be a non-empty string`);
+        }
+      }
+    }
     if (!spLabels || !spLabels[loc]) {
       fail(`STEP_PLAN_LABELS: missing locale "${loc}"`);
     } else {

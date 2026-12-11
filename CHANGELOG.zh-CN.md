@@ -4,6 +4,29 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.15] - 2026-12-11
+
+将 `<agent-embed>` 任务/工单直填升级为**跨卡片多选叠加状态机**（跨卡点击双换行并存、同卡改选原地替换、已选再点取消并复位徽章），补齐 `Turn Wrap-Up` 收尾卡（卡片 C）、`Suggested tasks` 建议任务卡（卡片 B，兼容任意自定义类名并通过 8 位 FNV-1a 哈希账本跨会话切回记忆）及 Antigravity `2.39.0` 历史轮次工单卡（`user-input-step`）的**已办自动 `0px` 收起生命周期**（彻底消除点 `×` 或执行完残留的 `24px` `#121212` 黑条），将卡片 B（`100%` 全宽齐平）与卡片 C（`8px` 圆角按钮、`400` 常规字重追问句、`[Ctrl][↵]` 双独立键帽）100% 对齐 Claude Desktop `v18.35363.2.0` 原版 CDS 规范，修复点击「启动」跳新会话首页无发送箭头按钮的问题，并从全局提示词与主题渲染层双向消除底部红色 `Invalid embed:` 报错框。
+
+### 新增
+- **多任务卡跨卡多选叠加、同卡改选替换与二次点击取消状态机（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将 `cd-fill-composer` 与暂停态 `[data-testid="step-plan-item"]` 升级为按卡片/子工单独立槽位跟踪（`__cdCardSlots` + `cd-embed-preclick` + 无损段落读取 `extractLexicalNodeText`）：先点卡 A 再点卡 B 自动以 `\n\n` 叠加保留两张卡的指令；在同一张卡内从 `1A` 改点 `1B` 仅原地替换该卡段落；再次点击同一已选选项自动从输入框移除该卡（清空时调 `clearLexicalComposer`）并通知卡片将徽章复位回初始态（`mode: "toggled-off"`）。
+- **零明文隐私 FNV-1a 哈希账本与无固定类名依赖的建议任务行生命周期（`src/js/30-layout-fixes.js`）**：
+  - 新增仅存 8 位 FNV-1a 哈希的 `localStorage` 已办账本（`graphite.handledEmbedActions.v1`，零明文指令/客户信息落盘）与结构化任务行识别（`resolveTaskRow` / `data-cd-task-row="1"`）：无论模型生成何种自定义 HTML 类名，点击任一任务的「在此执行」「启动」或 `×` 后该行立即移除并刷新顶栏剩余计数，切换会话重新挂载后已执行任务依然保持隐藏；当剩余任务清零或点击「全部启动」时外层 `[data-testid="agent-embed"]` 立即 `0px` 彻底收起。
+- **宿主红色 `Invalid embed:` 报错框自动消除与五语中性胶囊降级（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`scripts/lint.mjs`、`prompts/GEMINI*.md`）**：
+  - 新增 `syncInvalidEmbeds` 与覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko` 五语种的 `INVALID_EMBED_LABELS` 字典：对收尾/建议/巡检类辅助卡（`wrapup` / `suggested` / `turn-next` / `patrol` 等）或已进入下一轮对话的失效嵌入框当场 `0px`（`[data-cd-invalid-embed-hidden="1"]`）彻底消除；对当前活跃轮次的普通图表组件异常去除刺眼 `#EF4444` 红框红字，降级为 `8px` 圆角紧凑中性胶囊（支持点 `×` 一键收起），并在双语配套提示词中锁死 `file:///` 绝对路径与 `</agent-embed>` 闭合规范。
+
+### 优化
+- **`Turn Wrap-Up` 收尾卡（卡片 C）与 `100%` 全宽 `Suggested tasks` 建议卡（卡片 B）100% 对齐 Claude `v18.35363.2.0` 原版 CDS 规范（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 将建议任务卡与所有 `<agent-embed>` 宽度锁定为 `100%` 全栏撑满（去除旧版 `480px` 半宽限制，与上下正文及报告卡片左右边缘 `0px` 严丝合缝对齐），强制透明 `html`/`body` 画布与 `1px` 外描边安全边距。
+  - 通过 `upgradeTurnWrapUp` 与 `cd-embed-align-v1` 实时规范化收尾小结卡，严格对齐 Claude `cc43287c9` / `ccc416cfd` / `c6a992d55` 源码参数：`12px` 外圆角、`16px` 内边距、`12px` 行距、`14px/20px` `400` 常规字重次级灰字 `recap` + 右上角 `28×28px` `8px` 圆角 `×` 关闭钮、`14px/20px` `400` 常规字重（禁 `700` 加粗）主色追问句，以及 `28px` 高 **`8px` 圆角** `next-step-chip` 按钮组（禁 `999px` 半圆胶囊；首项 `#EFEFEF` / `#191919` `500` 字重主按钮配 `[Ctrl]` `[↵]` 两个独立 `4px` 圆角线框键帽且无 `+` 号，其余为无边框 `rgba(255,255,255,0.10)` / `rgba(0,0,0,0.055)` `400` 字重次级按钮）。
+
+### 修复
+- **点击建议卡「启动」跳新会话首页无发送箭头按钮（`src/js/30-layout-fixes.js`、`src/css/70-composer-pill-and-home.css`）**：
+  - 在 `applyTextViaLexicalState` 中通过双步 `parseEditorState` + `setEditorState` 状态迁移（先挂载空段落解除 Lexical 首帧 `prevEditorState.isEmpty()` 监听静默锁，再写入目标文本）触发 React `onChange` 同步挂载 `[data-testid="send-button"]`，配合 `ensureComposerSendReady` 复核与 `[data-cd-has-unrecognized-text="1"]` 语音钮隐藏兜底，确保新会话首页填入后发送箭头立即可点。
+- **Antigravity `2.39.0` 历史已办卡片跨轮自动收起与 `24px` `#121212` 残余黑条清除（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`）**：
+  - `getFollowingUserTurns` 与 `rootObserver` 完整适配 `2.39.0` 的 `[data-testid="user-input-step"]` 与 `[data-testid="user-message-bubble"]` 用户消息节点，通过 `extractCardIdentityTokens` 精准匹配带 `ID` 的客户 `@handle`、数字 ID 与订单号（自动过滤公共广播频道号防误伤相邻待办工单），并在收起或关闭卡片时连同外层空包裹块一并 `0px` 隐藏（`[data-cd-embed-hidden="1"]` + `[data-cd-embed-wrap-hidden="1"]`），彻底消除 `24px` 深黑底条残留。
+
 ## [1.6.14] - 2026-12-10
 
 将左侧任务栏 100% 对齐 Claude Desktop `v18.35363.2.0`（去除 `#3B3B3B` 刺眼灰白反光条与选中跳粗，对齐原版 CDS 平面色阶、`paintFirst` 按压微动分帧秒切与零 `mask-image` `240Hz` 虚拟列表丝滑滚动），取消用户长消息气泡内部纵向滚动条并对齐 Claude `> 300px → 200px` 底部渐隐自动折叠（`展开 / 收起`），同时修复首页与空闲态粘贴 `TXT` 卡片无发送按钮、左侧切换项目文件夹文字上飞跳动、`AskUserQuestion` 底部 `Other` 输入栏整行误亮与中间多余麦克风、`@` 代码引用胶囊错位以及 `.md-table-bleed` 宽表格左移裁切问题。
