@@ -5,6 +5,22 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.17] - 2026-12-12
+
+Upgrades multi-section `<agent-embed>` decision cards to **simultaneous multi-question multi-select** (coexisting `✓ Filled` highlights across sub-questions, in-place same-question replacement, mutual reconciliation with bulk `Fill all`, and automatic selection/draft restoration across conversation switches), fixes **decision cards vanishing on switch-back** in Google Antigravity `2.40.0` (caused by host-injected `Ctrl+A` text-selection scripts and `0px`-hydration checks), and upgrades left-sidebar conversation switching to **zero-recalc backstage settled reveal** so target threads cut in motionless at their final scroll position without multi-round text bouncing.
+
+### Added
+- **Single-card multi-section multi-select coexistence & cross-conversation state sync (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Unwrapped nested single-child card containers (`.wrap > .card`) up to 5 levels deep (`getSubCards` / `resolveSubCardInfo`) with option-code prefix fallback (`1A`/`2B`), bulk-all (`__ALL__`), and custom write-in (`__CUSTOM__`) classification, paired with per-conversation stable embed slot maps (`composerCardSlotsByCid`) and post-ack DOM reconciliation (`reconcileMultiSelectDOM`) so clicking `1A` → `2A` → `3A` keeps every selected sub-question's `✓ Filled` badge lit simultaneously even on cards whose inline script invokes `resetAll()`.
+
+### Changed
+- **Zero-recalc backstage settled-reveal thread switching (`src/css/30-motion-and-indicators.css`, `src/js/30-layout-fixes.js`)**:
+  - Removed universal `*` and `:not(...)` descendant rules under `[data-cd-switching="1"]` (eliminating ~1,500-node full-subtree style recalculation on sidebar click) and replaced the `200ms`-delayed partial veil with instant single-layer `opacity: 0` backstage layout settling (`stepSwitchSettle`): folds oversized user bubbles, sizes active embeds, cancels non-CSS layout bounce animations, and pins `scrollTop` across async virtual-pagination rounds before revealing in a single settled frame.
+
+### Fixed
+- **Antigravity `2.40.0` `<agent-embed>` decision-card disappearance & composer draft loss on conversation switch-back (`src/css/00-base-and-settings.css`, `src/js/30-layout-fixes.js`)**:
+  - Stripped `<script>` and `<style>` blocks before card-type detection (`stripMarkupNoiseForCardDetect` + `isDecisionOrPatrolCardHtml`) so `2.40.0`'s host-injected `Ctrl+A` selection handler inside `frame.srcdoc` never misclassifies multi-option decision/patrol cards as `Turn Wrap-Up` cards during background `Waiting for timer` states; removed the `height <= 6` zero-box hydration hide trigger, migrated the hashed action ledger to `graphite.handledEmbedActions.v2` (purging stale `v1` false positives), widened `Invalid embed:` matching to `2.40.0`'s `.text-base` container, added parent `RESIZE` message height sync, and promoted dirty-node `ed.update` mutation (`mutateLexicalViaUpdate` + `cardComposerDraftsByCid`) so card-filled drafts persist reliably across conversation switches.
+
 ## [1.6.16] - 2026-12-12
 
 Adapts the composer bottom bar and CDP benchmark runner for **Google Antigravity `2.40.0`**, preventing vertical glyph clipping (`i` dots and `g`/`p`/`y` descenders) caused by `2.40.0`'s new `text-box: trim-both cap alphabetic` rules on model and permission selector pills and supporting `2.40.0`'s `http://127.0.0.1:<port>` local renderer URL in `tools/perf/bench.mjs`.
@@ -442,6 +458,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.17]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.16...v1.6.17
 [1.6.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.15...v1.6.16
 [1.6.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.14...v1.6.15
 [1.6.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.13...v1.6.14

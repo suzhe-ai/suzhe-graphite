@@ -257,7 +257,7 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.match(js, /data-cd-txt-collapsed/);
   assert.match(js, /fillPlainTextIntoLexical/);
   assert.match(js, /computeMultiCardComposerFill/);
-  assert.match(js, /__cdCardSlots/);
+  assert.match(js, /composerCardSlotsByCid/);
   assert.match(js, /startInNewConversation/);
   assert.match(js, /STEP_PLAN_LABELS/);
   assert.match(js, /syncStepPlans/);
@@ -438,7 +438,7 @@ test("exact Claude v18 surface locks, hover preview card clipping fix, zero-jump
   assert.match(css, /\[data-cd-hover-card="1"\]\s*\{[^}]*border-radius:\s*12px\s*!important;[^}]*overflow:\s*hidden\s*!important/);
   assert.match(
     css,
-    /\[data-testid="conversation-view"\]\[data-cd-hydrating="1"\] \[data-testid="autoscroll-viewport"\]\s*\{[^}]*opacity:\s*0\.45\s*!important;[^}]*transition:\s*opacity 120ms cubic-bezier\(0\.32,\s*0\.72,\s*0,\s*1\) 200ms\s*!important/
+    /\[data-testid="conversation-view"\]\[data-cd-hydrating="1"\] \[data-testid="autoscroll-viewport"\]\s*\{[^}]*opacity:\s*0\s*!important;[^}]*pointer-events:\s*none\s*!important;[^}]*transition:\s*none\s*!important/
   );
   assert.match(css, /\[data-testid="conversation-view"\]\[data-cd-switching="1"\]/);
   assert.doesNotMatch(css, /#2E2522/);
@@ -517,7 +517,7 @@ test("v1.6.15 multi-card multi-select, Claude CDS Turn Wrap-Up & Suggested Tasks
 
   assert.match(js, /const fnv1aHex = \(str\) => \{\s*const s = String\(str == null \? "" : str\);/);
   assert.match(js, /computeMultiCardComposerFill/);
-  assert.match(js, /__cdCardSlots/);
+  assert.match(js, /composerCardSlotsByCid/);
   assert.match(js, /extractLexicalNodeText/);
   assert.match(js, /clearLexicalComposer/);
   assert.match(js, /extractCardIdentityTokens/);
@@ -527,7 +527,7 @@ test("v1.6.15 multi-card multi-select, Claude CDS Turn Wrap-Up & Suggested Tasks
   assert.match(js, /syncInvalidEmbeds/);
   assert.match(js, /INVALID_EMBED_LABELS/);
   assert.match(css, /\[data-cd-invalid-embed-hidden="1"\]/);
-  assert.match(css, /div\.p-2\.border\.border-red-500\.text-red-500\.rounded\.text-sm:not\(\[data-cd-invalid-embed-hidden="1"\]\)/);
+  assert.match(css, /div\.p-2\.border\.border-red-500\.text-red-500\.rounded:not\(\[data-cd-invalid-embed-hidden="1"\]\)/);
   assert.match(css, /\.cd-inv-file/);
   assert.match(css, /\.cd-inv-x/);
   assert.match(pZh, /Invalid embed/);
@@ -545,6 +545,22 @@ test("v1.6.16 Antigravity 2.40.0 text-box trim reset and http loopback bench com
     /\.surface-composer :is\(\[data-testid="model-selector-trigger"\], \[data-testid="permissions-selector-trigger"\], \[data-testid="input-box-bottom-toolbar"\]\) span\s*\{[^}]*text-box:\s*normal\s*!important;[^}]*text-box-trim:\s*none\s*!important/
   );
   assert.match(bench, /\^https\?:\\\/\\\/127\\\.0\\\.0\\\.1:/);
+});
+
+test("single-card multi-section multi-select coexistence, switch-back persistence, and zero-recalc settled thread switch", () => {
+  assert.match(js, /graphite\.handledEmbedActions\.v2/);
+  assert.match(js, /stripMarkupNoiseForCardDetect/);
+  assert.match(js, /isDecisionOrPatrolCardHtml/);
+  assert.doesNotMatch(js, /document\.body\.getBoundingClientRect\(\)\.height<=6/);
+  assert.match(js, /reconcileMultiSelectDOM/);
+  assert.match(js, /matchBtnForSlot/);
+  assert.match(js, /activeSubGroups/);
+  assert.match(js, /activeSlots/);
+  assert.match(js, /mutateLexicalViaUpdate/);
+  assert.match(js, /cardComposerDraftsByCid/);
+  assert.match(js, /stepSwitchSettle/);
+  assert.doesNotMatch(css, /\[data-cd-switching="1"\] \[data-testid="autoscroll-viewport"\] \*/);
+  assert.doesNotMatch(css, /\[data-cd-switching="1"\] \[data-testid="autoscroll-viewport"\] :not/);
 });
 
 

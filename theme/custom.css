@@ -179,7 +179,7 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"] {
   overflow: hidden !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded.text-sm:not([data-cd-invalid-embed-hidden="1"]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed-hidden="1"]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="agent-embed-fallback"] {
   display: inline-flex !important;
   align-items: center !important;
@@ -202,7 +202,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="ag
   box-sizing: border-box !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded.text-sm:not([data-cd-invalid-embed-hidden="1"]),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed-hidden="1"]),
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] [data-testid="agent-embed-fallback"] {
   border-color: rgba(255, 255, 255, 0.08) !important;
   background-color: rgba(255, 255, 255, 0.035) !important;
@@ -2591,19 +2591,16 @@ body.dark [data-testid="conversation-view"] [data-testid="status-loading-spinner
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-hydrating="1"] [data-testid="autoscroll-viewport"] {
-  opacity: 0.45 !important;
+  opacity: 0 !important;
   pointer-events: none !important;
-  transition: opacity 120ms cubic-bezier(0.32, 0.72, 0, 1) 200ms !important;
-}
-
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"] [data-testid="autoscroll-viewport"],
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"] [data-testid="autoscroll-viewport"] * {
+  transition: none !important;
   overflow-anchor: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"] [data-testid="autoscroll-viewport"] :not(.cd-dot-ind):not(.cd-wm-strip):not(.animate-shimmer-text):not(.shimmer-text-content):not([data-testid="status-loading-spinner"]) {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"] [data-testid="autoscroll-viewport"] {
+  overflow-anchor: none !important;
+  scroll-behavior: auto !important;
   transition: none !important;
-  animation: none !important;
 }
 
 .cd-instant-wrap {

@@ -4,6 +4,22 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.17] - 2026-12-12
+
+补齐单张多区块 `<agent-embed>` 决策/巡检卡的**多题同时点选共存与跨会话状态恢复**（逐题点选时各题 `✓ 已填入` 同时保持高亮并在输入框分段累加、同题改选原地替换、与顶栏「一键填入全部」自动互换，切走再切回会话自动对齐已选徽章），修复 **Google Antigravity `2.40.0` 下切回会话时未处理卡片与草稿消失**的问题，并将左侧任务栏会话切换升级为**零子代重排后台定格显影**，彻底消除切入大会话时文字分批上跳的抖动感。
+
+### 新增
+- **单卡多题多选同时点亮与跨会话槽位同步（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - `getSubCards` / `resolveSubCardInfo` 支持自动剥离最多 5 层单子包裹容器（如 `.wrap > .card`）识别独立子题区块，兼顾选项编号前缀（`1A`/`2B`）、批量全选（`__ALL__`）与自定义输入行（`__CUSTOM__`）；配合按会话持久的 `composerCardSlotsByCid` 与 `reconcileMultiSelectDOM`，即使卡片自身脚本调用 `resetAll()` 清空状态，逐题点击 `1A` → `2A` → `3A` 时所有已选题目的 `✓ 已填入` 徽标均同时保持点亮。
+
+### 优化
+- **左侧切会话零子代重排与后台定格显影（`src/css/30-motion-and-indicators.css`、`src/js/30-layout-fixes.js`）**：
+  - 移除 `[data-cd-switching="1"]` 下触发整棵会话树重算的 `*` 与 `:not(...)` 通配子代选择器，将原 `200ms` 延迟半透明遮罩改为视口单合成层 `0ms` 后台静默定格（`stepSwitchSettle`）：在后台一次性完成长气泡折叠、虚拟分页追加、内嵌卡片定高与滚动置底，待 `scrollHeight` 稳定后瞬时显影，点击切入即呈最终静止画面。
+
+### 修复
+- **Antigravity `2.40.0` 切回会话时未处理卡片消失与草稿丢失（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`）**：
+  - 新增 `stripMarkupNoiseForCardDetect` 与 `isDecisionOrPatrolCardHtml`，在卡片类型识别前剔除 `<script>` / `<style>` 块，修复 `2.40.0` 往 `frame.srcdoc` 注入含 `Ctrl+A` 选区脚本导致多选决策卡被误判为收尾卡、在后台定时巡检（`Waiting for timer`）或零高度挂载瞬间触发永久隐藏的问题；同步移除 `height <= 6` 零盒自毁判断、将哈希账本升级至 `graphite.handledEmbedActions.v2` 自动清理旧版误记记录、兼容 `2.40.0` `.text-base` 失效嵌入选择器、补齐父层 `RESIZE` 高度桥接，并将 Lexical `ed.update` 脏节点更新（`mutateLexicalViaUpdate` + `cardComposerDraftsByCid`）设为主路径以触发宿主原生每会话草稿保存。
+
 ## [1.6.16] - 2026-12-12
 
 适配 **Google Antigravity `2.40.0`** 正式版更新：修复 `2.40.0` 新增 `text-box: trim-both cap alphabetic` 导致底部模型选择器与权限胶囊文字上下字头/字尾（如 `i` 顶圆点与 `g`/`p`/`y` 下伸部）被压扁裁切的问题，并同步兼容 `2.40.0` 本地渲染页切换为 `http://127.0.0.1:<port>` 后的 `tools/perf/bench.mjs` 性能巡检。
@@ -440,6 +456,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.17]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.16...v1.6.17
 [1.6.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.15...v1.6.16
 [1.6.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.14...v1.6.15
 [1.6.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.13...v1.6.14
