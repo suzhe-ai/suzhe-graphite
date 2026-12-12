@@ -5,6 +5,16 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.16] - 2026-12-12
+
+Adapts the composer bottom bar and CDP benchmark runner for **Google Antigravity `2.40.0`**, preventing vertical glyph clipping (`i` dots and `g`/`p`/`y` descenders) caused by `2.40.0`'s new `text-box: trim-both cap alphabetic` rules on model and permission selector pills and supporting `2.40.0`'s `http://127.0.0.1:<port>` local renderer URL in `tools/perf/bench.mjs`.
+
+### Fixed
+- **Antigravity `2.40.0` model & permission selector vertical glyph clipping (`src/css/70-composer-pill-and-home.css`, `tests/theme-invariants.test.mjs`)**:
+  - Neutralized `2.40.0`'s `supports-[text-box:trim-both_cap_alphabetic]` `8.41px` cap-height box trim and `my-[max(0px,calc((1lh-1cap)/2))]` block margins across `[data-testid="model-selector-trigger"]`, `[data-testid="permissions-selector-trigger"]`, and `[data-testid="input-box-bottom-toolbar"]` labels (`text-box: normal !important; text-box-trim: none !important; line-height: 16px !important; overflow-x: clip !important; overflow-y: visible !important`), restoring full `16px` integer-centered ascenders and descenders inside `22px` pills.
+- **Antigravity `2.40.0` `http://127.0.0.1` CDP target discovery in `tools/perf/bench.mjs` (`tools/perf/bench.mjs`)**:
+  - Relaxed the loopback target matcher from `https://127.0.0.1:` to `/^https?:\/\/127\.0\.0\.1:/` so `npm run bench` attaches cleanly to both `<= 2.39.0` (`https://`) and `2.40.0+` (`http://`) renderer pages.
+
 ## [1.6.15] - 2026-12-11
 
 Upgrades `<agent-embed>` decision/step cards to **multi-card multi-select accumulation** (stacking selections across cards, replacing in-place when switching options on the same card, and toggling off with badge reset on re-click), enforces **transient lifecycle auto-collapse** across `Turn Wrap-Up` (Card C), `Suggested tasks` (Card B, even with custom LLM classes + privacy-safe 8-char FNV-1a hashed ledger across conversation switches), and Antigravity `2.39.0` historical `user-input-step` turns (`0px` collapse with zero `24px` `#121212` black-bar residue), aligns Card B (`100%` full-column width) and Card C (`8px`-radius chips, regular `400` ask weight, dual `[Ctrl][↵]` keycaps) 100% with Claude Desktop `v18.35363.2.0` CDS tokens, unlocks the missing send-arrow button after clicking `Start` into a new Home conversation, and eliminates raw red `Invalid embed:` error banners via prompt `file:///` URI guards and automatic `0px` collapse / neutral pill fallback.
@@ -432,6 +442,8 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.15...v1.6.16
+[1.6.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.14...v1.6.15
 [1.6.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.13...v1.6.14
 [1.6.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.12...v1.6.13
 [1.6.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.11...v1.6.12

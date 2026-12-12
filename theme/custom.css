@@ -7533,9 +7533,23 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-t
 
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"] > span {
   min-width: 0 !important;
-  overflow: hidden !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
+  line-height: 16px !important;
+  text-box: normal !important;
+  text-box-trim: none !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body .surface-composer :is([data-testid="model-selector-trigger"], [data-testid="permissions-selector-trigger"], [data-testid="input-box-bottom-toolbar"]) span {
+  text-box: normal !important;
+  text-box-trim: none !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  line-height: 16px !important;
 }
 
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"] .opacity-70,

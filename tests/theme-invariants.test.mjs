@@ -534,6 +534,20 @@ test("v1.6.15 multi-card multi-select, Claude CDS Turn Wrap-Up & Suggested Tasks
   assert.match(pEn, /Invalid embed/);
 });
 
+test("v1.6.16 Antigravity 2.40.0 text-box trim reset and http loopback bench compatibility", () => {
+  const bench = fs.readFileSync(path.join(repoRoot, "tools", "perf", "bench.mjs"), "utf8");
+  assert.match(
+    css,
+    /\[data-testid="model-selector-trigger"\] > span\s*\{[^}]*overflow-x:\s*clip\s*!important;[^}]*overflow-y:\s*visible\s*!important;[^}]*text-box:\s*normal\s*!important/
+  );
+  assert.match(
+    css,
+    /\.surface-composer :is\(\[data-testid="model-selector-trigger"\], \[data-testid="permissions-selector-trigger"\], \[data-testid="input-box-bottom-toolbar"\]\) span\s*\{[^}]*text-box:\s*normal\s*!important;[^}]*text-box-trim:\s*none\s*!important/
+  );
+  assert.match(bench, /\^https\?:\\\/\\\/127\\\.0\\\.0\\\.1:/);
+});
+
+
 
 
 

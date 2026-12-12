@@ -17,7 +17,7 @@ if (!fs.existsSync(portFile)) {
 
 const port = fs.readFileSync(portFile, "utf8").split("\n")[0].trim();
 const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-const target = targets.find((t) => t.type === "page" && t.url.startsWith("https://127.0.0.1:"));
+const target = targets.find((t) => t.type === "page" && /^https?:\/\/127\.0\.0\.1:/.test(t.url));
 if (!target) {
   console.error("No Antigravity window found.");
   process.exit(1);

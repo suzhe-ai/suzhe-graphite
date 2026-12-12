@@ -4,6 +4,16 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.16] - 2026-12-12
+
+适配 **Google Antigravity `2.40.0`** 正式版更新：修复 `2.40.0` 新增 `text-box: trim-both cap alphabetic` 导致底部模型选择器与权限胶囊文字上下字头/字尾（如 `i` 顶圆点与 `g`/`p`/`y` 下伸部）被压扁裁切的问题，并同步兼容 `2.40.0` 本地渲染页切换为 `http://127.0.0.1:<port>` 后的 `tools/perf/bench.mjs` 性能巡检。
+
+### 修复
+- **Antigravity `2.40.0` 底部模型栏与 `Turbo` 权限胶囊字形上下裁切（`src/css/70-composer-pill-and-home.css`、`tests/theme-invariants.test.mjs`）**：
+  - 针对 `2.40.0` 在 `[data-testid="model-selector-trigger-label"]` 与权限按钮上新增的 `supports-[text-box:trim-both_cap_alphabetic]`（将行盒高度压缩至 `8.41px` 并在纵向 `overflow: hidden` 下削平字头与下弯钩），统一重置 `[data-testid="model-selector-trigger"]`、`[data-testid="permissions-selector-trigger"]` 与 `[data-testid="input-box-bottom-toolbar"]` 内部文本节点的 `text-box: normal !important; text-box-trim: none !important; line-height: 16px !important` 并切换为 `overflow-x: clip; overflow-y: visible`，恢复 `22px` 胶囊内 `16px` 整数像素垂直居中与完整字形清晰度。
+- **Antigravity `2.40.0` 本地 `http://127.0.0.1` 渲染协议的 `bench.mjs` 兼容（`tools/perf/bench.mjs`）**：
+  - 将 `tools/perf/bench.mjs` 的 CDP 页面匹配规则升级为 `/^https?:\/\/127\.0\.0\.1:/`，同时兼容 `<= 2.39.0`（`https://`）与 `2.40.0+`（`http://`）窗口。
+
 ## [1.6.15] - 2026-12-11
 
 将 `<agent-embed>` 任务/工单直填升级为**跨卡片多选叠加状态机**（跨卡点击双换行并存、同卡改选原地替换、已选再点取消并复位徽章），补齐 `Turn Wrap-Up` 收尾卡（卡片 C）、`Suggested tasks` 建议任务卡（卡片 B，兼容任意自定义类名并通过 8 位 FNV-1a 哈希账本跨会话切回记忆）及 Antigravity `2.39.0` 历史轮次工单卡（`user-input-step`）的**已办自动 `0px` 收起生命周期**（彻底消除点 `×` 或执行完残留的 `24px` `#121212` 黑条），将卡片 B（`100%` 全宽齐平）与卡片 C（`8px` 圆角按钮、`400` 常规字重追问句、`[Ctrl][↵]` 双独立键帽）100% 对齐 Claude Desktop `v18.35363.2.0` 原版 CDS 规范，修复点击「启动」跳新会话首页无发送箭头按钮的问题，并从全局提示词与主题渲染层双向消除底部红色 `Invalid embed:` 报错框。
@@ -430,6 +440,8 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.15...v1.6.16
+[1.6.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.14...v1.6.15
 [1.6.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.13...v1.6.14
 [1.6.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.12...v1.6.13
 [1.6.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.11...v1.6.12
