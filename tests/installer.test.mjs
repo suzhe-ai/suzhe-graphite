@@ -206,7 +206,7 @@ test("installer fails cleanly when upstream core/ is missing", () => {
   try {
     const res = spawnSync(process.execPath, [installScript, "--home", dir], { encoding: "utf8" });
     assert.equal(res.status, 1);
-    assert.match(res.stderr, /chuanban Antigravity theme patch was not found/);
+    assert.match(res.stderr, /Antigravity theme-patch runtime \(core\/\) was not found/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

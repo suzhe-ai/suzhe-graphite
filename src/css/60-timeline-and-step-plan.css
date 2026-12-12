@@ -1205,13 +1205,19 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"]:not([data-cd-sp-runnin
   color: #EDEDED !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
+html:is(#cd#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
   opacity: 1 !important;
   color: rgba(0, 0, 0, 0.90) !important;
+  --cd-ring-track: rgba(24, 24, 24, 0.16) !important;
+  --cd-ring-head: rgba(25, 25, 24, 0.85) !important;
+  --cd-ring-clear: rgba(25, 25, 24, 0) !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
-  color: #EDEDED !important;
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
+  color: #FFFFFF !important;
+  --cd-ring-track: rgba(255, 255, 255, 0.20) !important;
+  --cd-ring-head: #FFFFFF !important;
+  --cd-ring-clear: rgba(255, 255, 255, 0) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] > span:nth-child(2) {

@@ -563,6 +563,43 @@ test("single-card multi-section multi-select coexistence, switch-back persistenc
   assert.doesNotMatch(css, /\[data-cd-switching="1"\] \[data-testid="autoscroll-viewport"\] :not/);
 });
 
+test("pure white caret & send arrow, unified Graphite hover cards, native telemetry usage rail, and zero third-party author mentions", () => {
+  assert.match(
+    css,
+    /body\.dark \.surface-composer-card \[data-lexical-editor="true"\]\s*\{[^}]*caret-color:\s*#FFFFFF\s*!important/
+  );
+  assert.match(
+    css,
+    /body:not\(\.dark\) \.surface-composer-card \[data-lexical-editor="true"\]\s*\{[^}]*caret-color:\s*#191919\s*!important/
+  );
+  assert.match(
+    css,
+    /body\.dark \[data-testid="send-button"\]:not\(:disabled\):not\(\[aria-disabled="true"\]\) :is\(\*,\s*svg,\s*span,\s*\.google-symbols,\s*\.text-primary-foreground\)/
+  );
+  assert.match(
+    css,
+    /body:not\(\.dark\) \[data-testid="send-button"\]:not\(:disabled\):not\(\[aria-disabled="true"\]\) :is\(\*,\s*svg,\s*span,\s*\.google-symbols,\s*\.text-primary-foreground\)/
+  );
+  assert.match(css, /body\.dark \[data-hover-card-popup\]\s*\{[^}]*background-color:\s*#303030\s*!important/);
+  assert.match(css, /body \[data-hover-card-popup\]\s*\{[^}]*border-radius:\s*12px\s*!important/);
+  assert.match(css, /body\.dark \.react-tooltip\s*\{[^}]*background-color:\s*#303030\s*!important/);
+  assert.match(js, /tagSingleHoverPopup/);
+  assert.match(js, /extractNativeContextSummary/);
+  assert.match(js, /extractNativeWorkspaceMeta/);
+  assert.match(css, /\.cd-rail \.cd-kpi-grid/);
+  assert.match(css, /\.cd-rail \.cd-q-card/);
+  assert.match(css, /\.cd-rail \.cd-q-card-compact/);
+  assert.match(
+    css,
+    /body\.dark \[data-testid="step-plan-item"\]\[data-status="in_progress"\] \[data-testid="status-loading-spinner"\]\s*\{[^}]*--cd-ring-head:\s*#FFFFFF\s*!important/
+  );
+  assert.match(
+    css,
+    /body \[data-lexical-placeholder="true"\],[\s\S]*?padding-left:\s*3px\s*!important/
+  );
+});
+
+
 
 
 

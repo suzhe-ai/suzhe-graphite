@@ -448,9 +448,11 @@ html:is(#cd#cd#cd, *) body [data-sidebar-scroll-container="true"] button.text-mu
   color: var(--cd-ink-3) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-lexical-placeholder="true"] {
+html:is(#cd#cd#cd, *) body [data-lexical-placeholder="true"],
+html:is(#cd#cd#cd, *) body [data-lexical-editor="true"] ~ p.pointer-events-none {
   opacity: 1 !important;
   color: var(--cd-ink-3) !important;
+  padding-left: 3px !important;
 }
 
 html:is(#cd#cd#cd, *) body .agy-composer-footer .opacity-70,

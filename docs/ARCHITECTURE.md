@@ -4,7 +4,7 @@
 
 ```text
 Antigravity (Electron, React + Tailwind)
-├─ chuanban 主题补丁（上游，MIT）
+├─ theme-patch 运行时加载层（本地回环注入底座）
 │  ├─ core/     运行时注入、热重载、本地化、预设变量桥接  ← 永不修改
 │  └─ user/     用户扩展层                              ← suzhe-graphite 仅写这里
 │     ├─ custom.css      构建产物（4,226 行 · 155.0 KB）

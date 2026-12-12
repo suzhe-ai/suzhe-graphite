@@ -125,18 +125,20 @@ html[data-ag-os="win32"] body .surface-composer-card {
 html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card [data-lexical-editor="true"] {
   background-color: #FFFFFF !important;
   color: #141413 !important;
-  caret-color: #C6613F !important;
+  caret-color: #191919 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] {
   background-color: #303030 !important;
   color: #F3F3F3 !important;
-  caret-color: #D97757 !important;
+  caret-color: #FFFFFF !important;
 }
 
-html body .cd-rail .cd-sec-hd,
-html body .cd-rail .cd-sec-hd * {
-  font-weight: 400 !important;
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-lexical-editor="true"], [contenteditable="true"], .surface-composer input, .surface-composer textarea, [data-testid="ask-question-writein"] input, [data-testid="ask-question-writein"] textarea, [data-testid="new-tab-search-input"]) {
+  caret-color: #FFFFFF !important;
+}
+
+html body .cd-rail .cd-sec-hd {
   line-height: 18px !important;
 }
 
@@ -145,9 +147,8 @@ html body .cd-rail .cd-sec-meta * {
   line-height: 16px !important;
 }
 
-html body .cd-rail .cd-foot,
-html body .cd-rail .cd-foot * {
-  font-size: 12px !important;
+html body .cd-rail .cd-foot {
+  font-size: 11px !important;
   line-height: 16px !important;
 }
 

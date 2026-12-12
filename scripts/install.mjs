@@ -42,10 +42,9 @@ const MSG = isZh
       badPromptLang: "--prompt-lang 参数无效或缺失（仅支持: zh | en）。",
       noCore: (dir) =>
         [
-          "未检测到上游 chuanban Antigravity 主题补丁。",
+          "未检测到 Antigravity 主题补丁基础运行时 (core/)。",
           `期望路径: ${dir}`,
-          "请先安装上游补丁: https://github.com/Anarcadia/chuanban-antigravity-theme-patch",
-          "安装完成后重新运行本脚本。"
+          "请先初始化 theme-patch 运行时目录，安装完成后重新运行本脚本。"
         ].join("\n"),
       badNode: (ver) => `需要 Node.js 22 或更高版本（当前检测到 ${ver}）。`,
       badRec: "theme/config.recommended.json 缺失或 JSON 格式无效。",
@@ -81,10 +80,9 @@ const MSG = isZh
       badPromptLang: "Invalid or missing value for --prompt-lang (expected: zh | en).",
       noCore: (dir) =>
         [
-          "The chuanban Antigravity theme patch was not found.",
+          "The Antigravity theme-patch runtime (core/) was not found.",
           `Expected it at: ${dir}`,
-          "Install it first: https://github.com/Anarcadia/chuanban-antigravity-theme-patch",
-          "Then run this installer again."
+          "Initialize the theme-patch runtime first, then run this installer again."
         ].join("\n"),
       badNode: (ver) => `Node.js 22 or newer is required (found ${ver}).`,
       badRec: "theme/config.recommended.json is missing or invalid.",

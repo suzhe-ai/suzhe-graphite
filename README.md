@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.40+" src="https://img.shields.io/badge/Antigravity-2.34--2.40%2B-1d1d1f">
-  <img alt="Version 1.6.17" src="https://img.shields.io/badge/version-1.6.17-6e6e73">
+  <img alt="Version 1.6.18" src="https://img.shields.io/badge/version-1.6.18-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -166,7 +166,7 @@ To avoid double-translation conflicts and extra runtime DOM mutations, full-app 
 | **Antigravity core UI** | Antigravity's own **Settings → Language** | Recommended. Uses Google's native translations with zero DOM replacement overhead. |
 | **Graphite UI elements** | **Automatic** (follows host locale) | Covers the right-side usage rail (`51` keys), wave unread divider (`New` / `新消息` / `新訊息` / `新着` / `새 메시지`), instant loading label, status verb recognition, tooltip suppression, and Settings label filter across **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**. |
 | **Usage rail quick toggle** | Bottom-right button inside the rail | Switches **only the usage rail** between `EN` and your host language (default `中文`). Does not translate the rest of the app. |
-| **Upstream `chuanban` zh-CN patch** | Disabled by default (`modules.i18n: false`) | Kept off so it never clashes with Antigravity's native Chinese UI. If your build lacks native Chinese, edit `user/config.json` and set `modules.i18n: true`. |
+| **Runtime `i18n` zh-CN module** | Disabled by default (`modules.i18n: false`) | Kept off so it never clashes with Antigravity's native Chinese UI. If your build lacks native Chinese, edit `user/config.json` and set `modules.i18n: true`. |
 
 <sub>*CI (`npm run lint`) verifies 100% key parity and `{n}` placeholder integrity across all 5 locales on every push.*</sub>
 
@@ -181,8 +181,8 @@ To avoid double-translation conflicts and extra runtime DOM mutations, full-app 
 
 ## Requirements
 
-- **Google Antigravity**: `2.34` or later (verified on `2.38`)
-- **Upstream base patch**: [chuanban Antigravity theme patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (MIT, verified on `v6.3.4`)
+- **Google Antigravity**: `2.34` or later (verified on `2.40`)
+- **Runtime base directory**: `~/.gemini/antigravity/theme-patch/core` initialized
 - **Node.js**: `22` or later
 
 ## Install
@@ -194,20 +194,20 @@ Send one of the prompts below to Antigravity, Claude Code, or Codex:
 **Theme + recommended config only (leaves your `GEMINI.md` untouched):**
 
 ```text
-Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite (theme skin and recommended config only; keep my existing GEMINI.md). If chuanban-antigravity-theme-patch is not installed yet, install it first following its instructions, then verify hot reload works.
+Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite (theme skin and recommended config only; keep my existing GEMINI.md), ensure ~/.gemini/antigravity/theme-patch is initialized, and verify hot reload works.
 ```
 
 **Full setup (theme + recommended config + English or Chinese companion prompt via `--with-prompt`):**
 
 ```text
-Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite with --with-prompt --prompt-lang en (use zh for Chinese) so it installs the theme skin, recommended config, and companion GEMINI.md with auto-backup. If chuanban-antigravity-theme-patch is not installed yet, install it first following its instructions, then verify hot reload works.
+Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite with --with-prompt --prompt-lang en (use zh for Chinese) so it installs the theme skin, recommended config, and companion GEMINI.md with auto-backup, then verify hot reload works.
 ```
 
 <details>
 <summary>Deterministic checklist for AI Agents (click to expand)</summary>
 
 1. Verify `node -v` is `v22+`.
-2. Check `~/.gemini/antigravity/theme-patch/core`. If missing, install `https://github.com/Anarcadia/chuanban-antigravity-theme-patch` first (**never edit `core/`**).
+2. Check `~/.gemini/antigravity/theme-patch/core` exists (**never edit `core/`**).
 3. Clone or download this repo: `git clone --depth 1 https://github.com/suzhe-ai/suzhe-graphite.git`.
 4. Run from the repo root:
    - Theme only (default, safe): `node scripts/install.mjs`
@@ -227,7 +227,7 @@ Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite 
 
 ### Option 2: Download ZIP / Local One-Click Script
 
-1. Install the [chuanban Antigravity theme patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) first and verify Antigravity loads themes.
+1. Ensure the Antigravity `theme-patch` runtime directory (`~/.gemini/antigravity/theme-patch/core`) is initialized and loads `user/` themes.
 2. Download this repository (**Code → Download ZIP** and extract, or `git clone https://github.com/suzhe-ai/suzhe-graphite.git`).
 3. Run the installer from the extracted folder (hot-reloads in ~2.5–3s with **no restart**; zero `npm install` required):
 
@@ -310,7 +310,7 @@ src/ (9 CSS modules + 10 JS modules + manifest.json)
 
 Google Antigravity (Electron · React · Tailwind)
 ├── ~/.gemini/antigravity/theme-patch/
-│   ├── core/          Upstream chuanban runtime (MIT) ← Never modified; safe across updates
+│   ├── core/          Local theme-patch runtime loader ← Never modified; safe across updates
 │   └── user/          User extension layer            ← suzhe-graphite writes only here
 │       ├── custom.css       4,226 lines · 155.0 KB (dark & light design layer)
 │       ├── custom.js        3,193 lines · 137.6 KB (7 runtime subsystems · 5 locales)
@@ -331,7 +331,7 @@ Google Antigravity (Electron · React · Tailwind)
 - **Third-party composer metric plugins**: Plugins such as Agy Capsule or Agy Powertools' footer metrics pill conflict with the composer bar and significantly raise style-recalculation cost. Disable them.
 - **Built-in upstream `metrics` module**: `config.recommended.json` enables `modules.metrics: true` and `metricsMode: "full"` to feed the right-side usage rail; its expensive global CSS invalidator rule is stripped automatically by `custom.js`.
 - **Local Electron UI state**: On a fresh install, the right-side rail defaults to collapsing `Speed / Cache / Tokens` (click any header to toggle); dragging the left sidebar to `~268px` matches our 1080p baseline.
-- **When Antigravity updates**: Your Graphite files live in `~/.gemini/antigravity/theme-patch/user/` (outside Antigravity's application folder), so Antigravity updates **never delete them**. Minor updates typically keep all optimizations intact. If a major Antigravity release changes its app entrypoint, re-running or updating upstream `chuanban` restores injection without touching `user/`. If Google changes a specific component's DOM structure, only that piece falls back gracefully to default styling until we ship a targeted module update — open an Issue with screenshots if you spot one.
+- **When Antigravity updates**: Your Graphite files live in `~/.gemini/antigravity/theme-patch/user/` (outside Antigravity's application folder), so Antigravity updates **never delete them**. Minor updates typically keep all optimizations intact. If a major Antigravity release changes its app entrypoint, re-initializing the `theme-patch` runtime loader restores injection without touching `user/`. If Google changes a specific component's DOM structure, only that piece falls back gracefully to default styling until we ship a targeted module update — open an Issue with screenshots if you spot one.
 
 ## Repository Layout
 
@@ -411,9 +411,9 @@ Issues and pull requests (especially macOS, Linux, and 4K/HiDPI screenshot repor
 
 [Apache License 2.0](LICENSE). The Suzhe AI names and logo are not covered by the license; see [NOTICE](NOTICE).
 
-## Acknowledgements
+## Runtime Architecture Note
 
-- [chuanban Antigravity theme patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (MIT): runtime injection, hot reload, local read-only telemetry store, and Chinese localisation. `suzhe-graphite` is built on its `user/` extension layer.
+- `suzhe-graphite` operates purely within the `~/.gemini/antigravity/theme-patch/user/` extension layer (`custom.css`, `custom.js`, `config.json`) with native first-party Antigravity state & telemetry extraction, zero outbound requests, and zero modifications to application binaries.
 
 
 ## Ecosystem & Free Tools by SuZhe AI

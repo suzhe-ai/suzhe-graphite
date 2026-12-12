@@ -112,6 +112,112 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-hover-card="1"] [data-testid="status-load
   top: -7px;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border: 1px solid rgba(20, 20, 19, 0.10) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  padding: 10px 13px !important;
+  gap: 5px !important;
+  box-shadow: 0 10px 26px rgba(20, 20, 19, 0.11), 0 2px 6px rgba(20, 20, 19, 0.06) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #191919 !important;
+  font-family: var(--cd-sans) !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] {
+  background-color: #303030 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.085) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 12px 28px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.24) !important;
+  color: #EFEFEF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup].w-72 {
+  width: max-content !important;
+  min-width: 196px !important;
+  max-width: 276px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] > [data-testid$="-hover-card"] {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] :is([data-testid$="-hover-card-title"], .font-medium.text-foreground) {
+  font-family: var(--cd-sans) !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  color: #191919 !important;
+  letter-spacing: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] :is([data-testid$="-hover-card-title"], .font-medium.text-foreground) {
+  color: #F3F3F3 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] .text-muted-foreground {
+  font-family: var(--cd-sans) !important;
+  font-size: 12px !important;
+  line-height: 17px !important;
+  font-weight: 400 !important;
+  color: #6B6760 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] .text-muted-foreground {
+  color: #9E9E9E !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] :is(svg, .google-symbols) {
+  width: 14px !important;
+  height: 14px !important;
+  font-size: 14px !important;
+  line-height: 14px !important;
+  flex-shrink: 0 !important;
+  color: #827D74 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] :is(svg, .google-symbols) {
+  color: #8C8C8C !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .react-tooltip {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: #191919 !important;
+  border: 1px solid rgba(20, 20, 19, 0.10) !important;
+  border-radius: 8px !important;
+  padding: 5px 9px !important;
+  font-family: var(--cd-sans) !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 400 !important;
+  box-shadow: 0 8px 24px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.07) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .react-tooltip {
+  background-color: #303030 !important;
+  color: #F3F3F3 !important;
+  border: 1px solid rgba(255, 255, 255, 0.085) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 10px 26px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.22) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .react-tooltip-arrow {
+  display: none !important;
+}
+
 .agy-overlay,
 .agy-overlay[data-starting-style] {
   opacity: 1 !important;
@@ -784,7 +890,7 @@ html:is(#cd#cd#cd, *) body.dark [data-lexical-placeholder="true"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-lexical-editor="true"] {
   color: var(--cd-fg) !important;
-  caret-color: var(--cd-fg) !important;
+  caret-color: #FFFFFF !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-lexical-placeholder="true"] {
@@ -1415,8 +1521,11 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"] {
   transition: background-color 45ms var(--cd-ease), color 45ms var(--cd-ease), transform 55ms var(--cd-ease) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"] svg {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][data-cd-paste-ready="1"] :is(*, svg, span, .google-symbols, .text-primary-foreground, .text-muted-foreground) {
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  fill: currentColor !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:hover:not(:disabled):not([aria-disabled="true"]) {
@@ -1429,17 +1538,18 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:active:not(:disab
   transform: scale(0.97) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled,
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"] {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) {
   background-color: #383838 !important;
   color: #797979 !important;
   box-shadow: none !important;
   opacity: 1 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled svg,
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"] svg {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground) {
   color: #797979 !important;
+  -webkit-text-fill-color: #797979 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="input-cancel-button"] {

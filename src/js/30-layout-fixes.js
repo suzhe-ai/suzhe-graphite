@@ -3558,8 +3558,28 @@
     return st.includes("position:") && (st.includes("fixed") || st.includes("absolute") || st.includes("translate"));
   };
 
+  const tagSingleHoverPopup = (popupEl) => {
+    if (!popupEl || popupEl.nodeType !== 1) return;
+    if (popupEl.getAttribute("data-cd-hover-card") !== "1") {
+      popupEl.setAttribute("data-cd-hover-card", "1");
+    }
+    let cur = popupEl.parentElement;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.classList && cur.classList.contains("bg-sidebar")) break;
+      if (cur.getAttribute("data-cd-hover-shell") !== "1") {
+        cur.setAttribute("data-cd-hover-shell", "1");
+      }
+      cur = cur.parentElement;
+    }
+  };
+
   const tagSingleHoverTitle = (titleEl) => {
     if (!titleEl || titleEl.nodeType !== 1) return;
+    const directPopup = titleEl.closest && titleEl.closest("[data-hover-card-popup]");
+    if (directPopup) {
+      tagSingleHoverPopup(directPopup);
+      return;
+    }
     const chain = [];
     let cur = titleEl.parentElement;
     while (cur && cur !== document.body && cur !== document.documentElement) {
@@ -3777,10 +3797,15 @@
 
   const tagPortalCards = (root) => {
     const scope = root && root.nodeType === 1 ? root : document;
+    if (scope.hasAttribute && scope.hasAttribute("data-hover-card-popup")) {
+      tagSingleHoverPopup(scope);
+    }
     if (scope.matches && scope.matches(HOVER_CARD_TITLE_SEL)) {
       tagSingleHoverTitle(scope);
     }
     if (scope.querySelectorAll) {
+      const popups = scope.querySelectorAll("[data-hover-card-popup]");
+      for (let i = 0; i < popups.length; i++) tagSingleHoverPopup(popups[i]);
       const titles = scope.querySelectorAll(HOVER_CARD_TITLE_SEL);
       for (let i = 0; i < titles.length; i++) tagSingleHoverTitle(titles[i]);
     }

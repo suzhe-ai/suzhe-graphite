@@ -307,6 +307,7 @@
         if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
         const tid = node.getAttribute("data-testid") || "";
         if (
+          node.hasAttribute("data-hover-card-popup") ||
           tid === "sidebar-agent-hover-card-title" ||
           tid === "coordinator-hover-card-title" ||
           tid === "context-provider-hover-card-title" ||
@@ -321,7 +322,7 @@
         } else if (
           node.firstElementChild &&
           node.querySelector(
-            '[data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-writein"]'
+            '[data-hover-card-popup], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-writein"]'
           )
         ) {
           _bus.tagPortalCards && _bus.tagPortalCards(node);

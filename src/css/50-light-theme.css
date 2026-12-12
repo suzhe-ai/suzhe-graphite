@@ -539,8 +539,11 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"] {
   box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"] svg {
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][data-cd-paste-ready="1"] :is(*, svg, span, .google-symbols, .text-primary-foreground, .text-muted-foreground) {
   color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  fill: currentColor !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:hover:not(:disabled):not([aria-disabled="true"]) {
@@ -553,17 +556,18 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:active:not(:di
   transform: scale(0.97) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled,
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"] {
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]),
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) {
   background-color: #EAE7DF !important;
   color: #9E998E !important;
   box-shadow: none !important;
   opacity: 1 !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled svg,
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"] svg {
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground) {
   color: #9E998E !important;
+  -webkit-text-fill-color: #9E998E !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="input-cancel-button"] {

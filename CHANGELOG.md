@@ -5,6 +5,26 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.18] - 2026-12-12
+
+Upgrades the right-hand telemetry panel with **first-party native Antigravity context & workspace state extraction** and a **compact developer Bento UI** (`Session & Workspace`, single-bar `Context` health, 3-tile expandable `Speed / Cache / Output` KPI strip, and tiered `Model Quota` cards with compact `100%` folding across 5 locales × `72` keys), switches the composer blinking caret, active `2.40.0` send-button arrow, and in-progress `step-plan` ring to **pure crisp white (`#FFFFFF`)** with `+3px` placeholder optical clearance so the caret never overlaps the lead glyph, unifies `[data-hover-card-popup]` sidebar preview cards with **Graphite `#303030` / `#FFFFFF` zero-blur surfaces**, and normalizes runtime documentation across the repository.
+
+### Added
+- **First-party native context & workspace telemetry extractor (`src/js/20-usage-rail.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added `extractNativeContextSummary` and `extractNativeWorkspaceMeta` to read `usedTokens`, `maxTokens`, `instructionTokens`, `conversationTokens`, `freeTokens`, `compactedSinceLastCall`, active workspace folder, Git branch, step count, and background task count directly from Antigravity's native in-memory state, merging seamlessly with live throughput, TTFT, KV cache hit rate, and token counters when available.
+
+### Changed
+- **Developer-focused Bento telemetry strip & tiered model-quota cards (`src/css/10-usage-rail.css`, `src/js/20-usage-rail.js`, `src/css/80-titlebar-and-calibration.css`)**:
+  - Consolidated redundant dual progress bars and tall flat lists into `296px` inset Graphite cards: a `Session & Workspace` card with live status pill, a single-bar `Context` card with 3-column breakdown cells, an interactive 3-tile `Speed · Cache · Output` Bento strip that expands detail drawers on demand, and elevated `Usage` model-quota cards with inline reset countdowns, active-family badge, and 1-row auto-folding for untouched `100%` secondary families (`72` localized keys across `en` · `zh-CN` · `zh-TW` · `ja` · `ko`).
+- **Pure white composer caret, in-progress `step-plan` comet ring, and standalone runtime docs (`src/css/80-titlebar-and-calibration.css`, `src/css/00-base-and-settings.css`, `src/css/60-timeline-and-step-plan.css`, `README*.md`, `scripts/install.mjs`)**:
+  - Switched dark-mode input/composer `caret-color` (`#191919` in light mode) and `[data-testid="step-plan-item"][data-status="in_progress"]` comet ring (`--cd-ring-head: #FFFFFF`) to pure white, and standardized neutral `theme-patch` runtime terminology across CLI messages and documentation.
+
+### Fixed
+- **Caret-to-placeholder lead-glyph overlap & Antigravity `2.40.0` black send-button arrow (`src/css/40-typography-and-markdown.css`, `src/css/70-composer-pill-and-home.css`, `src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`)**:
+  - Added `padding-left: 3px` optical clearance on `[data-lexical-placeholder="true"]` across conversation and Home composers so the white blinking caret stands clear of the placeholder's initial capital letter without shifting on focus/blur; targeted `2.40.0`'s `.google-symbols.text-primary-foreground` send-button icon descendants so active and paste-ready send arrows render `#FFFFFF` across dark and light themes.
+- **Unstyled `[data-hover-card-popup]` sidebar project/conversation preview cards (`src/css/00-base-and-settings.css`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`)**:
+  - Styled `[data-hover-card-popup]` and `.react-tooltip` from Frame 0 in opaque Graphite tokens (`#303030` dark / `#FFFFFF` light, `12px` radius, `1px` hairline border, zero `backdrop-filter`, tailored `max-content` width) and hooked popup portal shells into `tagSingleHoverPopup`.
+
 ## [1.6.17] - 2026-12-12
 
 Upgrades multi-section `<agent-embed>` decision cards to **simultaneous multi-question multi-select** (coexisting `✓ Filled` highlights across sub-questions, in-place same-question replacement, mutual reconciliation with bulk `Fill all`, and automatic selection/draft restoration across conversation switches), fixes **decision cards vanishing on switch-back** in Google Antigravity `2.40.0` (caused by host-injected `Ctrl+A` text-selection scripts and `0px`-hydration checks), and upgrades left-sidebar conversation switching to **zero-recalc backstage settled reveal** so target threads cut in motionless at their final scroll position without multi-round text bouncing.
@@ -392,7 +412,7 @@ Global localization, native `Overview` auto-yield, bilingual companion prompts, 
 - **5-locale localization across all Graphite UI (`en` · `zh-CN` · `zh-TW` · `ja` · `ko`)**:
   - Unified locale detection (`_bus.getLocale` / `_bus.normLocale`) in `src/js/00-bus.js`.
   - Expanded right-side usage rail `DICT` to 5 locales × `51` keys with consistent localized duration/call units, bidirectional `locSub` and `locRawLabel` fallback mapping, and a 1-click footer toggle (`EN ↔ host locale`).
-  - Localized wave unread divider (`New` / `新消息` / `新訊息` / `新着` / `새 메시지`) and `aria-label`, instant loading placeholder, status verb regexes, tooltip suppression, and Settings label filter (compatible with both native Antigravity and upstream `chuanban` translations).
+  - Localized wave unread divider (`New` / `新消息` / `新訊息` / `新着` / `새 메시지`) and `aria-label`, instant loading placeholder, status verb regexes, tooltip suppression, and Settings label filter (compatible with both native Antigravity and runtime i18n translations).
 - **English companion prompt**: Added [prompts/GEMINI.en.md](prompts/GEMINI.en.md) alongside Chinese [prompts/GEMINI.md](prompts/GEMINI.md).
 - **Installer CLI flags**: Added `--prompt-lang <zh|en>`, `--lang <en|zh>`, strict missing/invalid option validation, `promptLang` manifest metadata, and `npm run install-full:en`.
 - **CI L10n parity gate**: `scripts/lint.mjs` verifies 100% key parity and `{n}` placeholders across all 5 locales and checks relative links in all Markdown files.

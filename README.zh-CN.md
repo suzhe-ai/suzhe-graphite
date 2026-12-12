@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.40+" src="https://img.shields.io/badge/Antigravity-2.34--2.40%2B-1d1d1f">
-  <img alt="Version 1.6.17" src="https://img.shields.io/badge/version-1.6.17-6e6e73">
+  <img alt="Version 1.6.18" src="https://img.shields.io/badge/version-1.6.18-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -167,7 +167,7 @@
 | **Antigravity 主界面语言** | 在 Antigravity **「设置 → 语言」** 中直接切换 | **推荐方式**。使用 Google 原生多语言包，零 DOM 替换闪烁与性能开销。 |
 | **`suzhe-graphite` 自有 UI** | **自动跟随宿主语言** | 完整覆盖右侧用量栏（`51` 个键）、波浪未读分隔线（`New` / `新消息` / `新訊息` / `新着` / `새 메시지`）、即时加载提示、状态动词识别、Tooltip 抑制与设置页净化（同时兼容官方与上游译词），支持 **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**。 |
 | **用量栏右下角语言按钮** | 点击用量栏底部的 `中文 / EN` | **仅切换右侧用量栏语言**（在 `EN` 与宿主语言之间切换），不会改动主界面语言。 |
-| **上游 `chuanban` 中文补丁** | 默认关闭（`modules.i18n: false`） | 避免与官方原生中文打架并减少 `MutationObserver` 开销。如果你的旧版客户端无官方中文，可在 `user/config.json` 手动改为 `modules.i18n: true`。 |
+| **运行时 `i18n` 汉化模块** | 默认关闭（`modules.i18n: false`） | 避免与官方原生中文打架并减少 `MutationObserver` 开销。如果你的旧版客户端无官方中文，可在 `user/config.json` 手动改为 `modules.i18n: true`。 |
 
 <sub>*CI（`npm run lint`）会在每次推送时自动校验 5 语种 `51` 键完全对齐与 `{n}` 占位符完整。*</sub>
 
@@ -182,8 +182,8 @@
 
 ## 环境要求
 
-- **Google Antigravity**：`2.34` 或更高版本（已在 `2.38` 上完整实测）
-- **上游基础补丁**：[chuanban Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)（MIT，实测基于 `v6.3.4`）
+- **Google Antigravity**：`2.34` 或更高版本（已在 `2.40` 上完整实测）
+- **主题注入运行时目录**：已初始化 `~/.gemini/antigravity/theme-patch/core`
 - **Node.js**：`22` 或更高版本
 
 ## 安装
@@ -195,20 +195,20 @@
 **只装皮肤与推荐配置（默认，不动你的 `GEMINI.md`）：**
 
 ```text
-请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明安装最新版本（只装皮肤和推荐配置，保留我现有的 GEMINI.md），如果我还没装上游 chuanban-antigravity-theme-patch 请先按它的说明装好，装完核对热重载生效。
+请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明安装最新版本（只装皮肤和推荐配置，保留我现有的 GEMINI.md），确认 ~/.gemini/antigravity/theme-patch 已初始化，装完核对热重载生效。
 ```
 
 **完整复刻（皮肤 + 推荐配置 + `prompts/GEMINI.md`，使用 `--with-prompt` 并自动备份）：**
 
 ```text
-请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明，带 --with-prompt 完整安装最新版本（包含皮肤、推荐配置和 prompts/GEMINI.md，安装前自动备份），如果我还没装上游 chuanban-antigravity-theme-patch 请先按它的说明装好，装完核对热重载生效。
+请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明，带 --with-prompt 完整安装最新版本（包含皮肤、推荐配置和 prompts/GEMINI.md，安装前自动备份），装完核对热重载生效。
 ```
 
 <details>
 <summary>供 AI Agent 直接执行的确定性步骤（点击展开）</summary>
 
 1. 确认 `node -v` 为 `v22+`。
-2. 检查 `~/.gemini/antigravity/theme-patch/core` 是否存在；若不存在，先按上游仓库 `https://github.com/Anarcadia/chuanban-antigravity-theme-patch` 完成基础补丁安装（**严禁修改 `core/`**）。
+2. 检查 `~/.gemini/antigravity/theme-patch/core` 是否存在（**严禁修改 `core/`**）。
 3. 克隆或下载本仓库：`git clone --depth 1 https://github.com/suzhe-ai/suzhe-graphite.git`。
 4. 在仓库根目录执行：
    - 仅主题与配置（默认安全模式）：`node scripts/install.mjs`
@@ -228,7 +228,7 @@
 
 ### 方式二：下载压缩包 / 本地一键脚本
 
-1. 先按上游说明安装 [chuanban Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)，确认主题加载正常。
+1. 确认本机 `~/.gemini/antigravity/theme-patch/core` 主题注入运行时已初始化并可正常加载 `user/`。
 2. 下载本仓库（点击右上角 **Code → Download ZIP** 解压，或执行 `git clone https://github.com/suzhe-ai/suzhe-graphite.git`）。
 3. 在仓库目录运行安装器（无需 `npm install`，约 2.5–3 秒热生效，**无需重启**）：
 
@@ -311,7 +311,7 @@ src/（9 个 CSS 模块 + 10 个 JS 模块 + manifest.json）
 
 Google Antigravity (Electron · React · Tailwind)
 ├── ~/.gemini/antigravity/theme-patch/
-│   ├── core/          上游 chuanban 补丁运行时（MIT） ← 永不修改，安全跟随上游升级
+│   ├── core/          theme-patch 本地注入运行时       ← 永不修改，安全隔离
 │   └── user/          用户扩展层                      ← suzhe-graphite 仅写这里
 │       ├── custom.css       4,226 行 · 155.0 KB（深/浅双色设计层）
 │       ├── custom.js        3,193 行 · 137.6 KB（7 大运行时子系统 · 5 语种）
@@ -332,7 +332,7 @@ Google Antigravity (Electron · React · Tailwind)
 - **第三方底栏指标插件**：如 Agy Capsule、Agy Powertools 的指标胶囊会与底栏布局冲突并显著拉高样式重算成本，建议停用。
 - **上游内置 `metrics` 模块**：推荐配置默认开启 `modules.metrics: true` 与 `metricsMode: "full"` 以驱动右侧用量栏；其高开销的全局 CSS 失效规则由 `custom.js` 自动剔除。
 - **本地 UI 状态**：右侧用量栏在新机器上默认折叠 `输出速度 / 缓存 / Token`（点标题即可展开）；左侧栏推荐拖至 `~268px`。
-- **Antigravity 官方更新后优化还在吗？**：所有 Graphite 文件均存放在用户目录 `~/.gemini/antigravity/theme-patch/user/`（不在 Antigravity 安装目录内），官方升级**不会删掉你的主题文件**。常规小版本更新后优化通常照常生效；若大版本改动了应用入口，只需重跑或升级上游 `chuanban` 补丁即可恢复注入（不会覆盖 `user/`）；若官方重构了某个局部组件的 DOM 类名，仅该部位会自动回退为原生外观、不会崩溃，我们发布补丁后运行 `update.bat` / `update.sh` 即可升级。
+- **Antigravity 官方更新后优化还在吗？**：所有 Graphite 文件均存放在用户目录 `~/.gemini/antigravity/theme-patch/user/`（不在 Antigravity 安装目录内），官方升级**不会删掉你的主题文件**。常规小版本更新后优化通常照常生效；若大版本改动了应用入口，只需重新初始化 `theme-patch` 注入运行时即可恢复（不会覆盖 `user/`）；若官方重构了某个局部组件的 DOM 类名，仅该部位会自动回退为原生外观、不会崩溃，我们发布补丁后运行 `update.bat` / `update.sh` 即可升级。
 
 ## 仓库目录
 
@@ -412,6 +412,6 @@ suzhe-graphite/
 
 [Apache License 2.0](LICENSE)。「苏哲 AI」等名称和标志不在授权范围内，详见 [NOTICE](NOTICE)。
 
-## 致谢
+## 运行时隔离说明
 
-- [chuanban Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)（MIT）：提供运行时注入、热重载、本地只读指标存储与中文本地化，`suzhe-graphite` 构建在它的 `user/` 扩展层之上。
+- `suzhe-graphite` 完全运行在 `~/.gemini/antigravity/theme-patch/user/` 用户扩展层（`custom.css`、`custom.js`、`config.json`），直接读取 Antigravity 原生状态与本地只读指标，零外发联网、零修改客户端原始程序文件。

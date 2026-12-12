@@ -4,6 +4,26 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.18] - 2026-12-12
+
+为右侧实时面板接入 **Antigravity 原生上下文与工作区状态直读引擎**，并重构为**面向开发者的紧凑 Bento 卡片式 UI**（会话与工作区态势卡、单条双段上下文健康卡、可点击展开抽屉的「速度 · 缓存 · 输出」三联指标砖，以及支持未动用 `100%` 额度组单行收合的模型额度分层卡片，完整覆盖 5 语种 × `72` 键）；将输入框闪烁光标、`2.40.0` 发送按钮箭头与任务步骤卡（`step-plan`）执行中转圈统一校准为**纯净白色（`#FFFFFF`）**，补充占位提示词 `+3px` 光学留白消除光标压首字母问题，并将左侧项目/会话悬浮预览卡 `[data-hover-card-popup]` 统一为 **Graphite `#303030` / `#FFFFFF` 零毛玻璃质感**。
+
+### 新增
+- **Antigravity 原生上下文与工作区指标直读（`src/js/20-usage-rail.js`、`tests/theme-invariants.test.mjs`）**：
+  - 新增 `extractNativeContextSummary` 与 `extractNativeWorkspaceMeta`，直接从客户端原生内存态读取精确上下文窗口（`usedTokens`、`maxTokens`、`instructionTokens`、`conversationTokens`、`freeTokens`、`compactedSinceLastCall`）、当前工作区目录、Git 分支、执行步数与后台任务数，并与流式速度、TTFT、KV 缓存命中率及 Token 计数无缝融合。
+
+### 优化
+- **右侧开发者三联 Bento 指标砖与模型额度卡片重设计（`src/css/10-usage-rail.css`、`src/js/20-usage-rail.js`、`src/css/80-titlebar-and-calibration.css`）**：
+  - 去除重复双进度条与纵向松散列表，收敛为 `296px` 内嵌式 Graphite 卡片：顶部展示模型、生成状态胶囊与工作区/轮次/后台任务；中部以单条双段进度条 + 三格紧凑图例呈现上下文容量与告警等级；下方以三联卡片砖常驻显示 `速度`、`KV 缓存`、`输出` 核心指标（单击任一砖块按需展开明细抽屉）；模型额度区为当前模型组标注 `当前` 并将重置倒计时内联至标题行，未消耗的 `100%` 次要模型组自动折叠为单行 `全部 100% >`（5 语种 `72` 键完整对齐）。
+- **纯白闪烁光标、任务步骤卡纯白转圈与运行时文档规范化（`src/css/80-titlebar-and-calibration.css`、`src/css/00-base-and-settings.css`、`src/css/60-timeline-and-step-plan.css`、`README*.md`、`scripts/install.mjs`）**：
+  - 深色模式下输入框 `caret-color`（浅色为 `#191919`）与 `[data-testid="step-plan-item"][data-status="in_progress"]` 彗星环统一改为 `#FFFFFF` 纯白，并统一全仓安装器与文档的中性运行时表述。
+
+### 修复
+- **纯白光标压占位词首字母与 Antigravity `2.40.0` 发送按钮黑色箭头（`src/css/40-typography-and-markdown.css`、`src/css/70-composer-pill-and-home.css`、`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`）**：
+  - 为对话页与首页 `[data-lexical-placeholder="true"]` 增加 `padding-left: 3px` 光学留白（聚焦/失焦零位移、打字起点不变），彻底消除光标与 `Ask...` 首字母 `A` 左脚重叠；完整覆盖 `2.40.0` 发送按钮内部 `.google-symbols.text-primary-foreground` 节点，确保激活态与粘贴文档就绪态在深浅双色下均为纯白箭头。
+- **左侧项目与会话悬浮预览卡未套用 Graphite 材质（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`）**：
+  - 对 `[data-hover-card-popup]` 与 `.react-tooltip` 首帧直出 `#303030`（浅色 `#FFFFFF`）、`12px` 圆角、`1px` 细描边、零毛玻璃 `backdrop-filter` 与紧凑自适应宽度，并接入 `tagSingleHoverPopup` 消除外层定位容器裁切。
+
 ## [1.6.17] - 2026-12-12
 
 补齐单张多区块 `<agent-embed>` 决策/巡检卡的**多题同时点选共存与跨会话状态恢复**（逐题点选时各题 `✓ 已填入` 同时保持高亮并在输入框分段累加、同题改选原地替换、与顶栏「一键填入全部」自动互换，切走再切回会话自动对齐已选徽章），修复 **Google Antigravity `2.40.0` 下切回会话时未处理卡片与草稿消失**的问题，并将左侧任务栏会话切换升级为**零子代重排后台定格显影**，彻底消除切入大会话时文字分批上跳的抖动感。
@@ -390,7 +410,7 @@
 - **自有 UI 5 语种本地化（`en` · `zh-CN` · `zh-TW` · `ja` · `ko`）**：
   - `src/js/00-bus.js` 提供统一的 `_bus.getLocale()` / `_bus.normLocale()`。
   - 右侧用量栏 `DICT` 扩展至 5 语种 × `51` 键，按语种统一时长/调用次格式；`locSub` 与 `locRawLabel` 升级为双向映射；底部一键切换 `EN ↔ 宿主语言`。
-  - 波浪未读分隔线（`New` / `新消息` / `新訊息` / `新着` / `새 메시지`）与 `aria-label`、即时加载占位、状态动词正则、Tooltip 抑制正则与设置页净化 `HIDDEN_SETTING_LABELS`（同时兼容官方与上游 `chuanban` 译词）全面补齐。
+  - 波浪未读分隔线（`New` / `新消息` / `新訊息` / `新着` / `새 메시지`）与 `aria-label`、即时加载占位、状态动词正则、Tooltip 抑制正则与设置页净化 `HIDDEN_SETTING_LABELS`（同时兼容官方与运行时本地化译词）全面补齐。
 - **英文配套提示词**：新增 [prompts/GEMINI.en.md](prompts/GEMINI.en.md)（保留简体中文 [prompts/GEMINI.md](prompts/GEMINI.md) 兼容）。
 - **安装器升级**：新增 `--prompt-lang <zh|en>`、`--lang <en|zh>`、缺失/非法参数严格校验、`manifest.json` 的 `promptLang` 字段与 `npm run install-full:en`。
 - **CI 多语言门禁**：`scripts/lint.mjs` 校验 5 语种键一致性与 `{n}` 占位符，并全量扫描 Markdown 相对链接。
