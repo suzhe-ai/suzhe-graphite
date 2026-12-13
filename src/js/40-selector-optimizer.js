@@ -1,11 +1,5 @@
 (function initSelectorOptimizer() {
-  // Rewrites expensive theme selectors into equivalent, cheaper ones:
-  //  - expands top-level :is(...) lists so Blink can bucket each rule by its real class/attr/tag
-  //    and use the ancestor bloom filter (an :is() list in the key position is tested on every element);
-  //  - keeps the exact specificity with always-true :not(#x) / :not(.x) / :not(x) padding;
-  //  - drops rules gated on html[data-ag-page-type="plugin"] (never true in the main window);
-  //  - verifies every rewrite matches exactly the same elements before swapping it in.
-  const TARGET_SHEET = /^(ag-|cd-md-shared$|antigravity-user-custom-style$)/;
+  const TARGET_SHEET = /^(ag-|cd-md-shared$|suzhe-graphite-style$|antigravity-user-custom-style$)/;
   const MAX_VARIANTS = 24;
   const PLUGIN_GATE = /^html\[data-ag-page-type="plugin"\]/;
   const DUMMY_ARG = /__ag_s|^(#cd)+$/;
@@ -122,7 +116,7 @@
         }
         if (pe || LEGACY_PE.test(name)) r = add(r, [0, 0, 1]);
         else if (name === "where") {
-          // zero specificity
+          void 0;
         } else if (name === "is" || name === "not" || name === "has" || name === "matches" || name === "-webkit-any") r = add(r, maxSpec(splitTop(args || "")));
         else if ((name === "nth-child" || name === "nth-last-child") && args && / of /i.test(args)) r = add(add(r, [0, 1, 0]), maxSpec(splitTop(args.split(/ of /i)[1])));
         else r = add(r, [0, 1, 0]);
@@ -136,7 +130,6 @@
   }
   const pad = (d) => ":not(#__cd_z)".repeat(d[0]) + ":not(.__cd_z)".repeat(d[1]) + ":not(cd-z)".repeat(d[2]);
 
-  // Expand the first top-level :is() of one complex selector. Returns null when not provably equivalent.
   function expandOnce(sel) {
     let at = -1;
     scanTop(sel, (c, i) => {
@@ -157,7 +150,6 @@
     const freeRight = !post || /^[\s>+~]/.test(post) || post.startsWith("::");
     const target = maxSpec(args);
     if (args.some(isComplex)) {
-      // :is(A B) may only be flattened where the outer context cannot reach above A.
       if (!freeLeft) return null;
       if (pre.trim()) {
         if (/[>+~]\s*$/.test(pre)) return null;

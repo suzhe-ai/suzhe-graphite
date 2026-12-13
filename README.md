@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.40+" src="https://img.shields.io/badge/Antigravity-2.34--2.40%2B-1d1d1f">
-  <img alt="Version 1.6.21" src="https://img.shields.io/badge/version-1.6.21-6e6e73">
+  <img alt="Version 1.7.0" src="https://img.shields.io/badge/version-1.7.0-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <b>A neutral graphite design layer, rendering-performance patch, and optional workflow prompt for Google Antigravity Desktop.</b><br>
-  Built on the hot-reloaded <code>user/</code> extension layer with modular source files, zero-dependency build &amp; lint checks, automated installer tests, 3-OS CI, and one-command byte-exact rollback.
+  Ships with its own standalone zero-dependency loopback CDP hot-reload runtime (<code>scripts/daemon.mjs</code>), modular source files, zero-dependency build &amp; lint checks, automated installer tests, 3-OS CI, and one-command byte-exact rollback.
 </p>
 
 <p align="center">
@@ -59,14 +59,14 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 | **Status indicator fluidity** | **`0%` visually-still frames (240Hz)** | Pure CSS compositor `@keyframes` + 240Hz spatial FLIP bubble spring (`430ms`) with synchronized stream glide |
 | **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `3,407` lines (`145.0 KB`, 10 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); pauses when hidden |
 | **Localization parity (Graphite UI)** | **5 locales · `61` keys each** | Auto-detects `en`, `zh-CN`, `zh-TW`, `ja`, `ko` across usage &amp; model-quota rail, unread divider, `.txt` cards, status placeholders, tooltip suppression &amp; settings filter — parity checked by CI |
-| **Automated verification** | **41 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), theme invariants, and offline installer + updater tests run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
+| **Automated verification** | **44 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), theme invariants, bare-machine installer, loopback CDP loader, and offline updater tests run on `ubuntu-latest`, `macos-latest`, and `windows-latest` (Node 22) |
 | **Injection tradeoff (transparent)** | **`2,296` `!important` · `10` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `1,161` 3-tier &amp; `233` 4-tier `#cd` specificity prefixes and `10` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
 
 Typical theme snippets only swap colours and corner radii — often degrading font clarity, triggering style-recalculation spikes, or breaking virtualized scroll containers. `suzhe-graphite` addresses **8 recurring practical issues**:
 
-| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.6.17` |
+| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.0` |
 |---|---|---|
 | **"Double-forehead" header &amp; macOS bar** | Stacked menu bar + title bar; naïve collapse causes a top black strip on macOS | **Platform-aware `43px` header**: Win/Linux unified drag row with docked `min / max / close`; macOS keeps native safe-area, blends `var(--cd-surface-0)`, and drops the `104px` right reserve when no custom controls exist |
 | **Missing model icon offline / blocked network** | Remote `gstatic.com` icon silently unmounts on React `onError`, leaving blank text | **Offline geometric SVG fallback**: original inline 4-point star (`data:image/svg+xml`) activates only when the native `<img>` fails to load or is missing (`naturalWidth === 0`) |
@@ -128,7 +128,7 @@ All **3 root causes** are addressed:
 
 ### 05 · Right-Side Usage Rail (`Ctrl+Shift+U`)
 
-- Reads the upstream patch's local read-only store (`window.__ag_metrics_by_id`) for **session (model / status / turns), context window usage, output speed, cache hit rate, and token breakdown**.
+- Reads Antigravity's native in-memory `agentStateProvider` and `modelQuotaApi` directly for **session (model / status / turns), context window usage, output speed (`tok/s` &amp; `TTFT`), cache hit rate, token breakdown, and live model quotas** — zero external patch daemon or SQLite polling required.
 - **Collapsed details by default**: When `localStorage` has no custom state, only `Session` and `Context` expand while `Speed / Cache / Tokens` stay collapsed with inline numeric summaries on their headers.
 - **Streaming throttle &amp; Overview priority**: Caps updates to roughly once per `480ms` with diff-skip to avoid redundant DOM writes; supports **5 locales (`en` / `zh-CN` / `zh-TW` / `ja` / `ko`)** with bidirectional fallback label mapping and a 1-click footer toggle; automatically folds the rail whenever the native `Overview` popover opens (`131px` clear margin to conversation prose at 1080p) and restores the rail once `Overview` closes (or when you click the usage toggle / `Ctrl+Shift+U`).
 
@@ -164,9 +164,8 @@ To avoid double-translation conflicts and extra runtime DOM mutations, full-app 
 | Layer | How to switch | Notes |
 |---|---|---|
 | **Antigravity core UI** | Antigravity's own **Settings → Language** | Recommended. Uses Google's native translations with zero DOM replacement overhead. |
-| **Graphite UI elements** | **Automatic** (follows host locale) | Covers the right-side usage rail (`51` keys), wave unread divider (`New` / `新消息` / `新訊息` / `新着` / `새 메시지`), instant loading label, status verb recognition, tooltip suppression, and Settings label filter across **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**. |
+| **Graphite UI elements** | **Automatic** (follows host locale) | Covers the right-side usage rail (`61` keys), wave unread divider (`New` / `新消息` / `新訊息` / `新着` / `새 메시지`), instant loading label, status verb recognition, tooltip suppression, and Settings label filter across **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**. |
 | **Usage rail quick toggle** | Bottom-right button inside the rail | Switches **only the usage rail** between `EN` and your host language (default `中文`). Does not translate the rest of the app. |
-| **Runtime `i18n` zh-CN module** | Disabled by default (`modules.i18n: false`) | Kept off so it never clashes with Antigravity's native Chinese UI. If your build lacks native Chinese, edit `user/config.json` and set `modules.i18n: true`. |
 
 <sub>*CI (`npm run lint`) verifies 100% key parity and `{n}` placeholder integrity across all 5 locales on every push.*</sub>
 
@@ -182,8 +181,7 @@ To avoid double-translation conflicts and extra runtime DOM mutations, full-app 
 ## Requirements
 
 - **Google Antigravity**: `2.34` or later (verified on `2.40`)
-- **Runtime base directory**: `~/.gemini/antigravity/theme-patch/core` initialized
-- **Node.js**: `22` or later
+- **Node.js**: `22` or later (zero third-party patches or `npm install` packages required — bare-machine ready)
 
 ## Install
 
@@ -194,7 +192,7 @@ Send one of the prompts below to Antigravity, Claude Code, or Codex:
 **Theme + recommended config only (leaves your `GEMINI.md` untouched):**
 
 ```text
-Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite (theme skin and recommended config only; keep my existing GEMINI.md), ensure ~/.gemini/antigravity/theme-patch is initialized, and verify hot reload works.
+Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite (theme skin and recommended config only; keep my existing GEMINI.md) and verify hot reload works.
 ```
 
 **Full setup (theme + recommended config + English or Chinese companion prompt via `--with-prompt`):**
@@ -207,18 +205,17 @@ Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite 
 <summary>Deterministic checklist for AI Agents (click to expand)</summary>
 
 1. Verify `node -v` is `v22+`.
-2. Check `~/.gemini/antigravity/theme-patch/core` exists (**never edit `core/`**).
-3. Clone or download this repo: `git clone --depth 1 https://github.com/suzhe-ai/suzhe-graphite.git`.
-4. Run from the repo root:
+2. Clone or download this repo: `git clone --depth 1 https://github.com/suzhe-ai/suzhe-graphite.git`.
+3. Run from the repo root:
    - Theme only (default, safe): `node scripts/install.mjs`
    - Full setup (only if the user asked for `prompts/GEMINI.md`): `node scripts/install.mjs --with-prompt`
    - What it does:
-     - Backs up existing `custom.css`, `custom.js`, `config.json` (and `GEMINI.md` when `--with-prompt` is passed) to `~/.gemini/antigravity/theme-backups/graphite-<time>/`.
-     - Copies `theme/custom.css` and `theme/custom.js` into `~/.gemini/antigravity/theme-patch/user/`.
-     - Merges `theme/config.recommended.json` (`preset: "absolutely"`, `darkPreset: "forest-night"`, `metricsMode: "full"`, `modules.metrics: true`, `modules.i18n: false`, etc.) into `user/config.json`, preserving all unrelated user keys.
+     - Installs the standalone zero-dependency loopback CDP loader to `~/.gemini/antigravity/graphite/daemon.mjs` and provisions OS startup + loopback `--remote-debugging-port=0` shortcuts.
+     - Backs up any existing `custom.css`, `custom.js`, `config.json` (and `GEMINI.md` when `--with-prompt` is passed) to `~/.gemini/antigravity/theme-backups/graphite-<time>/`.
+     - Copies `theme/custom.css` and `theme/custom.js` into `~/.gemini/antigravity/theme-patch/user/` and merges `theme/config.recommended.json` into `user/config.json`.
      - Copies `prompts/GEMINI.md` to `~/.gemini/config/GEMINI.md` **only** when `--with-prompt` is set.
-5. Wait ~3 seconds and confirm hot reload applied cleanly (no restart required).
-6. Share three quick local reminders with the user:
+4. Confirm live hot-injection applied cleanly (if this is a brand-new bare machine where Antigravity was launched before shortcuts were updated, reopen Antigravity once from Start Menu / Desktop).
+5. Share three quick local reminders with the user:
    - In **Settings → Appearance**, pick the **Dark** theme and turn off **Follow system** (Light is also supported).
    - For exact 1080p proportions, drag the left sidebar to **`~268px`**.
    - Note how to restore the Windows/Linux text menu row or uninstall, and recommend disabling third-party composer metric pill plugins (Agy Capsule / Agy Powertools).
@@ -227,9 +224,8 @@ Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite 
 
 ### Option 2: Download ZIP / Local One-Click Script
 
-1. Ensure the Antigravity `theme-patch` runtime directory (`~/.gemini/antigravity/theme-patch/core`) is initialized and loads `user/` themes.
-2. Download this repository (**Code → Download ZIP** and extract, or `git clone https://github.com/suzhe-ai/suzhe-graphite.git`).
-3. Run the installer from the extracted folder (hot-reloads in ~2.5–3s with **no restart**; zero `npm install` required):
+1. Download this repository (**Code → Download ZIP** and extract, or `git clone https://github.com/suzhe-ai/suzhe-graphite.git`).
+2. Run the installer from the extracted folder (zero `npm install` or third-party patch prerequisites required):
 
    ```powershell
    # Windows — theme & config only (default)
@@ -247,7 +243,7 @@ Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite 
    sh ./install.sh --with-prompt
    ```
 
-4. In Antigravity, open **Settings → Appearance**, select **Dark**, and turn off **Follow system**. Drag the left sidebar to `~268px` for exact 1080p proportions.
+3. In Antigravity, open **Settings → Appearance**, select **Dark**, and turn off **Follow system**. Drag the left sidebar to `~268px` for exact 1080p proportions.
 
 #### Installer CLI Flags
 
@@ -308,13 +304,13 @@ The uninstaller reads `manifest.json` from the backup folder and performs a **by
 src/ (9 CSS modules + 10 JS modules + manifest.json)
   └─ node scripts/build.mjs  ──►  theme/custom.css & theme/custom.js (committed)
 
-Google Antigravity (Electron · React · Tailwind)
-├── ~/.gemini/antigravity/theme-patch/
-│   ├── core/          Local theme-patch runtime loader ← Never modified; safe across updates
-│   └── user/          User extension layer            ← suzhe-graphite writes only here
-│       ├── custom.css       4,226 lines · 155.0 KB (dark & light design layer)
-│       ├── custom.js        3,193 lines · 137.6 KB (7 runtime subsystems · 5 locales)
-│       └── config.json      Additive merge; preserves unrelated user keys
+Google Antigravity (Electron · React · Tailwind · unmodified app.asar)
+├── ~/.gemini/antigravity/graphite/
+│   └── daemon.mjs           Standalone zero-dependency loopback CDP hot-reload loader
+├── ~/.gemini/antigravity/theme-patch/user/
+│   ├── custom.css           Dark & light Graphite design layer
+│   ├── custom.js            7 runtime subsystems · 5 locales · native telemetry
+│   └── config.json          Additive merge; preserves unrelated user keys
 ├── ~/.gemini/config/
 │   └── GEMINI.md            Optional companion prompt (only written with --with-prompt)
 └── ~/.gemini/antigravity/theme-backups/
@@ -329,9 +325,9 @@ Google Antigravity (Electron · React · Tailwind)
 - **Restoring the Windows/Linux top text menu bar**: On non-macOS systems, the `43px` header hides `Antigravity / Workspace / View / Window`. To bring it back, edit `src/css/80-titlebar-and-calibration.css` (`Platform-aware single 43px title row` section) and run `npm run build` — or remove that block near the bottom of `~/.gemini/antigravity/theme-patch/user/custom.css`; hot reload picks it up within ~3 seconds.
 - **Offline model selector icon**: Antigravity fetches `[data-testid="model-selector-icon"]` from `gstatic.com` at runtime. When unreachable, `suzhe-graphite` injects an original geometric 4-point star SVG via `data-cd-model-fallback="gemini"`. When reachable, the native icon is completely untouched.
 - **Third-party composer metric plugins**: Plugins such as Agy Capsule or Agy Powertools' footer metrics pill conflict with the composer bar and significantly raise style-recalculation cost. Disable them.
-- **Built-in upstream `metrics` module**: `config.recommended.json` enables `modules.metrics: true` and `metricsMode: "full"` to feed the right-side usage rail; its expensive global CSS invalidator rule is stripped automatically by `custom.js`.
+- **Native first-party telemetry**: `custom.js` reads Antigravity's own live `agentStateProvider` and `modelQuotaApi` directly — zero external patch daemon or database polling required.
 - **Local Electron UI state**: On a fresh install, the right-side rail defaults to collapsing `Speed / Cache / Tokens` (click any header to toggle); dragging the left sidebar to `~268px` matches our 1080p baseline.
-- **When Antigravity updates**: Your Graphite files live in `~/.gemini/antigravity/theme-patch/user/` (outside Antigravity's application folder), so Antigravity updates **never delete them**. Minor updates typically keep all optimizations intact. If a major Antigravity release changes its app entrypoint, re-initializing the `theme-patch` runtime loader restores injection without touching `user/`. If Google changes a specific component's DOM structure, only that piece falls back gracefully to default styling until we ship a targeted module update — open an Issue with screenshots if you spot one.
+- **When Antigravity updates**: Both `~/.gemini/antigravity/graphite/daemon.mjs` and `~/.gemini/antigravity/theme-patch/user/` live outside Antigravity's application folder (`app.asar` is never modified), so Antigravity updates **never delete or break the loader**. If Google changes a specific component's DOM structure, only that piece falls back gracefully to default styling until we ship a targeted module update — open an Issue with screenshots if you spot one.
 
 ## Repository Layout
 
@@ -354,10 +350,11 @@ suzhe-graphite/
 │   └── GEMINI.en.md             Optional companion workflow prompt (English; --prompt-lang en)
 ├── scripts/
 │   ├── build.mjs                Concatenates src/ → theme/ (supports --check)
+│   ├── daemon.mjs               Standalone zero-dependency loopback CDP hot-reload loader
 │   ├── lint.mjs                 Static invariants, 5-locale parity, build sync, link, EOL & privacy gate
-│   ├── install.mjs              Auto-backup, file install, config merge, opt-in bilingual prompt
+│   ├── install.mjs              Auto-backup, standalone loader setup, file install, opt-in bilingual prompt
 │   ├── update.mjs               Manual GitHub Release checker & SHA-256 verified updater
-│   └── uninstall.mjs            Manifest-driven byte-exact restore
+│   └── uninstall.mjs            Manifest-driven byte-exact restore & live unload
 ├── tests/
 │   ├── installer.test.mjs       17 automated node:test tests (incl. offline mock updater)
 │   └── theme-invariants.test.mjs 14 automated CSS/JS design, motion & selector invariant tests
@@ -392,7 +389,7 @@ suzhe-graphite/
 
 - See [CONTRIBUTING.md](CONTRIBUTING.md) for full workflow, localization parity rules, and PR expectations; see [SECURITY.md](SECURITY.md) for responsible disclosure and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community guidelines.
 - Architecture &amp; selector rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Performance traces: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Design spec: [docs/DESIGN.md](docs/DESIGN.md) · Changelog: [CHANGELOG.md](CHANGELOG.md).
-- Hard constraints enforced by CI: never edit upstream `core/`; introduce zero `:has()` selectors, zero active `backdrop-filter: blur()`, zero `.5px` font sizes, zero `font-weight: 450`, zero extra `MutationObserver`s or polling timers, and zero network requests or personal paths.
+- Hard constraints enforced by CI: never modify Antigravity application binaries (`app.asar`); introduce zero `:has()` selectors, zero active `backdrop-filter: blur()`, zero `.5px` font sizes, zero `font-weight: 450`, zero extra `MutationObserver`s or polling timers, and zero network requests or personal paths.
 - For UI changes, run `node tools/perf/bench.mjs` while Antigravity is idle and confirm `globalInvalidatorRules === 0` and `activeMarkdownStyleCopies === 0`.
 
 ## Community
@@ -413,7 +410,7 @@ Issues and pull requests (especially macOS, Linux, and 4K/HiDPI screenshot repor
 
 ## Runtime Architecture Note
 
-- `suzhe-graphite` operates purely within the `~/.gemini/antigravity/theme-patch/user/` extension layer (`custom.css`, `custom.js`, `config.json`) with native first-party Antigravity state & telemetry extraction, zero outbound requests, and zero modifications to application binaries.
+- `suzhe-graphite` ships its own standalone zero-dependency loopback CDP runtime (`~/.gemini/antigravity/graphite/daemon.mjs`) and stores theme files in `~/.gemini/antigravity/theme-patch/user/` (`custom.css`, `custom.js`, `config.json`), extracting telemetry directly from Antigravity's native first-party state with zero third-party patch dependencies, zero outbound requests, and zero modifications to application binaries.
 
 
 ## Ecosystem & Free Tools by SuZhe AI

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -40,25 +41,23 @@ const MSG = isZh
       ].join("\n"),
       badHome: "缺少 --home 参数值（请提供目标目录路径）。",
       badPromptLang: "--prompt-lang 参数无效或缺失（仅支持: zh | en）。",
-      noCore: (dir) =>
-        [
-          "未检测到 Antigravity 主题补丁基础运行时 (core/)。",
-          `期望路径: ${dir}`,
-          "请先初始化 theme-patch 运行时目录，安装完成后重新运行本脚本。"
-        ].join("\n"),
       badNode: (ver) => `需要 Node.js 22 或更高版本（当前检测到 ${ver}）。`,
       badRec: "theme/config.recommended.json 缺失或 JSON 格式无效。",
       badPromptFile: (rel) => `配套提示词文件缺失: ${rel}`,
-      installing: (ver) => `[graphite] 正在安装 Graphite ${ver}`,
-      userDir: (dir) => `[graphite] 主题补丁用户目录: ${dir}`,
+      installing: (ver) => `[graphite] 正在安装 Graphite ${ver}（内置自研零依赖热注入引擎）`,
+      runtimeDir: (dir) => `[graphite] 自研守护进程目录: ${dir}`,
+      userDir: (dir) => `[graphite] 主题扩展目录: ${dir}`,
       promptLine: (ok, target, rel) =>
         `[graphite] 全局提示词: ${ok ? `${target}（来源 ${rel}）` : "未改动（如需安装请追加 --with-prompt）"}`,
       backupDir: (dir) => `[graphite] 备份目录: ${dir}`,
       dryRun: "[graphite] 演练模式：未写入任何文件。",
-      done: "[graphite] 安装完成。上游补丁会在 2–3 秒内自动热重载，无需重启。",
+      doneLive: "[graphite] 安装完成。自研守护进程已实时热注入生效，无需重启。",
+      doneFirstBoot:
+        "[graphite] 安装完成。自研后台守护进程与快捷方式已就绪；首次裸机安装请从开始菜单/桌面重开一次 Antigravity 以启用本地回环注入（后续升级均免重启热生效）。",
+      doneSandbox: "[graphite] 安装完成。主题文件与内置加载器已写入目标目录。",
       next: "[graphite] 后续提示:",
       s1: "  1. 在 Antigravity 打开「设置 > 外观」，选择深色主题并关闭「跟随系统」（也完整适配浅色）。",
-      s2: "  2. 界面语言默认跟随 Antigravity 原生设置（右侧用量栏底部按钮仅切换用量栏语言；如需上游汉化补丁，可在 user/config.json 手动开启 modules.i18n: true）。",
+      s2: "  2. 界面语言默认跟随 Antigravity 原生设置（右侧用量栏底部按钮可单独切换用量栏语言）。",
       s3: "  3. 可选（1080p 基准比例）：将左侧栏宽度拖到约 268px；用量栏快捷键 Ctrl+Shift+U（Overview 卡片弹出时会自动折叠让位）。",
       s4Opt: "  4. 可选：追加 --with-prompt（中文）或 --with-prompt --prompt-lang en（英文）同步安装配套 GEMINI.md（先自动备份）。",
       rollback: (n, suffix) => `  ${n}. 随时回滚还原: node scripts/uninstall.mjs${suffix}`
@@ -78,25 +77,23 @@ const MSG = isZh
       ].join("\n"),
       badHome: "Missing value for --home (expected a directory path).",
       badPromptLang: "Invalid or missing value for --prompt-lang (expected: zh | en).",
-      noCore: (dir) =>
-        [
-          "The Antigravity theme-patch runtime (core/) was not found.",
-          `Expected it at: ${dir}`,
-          "Initialize the theme-patch runtime first, then run this installer again."
-        ].join("\n"),
       badNode: (ver) => `Node.js 22 or newer is required (found ${ver}).`,
       badRec: "theme/config.recommended.json is missing or invalid.",
       badPromptFile: (rel) => `Companion prompt file is missing: ${rel}`,
-      installing: (ver) => `[graphite] Installing Graphite ${ver}`,
-      userDir: (dir) => `[graphite] Theme patch user folder: ${dir}`,
+      installing: (ver) => `[graphite] Installing Graphite ${ver} (standalone zero-dependency CDP runtime)`,
+      runtimeDir: (dir) => `[graphite] Standalone runtime folder: ${dir}`,
+      userDir: (dir) => `[graphite] Theme user folder: ${dir}`,
       promptLine: (ok, target, rel) =>
         `[graphite] Global prompt: ${ok ? `${target} (from ${rel})` : "not touched (pass --with-prompt to install companion prompt)"}`,
       backupDir: (dir) => `[graphite] Backup folder: ${dir}`,
       dryRun: "[graphite] Dry run: no files were changed.",
-      done: "[graphite] Done. The theme patch reloads user files within a few seconds; no restart needed.",
+      doneLive: "[graphite] Done. Standalone loader hot-injected changes immediately; no restart needed.",
+      doneFirstBoot:
+        "[graphite] Done. Background loader & launcher shortcuts are ready — reopen Antigravity once so loopback DevTools activates (future updates hot-reload without restarting).",
+      doneSandbox: "[graphite] Done. Theme files and standalone loader written to target home.",
       next: "[graphite] Next steps:",
       s1: "  1. In Antigravity: Settings > Appearance, choose Dark and turn off Follow System (Light is also styled).",
-      s2: "  2. UI language follows Antigravity's native language setting (the usage rail footer toggle changes only the rail; set modules.i18n: true in user/config.json only if you want upstream's optional zh-CN patch).",
+      s2: "  2. UI language follows Antigravity's native language setting (the usage rail footer toggle changes only the rail).",
       s3: "  3. Optional (exact 1080p proportions): drag the left sidebar to ~268px. Toggle usage rail via Ctrl+Shift+U (auto-folds when native Overview opens).",
       s4Opt: "  4. Optional: re-run with --with-prompt (Chinese) or --with-prompt --prompt-lang en (English) to install companion GEMINI.md (backs up yours first).",
       rollback: (n, suffix) => `  ${n}. To roll back at any time: node scripts/uninstall.mjs${suffix}`
@@ -131,23 +128,29 @@ const withPrompt = flag("--with-prompt") && !flag("--skip-prompt");
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 
-const resolveAppStoragePath = (homeDir, useExplicitHome) => {
+const resolveUserDataDir = (homeDir, useExplicitHome) => {
   if (process.platform === "win32") {
     const roaming = !useExplicitHome && process.env.APPDATA ? process.env.APPDATA : path.join(homeDir, "AppData", "Roaming");
-    return path.join(roaming, "Antigravity", "app_storage.json");
+    return path.join(roaming, "Antigravity");
   }
   if (process.platform === "darwin") {
-    return path.join(homeDir, "Library", "Application Support", "Antigravity", "app_storage.json");
+    return path.join(homeDir, "Library", "Application Support", "Antigravity");
   }
   const cfgRoot = !useExplicitHome && process.env.XDG_CONFIG_HOME ? process.env.XDG_CONFIG_HOME : path.join(homeDir, ".config");
-  return path.join(cfgRoot, "Antigravity", "app_storage.json");
+  return path.join(cfgRoot, "Antigravity");
 };
+
 const SEASONAL_KEY = "jetski.seasonalTouches.enabled";
 const SEASONAL_SEED_KEY = "graphite.seasonalTouches.defaultOffSeeded";
-const appStoragePath = resolveAppStoragePath(home, explicitHome);
+const userDataDir = resolveUserDataDir(home, explicitHome);
+const appStoragePath = path.join(userDataDir, "app_storage.json");
+const activePortPath = path.join(userDataDir, "DevToolsActivePort");
 
 const patchDir = path.join(home, ".gemini", "antigravity", "theme-patch");
 const userDir = path.join(patchDir, "user");
+const runtimeDir = path.join(home, ".gemini", "antigravity", "graphite");
+const daemonSource = path.join(repoRoot, "scripts", "daemon.mjs");
+const daemonTarget = path.join(runtimeDir, "daemon.mjs");
 const backupRoot = path.join(home, ".gemini", "antigravity", "theme-backups");
 const markerFile = path.join(userDir, ".graphite.json");
 const promptSource = path.join(repoRoot, promptRel);
@@ -156,10 +159,6 @@ const promptTarget = path.join(promptConfigDir, "GEMINI.md");
 
 if (withPrompt && !fs.existsSync(promptSource)) fail(MSG.badPromptFile(promptRel));
 const installPrompt = withPrompt;
-
-if (!fs.existsSync(path.join(patchDir, "core"))) {
-  fail(MSG.noCore(patchDir));
-}
 
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 if (nodeMajor < 22) fail(MSG.badNode(process.versions.node));
@@ -192,6 +191,7 @@ const nextConfig = {
 };
 
 log(MSG.installing(pkg.version));
+log(MSG.runtimeDir(runtimeDir));
 log(MSG.userDir(userDir));
 log(MSG.promptLine(installPrompt, promptTarget, promptRel));
 log(MSG.backupDir(backupDir));
@@ -208,6 +208,8 @@ if (dryRun) {
   log(
     JSON.stringify(
       {
+        standaloneRuntime: true,
+        runtimeTarget: daemonTarget,
         preset: nextConfig.preset,
         darkPreset: nextConfig.darkPreset,
         metricsMode: nextConfig.metricsMode,
@@ -227,6 +229,7 @@ if (dryRun) {
 }
 
 fs.mkdirSync(userDir, { recursive: true });
+fs.mkdirSync(runtimeDir, { recursive: true });
 fs.mkdirSync(backupDir, { recursive: true });
 
 const backedUp = [];
@@ -265,26 +268,214 @@ if (fs.existsSync(appStoragePath)) {
   }
 }
 
-fs.writeFileSync(
-  path.join(backupDir, "manifest.json"),
-  JSON.stringify(
-    {
-      tool: "suzhe-graphite",
-      version: pkg.version,
-      createdAt: new Date().toISOString(),
-      files: backedUp,
-      promptInstalled: installPrompt,
-      promptLang: installPrompt ? promptLang : null,
-      hadPrompt,
-      seasonalStorageTouched,
-      hadSeasonalKey,
-      prevSeasonalValue,
-      hadSeasonalSeed
-    },
-    null,
-    2
-  ) + "\n"
-);
+const hasDaemonSource = fs.existsSync(daemonSource);
+if (hasDaemonSource) {
+  fs.copyFileSync(daemonSource, daemonTarget);
+}
+
+let hadLegacyWinStartup = false;
+const patchedShortcuts = [];
+
+const provisionHostRuntime = () => {
+  if (explicitHome || !hasDaemonSource) return { liveInjected: false };
+
+  if (process.platform === "win32") {
+    const roaming = process.env.APPDATA || path.join(home, "AppData", "Roaming");
+    const startupDir = path.join(roaming, "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
+    const legacyVbs = path.join(startupDir, "AntigravityThemeDaemon.vbs");
+    if (fs.existsSync(legacyVbs)) {
+      try {
+        fs.copyFileSync(legacyVbs, path.join(backupDir, "AntigravityThemeDaemon.vbs"));
+        fs.rmSync(legacyVbs, { force: true });
+        hadLegacyWinStartup = true;
+      } catch {}
+    }
+    try {
+      execFileSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*antigravity-font-daemon.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+        ],
+        { stdio: "ignore" }
+      );
+    } catch {}
+
+    if (fs.existsSync(startupDir)) {
+      const vbsPath = path.join(startupDir, "SuzheGraphiteDaemon.vbs");
+      const vbsBody = [
+        'Set sh = CreateObject("WScript.Shell")',
+        `sh.Run """${process.execPath}"" ""${daemonTarget}"" --keep-alive --quiet", 0, False`,
+        ""
+      ].join("\r\n");
+      try {
+        fs.writeFileSync(vbsPath, vbsBody, "utf8");
+      } catch {}
+    }
+
+    try {
+      const psShortcutScript = [
+        "$sh = New-Object -ComObject WScript.Shell",
+        "$dirs = @(",
+        "  [Environment]::GetFolderPath('Programs'),",
+        "  (Join-Path ([Environment]::GetFolderPath('Programs')) 'Antigravity'),",
+        "  [Environment]::GetFolderPath('Desktop'),",
+        '  (Join-Path $env:APPDATA "Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar")',
+        ")",
+        "$changed = @()",
+        "foreach ($d in $dirs) {",
+        "  if (-not (Test-Path -LiteralPath $d)) { continue }",
+        "  Get-ChildItem -LiteralPath $d -Filter '*Antigravity*.lnk' -File -ErrorAction SilentlyContinue | ForEach-Object {",
+        "    $s = $sh.CreateShortcut($_.FullName)",
+        "    if ($s.TargetPath -and ($s.TargetPath -match '\\\\Antigravity\\.exe$') -and ($s.Arguments -notmatch '--remote-debugging-port')) {",
+        "      $prev = [string]$s.Arguments",
+        "      $next = ($prev + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim()",
+        "      $s.Arguments = $next",
+        "      $s.Save()",
+        "      $changed += @{ path = $_.FullName; prevArgs = $prev }",
+        "    }",
+        "  }",
+        "}",
+        "ConvertTo-Json -InputObject @($changed) -Compress"
+      ].join("\n");
+      const rawOut = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", psShortcutScript], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"]
+      }).trim();
+      if (rawOut) {
+        const parsed = JSON.parse(rawOut);
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (item && typeof item.path === "string") {
+              patchedShortcuts.push({ path: item.path, prevArgs: String(item.prevArgs || "") });
+            }
+          }
+        }
+      }
+    } catch {}
+  } else if (process.platform === "darwin") {
+    try {
+      execFileSync("pkill", ["-f", "antigravity-font-daemon.mjs"], { stdio: "ignore" });
+    } catch {}
+    const launchAgentsDir = path.join(home, "Library", "LaunchAgents");
+    const plistPath = path.join(launchAgentsDir, "ai.suzhe.graphite.plist");
+    const launcherCmd = path.join(runtimeDir, "Launch Antigravity.command");
+    try {
+      fs.mkdirSync(launchAgentsDir, { recursive: true });
+      const plist = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+        '<plist version="1.0">',
+        "<dict>",
+        "  <key>Label</key>",
+        "  <string>ai.suzhe.graphite</string>",
+        "  <key>ProgramArguments</key>",
+        "  <array>",
+        `    <string>${process.execPath}</string>`,
+        `    <string>${daemonTarget}</string>`,
+        "    <string>--keep-alive</string>",
+        "    <string>--quiet</string>",
+        "  </array>",
+        "  <key>RunAtLoad</key>",
+        "  <true/>",
+        "  <key>KeepAlive</key>",
+        "  <true/>",
+        "</dict>",
+        "</plist>",
+        ""
+      ].join("\n");
+      fs.writeFileSync(plistPath, plist, "utf8");
+      fs.writeFileSync(
+        launcherCmd,
+        '#!/bin/sh\nexec open -a "Antigravity" --args --remote-debugging-port=0 --remote-debugging-address=127.0.0.1 "$@"\n',
+        { mode: 0o755 }
+      );
+      try {
+        execFileSync("launchctl", ["unload", plistPath], { stdio: "ignore" });
+      } catch {}
+      try {
+        execFileSync("launchctl", ["load", plistPath], { stdio: "ignore" });
+      } catch {}
+    } catch {}
+  } else {
+    try {
+      execFileSync("pkill", ["-f", "antigravity-font-daemon.mjs"], { stdio: "ignore" });
+    } catch {}
+    const autostartDir = path.join(
+      process.env.XDG_CONFIG_HOME || path.join(home, ".config"),
+      "autostart"
+    );
+    const desktopPath = path.join(autostartDir, "suzhe-graphite.desktop");
+    const launcherSh = path.join(runtimeDir, "launch-antigravity.sh");
+    try {
+      fs.mkdirSync(autostartDir, { recursive: true });
+      const desktopBody = [
+        "[Desktop Entry]",
+        "Type=Application",
+        "Name=Suzhe Graphite Loader",
+        `Exec="${process.execPath}" "${daemonTarget}" --keep-alive --quiet`,
+        "X-GNOME-Autostart-enabled=true",
+        "NoDisplay=true",
+        ""
+      ].join("\n");
+      fs.writeFileSync(desktopPath, desktopBody, "utf8");
+      fs.writeFileSync(
+        launcherSh,
+        '#!/bin/sh\nexec antigravity --remote-debugging-port=0 --remote-debugging-address=127.0.0.1 "$@"\n',
+        { mode: 0o755 }
+      );
+    } catch {}
+  }
+
+  let daemonStarted = false;
+  if (process.platform === "win32") {
+    const roaming = process.env.APPDATA || path.join(home, "AppData", "Roaming");
+    const vbsPath = path.join(roaming, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "SuzheGraphiteDaemon.vbs");
+    if (fs.existsSync(vbsPath)) {
+      try {
+        execFileSync(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ('wscript.exe \"' + $env:GRAPHITE_VBS + '\"') } | Out-Null"
+          ],
+          { env: { ...process.env, GRAPHITE_VBS: vbsPath }, stdio: "ignore" }
+        );
+        daemonStarted = true;
+      } catch {}
+    }
+  } else if (process.platform === "darwin") {
+    const plistPath = path.join(home, "Library", "LaunchAgents", "ai.suzhe.graphite.plist");
+    if (fs.existsSync(plistPath)) daemonStarted = true;
+  }
+  if (!daemonStarted) {
+    try {
+      const child = spawn(process.execPath, [daemonTarget, "--keep-alive", "--quiet"], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+      });
+      child.unref();
+    } catch {}
+  }
+
+  let liveInjected = false;
+  if (fs.existsSync(activePortPath)) {
+    try {
+      const out = execFileSync(process.execPath, [daemonTarget, "--once"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 8000
+      });
+      liveInjected = /connected=true,\s*pages=[1-9]/.test(out);
+    } catch {}
+  }
+  return { liveInjected };
+};
 
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.css"), path.join(userDir, "custom.css"));
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.js"), path.join(userDir, "custom.js"));
@@ -303,12 +494,47 @@ if (installPrompt) {
   fs.copyFileSync(promptSource, promptTarget);
 }
 
+const { liveInjected } = provisionHostRuntime();
+
 fs.writeFileSync(
-  markerFile,
-  JSON.stringify({ version: pkg.version, installedAt: new Date().toISOString(), backup: backupDir }, null, 2) + "\n"
+  path.join(backupDir, "manifest.json"),
+  JSON.stringify(
+    {
+      tool: "suzhe-graphite",
+      version: pkg.version,
+      createdAt: new Date().toISOString(),
+      files: backedUp,
+      runtimeInstalled: hasDaemonSource,
+      hadLegacyWinStartup,
+      patchedShortcuts,
+      promptInstalled: installPrompt,
+      promptLang: installPrompt ? promptLang : null,
+      hadPrompt,
+      seasonalStorageTouched,
+      hadSeasonalKey,
+      prevSeasonalValue,
+      hadSeasonalSeed
+    },
+    null,
+    2
+  ) + "\n"
 );
 
-log(MSG.done);
+fs.writeFileSync(
+  markerFile,
+  JSON.stringify(
+    {
+      version: pkg.version,
+      standaloneRuntime: hasDaemonSource,
+      installedAt: new Date().toISOString(),
+      backup: backupDir
+    },
+    null,
+    2
+  ) + "\n"
+);
+
+log(explicitHome ? MSG.doneSandbox : liveInjected ? MSG.doneLive : MSG.doneFirstBoot);
 log(MSG.next);
 log(MSG.s1);
 log(MSG.s2);

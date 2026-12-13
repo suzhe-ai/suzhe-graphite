@@ -610,6 +610,31 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /"srcdoc"/);
 });
 
+test("standalone zero-dependency CDP runtime, native agentStateProvider telemetry, and zero third-party prerequisites", () => {
+  const daemonSrc = fs.readFileSync(path.join(repoRoot, "scripts", "daemon.mjs"), "utf8");
+  const installSrc = fs.readFileSync(path.join(repoRoot, "scripts", "install.mjs"), "utf8");
+  const readmeEn = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
+  const readmeZh = fs.readFileSync(path.join(repoRoot, "README.zh-CN.md"), "utf8");
+
+  assert.match(daemonSrc, /suzhe-graphite-style/);
+  assert.match(daemonSrc, /u\.hostname !== "127\.0\.0\.1"/);
+  assert.match(daemonSrc, /Page\.addScriptToEvaluateOnNewDocument/);
+  assert.match(js, /suzhe-graphite-style\$/);
+  assert.match(js, /resolveAgentStateProvider/);
+  assert.match(js, /extractNativeMetrics/);
+  assert.match(js, /contextWindowUsage/);
+  assert.match(js, /_syncHostThemeMode/);
+  assert.match(js, /_syncHostHiddenAttr/);
+  assert.match(js, /setAttribute\("data-ag-os"/);
+  const tpCoreRe = new RegExp("theme-patch/" + "core");
+  const legacyAuthorRe = new RegExp("chu" + "an", "i");
+  assert.doesNotMatch(installSrc, /theme-patch runtime/);
+  assert.doesNotMatch(readmeEn, tpCoreRe);
+  assert.doesNotMatch(readmeZh, tpCoreRe);
+  assert.doesNotMatch(readmeEn, legacyAuthorRe);
+  assert.doesNotMatch(readmeZh, legacyAuthorRe);
+});
+
 
 
 

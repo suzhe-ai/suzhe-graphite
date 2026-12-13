@@ -4,6 +4,20 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.0] - 2026-12-13
+
+正式内置**自研零依赖本地回环 CDP 热注入引擎（`scripts/daemon.mjs`）**与右侧经典单栏用量面板的 **100% 原生状态直读引擎（`agentStateProvider`）**，彻底告别任何外部第三方主题补丁前置依赖：全新裸机（Windows / macOS / Linux）装好 Google Antigravity 与 Node.js 22+ 即可一键直装热生效，零改动客户端 `app.asar`，卸载时毫秒级热移除并字节级无损还原。
+
+### 新增
+- **自研零依赖本地回环 CDP 热注入守护进程（`scripts/daemon.mjs`、`scripts/lint.mjs`、`tests/installer.test.mjs`）**：
+  - 100% 基于 Node.js 22+ 标准库（`WebSocket`、`http`、`fs`、`vm`、`crypto`，零第三方 npm 依赖）与严格 `127.0.0.1` 本地回环校验；自动解析 `DevToolsActivePort` 挂载 `<style id="suzhe-graphite-style">`、注册 `Page.addScriptToEvaluateOnNewDocument` 首帧零闪烁注入、零 `eval` 安全执行 `custom.js`、通过 `fs.watch` 实现文件保存毫秒级热重载，并支持 `--once` 即时热注入与 `--cleanup` 卸载即时热移除。
+- **右侧经典无框单栏用量面板 100% 原生状态直读（`src/js/20-usage-rail.js`、`src/js/00-bus.js`、`src/js/40-selector-optimizer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 在保持经典无框 `327px` 单列视觉排版不变的前提下，新增 `resolveAgentStateProvider`（订阅 `onDidChange` 零轮询事件驱动）与 `extractNativeMetrics`（兼容 `BigInt` 安全换算、O(1) 签名缓存与跨分页步数累加），直接从 Antigravity 原生内存态实时输出 `会话 / 上下文 / 输出速度（tok/s 与 TTFT）/ 缓存命中率 / Token 明细 / 模型额度`，无需外部 SQLite 轮询守护进程；`00-bus.js` 原生接管 `data-ag-os`、`data-ag-theme-mode` 与 `data-ag-window-hidden`，`40-selector-optimizer.js` 同步展开 `#suzhe-graphite-style` 顶层 `:is()` 选择器。
+
+### 变更
+- **跨平台裸机一键直装与无损回滚升级（`scripts/install.mjs`、`scripts/uninstall.mjs`、`README.md`、`README.zh-CN.md`、`docs/ARCHITECTURE.md`）**：
+  - 彻底移除 `theme-patch/core` 前置目录检查，自动配置跨平台用户态无窗自启与 `--remote-debugging-port=0 --remote-debugging-address=127.0.0.1` 本地回环启动入口（Windows `Startup\SuzheGraphiteDaemon.vbs` WMI 独立守护、macOS `LaunchAgents`、Linux `autostart`），自动停用并清理旧版遗留守护进程与冗余样式表（备份落盘可随时还原），自动化回归测试扩充至 44 项全绿。
+
 ## [1.6.21] - 2026-12-13
 
 消除使用 `<div class="outer"><div class="card">` 等双层包裹结构的 `<agent-embed>` 收尾卡出现的**内外双层圆角边框（框套框）与多余内边距**：自动识别并剥离单子节点外层包裹壳（边框与内边距归零），仅保留唯一一层与对话正文栏及下方文件变更栏左右严丝合缝对齐的 `1px` `12px` 圆角细边框，并支持热重载时对已挂载卡片原地无缝升级（`data-cd-align-rev="2"`）。
@@ -501,6 +515,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0
 [1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21
 [1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20
 [1.6.19]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.18...v1.6.19

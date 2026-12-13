@@ -27,11 +27,33 @@
   };
   const onClean = (fn) => _bus.cleanups.push(fn);
 
-  // One-shot platform tag + custom window-controls detector (enables macOS safe-area parity without per-frame vars)
   const _rootEl = document.documentElement;
   const _platRaw = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
   const _cdOs = /mac/i.test(_platRaw) ? "mac" : /win/i.test(_platRaw) ? "win" : "linux";
+  const _agOs = _cdOs === "mac" ? "darwin" : _cdOs === "win" ? "win32" : "linux";
   if (_rootEl.getAttribute("data-cd-os") !== _cdOs) _rootEl.setAttribute("data-cd-os", _cdOs);
+  if (_rootEl.getAttribute("data-ag-os") !== _agOs) _rootEl.setAttribute("data-ag-os", _agOs);
+  const _syncHostThemeMode = () => {
+    if (!document.body) return;
+    const mode = document.body.classList.contains("dark") ? "dark" : "light";
+    if (_rootEl.getAttribute("data-ag-theme-mode") !== mode) _rootEl.setAttribute("data-ag-theme-mode", mode);
+  };
+  const _syncHostHiddenAttr = () => {
+    if (document.hidden) {
+      if (_rootEl.getAttribute("data-ag-window-hidden") !== "1") _rootEl.setAttribute("data-ag-window-hidden", "1");
+    } else if (_rootEl.hasAttribute("data-ag-window-hidden")) {
+      _rootEl.removeAttribute("data-ag-window-hidden");
+    }
+  };
+  _syncHostThemeMode();
+  _syncHostHiddenAttr();
+  _bus.classHandlers.push((el) => {
+    if (el === document.body) {
+      _syncHostThemeMode();
+      _syncNativeOverlayTheme();
+    }
+  });
+  document.addEventListener("visibilitychange", _syncHostHiddenAttr, { passive: true });
   let _winCtrlRaf = 0;
   let _lastOverlayKey = "";
   const _syncNativeOverlayTheme = () => {
@@ -170,6 +192,7 @@
   onClean(() => {
     if (_winCtrlRaf) cancelAnimationFrame(_winCtrlRaf);
     window.removeEventListener("resize", _queueWinControls);
+    document.removeEventListener("visibilitychange", _syncHostHiddenAttr);
     _rootEl.removeAttribute("data-cd-os");
     _rootEl.removeAttribute("data-cd-win-controls");
     _rootEl.style.removeProperty("--cd-win-reserve");

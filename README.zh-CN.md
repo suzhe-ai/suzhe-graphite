@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.40+" src="https://img.shields.io/badge/Antigravity-2.34--2.40%2B-1d1d1f">
-  <img alt="Version 1.6.21" src="https://img.shields.io/badge/version-1.6.21-6e6e73">
+  <img alt="Version 1.7.0" src="https://img.shields.io/badge/version-1.7.0-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <b>面向 Google Antigravity 桌面端的中性石墨设计层、渲染性能补丁与可选协作提示词。</b><br>
-  运行在可热重载的 <code>user/</code> 扩展层之上：模块化源码、零依赖构建与静态检查、自动化安装回归测试、三系统 GitHub Actions CI，以及一条命令字节级还原。
+  自带零依赖本地回环 CDP 热注入引擎（<code>scripts/daemon.mjs</code>），裸机直装无需任何第三方补丁：模块化源码、零依赖构建与静态检查、自动化安装回归测试、三系统 GitHub Actions CI，以及一条命令字节级还原。
 </p>
 
 <p align="center">
@@ -59,14 +59,14 @@
 | **状态与发射动效流畅度** | **`0%` 静止帧（240Hz 实测）** | 纯 CSS 合成层微动效 + 240Hz iMessage 空间 FLIP 弹簧飞入（`430ms`）与历史流同频上滑让位 |
 | **运行时调度开销** | **`1` Observer + `1` 定时任务** | `3,407` 行（`145.0 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`（含 `__cdPatchGen` 代际防重互斥），切后台自动暂停 |
 | **自有 UI 多语言覆盖** | **5 语种 · 每语种 `61` 键** | 自动跟随 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`（用量与模型额度栏、未读分隔线、`.txt` 文档卡、状态占位、Tooltip 抑制、设置净化），CI 自动校验零漏翻 |
-| **自动化质量保障** | **41 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、主题不变量单测与离线安装/升级回归测试在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
+| **自动化质量保障** | **44 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、主题不变量单测、全新裸机安装、本地回环 CDP 热注入与离线升级回归测试在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
 | **无源码注入透明计数** | **`2,296` `!important` · `10` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `1,161` 处 3 级 / `233` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `10` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
 
 ## 为什么选择 suzhe-graphite？
 
 常见桌面端皮肤往往只改背景色与圆角，容易带来字体发糊、样式重算飙升或滚动异常。`suzhe-graphite` 聚焦日常高频使用中的 **8 个具体工程问题**：
 
-| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.6.17` |
+| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.7.0` |
 |---|---|---|
 | **顶部“双额头”与 macOS 黑条** | 菜单行 + 标题栏叠两层；粗暴折叠会导致 macOS 顶部出现黑条 | **平台自适应 `43px` 顶栏**：Win/Linux 合并为单行拖动区并停靠三键；macOS 保留原生安全区、衔接 `var(--cd-surface-0)`，无自定义三键时不留 `104px` 右侧空位 |
 | **离线 / 网络受限时模型图标消失** | 远端 `gstatic.com` 图标失败时 React `onError` 静默卸载 `<img>` 变空白 | **离线几何 SVG 回退**：仅当原生 `<img>` 缺失或 `naturalWidth === 0` 时渲染原创内联四角星（`data:image/svg+xml`），正常加载时零干预 |
@@ -128,7 +128,7 @@
 
 ### 05 · 右侧实时用量栏（`Ctrl+Shift+U`）
 
-- 直读上游补丁的本地只读存储（`window.__ag_metrics_by_id`），展示 **会话（模型 / 状态 / 轮次）、上下文占用、输出速度、缓存命中率、Token 用量明细**。
+- 直接读取 Antigravity 原生内存态 `agentStateProvider` 与 `modelQuotaApi`，零第三方补丁依赖、零外部数据库轮询，实时展示 **会话（模型 / 状态 / 轮次）、上下文占用、输出速度（`tok/s` 与 `TTFT`）、缓存命中率、Token 用量明细与模型额度**。
 - **默认折叠留白**：当 `localStorage` 无用户自定义记录时，默认只展开 `会话` 与 `上下文`，折叠 `输出速度 / 缓存 / Token`（折叠栏右侧保留一行精简数值摘要），点击即开即收。
 - **流式防抖节流与 Overview 优先让位**：流式生成期间最高约 `480ms` 刷新一次并做内容 diff 跳过无变化重绘；内置 **5 语种（`en` / `zh-CN` / `zh-TW` / `ja` / `ko`）** 自动跟随、双向回退标签映射与底部一键切换按钮；当官方 `Overview` 卡片弹出时自动折叠用量栏（1080p 下与正文保留 `131px` 清晰间距，零遮挡），关闭后自动恢复，也可在 `Overview` 展开时直接点用量图标或按 `Ctrl+Shift+U` 切回。
 
@@ -165,9 +165,8 @@
 | 层级 | 切换方式 | 说明 |
 |---|---|---|
 | **Antigravity 主界面语言** | 在 Antigravity **「设置 → 语言」** 中直接切换 | **推荐方式**。使用 Google 原生多语言包，零 DOM 替换闪烁与性能开销。 |
-| **`suzhe-graphite` 自有 UI** | **自动跟随宿主语言** | 完整覆盖右侧用量栏（`51` 个键）、波浪未读分隔线（`New` / `新消息` / `新訊息` / `新着` / `새 메시지`）、即时加载提示、状态动词识别、Tooltip 抑制与设置页净化（同时兼容官方与上游译词），支持 **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**。 |
+| **`suzhe-graphite` 自有 UI** | **自动跟随宿主语言** | 完整覆盖右侧用量栏（`61` 个键）、波浪未读分隔线（`New` / `新消息` / `新訊息` / `新着` / `새 메시지`）、即时加载提示、状态动词识别、Tooltip 抑制与设置页净化，支持 **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**。 |
 | **用量栏右下角语言按钮** | 点击用量栏底部的 `中文 / EN` | **仅切换右侧用量栏语言**（在 `EN` 与宿主语言之间切换），不会改动主界面语言。 |
-| **运行时 `i18n` 汉化模块** | 默认关闭（`modules.i18n: false`） | 避免与官方原生中文打架并减少 `MutationObserver` 开销。如果你的旧版客户端无官方中文，可在 `user/config.json` 手动改为 `modules.i18n: true`。 |
 
 <sub>*CI（`npm run lint`）会在每次推送时自动校验 5 语种 `51` 键完全对齐与 `{n}` 占位符完整。*</sub>
 
@@ -183,8 +182,7 @@
 ## 环境要求
 
 - **Google Antigravity**：`2.34` 或更高版本（已在 `2.40` 上完整实测）
-- **主题注入运行时目录**：已初始化 `~/.gemini/antigravity/theme-patch/core`
-- **Node.js**：`22` 或更高版本
+- **Node.js**：`22` 或更高版本（**裸机直装，零第三方补丁依赖、零 `npm install`**）
 
 ## 安装
 
@@ -195,31 +193,30 @@
 **只装皮肤与推荐配置（默认，不动你的 `GEMINI.md`）：**
 
 ```text
-请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明安装最新版本（只装皮肤和推荐配置，保留我现有的 GEMINI.md），确认 ~/.gemini/antigravity/theme-patch 已初始化，装完核对热重载生效。
+请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明安装最新版本（只装皮肤和推荐配置，保留我现有的 GEMINI.md），装完核对热注入生效。
 ```
 
 **完整复刻（皮肤 + 推荐配置 + `prompts/GEMINI.md`，使用 `--with-prompt` 并自动备份）：**
 
 ```text
-请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明，带 --with-prompt 完整安装最新版本（包含皮肤、推荐配置和 prompts/GEMINI.md，安装前自动备份），装完核对热重载生效。
+请帮我按 https://github.com/suzhe-ai/suzhe-graphite 的说明，带 --with-prompt 完整安装最新版本（包含皮肤、推荐配置和 prompts/GEMINI.md，安装前自动备份），装完核对热注入生效。
 ```
 
 <details>
 <summary>供 AI Agent 直接执行的确定性步骤（点击展开）</summary>
 
 1. 确认 `node -v` 为 `v22+`。
-2. 检查 `~/.gemini/antigravity/theme-patch/core` 是否存在（**严禁修改 `core/`**）。
-3. 克隆或下载本仓库：`git clone --depth 1 https://github.com/suzhe-ai/suzhe-graphite.git`。
-4. 在仓库根目录执行：
+2. 克隆或下载本仓库：`git clone --depth 1 https://github.com/suzhe-ai/suzhe-graphite.git`。
+3. 在仓库根目录执行：
    - 仅主题与配置（默认安全模式）：`node scripts/install.mjs`
    - 完整复刻（仅当用户明确要求同步 `GEMINI.md` 时）：`node scripts/install.mjs --with-prompt`
    - 执行动作：
+     - 自动部署自研零依赖本地回环热注入引擎至 `~/.gemini/antigravity/graphite/daemon.mjs`，并配置开机后台守护与本地回环 `--remote-debugging-port=0` 启动参数；
      - 自动备份原有 `custom.css`、`custom.js`、`config.json`（仅在传入 `--with-prompt` 时连同备份 `GEMINI.md`）至 `~/.gemini/antigravity/theme-backups/graphite-<时间>/`；
-     - 复制 `theme/custom.css` 与 `theme/custom.js` 到 `~/.gemini/antigravity/theme-patch/user/`；
-     - 将 `theme/config.recommended.json`（`preset: "absolutely"`、`darkPreset: "forest-night"`、`metricsMode: "full"`、`modules.metrics: true`、`modules.i18n: false` 等）合并进 `user/config.json`，保留用户其他字段；
+     - 复制 `theme/custom.css` 与 `theme/custom.js` 到 `~/.gemini/antigravity/theme-patch/user/`，并将 `theme/config.recommended.json` 增量合并进 `user/config.json`；
      - 仅在传入 `--with-prompt` 时复制 `prompts/GEMINI.md` 到 `~/.gemini/config/GEMINI.md`。
-5. 等待约 3 秒确认热重载生效（无需重启）。
-6. 向用户同步 3 项本地状态提示：
+4. 确认实时热注入已生效（若为全新裸机且安装前已打开 Antigravity，从开始菜单/桌面重开一次客户端即可激活本地回环，后续升级均免重启热生效）。
+5. 向用户同步 3 项本地状态提示：
    - 「设置 → 外观」选择深色主题并关闭「跟随系统」（也兼容浅色）；
    - 如需 1080p 完全一致比例，将左侧栏宽度拖到约 **`268px`**；
    - 说明 Windows/Linux 恢复顶部文字菜单行的方法及卸载命令；如装有第三方底栏指标胶囊插件（Agy Capsule / Agy Powertools）建议停用。
@@ -228,9 +225,8 @@
 
 ### 方式二：下载压缩包 / 本地一键脚本
 
-1. 确认本机 `~/.gemini/antigravity/theme-patch/core` 主题注入运行时已初始化并可正常加载 `user/`。
-2. 下载本仓库（点击右上角 **Code → Download ZIP** 解压，或执行 `git clone https://github.com/suzhe-ai/suzhe-graphite.git`）。
-3. 在仓库目录运行安装器（无需 `npm install`，约 2.5–3 秒热生效，**无需重启**）：
+1. 下载本仓库（点击右上角 **Code → Download ZIP** 解压，或执行 `git clone https://github.com/suzhe-ai/suzhe-graphite.git`）。
+2. 在仓库目录运行安装器（**无需任何前置第三方补丁、无需 `npm install`**）：
 
    ```powershell
    # Windows — 默认仅安装皮肤与推荐配置
@@ -248,7 +244,7 @@
    sh ./install.sh --with-prompt
    ```
 
-4. 在 Antigravity 打开 **「设置 → 外观」**，选择 **深色主题** 并关闭 **「跟随系统」**；如需 1080p 演示比例，将左侧栏拖到约 `268px`。
+3. 在 Antigravity 打开 **「设置 → 外观」**，选择 **深色主题** 并关闭 **「跟随系统」**；如需 1080p 演示比例，将左侧栏拖到约 `268px`。
 
 #### 安装器命令行参数
 
@@ -309,13 +305,13 @@ sh ./uninstall.sh
 src/（9 个 CSS 模块 + 10 个 JS 模块 + manifest.json）
   └─ node scripts/build.mjs  ──►  theme/custom.css & theme/custom.js（随仓库提交）
 
-Google Antigravity (Electron · React · Tailwind)
-├── ~/.gemini/antigravity/theme-patch/
-│   ├── core/          theme-patch 本地注入运行时       ← 永不修改，安全隔离
-│   └── user/          用户扩展层                      ← suzhe-graphite 仅写这里
-│       ├── custom.css       4,226 行 · 155.0 KB（深/浅双色设计层）
-│       ├── custom.js        3,193 行 · 137.6 KB（7 大运行时子系统 · 5 语种）
-│       └── config.json      增量合并推荐键，保留用户已有字段
+Google Antigravity (Electron · React · Tailwind · 零改动 app.asar)
+├── ~/.gemini/antigravity/graphite/
+│   └── daemon.mjs           自研零依赖本地回环 CDP 热注入守护进程
+├── ~/.gemini/antigravity/theme-patch/user/
+│   ├── custom.css           深/浅双色 Graphite 设计层
+│   ├── custom.js            7 大运行时子系统 · 5 语种 · 原生指标直读
+│   └── config.json          增量合并推荐键，保留用户已有字段
 ├── ~/.gemini/config/
 │   └── GEMINI.md            可选配套协作提示词（仅 --with-prompt 时写入）
 └── ~/.gemini/antigravity/theme-backups/
@@ -330,9 +326,9 @@ Google Antigravity (Electron · React · Tailwind)
 - **恢复 Windows / Linux 顶部文字菜单栏**：在非 macOS 平台上，`43px` 顶栏默认隐藏 `Antigravity / Workspace / View / Window` 行。如需恢复，修改 `src/css/80-titlebar-and-calibration.css` 中的 `Platform-aware single 43px title row` 区块后执行 `npm run build`（或直接删掉 `~/.gemini/antigravity/theme-patch/user/custom.css` 末尾对应区块），保存后约 3 秒热生效。
 - **离线模型选择器图标**：Antigravity 原生从 `gstatic.com` 拉取 `[data-testid="model-selector-icon"]`。当该域名不可达时，`suzhe-graphite` 通过 `data-cd-model-fallback="gemini"` 渲染原创内联几何四角星；网络正常时原生图标完全不受影响。
 - **第三方底栏指标插件**：如 Agy Capsule、Agy Powertools 的指标胶囊会与底栏布局冲突并显著拉高样式重算成本，建议停用。
-- **上游内置 `metrics` 模块**：推荐配置默认开启 `modules.metrics: true` 与 `metricsMode: "full"` 以驱动右侧用量栏；其高开销的全局 CSS 失效规则由 `custom.js` 自动剔除。
+- **原生一等指标直读**：`custom.js` 直接读取 Antigravity 原生 `agentStateProvider` 与 `modelQuotaApi` 实时数据，零第三方补丁依赖、零数据库轮询开销。
 - **本地 UI 状态**：右侧用量栏在新机器上默认折叠 `输出速度 / 缓存 / Token`（点标题即可展开）；左侧栏推荐拖至 `~268px`。
-- **Antigravity 官方更新后优化还在吗？**：所有 Graphite 文件均存放在用户目录 `~/.gemini/antigravity/theme-patch/user/`（不在 Antigravity 安装目录内），官方升级**不会删掉你的主题文件**。常规小版本更新后优化通常照常生效；若大版本改动了应用入口，只需重新初始化 `theme-patch` 注入运行时即可恢复（不会覆盖 `user/`）；若官方重构了某个局部组件的 DOM 类名，仅该部位会自动回退为原生外观、不会崩溃，我们发布补丁后运行 `update.bat` / `update.sh` 即可升级。
+- **Antigravity 官方更新后优化还在吗？**：自研守护进程 `~/.gemini/antigravity/graphite/daemon.mjs` 与主题目录 `~/.gemini/antigravity/theme-patch/user/` 均独立于 Antigravity 安装目录之外（不修改 `app.asar`），官方客户端自动升级**不会删掉你的加载器或主题文件**，开箱继续热注入生效；若官方重构了某个局部组件的 DOM 类名，仅该部位会自动回退为原生外观、不会崩溃，我们发布补丁后运行 `update.bat` / `update.sh` 即可升级。
 
 ## 仓库目录
 
@@ -355,10 +351,11 @@ suzhe-graphite/
 │   └── GEMINI.en.md             可选配套协作提示词（英文；--prompt-lang en）
 ├── scripts/
 │   ├── build.mjs                拼接 src/ → theme/（支持 --check）
+│   ├── daemon.mjs               自研零依赖本地回环 CDP 热注入守护进程
 │   ├── lint.mjs                 静态硬约束、5 语种一致性、产物同步、链接、换行符与隐私检查
-│   ├── install.mjs              自动备份、写入皮肤、合并配置与可选双语提示词
+│   ├── install.mjs              自动备份、部署自研守护进程、写入皮肤与可选双语提示词
 │   ├── update.mjs               手动 GitHub Release 检查与 SHA-256 校验升级器
-│   └── uninstall.mjs            基于 manifest.json 的字节级无损还原
+│   └── uninstall.mjs            基于 manifest.json 的字节级无损还原与实时卸载
 ├── tests/
 │   ├── installer.test.mjs       17 项 node:test 自动化测试（含离线 Mock 更新器）
 │   └── theme-invariants.test.mjs 14 项 CSS/JS 设计、动效与选择器不变量单测
@@ -393,7 +390,7 @@ suzhe-graphite/
 
 - 完整开发与 PR 规范见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全私报见 [SECURITY.md](SECURITY.md)，社区准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 - 架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，性能排查见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)，设计规范见 [docs/DESIGN.md](docs/DESIGN.md)，历史变更见 [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md)（英文版 [CHANGELOG.md](CHANGELOG.md)）。
-- CI 强制硬约束：不修改上游 `core/`、不引入 `:has()` 或生效的 `backdrop-filter: blur()`、不引入 `.5px` 字号、不引入 `font-weight: 450`、不新增多余的 `MutationObserver` 或轮询定时器、不引入外部网络请求或私有路径。
+- CI 强制硬约束：不修改客户端原始程序文件（`app.asar`）、不引入 `:has()` 或生效的 `backdrop-filter: blur()`、不引入 `.5px` 字号、不引入 `font-weight: 450`、不新增多余的 `MutationObserver` 或轮询定时器、不引入外部网络请求或私有路径。
 - 涉及 UI 改动时，请在 Antigravity 空闲运行时执行 `node tools/perf/bench.mjs`，核查 `globalInvalidatorRules === 0` 与 `activeMarkdownStyleCopies === 0`。
 
 ## 交流
@@ -414,4 +411,4 @@ suzhe-graphite/
 
 ## 运行时隔离说明
 
-- `suzhe-graphite` 完全运行在 `~/.gemini/antigravity/theme-patch/user/` 用户扩展层（`custom.css`、`custom.js`、`config.json`），直接读取 Antigravity 原生状态与本地只读指标，零外发联网、零修改客户端原始程序文件。
+- `suzhe-graphite` 自带零依赖本地回环热注入引擎（`~/.gemini/antigravity/graphite/daemon.mjs`）并在 `~/.gemini/antigravity/theme-patch/user/` 管理主题扩展（`custom.css`、`custom.js`、`config.json`），直接读取 Antigravity 原生状态与额度指标，零第三方补丁依赖、零外发联网、零修改客户端原始程序文件。

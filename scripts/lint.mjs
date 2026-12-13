@@ -32,6 +32,7 @@ const jsTargets = [
   "theme/custom.js",
   "scripts/build.mjs",
   "scripts/lint.mjs",
+  "scripts/daemon.mjs",
   "scripts/install.mjs",
   "scripts/update.mjs",
   "scripts/uninstall.mjs",

@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-13
+
+Introduces a **standalone zero-dependency loopback CDP hot-reload runtime (`scripts/daemon.mjs`)** and **100% first-party native telemetry extraction (`agentStateProvider`)** for the classic borderless `327px` right-hand usage rail, making `suzhe-graphite` completely self-contained and bare-machine installable across Windows, macOS, and Linux with **zero third-party theme-patch prerequisites** and **zero modifications to Antigravity application binaries (`app.asar`)**.
+
+### Added
+- **Standalone zero-dependency loopback CDP hot-reload loader (`scripts/daemon.mjs`, `scripts/lint.mjs`, `tests/installer.test.mjs`)**:
+  - Built purely on Node.js 22+ standard libraries (`WebSocket`, `http`, `fs`, `vm`, `crypto`) with strict `127.0.0.1` loopback enforcement; discovers Antigravity renderer pages via `DevToolsActivePort`, mounts `<style id="suzhe-graphite-style">` at `document_start` via `Page.addScriptToEvaluateOnNewDocument` for zero-FOUC reloads, executes `custom.js` without `eval` / `new Function`, watches `user/` files via `fs.watch` for sub-second hot reloads, and supports `--once` live apply and `--cleanup` instant `0ms` unload.
+- **First-party native `agentStateProvider` telemetry for the classic right usage rail (`src/js/20-usage-rail.js`, `src/js/00-bus.js`, `src/js/40-selector-optimizer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added `resolveAgentStateProvider` (with `onDidChange` event-driven subscriptions) and `extractNativeMetrics` (with `BigInt`-safe token math, O(1) signature caching, and per-conversation step accumulation) to populate `Session`, `Context`, `Speed` (`tok/s` & `TTFT`), `Cache` (`Hit rate`, `Cache read`, `New input`), `Tokens` (`Input`, `Output`, `Think/Resp`), and `Usage` quotas directly from Antigravity's live memory without external SQLite daemons, while keeping the classic borderless single-column layout visually unchanged.
+  - Native host attribute management in `00-bus.js` (`data-ag-os`, `data-ag-theme-mode`, `data-ag-window-hidden`) and `suzhe-graphite-style` optimization in `40-selector-optimizer.js` guarantee identical ClearType and Blink bloom-filter performance on brand-new bare installations.
+
+### Changed
+- **Bare-machine cross-platform installer & instant hot-unload uninstaller (`scripts/install.mjs`, `scripts/uninstall.mjs`, `README.md`, `README.zh-CN.md`, `docs/ARCHITECTURE.md`)**:
+  - Removed the legacy `theme-patch/core` directory prerequisite, added automatic cross-platform user-level startup & loopback `--remote-debugging-port=0 --remote-debugging-address=127.0.0.1` shortcut/launcher provisioning (Win32 windowless `Startup\SuzheGraphiteDaemon.vbs` via WMI breakaway, macOS `LaunchAgents/ai.suzhe.graphite.plist`, Linux `~/.config/autostart/suzhe-graphite.desktop`), cleanly retired legacy background daemons/stylesheets with manifest-backed rollback, and expanded the automated test suite to 44 `node:test` cases.
+
 ## [1.6.21] - 2026-12-13
 
 Eliminates **double nested borders ("box-in-box")** on `<agent-embed>` Turn Wrap-Up cards wrapped inside single-child outer shells (such as `.outer > .card` or `.wrap > .card` without explicit `data-turn-next` attributes), flattening outer wrapper padding/borders to `0px` so the single `1px` `12px`-radius card frame sits flush with the conversation column and supporting in-place hot-reload upgrades (`data-cd-align-rev="2"`) on already-mounted embeds.
@@ -503,6 +518,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0
 [1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21
 [1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20
 [1.6.19]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.18...v1.6.19

@@ -22,7 +22,7 @@ Thank you for helping improve `suzhe-graphite`. All contributions — bug fixes,
 
 ## Hard Engineering Constraints (CI-Enforced)
 
-- **Never modify upstream `core/`**.
+- **Never modify Antigravity application binaries (`app.asar`)**.
 - **CSS budgets**:
   - `0` `:has()` selectors
   - `0` active `backdrop-filter: blur()` declarations

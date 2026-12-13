@@ -1,22 +1,22 @@
-# 架构说明（v1.4.0）
+# 架构说明（v1.7.0）
 
 ## 运行时分层
 
 ```text
-Antigravity (Electron, React + Tailwind)
-├─ theme-patch 运行时加载层（本地回环注入底座）
-│  ├─ core/     运行时注入、热重载、本地化、预设变量桥接  ← 永不修改
-│  └─ user/     用户扩展层                              ← suzhe-graphite 仅写这里
-│     ├─ custom.css      构建产物（4,226 行 · 155.0 KB）
-│     ├─ custom.js       构建产物（3,193 行 · 137.6 KB · 5 语种）
-│     └─ config.json     增量合并推荐键，保留用户已有字段
+Antigravity (Electron, React + Tailwind · 零改动 app.asar)
+├─ ~/.gemini/antigravity/graphite/
+│  └─ daemon.mjs          自研零依赖本地回环 CDP 热注入守护进程（跨平台 Win/Mac/Linux）
+├─ ~/.gemini/antigravity/theme-patch/user/
+│  ├─ custom.css          构建产物（深/浅双色设计层）
+│  ├─ custom.js           构建产物（7 大子系统 · 5 语种 · 原生状态直读）
+│  └─ config.json         增量合并推荐键，保留用户已有字段
 ├─ ~/.gemini/config/
-│  └─ GEMINI.md          可选配套协作提示词（仅在传入 --with-prompt 时写入）
+│  └─ GEMINI.md           可选配套协作提示词（仅在传入 --with-prompt 时写入）
 └─ ~/.gemini/antigravity/theme-backups/
-   └─ graphite-<time>/   每次安装自动备份 + manifest.json 事务清单
+   └─ graphite-<time>/    每次安装自动备份 + manifest.json 事务清单
 ```
 
-上游补丁通过本地回环 DevTools 协议，把 `user/custom.css` 注入为高优先级样式表，把 `user/custom.js` 放进独立沙箱执行，保存后约 2.5–3 秒热生效。Graphite 不修改上游任何核心文件，因此上游升级不会覆盖用户层，卸载也不会破坏原版环境。
+自研 `scripts/daemon.mjs` 仅使用 Node.js 22+ 标准库（零第三方 npm 包），通过本地回环（`127.0.0.1`）`DevToolsActivePort` WebSocket 协议将 `user/custom.css` 注入为 `<style id="suzhe-graphite-style">`，并以零 `eval` 方式执行 `user/custom.js`，文件修改后毫秒级热重载生效。Graphite 不修改 Antigravity 任何应用二进制或 `app.asar`，官方升级不会冲掉加载器与主题，卸载时可实时热移除并字节级还原。
 
 ## 源码组织与零依赖构建流
 
@@ -44,7 +44,7 @@ Antigravity (Electron, React + Tailwind)
 |---|---|
 | `00-bus.js` | `_bus` 事件总线、`ctx.onCleanup` 清理注册、统一 5 语种解析（`_bus.getLocale`）、平台属性 `data-cd-os` 与窗口三键探测 `_syncWinControls` |
 | `10-graphite-core.js` | `initGraphite`：样式表全局失效规则清洗、Markdown `<style>` 全局去重为 `#cd-md-shared`、发送动效、新建页标记、设置页净化、分屏标记、标题栏 `--cd-sidebar-w` |
-| `20-usage-rail.js` | `initUsageRail`：包装 `__ag_render_metrics`，流式 `~480ms` 节流 + diff 跳过、默认折叠明细、5 语种 `DICT`（`51` 键）与双向标签映射、`Overview` 展开自动让位折叠、`Ctrl+Shift+U` |
+| `20-usage-rail.js` | `initUsageRail`：直读原生 `agentStateProvider` 与 `modelQuotaApi`（订阅 `onDidChange` 实时驱动），流式 `~480ms` 节流 + diff 跳过、默认折叠明细、5 语种 `DICT`（`61` 键）、`Overview` 展开自动让位折叠、`Ctrl+Shift+U` |
 | `30-layout-fixes.js` | `initLayoutFixes`：P0 `AutoScroll` 空白屏修复（`contentRef` 内置预留 + `stabilizeAfterSend`）、`--cd-composer-h` `ResizeObserver`、离线 `model-selector-icon` 回退 `syncModelIconFallback` |
 | `40-selector-optimizer.js` | `initSelectorOptimizer`：词法扫描展开顶层 `:is(...)` 命中 Blink 祖先布隆过滤器，用恒真 `:not()` 补齐精确优先级，替换前校验匹配元素集合一致 |
 | `50-focus-modality.js` | `initFocusHasModality`：鼠标交互期间停泊原生 `~40` 条 `:has(:focus-visible)` 规则，按下 `Tab` 立即恢复 |

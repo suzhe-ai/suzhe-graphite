@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const installScript = path.join(repoRoot, "scripts", "install.mjs");
+const daemonScript = path.join(repoRoot, "scripts", "daemon.mjs");
 const updateScript = path.join(repoRoot, "scripts", "update.mjs");
 const uninstallScript = path.join(repoRoot, "scripts", "uninstall.mjs");
 const buildScript = path.join(repoRoot, "scripts", "build.mjs");
@@ -106,6 +107,7 @@ const sha12 = (buf) => crypto.createHash("sha256").update(buf).digest("hex").sli
 const startMockReleaseServer = async ({ tag, cssContent, jsContent, tamperHash = false }) => {
   const recCfg = fs.readFileSync(path.join(repoRoot, "theme", "config.recommended.json"));
   const installerBuf = fs.readFileSync(installScript);
+  const daemonBuf = fs.readFileSync(daemonScript);
   const promptZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"));
   const promptEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"));
   const ver = tag.replace(/^v/, "");
@@ -114,6 +116,7 @@ const startMockReleaseServer = async ({ tag, cssContent, jsContent, tamperHash =
   const zipBuf = buildStoreZip([
     [`${prefix}package.json`, pkgJson],
     [`${prefix}scripts/install.mjs`, installerBuf],
+    [`${prefix}scripts/daemon.mjs`, daemonBuf],
     [`${prefix}theme/custom.css`, cssContent],
     [`${prefix}theme/custom.js`, jsContent],
     [`${prefix}theme/config.recommended.json`, recCfg],
@@ -123,13 +126,15 @@ const startMockReleaseServer = async ({ tag, cssContent, jsContent, tamperHash =
   const cssHash = tamperHash ? "000000000000" : sha12(Buffer.from(cssContent, "utf8"));
   const jsHash = sha12(Buffer.from(jsContent, "utf8"));
   const cfgHash = sha12(recCfg);
+  const daemonHash = sha12(daemonBuf);
   const body = [
     "### Artifact Checksums",
     "| File | Size | SHA-256 (first 12) |",
     "|---|---|---|",
     `| \`theme/custom.css\` | 10 B | \`${cssHash}\` |`,
     `| \`theme/custom.js\` | 10 B | \`${jsHash}\` |`,
-    `| \`theme/config.recommended.json\` | 527 B | \`${cfgHash}\` |`
+    `| \`theme/config.recommended.json\` | 527 B | \`${cfgHash}\` |`,
+    `| \`scripts/daemon.mjs\` | 10 KB | \`${daemonHash}\` |`
   ].join("\n");
 
   const server = http.createServer((req, res) => {
@@ -201,13 +206,156 @@ test("installer rejects invalid or missing option values cleanly", () => {
   assert.equal(spawnSync(process.execPath, [installScript, "--home", "--dry-run"], { encoding: "utf8" }).status, 1);
 });
 
-test("installer fails cleanly when upstream core/ is missing", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "suzhe-graphite-nocore-"));
+test("bare-machine install succeeds on empty home with zero external prerequisites and uninstall restores clean state", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "suzhe-graphite-bare-"));
   try {
-    const res = spawnSync(process.execPath, [installScript, "--home", dir], { encoding: "utf8" });
-    assert.equal(res.status, 1);
-    assert.match(res.stderr, /Antigravity theme-patch runtime \(core\/\) was not found/);
+    const userDir = path.join(dir, ".gemini", "antigravity", "theme-patch", "user");
+    const runtimeDaemon = path.join(dir, ".gemini", "antigravity", "graphite", "daemon.mjs");
+    const out = runNode(installScript, ["--home", dir]);
+    assert.match(out, /standalone zero-dependency CDP runtime/);
+    assert.equal(fs.existsSync(runtimeDaemon), true);
+    assert.equal(fs.readFileSync(path.join(userDir, "custom.css"), "utf8"), expectedCss);
+    assert.equal(fs.readFileSync(path.join(userDir, "custom.js"), "utf8"), expectedJs);
+    const marker = JSON.parse(fs.readFileSync(path.join(userDir, ".graphite.json"), "utf8"));
+    assert.equal(marker.standaloneRuntime, true);
+
+    runNode(uninstallScript, ["--home", dir]);
+    assert.equal(fs.existsSync(runtimeDaemon), false);
+    assert.equal(fs.existsSync(path.join(userDir, "custom.css")), false);
+    assert.equal(fs.existsSync(path.join(userDir, "custom.js")), false);
+    assert.equal(fs.existsSync(path.join(userDir, "config.json")), false);
+    assert.equal(fs.existsSync(path.join(userDir, ".graphite.json")), false);
   } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("standalone daemon.mjs --once injects CSS & JS over loopback CDP and --cleanup unloads cleanly", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "suzhe-graphite-cdp-"));
+  const evaluated = [];
+  const encodeWsText = (str) => {
+    const payload = Buffer.from(str, "utf8");
+    if (payload.length < 126) {
+      return Buffer.concat([Buffer.from([0x81, payload.length]), payload]);
+    }
+    if (payload.length < 65536) {
+      const hdr = Buffer.alloc(4);
+      hdr[0] = 0x81;
+      hdr[1] = 126;
+      hdr.writeUInt16BE(payload.length, 2);
+      return Buffer.concat([hdr, payload]);
+    }
+    const hdr = Buffer.alloc(10);
+    hdr[0] = 0x81;
+    hdr[1] = 127;
+    hdr.writeBigUInt64BE(BigInt(payload.length), 2);
+    return Buffer.concat([hdr, payload]);
+  };
+  const cdpServer = http.createServer((_req, res) => {
+    res.writeHead(404);
+    res.end();
+  });
+  const openSockets = new Set();
+  cdpServer.on("upgrade", (req, socket) => {
+    openSockets.add(socket);
+    socket.on("error", () => {});
+    socket.on("close", () => openSockets.delete(socket));
+    const key = req.headers["sec-websocket-key"];
+    const accept = crypto
+      .createHash("sha1")
+      .update(String(key) + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+      .digest("base64");
+    socket.write(
+      [
+        "HTTP/1.1 101 Switching Protocols",
+        "Upgrade: websocket",
+        "Connection: Upgrade",
+        `Sec-WebSocket-Accept: ${accept}`,
+        "\r\n"
+      ].join("\r\n")
+    );
+    let rx = Buffer.alloc(0);
+    socket.on("data", (chunk) => {
+      rx = Buffer.concat([rx, chunk]);
+      while (rx.length >= 2) {
+        const opcode = rx[0] & 0x0f;
+        const masked = (rx[1] & 0x80) !== 0;
+        let len = rx[1] & 0x7f;
+        let off = 2;
+        if (len === 126) {
+          if (rx.length < 4) return;
+          len = rx.readUInt16BE(2);
+          off = 4;
+        } else if (len === 127) {
+          if (rx.length < 10) return;
+          len = Number(rx.readBigUInt64BE(2));
+          off = 10;
+        }
+        const maskLen = masked ? 4 : 0;
+        if (rx.length < off + maskLen + len) return;
+        const body = Buffer.from(rx.subarray(off + maskLen, off + maskLen + len));
+        if (masked) {
+          const mask = rx.subarray(off, off + 4);
+          for (let i = 0; i < body.length; i++) body[i] ^= mask[i & 3];
+        }
+        rx = rx.subarray(off + maskLen + len);
+        if (opcode === 0x08) {
+          socket.end();
+          return;
+        }
+        if (opcode !== 0x01) continue;
+        const msg = JSON.parse(body.toString("utf8"));
+        let result = {};
+        if (msg.method === "Target.getTargets") {
+          result = {
+            targetInfos: [
+              { targetId: "page-1", type: "page", url: "http://127.0.0.1:52172/index.html" },
+              { targetId: "ext-1", type: "webview", url: "https://example.com/" }
+            ]
+          };
+        } else if (msg.method === "Target.attachToTarget") {
+          result = { sessionId: `sess-${msg.params.targetId}` };
+        } else if (msg.method === "Runtime.evaluate") {
+          evaluated.push({ sessionId: msg.sessionId, expression: msg.params.expression });
+          result = { result: { type: "object", value: { ok: true } } };
+        }
+        const reply = msg.sessionId
+          ? { id: msg.id, sessionId: msg.sessionId, result }
+          : { id: msg.id, result };
+        socket.write(encodeWsText(JSON.stringify(reply)));
+      }
+    });
+  });
+  await new Promise((resolve) => cdpServer.listen(0, "127.0.0.1", resolve));
+  const { port } = cdpServer.address();
+  try {
+    const userDir = path.join(dir, ".gemini", "antigravity", "theme-patch", "user");
+    fs.mkdirSync(userDir, { recursive: true });
+    fs.writeFileSync(path.join(userDir, "custom.css"), "body.dark{background:#191919}\n");
+    fs.writeFileSync(path.join(userDir, "custom.js"), "window.__graphiteTestLoaded = 1;\n");
+    fs.writeFileSync(path.join(userDir, "config.json"), JSON.stringify({ modules: { customCss: true, customJs: true } }));
+    const portFile = path.join(dir, "DevToolsActivePort");
+    fs.writeFileSync(portFile, `${port}\n/devtools/browser/mock-ag\n`);
+
+    const injOut = await runNodeAsync(daemonScript, ["--home", dir, "--port-file", portFile, "--once"]);
+    assert.equal(injOut.status, 0, injOut.stderr);
+    assert.match(injOut.stdout, /connected=true, pages=1/);
+    assert.equal(evaluated.length, 1);
+    assert.equal(evaluated[0].sessionId, "sess-page-1");
+    assert.match(evaluated[0].expression, /suzhe-graphite-style/);
+    assert.match(evaluated[0].expression, /__graphiteTestLoaded/);
+
+    const cleanOut = await runNodeAsync(daemonScript, ["--home", dir, "--port-file", portFile, "--cleanup"]);
+    assert.equal(cleanOut.status, 0, cleanOut.stderr);
+    assert.equal(evaluated.length, 2);
+    assert.match(evaluated[1].expression, /__cdSelfClean/);
+  } finally {
+    for (const s of openSockets) {
+      try {
+        s.destroy();
+      } catch {}
+    }
+    await new Promise((resolve) => cdpServer.close(resolve));
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -382,7 +530,7 @@ test("updater --dry-run verifies SHA-256 without modifying installed files", asy
       fs.writeFileSync(path.join(userDir, "custom.css"), "/* OLD */\n");
       const r = await runNodeAsync(updateScript, ["--home", home, "--api-url", srv.apiUrl, "--dry-run"]);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stdout, /Verified SHA-256 checksums for 3 artifact/);
+      assert.match(r.stdout, /Verified SHA-256 checksums for 4 artifact/);
       assert.equal(fs.readFileSync(path.join(userDir, "custom.css"), "utf8"), "/* OLD */\n");
     });
   } finally {
@@ -404,7 +552,7 @@ test("updater upgrades cleanly with SHA-256 verification and supports byte-exact
 
       const r = await runNodeAsync(updateScript, ["--home", home, "--api-url", srv.apiUrl]);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stdout, /Verified SHA-256 checksums for 3 artifact/);
+      assert.match(r.stdout, /Verified SHA-256 checksums for 4 artifact/);
       assert.equal(fs.readFileSync(path.join(userDir, "custom.css"), "utf8"), nextCss);
       assert.equal(fs.readFileSync(path.join(userDir, "custom.js"), "utf8"), nextJs);
       assert.equal(fs.readFileSync(promptPath, "utf8"), "KEEP USER PROMPT\n");

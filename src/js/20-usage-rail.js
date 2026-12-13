@@ -214,7 +214,285 @@
 
   const parseCache = new Map();
   const fastPctCache = new Map();
-  const readFoldedCtxPct = (cid) => {
+  const nativeParseCache = new Map();
+  const nativeAccByCid = new Map();
+  const providerByView = new WeakMap();
+  const subscribedProviders = new WeakSet();
+  const providerDisposers = [];
+  const tsSec = (ts) => {
+    if (!ts || ts.seconds == null) return 0;
+    const s = Number(ts.seconds);
+    const n = Number(ts.nanos || 0);
+    return Number.isFinite(s) && s > 0 ? s + (Number.isFinite(n) ? n / 1e9 : 0) : 0;
+  };
+  const subscribeNativeProvider = (prov) => {
+    if (!prov || subscribedProviders.has(prov)) return;
+    subscribedProviders.add(prov);
+    if (typeof prov.onDidChange === "function") {
+      try {
+        const sub = prov.onDidChange(() => kick());
+        if (typeof sub === "function") providerDisposers.push(sub);
+        else if (sub && typeof sub.dispose === "function") providerDisposers.push(() => sub.dispose());
+      } catch {}
+    }
+  };
+  const resolveAgentStateProvider = (scope, cid) => {
+    const base = scope && scope.querySelector ? scope : document;
+    const view =
+      (cid && base.querySelector(`[data-testid="conversation-view"][data-cascade-id="${cid}" i]`)) ||
+      base.querySelector('[data-testid="conversation-view"]');
+    if (!view) return null;
+    const cached = providerByView.get(view);
+    if (cached && typeof cached.getState === "function") return cached;
+    const anchors = [
+      view.querySelector('[data-testid="cascade-system-message-toolbar"]'),
+      view.querySelector('[data-testid="context-usage-indicator"]'),
+      view
+    ];
+    for (let a = 0; a < anchors.length; a++) {
+      const el = anchors[a];
+      if (!el) continue;
+      const fk = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
+      let cur = fk ? el[fk] : null;
+      let guard = 0;
+      while (cur && guard++ < 80) {
+        const val = cur.memoizedProps && cur.memoizedProps.value;
+        if (val && typeof val === "object") {
+          const prov =
+            (val.cascadeContext && val.cascadeContext.state && val.cascadeContext.state.agentStateProvider) ||
+            (val.state && val.state.agentStateProvider) ||
+            val.agentStateProvider;
+          if (prov && typeof prov.getState === "function") {
+            providerByView.set(view, prov);
+            subscribeNativeProvider(prov);
+            return prov;
+          }
+        }
+        cur = cur.return;
+      }
+    }
+    return null;
+  };
+  const extractNativeContextFallback = (scope) => {
+    const base = scope && scope.querySelector ? scope : document;
+    const btn = base.querySelector('[data-testid="context-usage-indicator"]');
+    if (!btn) return null;
+    const fk = Object.keys(btn).find((k) => k.startsWith("__reactFiber$"));
+    let cur = fk ? btn[fk] : null;
+    let guard = 0;
+    while (cur && guard++ < 16) {
+      const mp = cur.memoizedProps;
+      if (mp && Number(mp.maxTokens) > 0 && mp.usedTokens != null) {
+        const usedT = Math.max(0, Number(mp.usedTokens) || 0);
+        const maxT = Math.max(1, Number(mp.maxTokens) || 1);
+        const instrT = Math.max(0, Number(mp.instructionTokens) || 0);
+        const convT = Math.max(0, mp.conversationTokens != null ? Number(mp.conversationTokens) || 0 : usedT - instrT);
+        const freeT = Math.max(0, mp.freeTokens != null ? Number(mp.freeTokens) || 0 : maxT - usedT);
+        return { usedT, maxT, instrT, convT, freeT };
+      }
+      cur = cur.return;
+    }
+    return null;
+  };
+  const extractNativeMetrics = (cid, scope) => {
+    if (!cid) return null;
+    const prov = resolveAgentStateProvider(scope, cid);
+    const st = prov ? prov.getState() : null;
+    const fbCtx = !st || !st.contextWindowUsage ? extractNativeContextFallback(scope) : null;
+    if (!st && !fbCtx) return null;
+    const turnsLen = st && Array.isArray(st.turns) ? st.turns.length : 0;
+    const slice = st && st.trajectorySlice ? st.trajectorySlice : null;
+    const steps = slice && Array.isArray(slice.stepsInSlice) ? slice.stepsInSlice : [];
+    const totalCalls = Math.max(0, Number(slice && slice.totalGeneratorMetadataLength != null ? slice.totalGeneratorMetadataLength : 0) || 0);
+    const cwu = st && st.contextWindowUsage ? st.contextWindowUsage : null;
+    const cwuUsed = cwu && cwu.estimatedTokensUsed != null ? Number(cwu.estimatedTokensUsed) || 0 : fbCtx ? fbCtx.usedT : 0;
+    const cwuMax = cwu && cwu.maxContextTokens != null ? Number(cwu.maxContextTokens) || 0 : fbCtx ? fbCtx.maxT : 0;
+    const lastStep = steps.length ? steps[steps.length - 1] : null;
+    const lastMetaRaw = lastStep && lastStep.metadata ? lastStep.metadata : null;
+    const lastSi = lastMetaRaw && lastMetaRaw.sourceTrajectoryStepInfo ? lastMetaRaw.sourceTrajectoryStepInfo : null;
+    const lastTs = lastMetaRaw ? tsSec(lastMetaRaw.finishedGeneratingAt || lastMetaRaw.viewableAt || lastMetaRaw.createdAt) : 0;
+    const lastOutSig = lastMetaRaw && lastMetaRaw.modelUsage ? String(lastMetaRaw.modelUsage.outputTokens || 0) : "";
+    const sig = [turnsLen, totalCalls, cwuUsed, cwuMax, steps.length, lastSi && lastSi.stepIndex != null ? lastSi.stepIndex : -1, lastTs, lastOutSig].join(":");
+    const hit = nativeParseCache.get(cid);
+    if (hit && hit.sig === sig) return hit.res;
+
+    const d = { extra: [] };
+    if (cwuMax > 0) {
+      let convT = 0;
+      let instrT = 0;
+      let freeT = Math.max(0, cwuMax - cwuUsed);
+      if (cwu && Array.isArray(cwu.tokenGroups)) {
+        for (let i = 0; i < cwu.tokenGroups.length; i++) {
+          const g = cwu.tokenGroups[i];
+          if (g && (g.type === 7 || g.name === "Chat Messages")) {
+            convT += Math.max(0, Number(g.numTokens) || 0);
+          }
+        }
+        convT = Math.min(cwuUsed, convT);
+        instrT = Math.max(0, cwuUsed - convT);
+      } else if (fbCtx) {
+        instrT = fbCtx.instrT;
+        convT = fbCtx.convT;
+        freeT = fbCtx.freeT;
+      }
+      d.ctxPct = Math.max(0, Math.min(100, Math.round((cwuUsed / cwuMax) * 100)));
+      d.ctxUsed = fmtTok(cwuUsed);
+      d.ctxLimit = fmtTok(cwuMax);
+      d.barInstr = Number(((instrT / cwuMax) * 100).toFixed(2));
+      d.barConv = Number(((convT / cwuMax) * 100).toFixed(2));
+      d.ctxClass = d.ctxPct >= 90 ? "crit" : d.ctxPct >= 75 ? "warn" : "ok";
+      d.legInstr = fmtTok(instrT);
+      d.legConv = fmtTok(convT);
+      d.legFree = fmtTok(freeT);
+    }
+
+    let acc = nativeAccByCid.get(cid);
+    if (!acc) {
+      acc = { seen: new Map(), newIn: 0, cacheIn: 0, out: 0, think: 0, resp: 0 };
+      nativeAccByCid.set(cid, acc);
+      if (nativeAccByCid.size > 32) nativeAccByCid.delete(nativeAccByCid.keys().next().value);
+    }
+
+    let lastGenStep = null;
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      const meta = s && s.metadata;
+      const mu = meta && meta.modelUsage;
+      if (!mu) continue;
+      lastGenStep = s;
+      const si = meta.sourceTrajectoryStepInfo;
+      const key = si && si.stepIndex != null ? "s:" + String(si.stepIndex) : String(mu.messageId || meta.modelApiContentId || "i:" + i);
+      const newT = Math.max(0, Number(mu.inputTokens || 0));
+      const cacheT = Math.max(0, Number(mu.cacheReadTokens || 0));
+      const outT = Math.max(0, Number(mu.outputTokens || 0));
+      const thinkT = Math.max(0, Number(mu.thinkingOutputTokens || 0));
+      const respT = Math.max(0, Number(mu.responseOutputTokens || 0));
+      const prev = acc.seen.get(key);
+      if (prev) {
+        acc.newIn += newT - prev[0];
+        acc.cacheIn += cacheT - prev[1];
+        acc.out += outT - prev[2];
+        acc.think += thinkT - prev[3];
+        acc.resp += respT - prev[4];
+      } else {
+        if (acc.seen.size >= 4000) {
+          const oldestKey = acc.seen.keys().next().value;
+          acc.seen.delete(oldestKey);
+        }
+        acc.newIn += newT;
+        acc.cacheIn += cacheT;
+        acc.out += outT;
+        acc.think += thinkT;
+        acc.resp += respT;
+      }
+      acc.seen.set(key, [newT, cacheT, outT, thinkT, respT]);
+    }
+
+    let genCount = totalCalls;
+    if (lastGenStep && lastGenStep.metadata) {
+      const meta = lastGenStep.metadata;
+      const mu = meta.modelUsage;
+      const si = meta.sourceTrajectoryStepInfo;
+      if (!genCount && si && si.metadataIndex != null) genCount = Number(si.metadataIndex) + 1;
+      const newT = Math.max(0, Number(mu.inputTokens || 0));
+      const cacheT = Math.max(0, Number(mu.cacheReadTokens || 0));
+      const inTotal = newT + cacheT;
+      if (inTotal > 0) {
+        d.inLast = inTotal.toLocaleString("en-US");
+        d.newLast = newT.toLocaleString("en-US");
+        d.cacheLast = cacheT.toLocaleString("en-US");
+        d.hitLast = (cacheT / inTotal) * 100;
+      }
+      const outT = Math.max(0, Number(mu.outputTokens || 0));
+      const thinkT = Math.max(0, Number(mu.thinkingOutputTokens || 0));
+      const respT = Math.max(0, Number(mu.responseOutputTokens || 0));
+      if (outT > 0) {
+        d.outLast = outT.toLocaleString("en-US");
+        if (thinkT > 0) {
+          d.outLastThink = thinkT.toLocaleString("en-US");
+          d.outLastResp = respT.toLocaleString("en-US");
+        }
+      }
+      const tStart = tsSec(meta.createdAt);
+      const tFirst = tsSec(meta.viewableAt);
+      const tEnd = tsSec(meta.finishedGeneratingAt || meta.completedAt);
+      if (tFirst > tStart && tEnd >= tFirst + 0.4) {
+        d.ttft = (tFirst - tStart).toFixed(2);
+        d.isWait = false;
+        if (outT > 0) d.tpsStream = (outT / (tEnd - tFirst)).toFixed(1);
+      } else if (tFirst > tStart) {
+        d.ttft = (tFirst - tStart).toFixed(2);
+        d.isWait = true;
+      } else if (tEnd > tStart) {
+        d.ttft = (tEnd - tStart).toFixed(2);
+        d.isWait = true;
+      }
+      if (tEnd > tStart) {
+        d.callDur = (tEnd - tStart).toFixed(2);
+        if (tEnd - tStart > 0.05 && outT > 0) d.tpsE2e = (outT / (tEnd - tStart)).toFixed(1);
+      }
+      const execId = meta.executionId || "";
+      if (execId) {
+        let execSteps = 0;
+        let execOut = 0;
+        let execStart = 0;
+        let execEnd = 0;
+        for (let i = 0; i < steps.length; i++) {
+          const sm = steps[i] && steps[i].metadata;
+          if (!sm || !sm.modelUsage || sm.executionId !== execId) continue;
+          execSteps++;
+          execOut += Math.max(0, Number(sm.modelUsage.outputTokens || 0));
+          const cs = tsSec(sm.createdAt);
+          const ce = tsSec(sm.finishedGeneratingAt || sm.completedAt);
+          if (cs > 0 && (execStart === 0 || cs < execStart)) execStart = cs;
+          if (ce > execEnd) execEnd = ce;
+        }
+        if (execOut > 0) {
+          d.turnSteps = String(execSteps);
+          d.outTurn = execOut.toLocaleString("en-US");
+          if (execStart > 0 && execEnd > execStart) d.turnDur = (execEnd - execStart).toFixed(1);
+        }
+      }
+    }
+
+    if (turnsLen > 0 || genCount > 0) {
+      d.turns = String(turnsLen);
+      if (genCount > 0) {
+        d.calls = String(genCount);
+        d.gen = String(genCount);
+      }
+    }
+    if (acc.newIn > 0 || acc.cacheIn > 0) {
+      d.inSession = fmtTok(acc.newIn);
+      d.cacheSession = fmtTok(acc.cacheIn);
+      d.hitSession = (acc.cacheIn / (acc.newIn + acc.cacheIn)) * 100;
+    }
+    if (acc.out > 0) {
+      d.outSession = fmtTok(acc.out);
+      if (acc.think > 0) {
+        d.outSessionThink = fmtTok(acc.think);
+        d.outSessionResp = fmtTok(acc.resp);
+      }
+    }
+
+    d.recognized = [d.ctxPct, d.tpsStream, d.tpsE2e, d.inLast, d.outLast, d.outTurn, d.inSession, d.outSession].filter(
+      (v) => v != null && v !== "" && !(typeof v === "number" && Number.isNaN(v))
+    ).length;
+    const res = d.recognized > 0 ? { state: "data", data: d, at: Date.now() } : { state: "empty" };
+    nativeParseCache.set(cid, { sig, res });
+    if (nativeParseCache.size > 24) nativeParseCache.delete(nativeParseCache.keys().next().value);
+    return res;
+  };
+  const readFoldedCtxPct = (cid, scope) => {
+    const hitNative = nativeParseCache.get(cid);
+    if (hitNative && hitNative.res.state === "data" && Number.isFinite(hitNative.res.data?.ctxPct)) {
+      return hitNative.res.data.ctxPct;
+    }
+    const prov = resolveAgentStateProvider(scope, cid);
+    const cwu = prov && prov.getState ? prov.getState()?.contextWindowUsage : null;
+    if (cwu && Number(cwu.maxContextTokens) > 0 && cwu.estimatedTokensUsed != null) {
+      return Math.max(0, Math.min(100, Math.round((Number(cwu.estimatedTokensUsed) / Number(cwu.maxContextTokens)) * 100)));
+    }
     const store = window.__ag_metrics_by_id;
     const payload = store && store[cid];
     if (!payload || !payload.hasData) return NaN;
@@ -274,7 +552,6 @@
       const valEl = row.querySelector(".ag-tt-val") || row.querySelector(".ag-tt-compact-right");
       const lbl = lblEl ? lblEl.textContent.trim() : "";
       const val = valEl ? valEl.textContent.replace(/\s+/g, " ").trim() : "";
-      // Every recognised row that fails to parse falls through to `extra`, so no value is ever dropped.
       let ok = true;
       if (/^(Throughput|生成速度)/.test(lbl)) {
         d.tpsStream = pick(val, /(?:Stream|流式)\s*([\d.]+)\s*tok/);
@@ -330,7 +607,6 @@
     ).length;
     return d;
   };
-  // Format-agnostic view of the tooltip: every header and every label/value pair, in order.
   const rawGroups = (root) => {
     const groups = [];
     let cur = null;
@@ -364,11 +640,13 @@
     tpl.innerHTML = payload.inlineHtml || "";
     return tpl.content.textContent.replace(/\s+/g, " ").trim();
   };
-  const getParsed = (cid) => {
+  const getParsed = (cid, scope) => {
+    const nativeRes = extractNativeMetrics(cid, scope);
+    if (nativeRes && nativeRes.state === "data") return nativeRes;
     const store = window.__ag_metrics_by_id;
     const payload = store && store[cid];
-    if (!payload) return { state: "waiting" };
-    if (!payload.hasData) return { state: payload.dbFound === false ? "waiting" : "empty" };
+    if (!payload) return nativeRes || { state: "empty" };
+    if (!payload.hasData) return nativeRes || { state: payload.dbFound === false ? "waiting" : "empty" };
     const sig = payload.sig || payload.tooltipHtml || "";
     const cached = parseCache.get(cid);
     if (cached && cached.sig === sig) return cached.res;
@@ -815,7 +1093,7 @@
     if (state.rail.parentElement !== host) host.appendChild(state.rail);
     const view = host.querySelector('[data-testid="conversation-view"]');
     const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
-    const res = cid ? getParsed(cid) : { state: "empty" };
+    const res = cid ? getParsed(cid, host) : { state: "empty" };
     const modelBtn = host.querySelector('[data-testid="model-selector-trigger"]');
     const model = modelBtn ? modelBtn.getAttribute("data-model-label") || modelBtn.textContent.trim() : "";
     const sidebarRow = cid ? document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}"]`) : null;
@@ -954,10 +1232,10 @@
     const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
     if (cid) {
       if (!open) {
-        const fastPct = readFoldedCtxPct(cid);
+        const fastPct = readFoldedCtxPct(cid, pane);
         if (Number.isFinite(fastPct)) return fastPct;
       }
-      const parsed = getParsed(cid);
+      const parsed = getParsed(cid, pane);
       if (parsed.state === "data" && Number.isFinite(parsed.data?.ctxPct)) return parsed.data.ctxPct;
     }
     return NaN;
@@ -1019,8 +1297,8 @@
     updateToolbarButtons();
   };
 
-  const tick = () => {
-    if (document.hidden) return;
+  const tick = (force) => {
+    if (document.hidden && force !== true) return;
     try {
       ensureToolbarButtons();
       const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
@@ -1090,8 +1368,8 @@
   };
 
   syncOpenAttr();
-  tick();
-  queueMicrotask(tick);
+  tick(true);
+  queueMicrotask(() => tick(true));
   wrapRender();
   _bus.railKick = kick;
   _bus.cascadeHandlers.push(kick);
@@ -1112,6 +1390,14 @@
     rails.clear();
     parseCache.clear();
     fastPctCache.clear();
+    nativeParseCache.clear();
+    nativeAccByCid.clear();
+    for (let i = providerDisposers.length - 1; i >= 0; i--) {
+      try {
+        providerDisposers[i]();
+      } catch {}
+    }
+    providerDisposers.length = 0;
     toolbarButtons.forEach((btn) => btn.remove());
     toolbarButtons.clear();
     document.documentElement.removeAttribute("data-cd-rail");

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,6 +14,9 @@ const homeOptVal = option("--home");
 const home = path.resolve(homeOptVal || os.homedir());
 const explicitHome = homeOptVal !== undefined;
 const userDir = path.join(home, ".gemini", "antigravity", "theme-patch", "user");
+const runtimeDir = path.join(home, ".gemini", "antigravity", "graphite");
+const daemonPath = path.join(runtimeDir, "daemon.mjs");
+const pidFile = path.join(runtimeDir, "daemon.pid");
 const promptTarget = path.join(home, ".gemini", "config", "GEMINI.md");
 const markerFile = path.join(userDir, ".graphite.json");
 const managedFiles = ["custom.css", "custom.js", "config.json"];
@@ -51,13 +55,96 @@ try {
   manifest = JSON.parse(fs.readFileSync(path.join(backupDir, "manifest.json"), "utf8"));
 } catch {}
 
+if (!explicitHome) {
+  if (fs.existsSync(pidFile)) {
+    try {
+      const pidData = JSON.parse(fs.readFileSync(pidFile, "utf8"));
+      const pid = Number(pidData && pidData.pid);
+      if (Number.isInteger(pid) && pid > 0) process.kill(pid, "SIGTERM");
+    } catch {}
+  }
+  if (fs.existsSync(daemonPath)) {
+    try {
+      execFileSync(process.execPath, [daemonPath, "--cleanup", "--quiet"], {
+        stdio: "ignore",
+        timeout: 6000
+      });
+    } catch {}
+  }
+  if (process.platform === "win32") {
+    const roaming = process.env.APPDATA || path.join(home, "AppData", "Roaming");
+    const startupDir = path.join(roaming, "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
+    const vbsPath = path.join(startupDir, "SuzheGraphiteDaemon.vbs");
+    if (fs.existsSync(vbsPath)) {
+      try {
+        fs.rmSync(vbsPath, { force: true });
+      } catch {}
+    }
+    const savedLegacyVbs = path.join(backupDir, "AntigravityThemeDaemon.vbs");
+    if (manifest.hadLegacyWinStartup && fs.existsSync(savedLegacyVbs) && fs.existsSync(startupDir)) {
+      try {
+        fs.copyFileSync(savedLegacyVbs, path.join(startupDir, "AntigravityThemeDaemon.vbs"));
+      } catch {}
+    }
+    if (Array.isArray(manifest.patchedShortcuts) && manifest.patchedShortcuts.length > 0) {
+      for (const item of manifest.patchedShortcuts) {
+        if (!item || typeof item.path !== "string" || !fs.existsSync(item.path)) continue;
+        try {
+          execFileSync(
+            "powershell.exe",
+            [
+              "-NoProfile",
+              "-NonInteractive",
+              "-Command",
+              "$sh = New-Object -ComObject WScript.Shell; $s = $sh.CreateShortcut($env:GRAPHITE_LNK); $s.Arguments = [string]$env:GRAPHITE_ARGS; $s.Save()"
+            ],
+            {
+              env: { ...process.env, GRAPHITE_LNK: item.path, GRAPHITE_ARGS: String(item.prevArgs || "") },
+              stdio: "ignore"
+            }
+          );
+        } catch {}
+      }
+    }
+  } else if (process.platform === "darwin") {
+    const plistPath = path.join(home, "Library", "LaunchAgents", "ai.suzhe.graphite.plist");
+    if (fs.existsSync(plistPath)) {
+      try {
+        execFileSync("launchctl", ["unload", plistPath], { stdio: "ignore" });
+      } catch {}
+      try {
+        fs.rmSync(plistPath, { force: true });
+      } catch {}
+    }
+  } else {
+    const autostartPath = path.join(
+      process.env.XDG_CONFIG_HOME || path.join(home, ".config"),
+      "autostart",
+      "suzhe-graphite.desktop"
+    );
+    if (fs.existsSync(autostartPath)) {
+      try {
+        fs.rmSync(autostartPath, { force: true });
+      } catch {}
+    }
+  }
+}
+
+if (fs.existsSync(runtimeDir)) {
+  try {
+    fs.rmSync(runtimeDir, { recursive: true, force: true });
+  } catch {}
+}
+
 for (const name of managedFiles) {
   const target = path.join(userDir, name);
   const saved = path.join(backupDir, name);
   if (fs.existsSync(saved)) {
+    fs.mkdirSync(userDir, { recursive: true });
     fs.copyFileSync(saved, target);
     console.log(`[graphite] Restored ${name}`);
-  } else if (!manifest.files.includes(name) && name !== "config.json" && fs.existsSync(target)) {
+  } else if (!manifest.files.includes(name) && !(name === "config.json" && manifest.files.length > 0) && fs.existsSync(target)) {
+    if (name === "config.json" && !("runtimeInstalled" in manifest)) continue;
     fs.rmSync(target);
     console.log(`[graphite] Removed ${name} (it did not exist before Graphite was installed)`);
   }
@@ -102,4 +189,4 @@ if (fs.existsSync(appStoragePath) && (manifest.seasonalStorageTouched === true |
 }
 
 if (fs.existsSync(markerFile)) fs.rmSync(markerFile);
-console.log(`[graphite] Restored from ${backupDir}. The theme patch reloads within a few seconds.`);
+console.log(`[graphite] Restored from ${backupDir}.`);
