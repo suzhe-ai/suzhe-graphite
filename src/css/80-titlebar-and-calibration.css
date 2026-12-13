@@ -138,7 +138,9 @@ html:is(#cd#cd#cd#cd, *) body.dark :is([data-lexical-editor="true"], [contentedi
   caret-color: #FFFFFF !important;
 }
 
-html body .cd-rail .cd-sec-hd {
+html body .cd-rail .cd-sec-hd,
+html body .cd-rail .cd-sec-hd * {
+  font-weight: 400 !important;
   line-height: 18px !important;
 }
 
@@ -147,8 +149,9 @@ html body .cd-rail .cd-sec-meta * {
   line-height: 16px !important;
 }
 
-html body .cd-rail .cd-foot {
-  font-size: 11px !important;
+html body .cd-rail .cd-foot,
+html body .cd-rail .cd-foot * {
+  font-size: 12px !important;
   line-height: 16px !important;
 }
 

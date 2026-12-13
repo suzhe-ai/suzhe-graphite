@@ -563,7 +563,7 @@ test("single-card multi-section multi-select coexistence, switch-back persistenc
   assert.doesNotMatch(css, /\[data-cd-switching="1"\] \[data-testid="autoscroll-viewport"\] :not/);
 });
 
-test("pure white caret & send arrow, unified Graphite hover cards, native telemetry usage rail, and zero third-party author mentions", () => {
+test("pure white caret & send arrow, unified Graphite hover cards, pure white step-plan spinner, and zero third-party author mentions", () => {
   assert.match(
     css,
     /body\.dark \.surface-composer-card \[data-lexical-editor="true"\]\s*\{[^}]*caret-color:\s*#FFFFFF\s*!important/
@@ -584,11 +584,8 @@ test("pure white caret & send arrow, unified Graphite hover cards, native teleme
   assert.match(css, /body \[data-hover-card-popup\]\s*\{[^}]*border-radius:\s*12px\s*!important/);
   assert.match(css, /body\.dark \.react-tooltip\s*\{[^}]*background-color:\s*#303030\s*!important/);
   assert.match(js, /tagSingleHoverPopup/);
-  assert.match(js, /extractNativeContextSummary/);
-  assert.match(js, /extractNativeWorkspaceMeta/);
-  assert.match(css, /\.cd-rail \.cd-kpi-grid/);
-  assert.match(css, /\.cd-rail \.cd-q-card/);
-  assert.match(css, /\.cd-rail \.cd-q-card-compact/);
+  assert.doesNotMatch(css, /\.cd-rail \.cd-kpi-grid/);
+  assert.doesNotMatch(css, /\.cd-rail \.cd-q-card\b/);
   assert.match(
     css,
     /body\.dark \[data-testid="step-plan-item"\]\[data-status="in_progress"\] \[data-testid="status-loading-spinner"\]\s*\{[^}]*--cd-ring-head:\s*#FFFFFF\s*!important/

@@ -23,7 +23,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: "suzhe-graphite 1.6.18 · Antigravity 2.40 · Node 22.x"
+      placeholder: "suzhe-graphite 1.6.19 · Antigravity 2.40 · Node 22.x"
     validations:
       required: true
   - type: input

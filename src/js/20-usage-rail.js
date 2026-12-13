@@ -2,7 +2,7 @@
   const LS_OPEN = "cd.rail.open.v2";
   const LS_COLLAPSED = "cd.rail.collapsed";
   const LS_LANG = "cd.rail.lang";
-  const RAIL_W = 296;
+  const RAIL_W = 280;
   const MIN_CHAT_W = 600;
   const sx = (pct) => (Math.max(0, Math.min(100, Number(pct) || 0)) / 100).toFixed(4);
   const LOCALE_BADGE = { en: "EN", "zh-CN": "中文", "zh-TW": "繁中", ja: "日本語", ko: "한국어" };
@@ -21,53 +21,44 @@
       rawNote: "Raw mode (data format changed)",
       usageKicker: "Usage", kpiCtx: "Context", kpiSpeed: "Speed", kpiCache: "Cache",
       collapseAll: "Collapse all", expandAll: "Expand all",
-      quota: "Usage", geminiModels: "Gemini Models", claudeGptModels: "Claude & GPT",
-      weeklyLimit: "Weekly", dailyLimit: "Daily", timedLimit: "{n}{u} window",
-      pctLeft: "{p}%", resetsIn: "Resets in {t}", resetsSoon: "Resets in <1m",
-      unitD: "d", unitH: "h", unitM: "m", unitS: "s",
-      activeBadge: "Active", compacted: "Compacted", workspace: "Workspace", bgTasks: "{n} bg",
-      instrShort: "Sys & tools", convShort: "Chat", freeShort: "Free", kpiTokens: "Output",
-      resetShort: "in {t}", resetSoonShort: "<1m", allFull: "100% available"
+      quota: "Usage", geminiModels: "Gemini Models", claudeGptModels: "Claude and GPT models",
+      weeklyLimit: "Weekly limit", dailyLimit: "Daily limit", timedLimit: "{n}{u} limit",
+      pctLeft: "{p}% left", resetsIn: "Resets in {t}", resetsSoon: "Resets in <1m",
+      unitD: "d", unitH: "h", unitM: "m", unitS: "s"
     },
     "zh-CN": {
       session: "会话", model: "模型", status: "状态", live: "生成中", idle: "空闲", turns: "轮次 / 调用",
       context: "上下文", instr: "指令与工具", conv: "对话内容", free: "剩余可用", window: "窗口占用",
       speed: "输出速度", stream: "流式速度", e2e: "端到端速度", ttft: "首字延迟", wait: "等待耗时", duration: "本次耗时",
       cache: "缓存", hitLast: "本次命中", cacheRead: "缓存读取", newIn: "新增输入", hitSession: "会话命中", cacheSession: "会话缓存读取",
-      tokens: "Token 明细", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
+      tokens: "Token 用量", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
       think: "思考", resp: "正文", merged: "思考与正文合并计数", steps: "步", outUnit: "输出",
       empty: "当前会话暂无用量数据，发送消息后会自动显示。", waiting: "正在读取用量数据…",
       updated: "更新于", gen: "第 {n} 次调用", toggle: "用量与额度面板 (Ctrl+Shift+U)", switchTitle: "切换用量面板语言",
       rawNote: "原始数据模式（数据格式已变更）",
       usageKicker: "实时用量", kpiCtx: "上下文", kpiSpeed: "速度", kpiCache: "缓存",
       collapseAll: "全部折叠", expandAll: "全部展开",
-      quota: "模型额度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 与 GPT",
+      quota: "模型额度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 与 GPT 模型",
       weeklyLimit: "每周限额", dailyLimit: "每日限额", timedLimit: "{n} {u}限额",
-      pctLeft: "{p}%", resetsIn: "{t}后重置", resetsSoon: "即将重置 (<1分)",
-      unitD: "天", unitH: "小时", unitM: "分", unitS: "秒",
-      activeBadge: "当前", compacted: "已压缩", workspace: "工作区", bgTasks: "{n} 后台",
-      instrShort: "指令工具", convShort: "对话", freeShort: "剩余", kpiTokens: "输出",
-      resetShort: "{t}后重置", resetSoonShort: "<1分重置", allFull: "全部 100%"
+      pctLeft: "剩余 {p}%", resetsIn: "{t}后重置", resetsSoon: "即将重置 (<1分)",
+      unitD: "天", unitH: "小时", unitM: "分", unitS: "秒"
     },
     "zh-TW": {
       session: "工作階段", model: "模型", status: "狀態", live: "產生中", idle: "閒置", turns: "輪次 / 呼叫",
       context: "內容視窗", instr: "指令與工具", conv: "對話內容", free: "剩餘可用", window: "視窗佔用",
       speed: "輸出速度", stream: "串流速度", e2e: "端對端速度", ttft: "首字延遲", wait: "等待耗時", duration: "本次耗時",
       cache: "快取", hitLast: "本次命中", cacheRead: "快取讀取", newIn: "新增輸入", hitSession: "工作階段命中", cacheSession: "工作階段快取讀取",
-      tokens: "Token 明細", inputLast: "本次輸入", outLast: "本次輸出", outTurn: "本輪輸出", inSession: "工作階段新增輸入", outSession: "工作階段總輸出", subagents: "子 Agent",
+      tokens: "Token 用量", inputLast: "本次輸入", outLast: "本次輸出", outTurn: "本輪輸出", inSession: "工作階段新增輸入", outSession: "工作階段總輸出", subagents: "子 Agent",
       think: "思考", resp: "本文", merged: "思考與本文合併計數", steps: "步", outUnit: "輸出",
       empty: "目前對話尚無用量資料，傳送訊息後將自動顯示。", waiting: "正在讀取用量資料…",
       updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量與額度面板 (Ctrl+Shift+U)", switchTitle: "切換用量面板語言",
       rawNote: "原始資料模式（資料格式已變更）",
       usageKicker: "即時用量", kpiCtx: "內容視窗", kpiSpeed: "速度", kpiCache: "快取",
       collapseAll: "全部摺疊", expandAll: "全部展開",
-      quota: "模型額度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 與 GPT",
+      quota: "模型額度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 與 GPT 模型",
       weeklyLimit: "每週限額", dailyLimit: "每日限額", timedLimit: "{n} {u}限額",
-      pctLeft: "{p}%", resetsIn: "{t}後重置", resetsSoon: "即將重置 (<1分)",
-      unitD: "天", unitH: "小時", unitM: "分", unitS: "秒",
-      activeBadge: "目前", compacted: "已壓縮", workspace: "工作區", bgTasks: "{n} 背景",
-      instrShort: "指令工具", convShort: "對話", freeShort: "剩餘", kpiTokens: "輸出",
-      resetShort: "{t}後重置", resetSoonShort: "<1分重置", allFull: "全部 100%"
+      pctLeft: "剩餘 {p}%", resetsIn: "{t}後重置", resetsSoon: "即將重置 (<1分)",
+      unitD: "天", unitH: "小時", unitM: "分", unitS: "秒"
     },
     ja: {
       session: "セッション", model: "モデル", status: "ステータス", live: "生成中", idle: "待機中", turns: "ターン / 呼出",
@@ -81,13 +72,10 @@
       rawNote: "生データ表示（形式変更のため）",
       usageKicker: "使用量", kpiCtx: "コンテキスト", kpiSpeed: "速度", kpiCache: "キャッシュ",
       collapseAll: "すべて折りたたむ", expandAll: "すべて展開",
-      quota: "利用枠", geminiModels: "Gemini モデル", claudeGptModels: "Claude & GPT",
+      quota: "利用枠", geminiModels: "Gemini モデル", claudeGptModels: "Claude & GPT モデル",
       weeklyLimit: "週間上限", dailyLimit: "日間上限", timedLimit: "{n}{u} 上限",
-      pctLeft: "{p}%", resetsIn: "あと {t} でリセット", resetsSoon: "まもなくリセット",
-      unitD: "日", unitH: "時間", unitM: "分", unitS: "秒",
-      activeBadge: "使用中", compacted: "圧縮済", workspace: "ワークスペース", bgTasks: "{n} BG",
-      instrShort: "指示・ツール", convShort: "会話", freeShort: "空き", kpiTokens: "出力",
-      resetShort: "あと {t}", resetSoonShort: "<1分", allFull: "残り 100%"
+      pctLeft: "残り {p}%", resetsIn: "あと {t} でリセット", resetsSoon: "まもなくリセット",
+      unitD: "日", unitH: "時間", unitM: "分", unitS: "秒"
     },
     ko: {
       session: "세션", model: "모델", status: "상태", live: "생성 중", idle: "유휴", turns: "턴 / 호출",
@@ -101,13 +89,10 @@
       rawNote: "원본 데이터 모드 (형식 변경)",
       usageKicker: "사용량", kpiCtx: "컨텍스트", kpiSpeed: "속도", kpiCache: "캐시",
       collapseAll: "모두 접기", expandAll: "모두 펼치기",
-      quota: "모델 한도", geminiModels: "Gemini 모델", claudeGptModels: "Claude & GPT",
+      quota: "모델 한도", geminiModels: "Gemini 모델", claudeGptModels: "Claude 및 GPT 모델",
       weeklyLimit: "주간 한도", dailyLimit: "일간 한도", timedLimit: "{n}{u} 한도",
-      pctLeft: "{p}%", resetsIn: "{t} 후 초기화", resetsSoon: "곧 초기화 (<1분)",
-      unitD: "일", unitH: "시간", unitM: "분", unitS: "초",
-      activeBadge: "활성", compacted: "압축됨", workspace: "작업 공간", bgTasks: "{n} 백그라운드",
-      instrShort: "지침·도구", convShort: "대화", freeShort: "여유", kpiTokens: "출력",
-      resetShort: "{t} 후", resetSoonShort: "<1분", allFull: "100% 가능"
+      pctLeft: "{p}% 남음", resetsIn: "{t} 후 초기화", resetsSoon: "곧 초기화 (<1분)",
+      unitD: "일", unitH: "시간", unitM: "분", unitS: "초"
     }
   };
   const SUB_TERMS = {
@@ -169,8 +154,6 @@
     model: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
     status: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
     turns: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-    folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
-    branch: '<line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
     stream: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
     e2e: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
     ttft: '<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
@@ -183,16 +166,18 @@
     sigma: '<path d="M18 7V4H6l6 8-6 8h12v-3"/>',
     layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
     sub: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/>',
-    chev: '<path d="m9 6 6 6-6 6"/>'
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    fold: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
+    unfold: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+    panel: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'
   };
-  const svg = (name, size = 14) =>
-    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+  const svg = (name, size = 16) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
   const esc = (v) =>
     String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   const toNum = (s) => {
     if (s == null) return NaN;
-    if (typeof s === "number") return s;
     const m = String(s).trim().match(/^([\d.,]+)\s*([kKmM]?)/);
     if (!m) return NaN;
     const n = parseFloat(m[1].replace(/,/g, ""));
@@ -204,7 +189,7 @@
     if (!Number.isFinite(n)) return s == null ? "—" : String(s);
     if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + "M";
     if (n >= 1e4) return Math.round(n / 1e3) + "k";
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
     return String(Math.round(n));
   };
   const fmtSec = (s) => {
@@ -247,103 +232,6 @@
     if (fastPctCache.size > 24) fastPctCache.delete(fastPctCache.keys().next().value);
     return pct;
   };
-
-  const scanReactContextSummary = (node, depth) => {
-    if (!node || depth > 6) return null;
-    if (Array.isArray(node)) {
-      for (let i = 0; i < node.length; i++) {
-        const hit = scanReactContextSummary(node[i], depth + 1);
-        if (hit) return hit;
-      }
-      return null;
-    }
-    if (typeof node === "object") {
-      if (node.summary && typeof node.summary === "object" && (node.summary.usedTokens != null || node.summary.maxTokens != null)) {
-        return node.summary;
-      }
-      if (node.usedTokens != null && node.maxTokens != null) return node;
-      if (node.props) {
-        return scanReactContextSummary(node.props, depth + 1) || scanReactContextSummary(node.props.children, depth + 1);
-      }
-    }
-    return null;
-  };
-
-  const extractNativeContextSummary = (host) => {
-    const ctxEl = host && host.querySelector ? host.querySelector('[data-testid="context-usage-indicator"]') : null;
-    if (!ctxEl) return null;
-    const keys = Object.keys(ctxEl);
-    let fk = "";
-    for (let i = 0; i < keys.length; i++) {
-      if (keys[i].startsWith("__reactFiber$")) {
-        fk = keys[i];
-        break;
-      }
-    }
-    if (!fk) return null;
-    let f = ctxEl[fk];
-    for (let i = 0; i < 16 && f; i++, f = f.return) {
-      const hit = scanReactContextSummary(f.memoizedProps, 0);
-      if (hit) {
-        const maxT = Number(hit.maxTokens) || 0;
-        const usedT = Number(hit.usedTokens) || 0;
-        const instrT = Number(hit.instructionTokens) || 0;
-        const convT = Number(hit.conversationTokens) || Math.max(0, usedT - instrT);
-        const freeT = hit.freeTokens != null ? Number(hit.freeTokens) : Math.max(0, maxT - usedT);
-        const frac = Number.isFinite(Number(hit.usedFraction))
-          ? Number(hit.usedFraction)
-          : maxT > 0
-          ? usedT / maxT
-          : NaN;
-        if (maxT > 0 || Number.isFinite(frac)) {
-          const pct = Number.isFinite(frac) ? Math.round(Math.max(0, Math.min(1, frac)) * 100) : Math.round((usedT / maxT) * 100);
-          return {
-            ctxPct: pct,
-            ctxUsed: fmtTok(usedT),
-            ctxLimit: fmtTok(maxT),
-            barInstr: maxT > 0 ? (instrT / maxT) * 100 : 0,
-            barConv: maxT > 0 ? (convT / maxT) * 100 : 0,
-            ctxClass: pct >= 90 ? "crit" : pct >= 75 ? "warn" : "ok",
-            legInstr: fmtTok(instrT),
-            legConv: fmtTok(convT),
-            legFree: fmtTok(freeT),
-            compacted: !!hit.compactedSinceLastCall
-          };
-        }
-      }
-    }
-    return null;
-  };
-
-  const rawGroups = (root) => {
-    const groups = [];
-    let cur = null;
-    const push = (lbl, val) => {
-      if (!cur) groups.push((cur = { title: "", rows: [] }));
-      if (lbl || val) cur.rows.push([lbl, val]);
-    };
-    root.querySelectorAll(".ag-tt-hdr, .ag-tt-row, .ag-tt-leg-item, .ag-tt-compact-note, .ag-tt-warn").forEach((el) => {
-      if (el.classList.contains("ag-tt-hdr")) {
-        const spans = el.querySelectorAll(":scope > span");
-        const title = (spans[0] || el).textContent.replace(/\s+/g, " ").trim();
-        const meta = spans.length > 1 ? spans[spans.length - 1].textContent.replace(/\s+/g, " ").trim() : "";
-        groups.push((cur = { title, meta, rows: [] }));
-      } else if (el.classList.contains("ag-tt-row")) {
-        const lblEl = el.querySelector(".ag-tt-lbl");
-        const lbl = lblEl ? lblEl.textContent.trim() : "";
-        const val = el.textContent.replace(/\s+/g, " ").trim().slice(lbl.length).trim();
-        push(lbl, val);
-      } else if (el.classList.contains("ag-tt-leg-item")) {
-        const b = el.querySelector("b");
-        const val = b ? b.textContent.trim() : "";
-        push(el.textContent.replace(val, "").replace(/\s+/g, " ").trim(), val);
-      } else {
-        push("", el.textContent.replace(/\s+/g, " ").trim());
-      }
-    });
-    return groups;
-  };
-
   const parsePayload = (payload) => {
     const tpl = document.createElement("template");
     tpl.innerHTML = payload.tooltipHtml || "";
@@ -381,11 +269,12 @@
         d.calls = s[2];
       }
     });
-    root.querySelectorAll(".ag-tt-row").forEach((rowEl) => {
-      const lblEl = rowEl.querySelector(".ag-tt-lbl");
-      const valEl = rowEl.querySelector(".ag-tt-val") || rowEl.querySelector(".ag-tt-compact-right");
+    root.querySelectorAll(".ag-tt-row").forEach((row) => {
+      const lblEl = row.querySelector(".ag-tt-lbl");
+      const valEl = row.querySelector(".ag-tt-val") || row.querySelector(".ag-tt-compact-right");
       const lbl = lblEl ? lblEl.textContent.trim() : "";
       const val = valEl ? valEl.textContent.replace(/\s+/g, " ").trim() : "";
+      // Every recognised row that fails to parse falls through to `extra`, so no value is ever dropped.
       let ok = true;
       if (/^(Throughput|生成速度)/.test(lbl)) {
         d.tpsStream = pick(val, /(?:Stream|流式)\s*([\d.]+)\s*tok/);
@@ -441,13 +330,40 @@
     ).length;
     return d;
   };
-
+  // Format-agnostic view of the tooltip: every header and every label/value pair, in order.
+  const rawGroups = (root) => {
+    const groups = [];
+    let cur = null;
+    const push = (lbl, val) => {
+      if (!cur) groups.push((cur = { title: "", rows: [] }));
+      if (lbl || val) cur.rows.push([lbl, val]);
+    };
+    root.querySelectorAll(".ag-tt-hdr, .ag-tt-row, .ag-tt-leg-item, .ag-tt-compact-note, .ag-tt-warn").forEach((el) => {
+      if (el.classList.contains("ag-tt-hdr")) {
+        const spans = el.querySelectorAll(":scope > span");
+        const title = (spans[0] || el).textContent.replace(/\s+/g, " ").trim();
+        const meta = spans.length > 1 ? spans[spans.length - 1].textContent.replace(/\s+/g, " ").trim() : "";
+        groups.push((cur = { title, meta, rows: [] }));
+      } else if (el.classList.contains("ag-tt-row")) {
+        const lblEl = el.querySelector(".ag-tt-lbl");
+        const lbl = lblEl ? lblEl.textContent.trim() : "";
+        const val = el.textContent.replace(/\s+/g, " ").trim().slice(lbl.length).trim();
+        push(lbl, val);
+      } else if (el.classList.contains("ag-tt-leg-item")) {
+        const b = el.querySelector("b");
+        const val = b ? b.textContent.trim() : "";
+        push(el.textContent.replace(val, "").replace(/\s+/g, " ").trim(), val);
+      } else {
+        push("", el.textContent.replace(/\s+/g, " ").trim());
+      }
+    });
+    return groups;
+  };
   const inlineText = (payload) => {
     const tpl = document.createElement("template");
     tpl.innerHTML = payload.inlineHtml || "";
     return tpl.content.textContent.replace(/\s+/g, " ").trim();
   };
-
   const getParsed = (cid) => {
     const store = window.__ag_metrics_by_id;
     const payload = store && store[cid];
@@ -530,39 +446,6 @@
       }
       if (n.child) queue.push(n.child);
       if (n.sibling) queue.push(n.sibling);
-    }
-  };
-
-  const extractNativeWorkspaceMeta = (cid) => {
-    ensureHostBridges();
-    if (!_hostStore || !cid) return null;
-    try {
-      const st = _hostStore.getState();
-      const map = st?.trajectorySummaries?.summaries;
-      if (!map) return null;
-      const entry = map[cid] || map[Object.keys(map).find((k) => k.toLowerCase() === cid)];
-      if (!entry) return null;
-      let workspace = "";
-      let branch = "";
-      const wsList = entry.workspaces || entry.trajectoryMetadata?.workspaces;
-      if (Array.isArray(wsList) && wsList.length) {
-        const uri = String(wsList[0].workspaceFolderAbsoluteUri || "");
-        if (uri) {
-          const clean = decodeURIComponent(uri).replace(/[\\/]+$/, "");
-          const parts = clean.split(/[\\/]/);
-          workspace = parts[parts.length - 1] || "";
-        }
-        branch = String(wsList[0].branchName || "").trim();
-      }
-      return {
-        workspace,
-        branch,
-        stepCount: Number(entry.stepCount) || 0,
-        bgTasks: Number(entry.backgroundTaskCount) || 0,
-        subActive: !!entry.hasRunningSubagents
-      };
-    } catch {
-      return null;
     }
   };
 
@@ -649,17 +532,17 @@
     return bucket.displayName || w || "—";
   };
 
-  const fmtQuotaResetInline = (bucket) => {
+  const fmtQuotaReset = (bucket) => {
     if (bucket.disabled || !bucket.resetTime || bucket.resetTime.seconds == null) return "";
     const targetMs = Number(bucket.resetTime.seconds) * 1000;
     if (!Number.isFinite(targetMs)) return "";
     const diffMs = targetMs - Date.now();
-    if (diffMs <= 60000) return T.resetSoonShort;
+    if (diffMs <= 60000) return T.resetsSoon;
     const totalMins = Math.floor(diffMs / 60000);
     const days = Math.floor(totalMins / 1440);
     const hours = Math.floor((totalMins % 1440) / 60);
     const mins = totalMins % 60;
-    const sp = lang === "en" ? "" : "";
+    const sp = lang === "en" ? "" : " ";
     let span = "";
     if (days > 0) {
       span = hours > 0 ? `${days}${sp}${T.unitD} ${hours}${sp}${T.unitH}` : `${days}${sp}${T.unitD}`;
@@ -668,91 +551,49 @@
     } else {
       span = `${mins}${sp}${T.unitM}`;
     }
-    return T.resetShort.replace("{t}", span);
+    return T.resetsIn.replace("{t}", span);
   };
-
-  const sortQuotaBuckets = (buckets) =>
-    buckets.slice().sort((a, b) => {
-      const wa = String(a.window || "").toLowerCase();
-      const wb = String(b.window || "").toLowerCase();
-      const rank = (w) => (/^\d+[mh]$/.test(w) ? 0 : w === "daily" ? 1 : w === "weekly" ? 2 : 3);
-      return rank(wa) - rank(wb);
-    });
 
   const buildQuotaSection = (groups, modelLabel) => {
     if (!Array.isArray(groups) || !groups.length) return null;
     const valid = groups.filter((g) => Array.isArray(g.buckets) && g.buckets.length > 0);
     if (!valid.length) return null;
     const isGemModel = /gemini/i.test(modelLabel || "");
-    const isClaudeOrGpt = /claude|gpt|sonnet|opus|haiku|o1|o3|o4/i.test(modelLabel || "");
     let headlineFrac = null;
-    let headlineWin = "";
-    const cards = [];
-
-    valid.forEach((grp, idx) => {
+    let body = "";
+    valid.forEach((grp) => {
       const grpName = fmtQuotaGroupTitle(grp.displayName);
+      if (grpName) body += `<div class="cd-q-grp">${esc(grpName)}</div>`;
       const grpIsGem = /gemini/i.test(grp.displayName || "");
-      const isCurrentFamily = grpIsGem ? isGemModel || !isClaudeOrGpt : isClaudeOrGpt;
-      const ordered = sortQuotaBuckets(grp.buckets || []);
-      let allUntouched = ordered.length > 0;
-      let rowsHtml = "";
-
-      ordered.forEach((b) => {
+      (grp.buckets || []).forEach((b) => {
         const hasFrac = b.remaining && b.remaining.case === "remainingFraction" && Number.isFinite(Number(b.remaining.value));
         const frac = hasFrac ? Math.max(0, Math.min(1, Number(b.remaining.value))) : null;
         const pct = frac == null ? null : Math.round(frac * 100);
         const disabled = !!b.disabled;
-        if (disabled || pct == null || pct < 100) allUntouched = false;
-        if (!disabled && frac != null && isCurrentFamily) {
-          const w = String(b.window || "").toLowerCase();
-          if (headlineFrac == null || /^\d+h$/.test(w) || frac < headlineFrac) {
-            if (headlineFrac == null || !(headlineWin && /^\d+h$/.test(headlineWin) && !/^\d+h$/.test(w) && frac >= headlineFrac)) {
+        if (!disabled && frac != null) {
+          if (headlineFrac == null || grpIsGem === isGemModel) {
+            if (headlineFrac == null || String(b.window || "").toLowerCase() === "5h" || frac < headlineFrac) {
               headlineFrac = frac;
-              headlineWin = w;
             }
           }
         }
         const title = fmtQuotaBucketTitle(b);
-        const resetTxt = fmtQuotaResetInline(b);
+        const resetTxt = fmtQuotaReset(b);
         const pctTxt = pct == null ? "—" : T.pctLeft.replace("{p}", String(pct));
         const tier = disabled ? "dis" : frac == null ? "good" : frac < 0.1 ? "bad" : frac < 0.25 ? "warn" : "good";
-        const barPct = disabled ? 0 : pct == null ? 0 : pct > 0 ? Math.max(3, pct) : 0;
-        const valCls =
-          disabled
-            ? "cd-q-pct cd-q-dis"
-            : pct === 0
-            ? "cd-q-pct cd-q-zero"
-            : tier === "bad"
-            ? "cd-q-pct cd-q-bad"
-            : tier === "warn"
-            ? "cd-q-pct cd-q-warn"
-            : "cd-q-pct";
+        const barPct = disabled ? 0 : pct == null ? 0 : pct > 0 ? Math.max(4, pct) : 0;
+        const valCls = disabled ? "cd-q-pct cd-q-dis" : pct === 0 ? "cd-q-pct cd-q-zero" : "cd-q-pct";
         const barHtml = frac == null ? "" : `<div class="cd-q-bar cd-q-bar-${tier}"><i style="transform:scaleX(${sx(barPct)})"></i></div>`;
-        rowsHtml += `<div class="cd-q-row${disabled ? " cd-q-row-dis" : ""}"><div class="cd-q-main"><span class="cd-q-lbl-wrap"><span class="cd-q-lbl">${esc(title)}</span>${resetTxt ? `<span class="cd-q-sub-inline">· ${esc(resetTxt)}</span>` : ""}</span><span class="cd-q-right"><span class="${valCls}">${esc(pctTxt)}</span></span></div>${barHtml}</div>`;
+        body += `<div class="cd-q-row${disabled ? " cd-q-row-dis" : ""}"><div class="cd-q-main"><span class="cd-q-lbl">${esc(title)}</span><span class="cd-q-right"><span class="${valCls}">${esc(pctTxt)}</span></span></div>${barHtml}${resetTxt ? `<div class="cd-q-sub">${esc(resetTxt)}</div>` : ""}</div>`;
       });
-
-      const famKey = `qfam_${idx}`;
-      const compactAllowed = !isCurrentFamily && allUntouched;
-      const isCompact = compactAllowed && collapsed[famKey] !== false;
-      if (isCompact) {
-        cards.push(
-          `<button type="button" class="cd-q-card cd-q-card-compact" data-cd-toggle="${famKey}" data-cd-qcompact="1"><span class="cd-q-grp">${esc(grpName)}</span><span class="cd-q-compact-meta"><span>${esc(T.allFull)}</span><span class="cd-q-compact-chev">${svg("chev", 11)}</span></span></button>`
-        );
-      } else {
-        const activeBadge = isCurrentFamily ? `<span class="cd-q-active-pill">${esc(T.activeBadge)}</span>` : "";
-        const hdInner = `<span class="cd-q-grp-wrap"><span class="cd-q-grp">${esc(grpName)}</span>${activeBadge}</span>${compactAllowed ? `<span class="cd-q-compact-chev" style="transform:rotate(90deg)">${svg("chev", 11)}</span>` : ""}`;
-        const hdHtml = compactAllowed
-          ? `<button type="button" class="cd-q-card-hd" data-cd-toggle="${famKey}">${hdInner}</button>`
-          : `<div class="cd-q-card-hd" style="cursor:default">${hdInner}</div>`;
-        cards.push(`<div class="cd-q-card">${hdHtml}<div class="cd-q-rows">${rowsHtml}</div></div>`);
-      }
     });
-
     const hPct = headlineFrac == null ? null : Math.round(headlineFrac * 100);
     const hTier = headlineFrac == null ? "good" : headlineFrac < 0.1 ? "bad" : headlineFrac < 0.25 ? "warn" : "good";
-    const winPrefix = headlineWin && /^\d+[mh]$/.test(headlineWin) ? `${headlineWin} · ` : "";
-    const meta = hPct == null ? "" : `<span class="cd-tier-txt-${hTier}">${esc(winPrefix)}${hPct}%</span>`;
-    return { meta, body: cards.join("") };
+    const meta =
+      hPct == null
+        ? ""
+        : `<span>${hPct}%</span><span class="cd-minibar cd-tier-${hTier}"><i style="transform:scaleX(${sx(hPct > 0 ? Math.max(4, hPct) : 0)})"></i></span>`;
+    return { meta, body };
   };
 
   const row = (icon, label, value, opts = {}) => {
@@ -767,117 +608,76 @@
     }
     return `<div class="cd-row"${opts.title ? ` title="${esc(opts.title)}"` : ""}>${main}</div>`;
   };
-
   const section = (key, title, metaHtml, bodyHtml, extraCls = "") => {
     const isCollapsed = !!collapsed[key];
     const cls = extraCls ? `cd-sec ${extraCls}` : "cd-sec";
     return `<section class="${cls}" data-cd-sec="${key}"${isCollapsed ? " data-collapsed" : ""}><button type="button" class="cd-sec-hd" data-cd-toggle="${key}"><span class="cd-sec-title">${esc(title)}</span><span class="cd-chev">${svg("chev", 12)}</span><span class="cd-sec-meta">${metaHtml || ""}</span></button><div class="cd-sec-bd">${bodyHtml}</div></section>`;
   };
 
-  const drawer = (key, title, bodyHtml) => {
-    const isCollapsed = !!collapsed[key];
-    return `<section class="cd-sec cd-drawer" data-cd-sec="${key}"${isCollapsed ? " data-collapsed" : ""}><div class="cd-drawer-card"><div class="cd-drawer-hd"><span>${esc(title)}</span></div><div class="cd-sec-bd">${bodyHtml}</div></div></section>`;
-  };
-
-  const shortModel = (label) => (label || "").replace(/^Claude\s+/i, "Claude ").replace(/^Gemini\s+/i, "Gemini ").trim() || "—";
-
-  const buildSessionCard = (model, live, d, wsMeta, domTurns) => {
-    const statusCls = live ? "cd-status-pill is-live" : "cd-status-pill";
-    const statusHtml = `<span class="${statusCls}"><i class="cd-dot${live ? " cd-live" : ""}"></i><span>${esc(live ? T.live : T.idle)}</span></span>`;
-    const metaItems = [];
-    if (wsMeta && wsMeta.workspace) {
-      const branchTxt = wsMeta.branch ? ` · ${wsMeta.branch}` : "";
-      metaItems.push(
-        `<span class="cd-meta-item" title="${esc(T.workspace)}: ${esc(wsMeta.workspace + branchTxt)}">${svg(wsMeta.branch ? "branch" : "folder", 12)}<span class="cd-meta-txt"><b>${esc(wsMeta.workspace)}</b>${esc(branchTxt)}</span></span>`
-      );
-    }
-    if (d && d.calls) {
-      metaItems.push(`<span class="cd-meta-item" title="${esc(T.turns)}">${svg("turns", 12)}<span class="cd-meta-txt"><b>${esc(d.turns)}</b> / ${esc(d.calls)}</span></span>`);
-    } else if (wsMeta && wsMeta.stepCount > 0) {
-      const turnPrefix = domTurns > 0 ? `<b>${domTurns}</b> · ` : "";
-      metaItems.push(`<span class="cd-meta-item">${svg("turns", 12)}<span class="cd-meta-txt">${turnPrefix}${wsMeta.stepCount} ${esc(T.steps)}</span></span>`);
-    } else if (domTurns > 0) {
-      metaItems.push(`<span class="cd-meta-item">${svg("turns", 12)}<span class="cd-meta-txt"><b>${domTurns}</b></span></span>`);
-    }
-    if (wsMeta && wsMeta.bgTasks > 0) {
-      metaItems.push(`<span class="cd-meta-tag">${esc(T.bgTasks.replace("{n}", String(wsMeta.bgTasks)))}</span>`);
-    }
-    if (wsMeta && wsMeta.subActive) {
-      metaItems.push(`<span class="cd-meta-tag">${esc(T.subagents)}</span>`);
-    }
-    const metaHtml = metaItems.length ? `<div class="cd-sess-meta">${metaItems.join("")}</div>` : "";
-    return `<div class="cd-card cd-card-session"><div class="cd-sess-top"><span class="cd-sess-model" title="${esc(model || "")}"><span class="cd-sess-ic">${svg("model", 14)}</span><span class="cd-sess-name">${esc(shortModel(model))}</span></span>${statusHtml}</div>${metaHtml}</div>`;
-  };
-
-  const buildContextCard = (ctx) => {
-    const pct = Number.isFinite(ctx.ctxPct) ? ctx.ctxPct : null;
-    if (pct == null && !ctx.ctxUsed) return "";
-    const tierCls = ctx.ctxClass === "crit" ? "cd-ctx-crit" : ctx.ctxClass === "warn" ? "cd-ctx-warn" : "cd-ctx-ok";
-    const instrPct = Math.max(0, Math.min(100, Number(ctx.barInstr) || 0));
-    const totalPct =
-      ctx.barInstr != null || ctx.barConv != null
-        ? Math.max(instrPct, Math.min(100, instrPct + Math.max(0, Number(ctx.barConv) || 0)))
-        : Math.max(0, Math.min(100, pct || 0));
-    const compactBadge = ctx.compacted ? `<span class="cd-badge-subtle">${esc(T.compacted)}</span>` : "";
-    const winNums = ctx.ctxUsed && ctx.ctxLimit ? `<span><b>${esc(ctx.ctxUsed)}</b> / ${esc(ctx.ctxLimit)}</span>` : "";
-    const pctBadge = pct == null ? "" : `<span class="cd-pct-pill">${pct}%</span>`;
-    let gridHtml = "";
-    if (ctx.legInstr || ctx.legConv || ctx.legFree) {
-      gridHtml =
-        `<div class="cd-ctx-grid">` +
-        `<div class="cd-ctx-cell" title="${esc(T.instr)}"><span class="cd-ctx-cell-hd"><i class="cd-swatch cd-swatch-instr"></i><span class="cd-ctx-cell-lbl">${esc(T.instrShort)}</span></span><span class="cd-ctx-cell-val">${esc(ctx.legInstr || "—")}</span></div>` +
-        `<div class="cd-ctx-cell" title="${esc(T.conv)}"><span class="cd-ctx-cell-hd"><i class="cd-swatch cd-swatch-conv"></i><span class="cd-ctx-cell-lbl">${esc(T.convShort)}</span></span><span class="cd-ctx-cell-val">${esc(ctx.legConv || "—")}</span></div>` +
-        `<div class="cd-ctx-cell" title="${esc(T.free)}"><span class="cd-ctx-cell-hd"><i class="cd-swatch cd-swatch-free"></i><span class="cd-ctx-cell-lbl">${esc(T.freeShort)}</span></span><span class="cd-ctx-cell-val">${esc(ctx.legFree || "—")}</span></div>` +
-        `</div>`;
-    }
-    return `<div class="cd-card cd-card-ctx ${tierCls}"><div class="cd-card-hd"><span class="cd-card-title-wrap"><span class="cd-card-title">${esc(T.context)}</span>${compactBadge}</span><span class="cd-ctx-nums">${winNums}${pctBadge}</span></div><div class="cd-stack"><span class="cd-seg-conv" style="transform:scaleX(${sx(totalPct > 0 ? Math.max(2, totalPct) : 0)})"></span><span class="cd-seg-instr" style="transform:scaleX(${sx(instrPct)})"></span></div>${gridHtml}</div>`;
-  };
+  const shortModel = (label) => (label || "").replace(/^Claude\s+/i, "").replace(/^Gemini\s+/i, "Gemini ").trim() || "—";
 
   const buildHtml = (info) => {
-    const { res, model, live, nativeCtx, wsMeta, domTurns } = info;
-    const rawD = res.state === "data" ? res.data : null;
-    const d = rawD ? (nativeCtx ? { ...rawD, ...nativeCtx } : rawD) : null;
+    const { res, model, live } = info;
+    const d = res.state === "data" ? res.data : null;
     const parts = [];
-
-    parts.push(buildSessionCard(model, live, d, wsMeta, domTurns));
+    const secKeys = [];
+    const addSec = (key, title, metaHtml, bodyHtml, extraCls = "") => {
+      secKeys.push(key);
+      parts.push(section(key, title, metaHtml, bodyHtml, extraCls));
+    };
+    const statusHtml = `<span class="cd-status"><i class="cd-dot${live ? " cd-live" : ""}"></i>${esc(live ? T.live : T.idle)}</span>`;
+    let sessionBody = row("model", T.model, shortModel(model), { title: model || "" });
+    sessionBody += row("status", T.status, "", { valueHtml: statusHtml });
+    if (d && d.calls) sessionBody += row("turns", T.turns, `${d.turns} / ${d.calls}`);
+    addSec("session", T.session, "", sessionBody);
     const qSec = buildQuotaSection(info.quotaGroups, model);
 
     if (!d) {
-      if (nativeCtx) {
-        parts.push(buildContextCard(nativeCtx));
-      } else if (Number.isFinite(info.officialCtxPct)) {
-        parts.push(
-          buildContextCard({
-            ctxPct: info.officialCtxPct,
-            ctxClass: info.officialCtxPct >= 90 ? "crit" : info.officialCtxPct >= 75 ? "warn" : "ok"
-          })
+      const ctxPct = info.officialCtxPct;
+      if (Number.isFinite(ctxPct)) {
+        addSec(
+          "context",
+          T.context,
+          `<span>${ctxPct}%</span><span class="cd-minibar cd-tier-ok"><i style="transform:scaleX(${sx(ctxPct)})"></i></span>`,
+          `<div class="cd-stack"><span class="cd-seg-conv" style="transform:scaleX(${sx(ctxPct)})"></span></div>`
         );
       }
       if (res.state === "raw") {
         res.groups.forEach((g, i) => {
           const body = g.rows.map(([l, v]) => (l ? row("sigma", locRawLabel(l), "", { sub: locSub(v) }) : `<div class="cd-empty">${esc(locSub(v))}</div>`)).join("");
-          parts.push(section("raw" + i, g.title ? locRawLabel(g.title) : T.tokens, g.meta ? `<span>${esc(locSub(g.meta))}</span>` : "", body));
+          addSec("raw" + i, g.title ? locRawLabel(g.title) : T.tokens, g.meta ? `<span>${esc(locSub(g.meta))}</span>` : "", body);
         });
-        if (qSec) parts.push(section("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom"));
+        if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
         parts.push(`<div class="cd-foot"><span>${esc(T.rawNote)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
         return parts.join("");
       }
-      if (!nativeCtx && !Number.isFinite(info.officialCtxPct)) {
-        parts.push(`<div class="cd-empty">${esc(res.state === "waiting" ? T.waiting : T.empty)}</div>`);
-      }
-      if (qSec) parts.push(section("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom"));
+      parts.push(`<div class="cd-empty">${esc(res.state === "waiting" ? T.waiting : T.empty)}</div>`);
+      if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
       parts.push(`<div class="cd-foot"><span></span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
       return parts.join("");
     }
 
-    const ctxCardHtml = buildContextCard(d);
-    if (ctxCardHtml) parts.push(ctxCardHtml);
+    const pct = Number.isFinite(d.ctxPct) ? d.ctxPct : null;
+    const ctxMeta =
+      pct == null
+        ? ""
+        : `<span>${pct}%</span><span class="cd-minibar cd-ctx-${d.ctxClass}"><i style="transform:scaleX(${sx(pct > 0 ? Math.max(4, pct) : 0)})"></i></span>`;
+    const instrPct = Math.max(0, Math.min(100, Number(d.barInstr) || 0));
+    const totalPct = Math.max(instrPct, Math.min(100, instrPct + Math.max(0, Number(d.barConv) || 0)));
+    let ctxBody = `<div class="cd-stack cd-ctx-${d.ctxClass}"><span class="cd-seg-conv" style="transform:scaleX(${sx(totalPct)})"></span><span class="cd-seg-instr" style="transform:scaleX(${sx(instrPct)})"></span></div>`;
+    if (d.legInstr) ctxBody += row(null, T.instr, d.legInstr, { swatch: "instr" });
+    if (d.legConv) ctxBody += row(null, T.conv, d.legConv, { swatch: "conv" });
+    if (d.legFree) ctxBody += row(null, T.free, d.legFree, { swatch: "free" });
+    if (d.ctxUsed) ctxBody += row("layers", T.window, "", { valueHtml: `<b>${esc(d.ctxUsed)}</b> / ${esc(d.ctxLimit)}` });
+    addSec("context", T.context, ctxMeta, ctxBody, `cd-ctx-${d.ctxClass}`);
 
     let speedBody = "";
     if (d.tpsStream) speedBody += row("stream", T.stream, "", { valueHtml: `<b>${esc(d.tpsStream)}</b> tok/s` });
     if (d.tpsE2e) speedBody += row("e2e", T.e2e, "", { valueHtml: `<b>${esc(d.tpsE2e)}</b> tok/s` });
     if (d.ttft) speedBody += row("ttft", d.isWait ? T.wait : T.ttft, fmtSec(d.ttft));
     if (d.callDur) speedBody += row("duration", T.duration, fmtSec(d.callDur));
+    const speedHead = d.tpsStream || d.tpsE2e;
+    if (speedBody) addSec("speed", T.speed, speedHead ? `<span>${esc(Math.round(parseFloat(speedHead)))} tok/s</span>` : "", speedBody);
 
     let cacheBody = "";
     if (Number.isFinite(d.hitLast)) cacheBody += row("hit", T.hitLast, `${d.hitLast.toFixed(1)}%`, { bar: d.hitLast, tier: tierOf(d.hitLast) });
@@ -885,6 +685,8 @@
     if (d.newLast) cacheBody += row("plus", T.newIn, fmtTok(d.newLast), { title: d.newLast });
     if (Number.isFinite(d.hitSession)) cacheBody += row("hit", T.hitSession, `${d.hitSession.toFixed(1)}%`, { bar: d.hitSession, tier: tierOf(d.hitSession) });
     if (d.cacheSession) cacheBody += row("cache", T.cacheSession, fmtTok(d.cacheSession));
+    const cacheHead = Number.isFinite(d.hitLast) ? `<span class="cd-tier-txt-${tierOf(d.hitLast)}">${d.hitLast.toFixed(1)}%</span>` : "";
+    if (cacheBody) addSec("cache", T.cache, cacheHead, cacheBody);
 
     let tokBody = "";
     if (d.inLast) tokBody += row("input", T.inputLast, fmtTok(d.inLast), { title: d.inLast });
@@ -904,41 +706,9 @@
     }
     if (d.subVal) tokBody += row("sub", d.subLabel ? locRawLabel(d.subLabel) : T.subagents, "", { sub: locSub(d.subVal), valueHtml: "" });
     for (const [l, v] of d.extra) tokBody += row("sigma", locRawLabel(l), "", { sub: locSub(v) });
-
-    const tiles = [];
-    const speedHead = d.tpsStream || d.tpsE2e;
-    if (speedBody) {
-      const spVal = speedHead ? `${esc(Math.round(parseFloat(speedHead)))}<small>tok/s</small>` : "—";
-      const spSub = d.ttft ? `TTFT ${fmtSec(d.ttft)}` : d.callDur ? fmtSec(d.callDur) : "";
-      tiles.push(
-        `<button type="button" class="cd-kpi-tile" data-cd-toggle="speed" data-cd-kpi="speed" aria-expanded="${collapsed.speed ? "false" : "true"}"><span class="cd-kpi-hd"><span class="cd-kpi-lbl">${esc(T.kpiSpeed)}</span><span class="cd-kpi-chev">${svg("chev", 10)}</span></span><span class="cd-kpi-val">${spVal}</span>${spSub ? `<span class="cd-kpi-sub">${esc(spSub)}</span>` : ""}</button>`
-      );
-    }
-    if (cacheBody) {
-      const hitNum = Number.isFinite(d.hitLast) ? d.hitLast : Number.isFinite(d.hitSession) ? d.hitSession : NaN;
-      const hitCls = Number.isFinite(hitNum) ? ` cd-tier-txt-${tierOf(hitNum)}` : "";
-      const caVal = Number.isFinite(hitNum) ? `${hitNum.toFixed(1)}%` : "—";
-      const caSub = d.cacheLast ? fmtTok(d.cacheLast) : d.cacheSession ? fmtTok(d.cacheSession) : "";
-      tiles.push(
-        `<button type="button" class="cd-kpi-tile" data-cd-toggle="cache" data-cd-kpi="cache" aria-expanded="${collapsed.cache ? "false" : "true"}"><span class="cd-kpi-hd"><span class="cd-kpi-lbl">${esc(T.kpiCache)}</span><span class="cd-kpi-chev">${svg("chev", 10)}</span></span><span class="cd-kpi-val${hitCls}">${esc(caVal)}</span>${caSub ? `<span class="cd-kpi-sub">${esc(caSub)}</span>` : ""}</button>`
-      );
-    }
-    if (tokBody) {
-      const tkVal = d.outSession ? fmtTok(d.outSession) : d.outTurn ? fmtTok(d.outTurn) : d.outLast ? fmtTok(d.outLast) : "—";
-      const tkSub = d.outLast ? `+${fmtTok(d.outLast)}` : d.inSession ? `In ${fmtTok(d.inSession)}` : "";
-      tiles.push(
-        `<button type="button" class="cd-kpi-tile" data-cd-toggle="tokens" data-cd-kpi="tokens" aria-expanded="${collapsed.tokens ? "false" : "true"}"><span class="cd-kpi-hd"><span class="cd-kpi-lbl">${esc(T.kpiTokens)}</span><span class="cd-kpi-chev">${svg("chev", 10)}</span></span><span class="cd-kpi-val">${esc(tkVal)}</span>${tkSub ? `<span class="cd-kpi-sub">${esc(tkSub)}</span>` : ""}</button>`
-      );
-    }
-
-    if (tiles.length) {
-      parts.push(`<div class="cd-kpi-grid">${tiles.join("")}</div>`);
-      if (speedBody) parts.push(drawer("speed", T.speed, speedBody));
-      if (cacheBody) parts.push(drawer("cache", T.cache, cacheBody));
-      if (tokBody) parts.push(drawer("tokens", T.tokens, tokBody));
-    }
-
-    if (qSec) parts.push(section("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom"));
+    const tokHead = d.outSession ? `<span>${esc(fmtTok(d.outSession))} ${esc(T.outUnit)}</span>` : "";
+    if (tokBody) addSec("tokens", T.tokens, tokHead, tokBody);
+    if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
 
     const time = new Date(res.at).toLocaleTimeString(lang === "en" ? "en-US" : lang, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: lang === "en" });
     const genText = d.gen ? ` · ${T.gen.replace("{n}", d.gen)}` : "";
@@ -969,17 +739,6 @@
     const btn = event.target.closest && event.target.closest("[data-cd-toggle]");
     if (!btn) return;
     const key = btn.getAttribute("data-cd-toggle");
-    if (key.startsWith("qfam_")) {
-      collapsed[key] = collapsed[key] === false ? true : false;
-      try {
-        localStorage.setItem(LS_COLLAPSED, JSON.stringify(collapsed));
-      } catch {}
-      for (const [host, state] of rails) {
-        state.key = "";
-        if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
-      }
-      return;
-    }
     collapsed[key] = !collapsed[key];
     try {
       localStorage.setItem(LS_COLLAPSED, JSON.stringify(collapsed));
@@ -987,9 +746,6 @@
     document.querySelectorAll(`.cd-rail [data-cd-sec="${key}"]`).forEach((sec) => {
       if (collapsed[key]) sec.setAttribute("data-collapsed", "");
       else sec.removeAttribute("data-collapsed");
-    });
-    document.querySelectorAll(`.cd-rail [data-cd-kpi="${key}"]`).forEach((tile) => {
-      tile.setAttribute("aria-expanded", collapsed[key] ? "false" : "true");
     });
   };
 
@@ -1060,9 +816,6 @@
     const view = host.querySelector('[data-testid="conversation-view"]');
     const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
     const res = cid ? getParsed(cid) : { state: "empty" };
-    const nativeCtx = extractNativeContextSummary(host);
-    const wsMeta = cid ? extractNativeWorkspaceMeta(cid) : null;
-    const domTurns = view && (!res.data || !res.data.calls) ? view.querySelectorAll('[data-testid="user-message"], [data-testid="user-input-step"]').length : 0;
     const modelBtn = host.querySelector('[data-testid="model-selector-trigger"]');
     const model = modelBtn ? modelBtn.getAttribute("data-model-label") || modelBtn.textContent.trim() : "";
     const sidebarRow = cid ? document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}"]`) : null;
@@ -1070,12 +823,10 @@
       host.querySelector('[data-testid="input-cancel-button"], [data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], .animate-shimmer-text') ||
       (sidebarRow && sidebarRow.querySelector('[data-testid="status-loading-spinner"]'))
     );
-    const ctxPct = nativeCtx ? nativeCtx.ctxPct : res.state === "data" ? NaN : officialCtxPct(host);
+    const ctxPct = res.state === "data" ? NaN : officialCtxPct(host);
     const quotaGroups = refreshQuotaIfNeeded(false);
     const resetMinBucket = Math.floor(Date.now() / 60000);
-    const nativeSig = nativeCtx ? `${nativeCtx.ctxPct}:${nativeCtx.ctxUsed}:${nativeCtx.compacted ? 1 : 0}` : "";
-    const wsSig = wsMeta ? `${wsMeta.workspace}:${wsMeta.branch}:${wsMeta.stepCount}:${wsMeta.bgTasks}:${wsMeta.subActive ? 1 : 0}` : "";
-    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, nativeSig, wsSig, domTurns, lang, _quotaSig, resetMinBucket].join("|");
+    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, lang, _quotaSig, resetMinBucket].join("|");
     if (key === state.key) return;
     const sk = [cid, model, live ? 1 : 0, lang, res.state, _quotaSig].join("|");
     const nowMs = performance.now();
@@ -1095,7 +846,7 @@
     state.key = key;
     state.sk = sk;
     state.paintAt = nowMs;
-    const html = buildHtml({ res, model, live, officialCtxPct: ctxPct, nativeCtx, wsMeta, domTurns, quotaGroups });
+    const html = buildHtml({ res, model, live, officialCtxPct: ctxPct, quotaGroups });
     if (html !== state.html) {
       state.html = html;
       state.inner.innerHTML = html;
@@ -1199,8 +950,6 @@
     const pane = (bar && bar.closest && bar.closest('[data-testid="overview-panel-host"]')) || document;
     const direct = officialCtxPct(pane);
     if (Number.isFinite(direct)) return direct;
-    const nativeHit = extractNativeContextSummary(pane);
-    if (nativeHit && Number.isFinite(nativeHit.ctxPct)) return nativeHit.ctxPct;
     const view = pane.querySelector('[data-testid="conversation-view"]');
     const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
     if (cid) {
@@ -1349,10 +1098,7 @@
   _bus.splitHandlers.push(kick);
   _bus.langHandlers.push(syncUiLang);
   _bus.visHandlers.push(tick);
-  _bus.slowTicks.push(() => {
-    wrapRender();
-    tick();
-  });
+  _bus.slowTicks.push(() => { wrapRender(); tick(); });
 
   onClean(() => {
     window.removeEventListener("keydown", onRailShortcut, true);
@@ -1371,3 +1117,4 @@
     document.documentElement.removeAttribute("data-cd-rail");
   });
 })();
+

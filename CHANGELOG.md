@@ -5,6 +5,14 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.19] - 2026-12-12
+
+Restores the **borderless `327px` classic right-hand usage & model-quota rail layout** (`Session`, `Context`, `Speed`, `Cache`, `Tokens`, `Usage` across 5 locales × `61` keys) while keeping all `1.6.18` composer, step-plan, and hover-card improvements intact (pure `#FFFFFF` blinking caret with `+3px` placeholder clearance, pure `#FFFFFF` `2.40.0` send-button arrow, pure `#FFFFFF` in-progress `step-plan` ring, and unified `#303030` / `#FFFFFF` zero-blur `[data-hover-card-popup]` preview cards).
+
+### Changed
+- **Restored classic borderless right-hand usage rail (`src/css/10-usage-rail.css`, `src/js/20-usage-rail.js`, `src/css/80-titlebar-and-calibration.css`, `tests/theme-invariants.test.mjs`)**:
+  - Reverted the boxed Bento tile experiment in `10-usage-rail.css` and `20-usage-rail.js` back to the clean borderless `327px` single-column usage & quota layout (`v1.6.17` baseline) while preserving every `1.6.18` composer, hover-card, and step-plan refinement.
+
 ## [1.6.18] - 2026-12-12
 
 Upgrades the right-hand telemetry panel with **first-party native Antigravity context & workspace state extraction** and a **compact developer Bento UI** (`Session & Workspace`, single-bar `Context` health, 3-tile expandable `Speed / Cache / Output` KPI strip, and tiered `Model Quota` cards with compact `100%` folding across 5 locales × `72` keys), switches the composer blinking caret, active `2.40.0` send-button arrow, and in-progress `step-plan` ring to **pure crisp white (`#FFFFFF`)** with `+3px` placeholder optical clearance so the caret never overlaps the lead glyph, unifies `[data-hover-card-popup]` sidebar preview cards with **Graphite `#303030` / `#FFFFFF` zero-blur surfaces**, and normalizes runtime documentation across the repository.
