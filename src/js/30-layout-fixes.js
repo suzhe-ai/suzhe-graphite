@@ -225,27 +225,168 @@
     return tokens;
   };
 
-  const setEmbedHidden = (embed, hidden) => {
-    if (!embed || embed.nodeType !== 1) return;
-    if (hidden) {
-      if (embed.getAttribute("data-cd-embed-hidden") !== "1") {
-        embed.setAttribute("data-cd-embed-hidden", "1");
+  const getCanonicalEmbedRaw = (origEmbed) => {
+    if (!origEmbed || origEmbed.nodeType !== 1) return "";
+    const origFrame =
+      origEmbed.querySelector &&
+      origEmbed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
+    let liveRaw = "";
+    try {
+      liveRaw = (origFrame && (origFrame.srcdoc || origFrame.getAttribute("srcdoc"))) || "";
+    } catch {}
+    if (!liveRaw) return (origEmbed._cdRawCache && origEmbed._cdRawCache.clean) || "";
+    if (origEmbed._cdRawCache && origEmbed._cdRawCache.rawKey === liveRaw) {
+      return origEmbed._cdRawCache.clean;
+    }
+    const clean = stripInjectedEmbedPatches(liveRaw);
+    const sb = origFrame && origFrame.getAttribute("sandbox");
+    if (sb) origEmbed._cdOrigSandbox = sb;
+    origEmbed._cdRawCache = { rawKey: liveRaw, clean };
+    return clean;
+  };
+
+  const shouldDockCardToTurnTail = (origEmbed, rawHtml) => {
+    if (!origEmbed || !rawHtml) return false;
+    const agentResp = origEmbed.closest && origEmbed.closest('[data-testid="agent-response"]');
+    if (!agentResp) return false;
+    if (isDecisionOrPatrolCardHtml(rawHtml)) return false;
+    return isTurnWrapUpOnlyHtml(rawHtml) || hasProposedTasksHtml(rawHtml);
+  };
+
+  const detectPrecedingProse = (agentResp, origEmbed) => {
+    if (!agentResp || !origEmbed) return false;
+    const roots = agentResp.querySelectorAll("[data-markdown-root]");
+    let charCount = 0;
+    for (let r = 0; r < roots.length; r++) {
+      const root = roots[r];
+      if (origEmbed.compareDocumentPosition(root) & 4 && !root.contains(origEmbed)) continue;
+      const kids = root.children;
+      for (let i = 0; i < kids.length; i++) {
+        const ch = kids[i];
+        if (!ch || ch === origEmbed) continue;
+        const tg = ch.tagName;
+        if (tg === "STYLE" || tg === "SCRIPT" || ch.getAttribute("data-testid") === "agent-embed") continue;
+        if (origEmbed.compareDocumentPosition(ch) & 4 && !ch.contains(origEmbed)) continue;
+        if (ch.contains(origEmbed)) {
+          const clone = ch.cloneNode(true);
+          clone.querySelectorAll('[data-testid="agent-embed"], style, script').forEach((n) => n.remove());
+          charCount += (clone.textContent || "").trim().length;
+        } else {
+          if (tg === "PRE" || tg === "TABLE" || tg === "UL" || tg === "OL" || tg === "BLOCKQUOTE" || ch.querySelector("img, pre, table")) {
+            return true;
+          }
+          charCount += (ch.textContent || "").trim().length;
+        }
+        if (charCount >= 6) return true;
       }
-      const p = embed.parentElement;
-      if (
-        p &&
-        (p.tagName === "P" || p.tagName === "DIV") &&
-        !p.hasAttribute("data-testid") &&
-        !p.hasAttribute("data-markdown-root") &&
-        p.children.length === 1 &&
-        (p.textContent || "").trim() === ""
-      ) {
-        p.setAttribute("data-cd-embed-wrap-hidden", "1");
+    }
+    return charCount >= 6;
+  };
+
+  const hideEmptyEmbedWrapper = (embed) => {
+    const p = embed && embed.parentElement;
+    if (
+      p &&
+      (p.tagName === "P" || p.tagName === "DIV") &&
+      !p.hasAttribute("data-testid") &&
+      !p.hasAttribute("data-markdown-root") &&
+      p.children.length === 1 &&
+      (p.textContent || "").trim() === ""
+    ) {
+      p.setAttribute("data-cd-embed-wrap-hidden", "1");
+    }
+  };
+
+  const syncTailSlotState = (slot) => {
+    if (!slot || !slot.isConnected) return;
+    const agentResp = slot.parentElement;
+    if (agentResp && slot.nextElementSibling) {
+      agentResp.appendChild(slot);
+    }
+    const tc = agentResp && agentResp.querySelector(':scope > [data-testid="turn-cards-container"]');
+    if (tc && tc.children.length > 0) {
+      if (slot.getAttribute("data-cd-after-cards") !== "1") slot.setAttribute("data-cd-after-cards", "1");
+    } else if (slot.hasAttribute("data-cd-after-cards")) {
+      slot.removeAttribute("data-cd-after-cards");
+    }
+    const visTail = slot.querySelector('.cd-turn-tail-embed:not([data-cd-embed-hidden="1"])');
+    if (!visTail) {
+      if (slot.getAttribute("data-cd-slot-hidden") !== "1") slot.setAttribute("data-cd-slot-hidden", "1");
+    } else if (slot.hasAttribute("data-cd-slot-hidden")) {
+      slot.removeAttribute("data-cd-slot-hidden");
+    }
+  };
+
+  const ensureDockedTailEmbed = (origEmbed) => {
+    const agentResp = origEmbed && origEmbed.closest && origEmbed.closest('[data-testid="agent-response"]');
+    if (!agentResp) return null;
+    if (agentResp.getAttribute("data-cd-has-tail-slot") !== "1") {
+      agentResp.setAttribute("data-cd-has-tail-slot", "1");
+    }
+    let slot = agentResp.querySelector(":scope > .cd-turn-tail-slot");
+    if (!slot) {
+      slot = document.createElement("div");
+      slot.className = "cd-turn-tail-slot";
+      slot.setAttribute("data-ag-plugin-ui", "1");
+      slot.setAttribute("data-ag-no-i18n", "1");
+      agentResp.appendChild(slot);
+    }
+    if (origEmbed.getAttribute("data-cd-embed-docked") !== "1") {
+      origEmbed.setAttribute("data-cd-embed-docked", "1");
+    }
+    hideEmptyEmbedWrapper(origEmbed);
+    let tailEmbed = origEmbed._cdTailEmbed;
+    if (!tailEmbed || !tailEmbed.isConnected || tailEmbed.parentElement !== slot) {
+      if (tailEmbed && tailEmbed.isConnected) tailEmbed.remove();
+      tailEmbed = document.createElement("div");
+      tailEmbed.className = "cd-turn-tail-embed";
+      tailEmbed.setAttribute("data-cd-tail-embed", "1");
+      tailEmbed.setAttribute("data-ag-plugin-ui", "1");
+      tailEmbed.setAttribute("data-ag-no-i18n", "1");
+      const tailFrame = document.createElement("iframe");
+      tailFrame.className = "cd-turn-tail-iframe";
+      tailFrame.setAttribute(
+        "sandbox",
+        origEmbed._cdOrigSandbox || "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+      );
+      tailFrame.style.cssText = "width:100%;border:0;display:block;background:transparent;height:0px;min-height:0px;";
+      tailEmbed.appendChild(tailFrame);
+      tailEmbed._cdOrigEmbed = origEmbed;
+      tailFrame._cdOrigEmbed = origEmbed;
+      origEmbed._cdTailEmbed = tailEmbed;
+      slot.appendChild(tailEmbed);
+    }
+    syncTailSlotState(slot);
+    return { slot, tailEmbed, frame: tailEmbed.querySelector("iframe") };
+  };
+
+  const setEmbedHidden = (embed, hidden) => {
+    const orig = (embed && embed._cdOrigEmbed) || embed;
+    if (!orig || orig.nodeType !== 1) return;
+    const tail = orig._cdTailEmbed;
+    if (hidden) {
+      if (orig.getAttribute("data-cd-embed-hidden") !== "1") {
+        orig.setAttribute("data-cd-embed-hidden", "1");
+      }
+      hideEmptyEmbedWrapper(orig);
+      if (tail) {
+        const par = tail.parentElement;
+        tail.remove();
+        delete orig._cdTailEmbed;
+        if (par) syncTailSlotState(par);
       }
     } else {
-      if (embed.hasAttribute("data-cd-embed-hidden")) embed.removeAttribute("data-cd-embed-hidden");
-      const p = embed.parentElement;
-      if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
+      if (orig.hasAttribute("data-cd-embed-hidden")) orig.removeAttribute("data-cd-embed-hidden");
+      if (orig.getAttribute("data-cd-embed-docked") !== "1") {
+        const p = orig.parentElement;
+        if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
+      } else {
+        hideEmptyEmbedWrapper(orig);
+      }
+      if (tail) {
+        if (tail.hasAttribute("data-cd-embed-hidden")) tail.removeAttribute("data-cd-embed-hidden");
+        if (tail.parentElement) syncTailSlotState(tail.parentElement);
+      }
     }
   };
 
@@ -281,7 +422,7 @@
   };
 
   const buildEmbedAlignStyle = (themeMode) =>
-    '<style id="cd-embed-align-v1" data-cd-align-rev="2" data-cd-embed-theme="' +
+    '<style id="cd-embed-align-v1" data-cd-align-rev="3" data-cd-embed-theme="' +
     themeMode +
     '">' +
     ":root{" +
@@ -316,7 +457,7 @@
     "--cd-tw-kbd-line:rgba(255,255,255,0.26);" +
     "}" +
     "html{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;}" +
-    'body{margin:0!important;padding:1px!important;width:100%!important;max-width:100%!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
+    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
     "body>div,body>section,body>main,body>div>div:only-child{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}" +
     ".stack{padding:0!important;width:100%!important;max-width:100%!important;}" +
     '.suggested-card,.wrapup-card,.turn-box,.tasks-card,.task-card,.card,#cardB,#cardC,.stack>div,[data-turn-box],[data-turn-next],[data-cd-turn-wrapup="1"],[class*="max-w-"]{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}' +
@@ -326,7 +467,9 @@
     '[data-cd-turn-wrapup="1"] [data-turn-next]:not([data-cd-turn-top="1"]){padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;}' +
     '[data-cd-turn-wrapup="1"] [data-cd-turn-top="1"]{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;}' +
     '[data-cd-turn-recap="1"]{margin:0!important;padding:0!important;font-size:14px!important;line-height:20px!important;font-weight:400!important;color:var(--cd-tw-sec)!important;flex:1 1 auto!important;min-width:0!important;word-break:break-word!important;}' +
+    'html[data-cd-after-answer="1"] [data-cd-turn-recap="1"]{display:none!important;}' +
     '[data-cd-turn-ask="1"],[data-cd-turn-ask="1"] strong,[data-cd-turn-ask="1"] b{margin:0!important;padding:0!important;font-size:14px!important;line-height:20px!important;font-weight:400!important;color:var(--cd-tw-pri)!important;word-break:break-word!important;}' +
+    '[data-cd-turn-top="1"]>[data-cd-turn-ask="1"]{flex:1 1 auto!important;min-width:0!important;}' +
     '[data-cd-turn-dismiss="1"]{position:static!important;width:28px!important;height:28px!important;min-width:28px!important;padding:0!important;margin:-4px -6px -4px 0!important;border:0!important;border-radius:8px!important;box-shadow:none!important;background:transparent!important;color:var(--cd-tw-sec)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;flex-shrink:0!important;}' +
     '[data-cd-turn-dismiss="1"]:hover{background:var(--cd-tw-ghost-hv)!important;color:var(--cd-tw-pri)!important;}' +
     '[data-cd-turn-chips="1"]{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;margin:0!important;padding:0!important;width:100%!important;}' +
@@ -341,12 +484,14 @@
     ".cd-kbd-sq{width:18px!important;padding:0!important;}" +
     "</style>";
 
-  const buildEmbedLifecycleScript = (themeMode, cidScope, embedSig) =>
+  const buildEmbedLifecycleScript = (themeMode, cidScope, embedSig, afterAnswer) =>
     '<script id="cd-embed-lifecycle-v1">' +
     "(function(){" +
-    'var root=document.documentElement;if(root)root.setAttribute("data-cd-theme",' +
+    'var root=document.documentElement;if(root){root.setAttribute("data-cd-theme",' +
     JSON.stringify(themeMode) +
     ");" +
+    (afterAnswer ? 'root.setAttribute("data-cd-after-answer","1");' : "") +
+    "}" +
     "var CID=" +
     JSON.stringify(cidScope || "global") +
     ",SIG=" +
@@ -356,7 +501,7 @@
     "var sentHide=false,hadTransientCard=false,lastActEl=null,pendingClick=null,selectedByGroup={};" +
     "function fnvHex(str){var s=String(str==null?'':str),h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}var x=(h>>>0).toString(16);while(x.length<8)x='0'+x;return 'h'+x;}" +
     "function normPref(s){return String(s==null?'':s).replace(/\\s+/g,' ').trim().slice(0,72);}" +
-    "function postResize(){if(!document.body||sentHide)return;var h=Math.ceil(Math.max(document.body.scrollHeight||0,document.body.offsetHeight||0)+4);if(h>=24){try{window.parent.postMessage({type:'RESIZE',height:h},'*');}catch(e){}}}" +
+    "function postResize(){if(!document.body||sentHide)return;var rh=document.body.getBoundingClientRect?Math.ceil(document.body.getBoundingClientRect().height):0;var h=Math.max(rh,Math.ceil(document.body.scrollHeight||0),Math.ceil(document.body.offsetHeight||0));if(h>=24){try{window.parent.postMessage({type:'RESIZE',height:h},'*');}catch(e){}}}" +
     "function postHideToParent(){try{window.parent.postMessage({type:'cd-embed-visibility',hidden:true,cid:CID,sig:SIG},'*');}catch(e){}}" +
     "function notifyHidden(){if(!sentHide){sentHide=true;if(document.body)document.body.style.display='none';}postHideToParent();}" +
     "function hideBox(el){if(!el)return;el.setAttribute('data-cd-dismissed','1');el.style.setProperty('display','none','important');}" +
@@ -676,9 +821,12 @@
     "}" +
     "if(leaves.length>=2){recapEl=leaves[0];askEl=leaves[1];}else if(leaves.length===1){askEl=leaves[0];}" +
     "}" +
+    "var recapOldPar=recapEl?recapEl.parentElement:null;" +
     "if(recapEl)recapEl.setAttribute('data-cd-turn-recap','1');" +
     "if(askEl)askEl.setAttribute('data-cd-turn-ask','1');" +
-    "var leadEl=recapEl||askEl;" +
+    "var isAfterAns=root&&root.getAttribute('data-cd-after-answer')==='1';" +
+    "if(isAfterAns&&recapEl&&askEl){hideBox(recapEl);}" +
+    "var leadEl=(!isAfterAns&&recapEl)||askEl||recapEl;" +
     "if(dis&&leadEl){" +
     "var lp=leadEl.parentElement;" +
     "if(lp&&lp!==tw&&lp.contains(dis)){lp.setAttribute('data-cd-turn-top','1');}else{" +
@@ -686,6 +834,7 @@
     "leadEl.parentElement.insertBefore(topWrap,leadEl);topWrap.appendChild(leadEl);topWrap.appendChild(dis);" +
     "}" +
     "}" +
+    "if(isAfterAns&&recapOldPar&&recapOldPar!==tw&&!visKids(recapOldPar).length){hideBox(recapOldPar);}" +
     "}" +
     "function bindProposedTasks(){" +
     "if(!document.body||document.body.getAttribute('data-cd-prop-bound')==='1')return;" +
@@ -732,8 +881,15 @@
     "}" +
     "if(d.type!=='cd-embed-sync-state')return;" +
     "if(d.theme&&root)root.setAttribute('data-cd-theme',d.theme);" +
+    "if(d.afterAnswer&&root&&root.getAttribute('data-cd-after-answer')!=='1'){" +
+    "root.setAttribute('data-cd-after-answer','1');" +
+    "var rc=document.querySelector('[data-cd-turn-recap=\"1\"]');" +
+    "var ak=document.querySelector('[data-cd-turn-ask=\"1\"]');" +
+    "var dm=document.querySelector('[data-cd-turn-dismiss=\"1\"]');" +
+    "if(rc&&ak){var rcp=rc.parentElement;hideBox(rc);if(dm&&ak.parentElement&&ak.parentElement.getAttribute('data-cd-turn-top')!=='1'){var twp=document.createElement('div');twp.setAttribute('data-cd-turn-top','1');ak.parentElement.insertBefore(twp,ak);twp.appendChild(ak);twp.appendChild(dm);}if(rcp&&!rcp.hasAttribute('data-cd-turn-wrapup')&&!visKids(rcp).length)hideBox(rcp);}" +
+    "}" +
     "if(sentHide){postHideToParent();return;}" +
-    "if(d.hasFollowingTurn){var tws=document.querySelectorAll('[data-cd-turn-wrapup=\"1\"]');for(var i=0;i<tws.length;i++)hideBox(tws[i]);}" +
+    "if(d.hasFollowingTurn){var tws=document.querySelectorAll('[data-cd-turn-wrapup=\"1\"],.suggested-card,#cardB');for(var i=0;i<tws.length;i++)hideBox(tws[i]);notifyHidden();return;}" +
     "var rows=findTaskRows(document.body);var touched=false;" +
     "var usedP=Array.isArray(d.usedPrefixes)?d.usedPrefixes:[];" +
     "var usedH=Array.isArray(d.handledHashes)?d.handledHashes:[];" +
@@ -844,9 +1000,47 @@
     return curTxt;
   };
 
+  const dismissTransientTailCards = (scope) => {
+    const view =
+      (scope && scope.getAttribute && scope.getAttribute("data-testid") === "conversation-view"
+        ? scope
+        : scope && scope.closest && scope.closest('[data-testid="conversation-view"]')) ||
+      getActiveSwitchView();
+    if (!view) return;
+    const cid = getCascadeScopeId(view);
+    const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    for (let i = 0; i < embeds.length; i++) {
+      const embed = embeds[i];
+      if (!embed || embed._cdForceHidden) continue;
+      const raw = getCanonicalEmbedRaw(embed);
+      if (!raw || isDecisionOrPatrolCardHtml(raw)) continue;
+      if (isTurnWrapUpOnlyHtml(raw) || hasProposedTasksHtml(raw)) {
+        const sig = getEmbedSigHash(cid, raw);
+        embed._cdForceHidden = true;
+        if (sig) recordHandledKey(sig);
+        setEmbedHidden(embed, true);
+      }
+    }
+    const invs = view.querySelectorAll(INV_EMBED_SEL);
+    for (let j = 0; j < invs.length; j++) {
+      const src = invs[j].getAttribute("data-cd-inv-src") || invs[j].textContent || "";
+      if (TRANSIENT_EMBED_SRC_RE.test(src)) setInvalidEmbedHidden(invs[j], true);
+    }
+  };
+
   const syncEmbedLifecycleForView = (view, singleEmbed) => {
     if (!view) return;
-    if (!singleEmbed) syncInvalidEmbeds(view);
+    if (!singleEmbed) {
+      syncInvalidEmbeds(view);
+      view.querySelectorAll(".cd-turn-tail-embed").forEach((te) => {
+        if (!te._cdOrigEmbed || !te._cdOrigEmbed.isConnected || !view.contains(te._cdOrigEmbed)) {
+          const par = te.parentElement;
+          te.remove();
+          if (par) syncTailSlotState(par);
+        }
+      });
+      view.querySelectorAll(".cd-turn-tail-slot").forEach((sl) => syncTailSlotState(sl));
+    }
     const isBusy = !!view.querySelector(
       '[data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="input-cancel-button"], [data-testid="agent-loading"]'
     );
@@ -862,14 +1056,9 @@
         setEmbedHidden(embed, true);
         continue;
       }
-      const frame = embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
-      let raw = "";
-      try {
-        raw = (frame && (frame.srcdoc || frame.getAttribute("srcdoc"))) || "";
-      } catch {}
+      const raw = getCanonicalEmbedRaw(embed);
       if (!raw || !isInteractiveActionCardHtml(raw)) continue;
       const embedSigHash = getEmbedSigHash(cid, raw);
-      if (frame && embedSigHash) frame._cdStableId = embedSigHash;
       if (embedSigHash && hasHandledKey(embedSigHash)) {
         embed._cdForceHidden = true;
         setEmbedHidden(embed, true);
@@ -877,28 +1066,8 @@
       }
       const followingTurns = getFollowingUserTurns(view, embed);
       const followingTurn = followingTurns.length > 0;
-      if (isTurnWrapUpOnlyHtml(raw)) {
+      if (isTurnWrapUpOnlyHtml(raw) || hasProposedTasksHtml(raw)) {
         if (followingTurn) {
-          embed._cdForceHidden = true;
-          if (embedSigHash) recordHandledKey(embedSigHash);
-          setEmbedHidden(embed, true);
-          continue;
-        }
-      } else if (hasProposedTasksHtml(raw)) {
-        let hasNewerActionEmbed = false;
-        for (let k = allViewEmbeds.length - 1; k >= 0; k--) {
-          const other = allViewEmbeds[k];
-          if (other === embed) break;
-          if (embed.compareDocumentPosition(other) & 4) {
-            const ofr = other.querySelector("iframe");
-            const oraw = (ofr && (ofr.srcdoc || ofr.getAttribute("srcdoc"))) || "";
-            if (isInteractiveActionCardHtml(oraw)) {
-              hasNewerActionEmbed = true;
-              break;
-            }
-          }
-        }
-        if (followingTurns.length >= 2 || (followingTurn && hasNewerActionEmbed)) {
           embed._cdForceHidden = true;
           if (embedSigHash) recordHandledKey(embedSigHash);
           setEmbedHidden(embed, true);
@@ -931,7 +1100,24 @@
           }
         }
       }
-      if (!embed._cdForceHidden && embed.hasAttribute("data-cd-embed-hidden")) {
+      const docked = shouldDockCardToTurnTail(embed, raw) ? ensureDockedTailEmbed(embed) : null;
+      const frame =
+        (docked && docked.frame) ||
+        embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
+      if (frame && embedSigHash) frame._cdStableId = embedSigHash;
+      const agentResp = embed.closest && embed.closest('[data-testid="agent-response"]');
+      const afterAnswer = !!(agentResp && isTurnWrapUpOnlyHtml(raw) && detectPrecedingProse(agentResp, embed));
+      if (frame) {
+        patchCardFrameSrcdoc(frame, raw, embed, afterAnswer);
+        if (!frame._cdAlignBound) {
+          frame._cdAlignBound = true;
+          frame.addEventListener("load", () => {
+            const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
+            if (v) syncEmbedLifecycleForView(v, embed);
+          });
+        }
+      }
+      if (!embed._cdForceHidden && (embed.hasAttribute("data-cd-embed-hidden") || (docked && docked.tailEmbed.hasAttribute("data-cd-embed-hidden")))) {
         setEmbedHidden(embed, false);
       }
       if (frame && frame.contentWindow) {
@@ -943,6 +1129,7 @@
             {
               type: "cd-embed-sync-state",
               hasFollowingTurn: followingTurn,
+              afterAnswer,
               isBusy,
               usedPrefixes,
               handledHashes: handledLedgerList,
@@ -957,13 +1144,21 @@
     }
   };
 
-  const patchCardFrameSrcdoc = (frame) => {
+  const patchCardFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed, afterAnswer) => {
     if (!frame || frame.nodeType !== 1) return;
-    let raw = "";
+    let curFrameRaw = "";
     try {
-      raw = frame.srcdoc || frame.getAttribute("srcdoc") || "";
+      curFrameRaw = frame.srcdoc || frame.getAttribute("srcdoc") || "";
     } catch {}
-    if (!raw || raw.indexOf('data-cd-align-rev="2"') !== -1) return;
+    if (
+      curFrameRaw &&
+      curFrameRaw.indexOf('data-cd-align-rev="3"') !== -1 &&
+      (!afterAnswer || curFrameRaw.indexOf('data-cd-after-answer","1"') !== -1)
+    ) {
+      return;
+    }
+    const raw = explicitBaseRaw || curFrameRaw;
+    if (!raw) return;
     const baseRaw = raw.indexOf("cd-embed-align-v1") !== -1 ? stripInjectedEmbedPatches(raw) : raw;
     if (
       baseRaw.indexOf("cd-fill-composer") === -1 &&
@@ -979,11 +1174,11 @@
     }
     const sanitizedRaw = baseRaw.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"'\s)]+/g, "data:text/css,");
     const themeMode = getEmbedThemeMode();
-    const cidScope = getCascadeScopeId(frame);
+    const cidScope = getCascadeScopeId(ownerEmbed || frame);
     const embedSig = getEmbedSigHash(cidScope, sanitizedRaw);
     if (embedSig) frame._cdStableId = embedSig;
     const styleBlock = buildEmbedAlignStyle(themeMode);
-    const scriptBlock = buildEmbedLifecycleScript(themeMode, cidScope, embedSig);
+    const scriptBlock = buildEmbedLifecycleScript(themeMode, cidScope, embedSig, !!afterAnswer);
     const closeHead = sanitizedRaw.indexOf("</head>");
     let patched =
       closeHead !== -1
@@ -1002,23 +1197,23 @@
   const normalizeClaudeCardEmbed = (embed) => {
     if (!embed || !embed.querySelector) return;
     const view = embed.closest && embed.closest('[data-testid="conversation-view"]');
-    const frame = embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
-    if (!frame) return;
-    patchCardFrameSrcdoc(frame);
-    if (view) syncEmbedLifecycleForView(view, embed);
-    if (!frame._cdAlignBound) {
-      frame._cdAlignBound = true;
-      frame.addEventListener("load", () => {
-        patchCardFrameSrcdoc(frame);
-        const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
-        if (v) syncEmbedLifecycleForView(v, embed);
-      });
-      window.requestAnimationFrame(() => {
-        patchCardFrameSrcdoc(frame);
-        const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
-        if (v) syncEmbedLifecycleForView(v, embed);
-      });
+    if (view) {
+      syncEmbedLifecycleForView(view, embed);
+      return;
     }
+    const raw = getCanonicalEmbedRaw(embed);
+    if (!raw) return;
+    const docked =
+      !embed._cdForceHidden && isInteractiveActionCardHtml(raw) && shouldDockCardToTurnTail(embed, raw)
+        ? ensureDockedTailEmbed(embed)
+        : null;
+    const frame =
+      (docked && docked.frame) ||
+      embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
+    if (!frame) return;
+    const agentResp = embed.closest && embed.closest('[data-testid="agent-response"]');
+    const afterAnswer = !!(agentResp && isTurnWrapUpOnlyHtml(raw) && detectPrecedingProse(agentResp, embed));
+    patchCardFrameSrcdoc(frame, raw, embed, afterAnswer);
   };
 
   const evalEmbeds = (root) => {
@@ -2459,6 +2654,7 @@
       const hasDocs = getScopeDocs(card).length > 0;
       const existingTxt = String(lexEl.innerText || lexEl.textContent || "").replace(/\u200B/g, "").trim();
       if (!hasDocs && !existingTxt) return;
+      dismissTransientTailCards(card);
       if (hasDocs) {
         commitPastedDocsToEditor(card, lexEl);
       } else {
@@ -2925,7 +3121,7 @@
   const resolveEmbedFrame = (srcWin) => {
     if (!srcWin || srcWin === window) return null;
     const frames = document.querySelectorAll(
-      '[data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], [data-testid="agent-embed"] iframe, [data-testid="conversation-view"] iframe, [data-testid*="artifact"] iframe'
+      '.cd-turn-tail-iframe, [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], [data-testid="agent-embed"] iframe, [data-testid="conversation-view"] iframe, [data-testid*="artifact"] iframe'
     );
     let parentWin = null;
     try {
@@ -3379,15 +3575,22 @@
     if (!data || typeof data !== "object") return;
     if (data.type === "RESIZE" && typeof data.height === "number" && Number.isFinite(data.height)) {
       const rFrame = resolveEmbedFrame(ev.source);
-      const rEmbed = rFrame && rFrame.closest && rFrame.closest('[data-testid="agent-embed"]');
-      if (rFrame && rEmbed && !rEmbed.hasAttribute("data-cd-embed-hidden")) {
+      const rEmbed = (rFrame && rFrame._cdOrigEmbed) || (rFrame && rFrame.closest && rFrame.closest('[data-testid="agent-embed"]'));
+      const tailHost = rFrame && rFrame.closest && rFrame.closest(".cd-turn-tail-embed");
+      if (rEmbed && rEmbed.getAttribute("data-cd-embed-docked") === "1" && !tailHost) return;
+      if (
+        rFrame &&
+        rEmbed &&
+        !rEmbed.hasAttribute("data-cd-embed-hidden") &&
+        (!tailHost || !tailHost.hasAttribute("data-cd-embed-hidden"))
+      ) {
         const clamped = Math.min(2400, Math.max(24, Math.ceil(data.height)));
         const curH = parseFloat(rFrame.style.height || "0") || 0;
-        if (Math.abs(curH - clamped) > 2) {
+        if (Math.abs(curH - clamped) > 1) {
           rFrame.style.height = clamped + "px";
           rFrame.style.minHeight = "0px";
           const p = rFrame.parentElement;
-          if (p && p !== rEmbed && !p.hasAttribute("data-testid") && p.style && p.style.minHeight) {
+          if (p && p !== rEmbed && p !== tailHost && !p.hasAttribute("data-testid") && p.style && p.style.minHeight) {
             p.style.height = clamped + "px";
             p.style.minHeight = "0px";
           }
@@ -3415,7 +3618,7 @@
       let visFrame = resolveEmbedFrame(ev.source);
       if (!visFrame && typeof data.sig === "string" && /^h[0-9a-f]{8}$/.test(data.sig)) {
         const allFrames = document.querySelectorAll(
-          '[data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], [data-testid="agent-embed"] iframe'
+          '.cd-turn-tail-iframe, [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], [data-testid="agent-embed"] iframe'
         );
         for (let i = 0; i < allFrames.length; i++) {
           const cand = allFrames[i];
@@ -3433,12 +3636,11 @@
           }
         }
       }
-      const visEmbed = visFrame && visFrame.closest && visFrame.closest('[data-testid="agent-embed"]');
+      const visEmbed =
+        (visFrame && visFrame._cdOrigEmbed) ||
+        (visFrame && visFrame.closest && visFrame.closest('[data-testid="agent-embed"]'));
       if (visEmbed && data.hidden === true) {
-        let rawVis = "";
-        try {
-          rawVis = (visFrame && (visFrame.srcdoc || visFrame.getAttribute("srcdoc"))) || "";
-        } catch {}
+        const rawVis = getCanonicalEmbedRaw(visEmbed);
         if (isDecisionOrPatrolCardHtml(rawVis)) return;
         visEmbed._cdForceHidden = true;
         setEmbedHidden(visEmbed, true);
@@ -3456,13 +3658,17 @@
     if (!frameEl._cdSlotId) frameEl._cdSlotId = "f" + nextEmbedSlotSeq++;
     const subGroup = frameEl._cdLastSubGroup || "sc0";
     const subCount = frameEl._cdLastSubCount || 1;
-    const hostEmbed = frameEl.closest && frameEl.closest('[data-testid="agent-embed"]');
+    const hostEmbed =
+      frameEl._cdOrigEmbed ||
+      (frameEl.closest && frameEl.closest('[data-testid="agent-embed"]'));
     const viewEl = frameEl.closest && frameEl.closest('[data-testid="conversation-view"]');
     const cid = getCascadeScopeId(frameEl);
-    let rawDoc = "";
-    try {
-      rawDoc = frameEl.srcdoc || frameEl.getAttribute("srcdoc") || "";
-    } catch {}
+    let rawDoc = hostEmbed ? getCanonicalEmbedRaw(hostEmbed) : "";
+    if (!rawDoc) {
+      try {
+        rawDoc = frameEl.srcdoc || frameEl.getAttribute("srcdoc") || "";
+      } catch {}
+    }
     const embedSig = getEmbedSigHash(cid, rawDoc);
     if (embedSig) frameEl._cdStableId = embedSig;
     const embedId = frameEl._cdStableId || frameEl._cdSlotId;
@@ -3996,7 +4202,9 @@
       }
       let pendingEmbedSize = false;
       if (now - view._cdBodySeenAt < 170) {
-        const embs = vp.querySelectorAll('[data-testid="agent-embed"]:not([data-cd-embed-hidden="1"])');
+        const embs = vp.querySelectorAll(
+          '[data-testid="agent-embed"]:not([data-cd-embed-hidden="1"]):not([data-cd-embed-docked="1"]), .cd-turn-tail-embed:not([data-cd-embed-hidden="1"])'
+        );
         for (let e = 0; e < embs.length; e++) {
           if (embs[e].offsetHeight < 40) {
             pendingEmbedSize = true;
@@ -4129,6 +4337,7 @@
   _bus.syncExpRailBtn = syncExpRailBtn;
   _bus.syncStepPlans = syncStepPlans;
   _bus.syncInvalidEmbeds = syncInvalidEmbeds;
+  _bus.dismissTransientTailCards = dismissTransientTailCards;
   _bus.evalEmbed = (el) => {
     if (!el) return;
     const embed =
@@ -4139,8 +4348,8 @@
     if (!embed || !seenEmbeds.has(embed)) evalEmbeds((embed && embed.parentElement) || el.parentElement || el);
   };
 
-  const scan = () => {
-    if (document.hidden) return;
+  const scan = (force) => {
+    if (document.hidden && !force) return;
     try {
       if (!compTaggedThisTurn) tagComposers();
       upgradeLargeUserMessages(document);
@@ -4272,10 +4481,10 @@
       }
     } catch {}
   };
-  scan();
+  scan(true);
   tagPortalCards(document);
   markAsyncImages(document);
-  queueMicrotask(scan);
+  queueMicrotask(() => scan(true));
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
   _bus.cascadeHandlers.push(queueScan);
@@ -4316,6 +4525,16 @@
     document.querySelectorAll('[data-testid="send-button"][data-cd-paste-ready="1"]').forEach((btn) => {
       btn.removeAttribute("data-cd-paste-ready");
     });
+    document.querySelectorAll('[data-testid="agent-embed"][data-cd-embed-docked="1"]').forEach((el) => {
+      delete el._cdRawCache;
+      delete el._cdOrigSandbox;
+      delete el._cdTailEmbed;
+      el.removeAttribute("data-cd-embed-docked");
+    });
+    document.querySelectorAll('[data-testid="agent-embed"]').forEach((el) => {
+      delete el._cdRawCache;
+    });
+    document.querySelectorAll(".cd-turn-tail-slot").forEach((el) => el.remove());
     document.querySelectorAll('[data-testid="agent-embed"][data-cd-embed-hidden="1"]').forEach((el) => {
       delete el._cdForceHidden;
       el.removeAttribute("data-cd-embed-hidden");
@@ -4360,7 +4579,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating","data-cd-has-tail-slot"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

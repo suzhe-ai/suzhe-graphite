@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-12-13
+
+Docks turn-end wrap-up and suggested-task cards cleanly into a **full-width turn-tail slot directly below `changed-files-card`** (eliminating the `16px` horizontal inset inside `px-2` prose containers and the inverted above-diff placement), adds **automatic post-answer `recap` deduplication (`afterAnswer`)** so cards never repeat a summary just stated in prose, and hardens **`0ms` instant auto-dismiss** for both suggested-task and wrap-up cards the moment the user submits a new prompt without selecting an option.
+
+### Changed
+- **React-safe full-width turn-tail card docking & post-answer `recap` deduplication (`src/css/00-base-and-settings.css`, `src/js/30-layout-fixes.js`, `prompts/GEMINI.md`, `prompts/GEMINI.en.md`)**:
+  - Mounts active turn-end suggestion cards inside a plugin-owned `.cd-turn-tail-slot` (`order: 99`) directly below `[data-testid="turn-cards-container"]` and above the turn action bar while keeping React's original `[data-testid="agent-embed"]` node and `srcdoc` untouched in place (zero React `removeChild` unmount errors, zero streaming `srcdoc` reload thrashing, and zero historical tail-iframe allocation), aligning the card border `0.0px` flush with `changed-files-card` across dark and light themes.
+  - Added `detectPrecedingProse` (`data-cd-after-answer="1"`): when assistant prose precedes a wrap-up card in the same turn, redundant secondary `recap` paragraphs and empty header wrappers collapse automatically so the primary question pairs directly with the top-right `28×28` `×` dismiss button in a compact two-row layout (preserving `recap` whenever no prose precedes the card).
+
+### Fixed
+- **Suggested-task card lingering for one extra turn & `0ms` send-press auto-dismiss (`src/js/10-graphite-core.js`, `src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Unified `hasProposedTasksHtml` with `isTurnWrapUpOnlyHtml` so any following user message (`>= 1`) immediately collapses unclicked suggested-task cards and records their ledger hash, and hooked `dismissTransientTailCards` directly into composer `Enter` / `Send` button capture events so active tail suggestion cards vanish and tear down their iframe at `0ms` before the new message bubble launches (leaving persistent multi-select patrol decision cards untouched); added `scan(true)` initial-boot pass when `document.hidden` is true and expanded the automated test suite to 45 `node:test` cases.
+
 ## [1.7.0] - 2026-12-13
 
 Introduces a **standalone zero-dependency loopback CDP hot-reload runtime (`scripts/daemon.mjs`)** and **100% first-party native telemetry extraction (`agentStateProvider`)** for the classic borderless `327px` right-hand usage rail, making `suzhe-graphite` completely self-contained and bare-machine installable across Windows, macOS, and Linux with **zero third-party theme-patch prerequisites** and **zero modifications to Antigravity application binaries (`app.asar`)**.
@@ -518,6 +531,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0
 [1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21
 [1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20

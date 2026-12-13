@@ -606,7 +606,7 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /data-cd-align-rev="2"/);
+  assert.match(js, /data-cd-align-rev="3"/);
   assert.match(js, /"srcdoc"/);
 });
 
@@ -633,6 +633,19 @@ test("standalone zero-dependency CDP runtime, native agentStateProvider telemetr
   assert.doesNotMatch(readmeZh, tpCoreRe);
   assert.doesNotMatch(readmeEn, legacyAuthorRe);
   assert.doesNotMatch(readmeZh, legacyAuthorRe);
+});
+
+test("turn-tail card docking below changed-files-card, afterAnswer recap deduplication, and 0ms auto-dismiss on next send", () => {
+  assert.match(css, /\[data-testid="agent-response"\]\[data-cd-has-tail-slot="1"\]\s*\{[^}]*display:\s*flex\s*!important;[^}]*flex-direction:\s*column\s*!important/);
+  assert.match(css, /\[data-testid="agent-response"\] > \.cd-turn-tail-slot\s*\{[^}]*order:\s*99\s*!important/);
+  assert.match(css, /\[data-testid="agent-embed"\]\[data-cd-embed-docked="1"\]/);
+  assert.match(css, /\.cd-turn-tail-embed\[data-cd-embed-hidden="1"\]/);
+  assert.match(css, /\.cd-turn-tail-slot\[data-cd-slot-hidden="1"\]/);
+  assert.match(js, /ensureDockedTailEmbed/);
+  assert.match(js, /detectPrecedingProse/);
+  assert.match(js, /data-cd-after-answer/);
+  assert.match(js, /dismissTransientTailCards/);
+  assert.match(js, /if \(isTurnWrapUpOnlyHtml\(raw\) \|\| hasProposedTasksHtml\(raw\)\) \{\s*if \(followingTurn\)/);
 });
 
 

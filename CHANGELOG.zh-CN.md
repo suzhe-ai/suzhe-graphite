@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.1] - 2026-12-13
+
+将回合收尾追问卡与多任务建议卡无损下沉至**文件变更栏（`changed-files-card`）正下方的全宽回合底槽**（消除被正文内边距挤窄 `16px` 及卡在变更栏上方的错位感），新增**前置正文摘要自动去重（`afterAnswer`）**避免重复朗读刚输出的结论，并将多任务建议卡与追问卡统一加固为**用户未点选直接发送下一条消息时 `0ms` 瞬时归零收起**（零 React 卸载冲突、零历史空帧内存占用）。
+
+### 优化
+- **建议卡片回合底部全宽无损挂载与前置正文摘要自动去重（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 在不搬移 React 原生 `[data-testid="agent-embed"]` 节点（避免切会话卸载触发 `removeChild` 异常）且不篡改宿主 `srcdoc` 属性（避免流式重渲染反复重载 `60KB` 子帧）的前提下，通过 `.cd-turn-tail-slot`（`order: 99`）将活跃的收尾追问卡与建议任务卡统一挂载至 `[data-testid="turn-cards-container"]` 正下方、回合操作栏正上方，使卡片与文件变更栏保持 `0.0px` 边缘误差的全宽对齐。
+  - 新增 `detectPrecedingProse`（`data-cd-after-answer="1"`）：当同一助手回合在卡片上方已输出正文结论时，自动折叠卡片内重复的次级 `recap` 摘要行与空顶栏，直接将主色追问句与右上角 `28×28` `×` 关闭钮并排成紧凑首行；无前置正文时则完整保留 `recap` 行。
+
+### 修复
+- **未点选多任务建议卡直接发送新消息时残留一轮及发送瞬间延迟收起（`src/js/10-graphite-core.js`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将建议任务卡（`hasProposedTasksHtml`）的后续消息自动收起阈值由 `>= 2` 统一收紧为 `>= 1`（与收尾追问卡一致），并在输入框回车或点击发送按钮的同一毫秒接入 `dismissTransientTailCards` 同步销毁当前会话尾部未点选的临时建议卡与底槽节点（常驻多选巡检决策卡保持工单号精准匹配不受影响）；同步支持后台最小化状态下冷启动/热重载首轮强制扫描（`scan(true)`），自动化回归测试扩充至 45 项全绿。
+
 ## [1.7.0] - 2026-12-13
 
 正式内置**自研零依赖本地回环 CDP 热注入引擎（`scripts/daemon.mjs`）**与右侧经典单栏用量面板的 **100% 原生状态直读引擎（`agentStateProvider`）**，彻底告别任何外部第三方主题补丁前置依赖：全新裸机（Windows / macOS / Linux）装好 Google Antigravity 与 Node.js 22+ 即可一键直装热生效，零改动客户端 `app.asar`，卸载时毫秒级热移除并字节级无损还原。
@@ -515,6 +528,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0
 [1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21
 [1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20

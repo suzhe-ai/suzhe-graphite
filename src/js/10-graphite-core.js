@@ -553,6 +553,7 @@
       hostView._cdNavDetached = false;
       hostView._cdNavGuardUntil = 0;
     }
+    if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(hostView || document);
     fireComposerRecoil(hostView || document);
   };
 
@@ -566,6 +567,7 @@
       hostView._cdNavDetached = false;
       hostView._cdNavGuardUntil = 0;
     }
+    if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(hostView || document);
     fireComposerRecoil(hostView || document);
   };
 
@@ -635,8 +637,6 @@
       if (sb.style.getPropertyValue("--cd-sb-nav-h") !== navVal) sb.style.setProperty("--cd-sb-nav-h", navVal);
     }
   };
-  // Tag virtualized sidebar rows carrying GPU-animated spinners/dots with data-cd-spin-row="1" (z-index: 5)
-  // so Blink never promotes subsequent normal z-index:1 rows into a grayscale Overlap compositing layer.
   const syncSidebarSpinRows = () => {
     const list = document.querySelector('[data-testid="conversation-list-sidebar"]');
     const wrap = list && list.firstElementChild;
