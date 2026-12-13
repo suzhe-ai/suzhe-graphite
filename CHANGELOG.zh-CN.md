@@ -4,6 +4,15 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.3] - 2026-12-13
+
+彻底消除提问卡片点击「暂不改动 / 维持现状」等**零工具快速结项场景下回合已结束（`just now`）但底部仍残留 `Thinking`（`思考中`）状态行**的问题：引入完结工具栏与空闲输入框双重硬拦截、打通左侧会话栏加载转圈卸载对主状态机的即时联动唤醒，并在瞬时占位行挂载期间加入轻量自愈巡检（空闲态零定时器开销）。
+
+### 修复
+- **零工具快速结项或侧栏转圈滞后卸载时回合底部残留 `Thinking` 状态行（`src/js/60-status-stages.js`、`src/js/10-graphite-core.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 在 `60-status-stages.js` 新增 `isLatestTurnCompleted`（识别最新回合挂载 `[data-testid="cascade-system-message-toolbar"]` / `fieldset[aria-label="Response actions"]`）与 `hasSettledIdleComposer` 空闲输入框校验：一旦最新回合已渲染完结操作栏且输入框已切回可发送空闲态，立即 `0ms` 拦截并销毁 `[data-cd-instant-loading]`，不再被左侧会话栏滞后数百毫秒卸载的 `status-loading-spinner` 误导补挂思考行；同步为单块快速回复补齐 `1500ms` 流式宽限期，并在占位行挂载期间按需启用 `600ms` 自检定时器（移除后即刻清零，空闲态零开销）。
+  - 在 `10-graphite-core.js` 的 `syncSidebarSpinRows` 中打通侧栏转圈增删对 `_bus.statusKick` 的联动唤醒（修复观察器在侧栏分区 `continue` 短路导致侧栏转圈消失后未重算主区状态的问题），并在 `70-tooltip-and-observer.js` 补齐 `cascade-system-message-toolbar`、`ask-question-entry-readonly`、`voice-start-button` 与 `send-button-loading/pending` 状态变更监听，自动化回归测试扩充至 46 项全绿。
+
 ## [1.7.2] - 2026-12-13
 
 全面打通 `<agent-embed>` 交互卡片的**跨协议点击执行兼容**（无论模型发出何种 `postMessage` 动作名、乱序隐藏事件甚至无内联脚本按钮，单击卡片均 100% 稳定触发执行不丢消息），为多选决策/巡检卡的每道子题自动补齐**原生 Graphite 风格「其他」自定义输入行**与顶栏 **`↺ 清空已选` 一键重置**，并彻底修复在输入框改字、删空行或手动删改草稿后**已选决定无法单击退回**的问题。
@@ -542,6 +551,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0

@@ -644,13 +644,17 @@
     const active = new Set();
     const anims = wrap.querySelectorAll('[data-testid="status-loading-spinner"], .animate-spin, .animate-ping, .animate-pulse');
     let spinIdx = 0;
+    let changedSpin = false;
     for (let i = 0; i < anims.length; i++) {
       let row = anims[i];
       while (row && row.parentElement !== wrap) row = row.parentElement;
       if (row && !active.has(row)) {
         active.add(row);
         const z = String(Math.min(14, 5 + spinIdx++));
-        if (row.getAttribute("data-cd-spin-row") !== "1") row.setAttribute("data-cd-spin-row", "1");
+        if (row.getAttribute("data-cd-spin-row") !== "1") {
+          row.setAttribute("data-cd-spin-row", "1");
+          changedSpin = true;
+        }
         if (row.style.getPropertyValue("--cd-spin-z") !== z) row.style.setProperty("--cd-spin-z", z);
       }
     }
@@ -659,7 +663,11 @@
       if (!active.has(prev[i])) {
         prev[i].removeAttribute("data-cd-spin-row");
         prev[i].style.removeProperty("--cd-spin-z");
+        changedSpin = true;
       }
+    }
+    if ((changedSpin || document.querySelector("[data-cd-instant-loading]")) && _bus.statusKick) {
+      _bus.statusKick();
     }
   };
   let sbSpinRaf = 0;

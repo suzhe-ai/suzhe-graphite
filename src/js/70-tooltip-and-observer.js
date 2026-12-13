@@ -158,7 +158,7 @@
     (node.firstElementChild !== null && node.getElementsByTagName("style").length > 0);
 
   const STATUS_HIT_SEL =
-    '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"], .animate-shimmer-text';
+    '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="voice-start-button"], [data-testid="cascade-system-message-toolbar"], [data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="ask-question-entry-readonly"], [data-testid="permission-target-editor"], .animate-shimmer-text';
   const STATUS_REM_SEL = STATUS_HIT_SEL + ", .cd-dot-ind, [data-cd-stage]";
 
   const classifyTargetZone = (el) => {
@@ -350,6 +350,11 @@
           } else if (
             tid === "input-cancel-button" ||
             tid === "send-button" ||
+            tid === "send-button-loading" ||
+            tid === "send-button-pending" ||
+            tid === "voice-start-button" ||
+            tid === "cascade-system-message-toolbar" ||
+            tid === "ask-question-entry-readonly" ||
             tid === "agent-loading" ||
             tid === "ephemeral-tool-status" ||
             tid === "status-loading-spinner" ||
@@ -405,6 +410,10 @@
             }
             const directHit =
               rtid === "input-cancel-button" ||
+              rtid === "send-button-loading" ||
+              rtid === "send-button-pending" ||
+              rtid === "interaction-takeover-card" ||
+              rtid === "ask-question-option" ||
               rtid === "agent-loading" ||
               rtid === "ephemeral-tool-status" ||
               rtid === "status-loading-spinner" ||

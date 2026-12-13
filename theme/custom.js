@@ -844,13 +844,17 @@
     const active = new Set();
     const anims = wrap.querySelectorAll('[data-testid="status-loading-spinner"], .animate-spin, .animate-ping, .animate-pulse');
     let spinIdx = 0;
+    let changedSpin = false;
     for (let i = 0; i < anims.length; i++) {
       let row = anims[i];
       while (row && row.parentElement !== wrap) row = row.parentElement;
       if (row && !active.has(row)) {
         active.add(row);
         const z = String(Math.min(14, 5 + spinIdx++));
-        if (row.getAttribute("data-cd-spin-row") !== "1") row.setAttribute("data-cd-spin-row", "1");
+        if (row.getAttribute("data-cd-spin-row") !== "1") {
+          row.setAttribute("data-cd-spin-row", "1");
+          changedSpin = true;
+        }
         if (row.style.getPropertyValue("--cd-spin-z") !== z) row.style.setProperty("--cd-spin-z", z);
       }
     }
@@ -859,7 +863,11 @@
       if (!active.has(prev[i])) {
         prev[i].removeAttribute("data-cd-spin-row");
         prev[i].style.removeProperty("--cd-spin-z");
+        changedSpin = true;
       }
+    }
+    if ((changedSpin || document.querySelector("[data-cd-instant-loading]")) && _bus.statusKick) {
+      _bus.statusKick();
     }
   };
   let sbSpinRaf = 0;
@@ -8716,8 +8724,9 @@
     const len = mds.length ? (mds[mds.length - 1].textContent || "").length : 0;
     const prev = streamTrack.get(cid);
     if (!prev || prev.count !== count) {
-      streamTrack.set(cid, { count, len, until: 0 });
-      return false;
+      const freshChunk = !!(prev && count > prev.count && len > 0);
+      streamTrack.set(cid, { count, len, until: freshChunk ? now + 1500 : 0 });
+      return freshChunk;
     }
     if (len > prev.len) {
       prev.len = len;
@@ -8738,19 +8747,56 @@
     return null;
   };
 
+  let instantWatchTimer = 0;
+  const armInstantWatch = () => {
+    if (instantWatchTimer) return;
+    instantWatchTimer = window.setTimeout(() => {
+      timers.delete(instantWatchTimer);
+      instantWatchTimer = 0;
+      if (!document.hidden && document.querySelector("[data-cd-instant-loading]")) {
+        sync();
+      }
+    }, 600);
+    timers.add(instantWatchTimer);
+  };
+
+  const isLatestTurnCompleted = (view) => {
+    const turns = view.querySelectorAll("[data-turn-content]");
+    if (!turns.length) {
+      const toolbars = view.querySelectorAll('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]');
+      if (!toolbars.length) return false;
+      const lastTb = toolbars[toolbars.length - 1];
+      const userSteps = view.querySelectorAll('[data-testid="user-input-step"], [data-testid="user-message"]');
+      if (!userSteps.length) return true;
+      const lastUser = userSteps[userSteps.length - 1];
+      return !(lastTb.compareDocumentPosition(lastUser) & 4);
+    }
+    const latestTurn = turns[turns.length - 1];
+    return !!latestTurn.querySelector('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]');
+  };
+
   const sync = () => {
     if (document.hidden) return;
     const now = performance.now();
+    let anyInstantLive = false;
     try {
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
       const activeCids = new Set();
       views.forEach((view) => {
         const activeCols = new Set();
         const activeDots = new Set();
-        const hasApprovalInView = !!view.querySelector(
-          '[data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"]'
+        const hasComposerBusy = !!view.querySelector(
+          '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], button[data-tooltip-id="input-send-button-cancel-tooltip"]'
         );
-        const shimmers = view.querySelectorAll('[data-turn-content="latest"] .animate-shimmer-text, :not([data-turn-content]) .animate-shimmer-text');
+        const turnDone = !hasComposerBusy && isLatestTurnCompleted(view);
+        const hasApprovalInView =
+          !turnDone &&
+          !!view.querySelector(
+            '[data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"]'
+          );
+        const shimmers = turnDone
+          ? []
+          : view.querySelectorAll('[data-turn-content="latest"] .animate-shimmer-text, :not([data-turn-content]) .animate-shimmer-text');
         const liveShimmers = [];
         const seenHosts = new Set();
         shimmers.forEach((el) => {
@@ -8823,10 +8869,15 @@
         }
         activeCids.add(cid);
         const sideRow = document.querySelector('[data-testid="conversation-row-sidebar"][data-cascade-id="' + cid + '"]');
-        const isRunning = !!(
-          view.querySelector('[data-testid="input-cancel-button"]') ||
-          (sideRow && sideRow.querySelector('[data-testid="status-loading-spinner"]'))
-        );
+        const isSwitchingView = view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating");
+        const hasSettledIdleComposer =
+          !hasComposerBusy &&
+          !isSwitchingView &&
+          !!view.querySelector('.surface-composer [data-testid="send-button"], .surface-composer [data-testid="voice-start-button"]');
+        const allowSideSpinFallback = !turnDone && !hasSettledIdleComposer;
+        const isRunning =
+          hasComposerBusy ||
+          (allowSideSpinFallback && !!(sideRow && sideRow.querySelector('[data-testid="status-loading-spinner"]')));
         const hasNative = !!(
           liveShimmers.length > 0 ||
           view.querySelector(
@@ -8835,8 +8886,9 @@
         );
         const streaming = isRunning && !hasNative ? isStreamingProse(view, cid, now) : false;
         const switchHold = view.hasAttribute("data-cd-switching") && !existing;
-        const need = isRunning && !hasNative && !streaming && !switchHold;
+        const need = isRunning && !turnDone && !hasNative && !streaming && !switchHold;
         if (need) {
+          anyInstantLive = true;
           if (!existing) instantHost.appendChild(makeInstantEl());
           else if (existing.nextElementSibling) instantHost.appendChild(existing);
         } else if (existing) {
@@ -8849,6 +8901,13 @@
         const instDot = need ? instantHost.querySelector(":scope > [data-cd-instant-loading] .cd-dot-ind") : null;
         if (instDot) trackDot(instDot, "think", hasApprovalInView);
       });
+      if (anyInstantLive) {
+        armInstantWatch();
+      } else if (instantWatchTimer) {
+        window.clearTimeout(instantWatchTimer);
+        timers.delete(instantWatchTimer);
+        instantWatchTimer = 0;
+      }
       for (const k of streamTrack.keys()) if (!activeCids.has(k)) streamTrack.delete(k);
       for (const k of lastLeftByCid.keys()) if (!activeCids.has(k)) lastLeftByCid.delete(k);
       pruneTracked();
@@ -9061,7 +9120,7 @@
     (node.firstElementChild !== null && node.getElementsByTagName("style").length > 0);
 
   const STATUS_HIT_SEL =
-    '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"], .animate-shimmer-text';
+    '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="voice-start-button"], [data-testid="cascade-system-message-toolbar"], [data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="ask-question-entry-readonly"], [data-testid="permission-target-editor"], .animate-shimmer-text';
   const STATUS_REM_SEL = STATUS_HIT_SEL + ", .cd-dot-ind, [data-cd-stage]";
 
   const classifyTargetZone = (el) => {
@@ -9253,6 +9312,11 @@
           } else if (
             tid === "input-cancel-button" ||
             tid === "send-button" ||
+            tid === "send-button-loading" ||
+            tid === "send-button-pending" ||
+            tid === "voice-start-button" ||
+            tid === "cascade-system-message-toolbar" ||
+            tid === "ask-question-entry-readonly" ||
             tid === "agent-loading" ||
             tid === "ephemeral-tool-status" ||
             tid === "status-loading-spinner" ||
@@ -9308,6 +9372,10 @@
             }
             const directHit =
               rtid === "input-cancel-button" ||
+              rtid === "send-button-loading" ||
+              rtid === "send-button-pending" ||
+              rtid === "interaction-takeover-card" ||
+              rtid === "ask-question-option" ||
               rtid === "agent-loading" ||
               rtid === "ephemeral-tool-status" ||
               rtid === "status-loading-spinner" ||

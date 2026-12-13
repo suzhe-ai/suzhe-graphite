@@ -656,6 +656,14 @@ test("turn-tail card docking below changed-files-card, afterAnswer recap dedupli
   assert.match(js, /if \(isTurnWrapUpOnlyHtml\(raw\) \|\| hasProposedTasksHtml\(raw\)\) \{\s*if \(followingTurn\)/);
 });
 
+test("completed-turn Thinking placeholder veto, sidebar spinner wakeup bridge, and self-healing instant-loading watchdog", () => {
+  assert.match(js, /const isLatestTurnCompleted = \(view\) =>/);
+  assert.match(js, /cascade-system-message-toolbar/);
+  assert.match(js, /hasSettledIdleComposer/);
+  assert.match(js, /armInstantWatch/);
+  assert.match(js, /if \(\(changedSpin \|\| document\.querySelector\("\[data-cd-instant-loading\]"\)\) && _bus\.statusKick\)/);
+});
+
 
 
 

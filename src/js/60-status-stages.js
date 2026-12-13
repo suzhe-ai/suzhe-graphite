@@ -643,8 +643,9 @@
     const len = mds.length ? (mds[mds.length - 1].textContent || "").length : 0;
     const prev = streamTrack.get(cid);
     if (!prev || prev.count !== count) {
-      streamTrack.set(cid, { count, len, until: 0 });
-      return false;
+      const freshChunk = !!(prev && count > prev.count && len > 0);
+      streamTrack.set(cid, { count, len, until: freshChunk ? now + 1500 : 0 });
+      return freshChunk;
     }
     if (len > prev.len) {
       prev.len = len;
@@ -665,19 +666,56 @@
     return null;
   };
 
+  let instantWatchTimer = 0;
+  const armInstantWatch = () => {
+    if (instantWatchTimer) return;
+    instantWatchTimer = window.setTimeout(() => {
+      timers.delete(instantWatchTimer);
+      instantWatchTimer = 0;
+      if (!document.hidden && document.querySelector("[data-cd-instant-loading]")) {
+        sync();
+      }
+    }, 600);
+    timers.add(instantWatchTimer);
+  };
+
+  const isLatestTurnCompleted = (view) => {
+    const turns = view.querySelectorAll("[data-turn-content]");
+    if (!turns.length) {
+      const toolbars = view.querySelectorAll('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]');
+      if (!toolbars.length) return false;
+      const lastTb = toolbars[toolbars.length - 1];
+      const userSteps = view.querySelectorAll('[data-testid="user-input-step"], [data-testid="user-message"]');
+      if (!userSteps.length) return true;
+      const lastUser = userSteps[userSteps.length - 1];
+      return !(lastTb.compareDocumentPosition(lastUser) & 4);
+    }
+    const latestTurn = turns[turns.length - 1];
+    return !!latestTurn.querySelector('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]');
+  };
+
   const sync = () => {
     if (document.hidden) return;
     const now = performance.now();
+    let anyInstantLive = false;
     try {
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
       const activeCids = new Set();
       views.forEach((view) => {
         const activeCols = new Set();
         const activeDots = new Set();
-        const hasApprovalInView = !!view.querySelector(
-          '[data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"]'
+        const hasComposerBusy = !!view.querySelector(
+          '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], button[data-tooltip-id="input-send-button-cancel-tooltip"]'
         );
-        const shimmers = view.querySelectorAll('[data-turn-content="latest"] .animate-shimmer-text, :not([data-turn-content]) .animate-shimmer-text');
+        const turnDone = !hasComposerBusy && isLatestTurnCompleted(view);
+        const hasApprovalInView =
+          !turnDone &&
+          !!view.querySelector(
+            '[data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"]'
+          );
+        const shimmers = turnDone
+          ? []
+          : view.querySelectorAll('[data-turn-content="latest"] .animate-shimmer-text, :not([data-turn-content]) .animate-shimmer-text');
         const liveShimmers = [];
         const seenHosts = new Set();
         shimmers.forEach((el) => {
@@ -750,10 +788,15 @@
         }
         activeCids.add(cid);
         const sideRow = document.querySelector('[data-testid="conversation-row-sidebar"][data-cascade-id="' + cid + '"]');
-        const isRunning = !!(
-          view.querySelector('[data-testid="input-cancel-button"]') ||
-          (sideRow && sideRow.querySelector('[data-testid="status-loading-spinner"]'))
-        );
+        const isSwitchingView = view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating");
+        const hasSettledIdleComposer =
+          !hasComposerBusy &&
+          !isSwitchingView &&
+          !!view.querySelector('.surface-composer [data-testid="send-button"], .surface-composer [data-testid="voice-start-button"]');
+        const allowSideSpinFallback = !turnDone && !hasSettledIdleComposer;
+        const isRunning =
+          hasComposerBusy ||
+          (allowSideSpinFallback && !!(sideRow && sideRow.querySelector('[data-testid="status-loading-spinner"]')));
         const hasNative = !!(
           liveShimmers.length > 0 ||
           view.querySelector(
@@ -762,8 +805,9 @@
         );
         const streaming = isRunning && !hasNative ? isStreamingProse(view, cid, now) : false;
         const switchHold = view.hasAttribute("data-cd-switching") && !existing;
-        const need = isRunning && !hasNative && !streaming && !switchHold;
+        const need = isRunning && !turnDone && !hasNative && !streaming && !switchHold;
         if (need) {
+          anyInstantLive = true;
           if (!existing) instantHost.appendChild(makeInstantEl());
           else if (existing.nextElementSibling) instantHost.appendChild(existing);
         } else if (existing) {
@@ -776,6 +820,13 @@
         const instDot = need ? instantHost.querySelector(":scope > [data-cd-instant-loading] .cd-dot-ind") : null;
         if (instDot) trackDot(instDot, "think", hasApprovalInView);
       });
+      if (anyInstantLive) {
+        armInstantWatch();
+      } else if (instantWatchTimer) {
+        window.clearTimeout(instantWatchTimer);
+        timers.delete(instantWatchTimer);
+        instantWatchTimer = 0;
+      }
       for (const k of streamTrack.keys()) if (!activeCids.has(k)) streamTrack.delete(k);
       for (const k of lastLeftByCid.keys()) if (!activeCids.has(k)) lastLeftByCid.delete(k);
       pruneTracked();

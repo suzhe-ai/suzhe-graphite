@@ -5,6 +5,15 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.3] - 2026-12-13
+
+Eliminates the **stuck `Thinking` (`[data-cd-instant-loading]`) status row beneath completed turns (`just now`)** after zero-tool fast completions (such as selecting a `"no changes / keep current state"` option on an `ask_question` card) by pairing completed-turn toolbar & settled-idle composer vetoes with a sidebar-spinner wakeup bridge and an on-demand self-healing watchdog (zero idle timer overhead).
+
+### Fixed
+- **Stuck `Thinking` placeholder row lingering below `just now` after fast zero-tool turn completion (`src/js/60-status-stages.js`, `src/js/10-graphite-core.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added `isLatestTurnCompleted` (`[data-testid="cascade-system-message-toolbar"]` / `fieldset[aria-label="Response actions"]`) and `hasSettledIdleComposer` guards in `60-status-stages.js` so a lagging left-sidebar `status-loading-spinner` can never re-mount or retain `[data-cd-instant-loading]` once the active turn has rendered its completion toolbar and the composer has returned to its idle send/voice state; granted single-chunk `agent-response` mounts a `1500ms` streaming grace window and armed a `600ms` self-clearing watchdog strictly while `[data-cd-instant-loading]` is mounted (`0` timers while idle).
+  - Bridged sidebar spinner transitions in `syncSidebarSpinRows` (`10-graphite-core.js`) to `_bus.statusKick` (closing the `zone & 2` early-`continue` observer gap when a sidebar spinner unmounts after the composer stop button) and added `cascade-system-message-toolbar`, `ask-question-entry-readonly`, `voice-start-button`, `send-button-loading`, and `send-button-pending` to `70-tooltip-and-observer.js` status triggers, expanding automated regression coverage to 46 `node:test` cases.
+
 ## [1.7.2] - 2026-12-13
 
 Hardens `<agent-embed>` interactive action cards with **universal `postMessage` action-protocol compatibility** (so card clicks execute reliably across non-standard LLM message types, reverse hide-before-action dispatch order, and scriptless `data-prompt` chips), automatically injects a **native Graphite `"Other"` (`其他`) custom write-in row** into every sub-question of multi-section decision/patrol cards alongside a header **`↺ Reset` (`↺ 清空已选`)** control, and fixes **1-click toggle-off / undo (`× Undo` / `× 退回`)** even after the user edits filled text or deletes blank lines inside the composer.
@@ -545,6 +554,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0
