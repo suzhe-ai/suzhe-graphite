@@ -4,6 +4,14 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.21] - 2026-12-13
+
+消除使用 `<div class="outer"><div class="card">` 等双层包裹结构的 `<agent-embed>` 收尾卡出现的**内外双层圆角边框（框套框）与多余内边距**：自动识别并剥离单子节点外层包裹壳（边框与内边距归零），仅保留唯一一层与对话正文栏及下方文件变更栏左右严丝合缝对齐的 `1px` `12px` 圆角细边框，并支持热重载时对已挂载卡片原地无缝升级（`data-cd-align-rev="2"`）。
+
+### 修复
+- **双层包裹 `<agent-embed>` 收尾卡出现内外双层嵌套边框（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 在 `upgradeTurnWrapUp` 中新增单子节点包裹容器向下剥离与向上祖先归零逻辑（标记 `[data-cd-turn-outer="1"]`，强制 `padding: 0; border: 0; box-shadow: none; background: transparent`），避免卡片未显式标注 `data-turn-next` 时从按钮向上回溯停在外层 `.outer` 上叠出第二圈 `12px` 描边与 `16px` 内边距；同步补齐 `.next-step-chip` 类名匹配、排除 `.suggested-card` / `#cardB` 建议任务卡误命中、扩展 `hasVisibleCardNodes` 对 `.outer` / `.wrapper` 的解包识别，并为 `patchCardFrameSrcdoc` 引入 `data-cd-align-rev="2"` 版本标记以支持已打开卡片热重载原地升级且哈希签名零漂移。
+
 ## [1.6.20] - 2026-12-13
 
 彻底根治 Google Antigravity `2.40.0` 下 `<agent-embed>` 交互卡片在收起、流式输出尾帧、自隐藏或热重载后偶发残留 **`24px` 高 `#121212` 黑色横条**的问题：实现宿主、外层 `<iframe>` 与子文档 `:root` 的深浅 `color-scheme` 三端锁死，补齐 `srcdoc` 属性即时拦截与外链字体去阻塞，消除流式尾帧误隐藏并确保无可见子节点时外层容器 `0px` 彻底归零。
@@ -493,6 +501,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21
 [1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20
 [1.6.19]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.18...v1.6.19
 [1.6.18]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.17...v1.6.18

@@ -5,6 +5,14 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.21] - 2026-12-13
+
+Eliminates **double nested borders ("box-in-box")** on `<agent-embed>` Turn Wrap-Up cards wrapped inside single-child outer shells (such as `.outer > .card` or `.wrap > .card` without explicit `data-turn-next` attributes), flattening outer wrapper padding/borders to `0px` so the single `1px` `12px`-radius card frame sits flush with the conversation column and supporting in-place hot-reload upgrades (`data-cd-align-rev="2"`) on already-mounted embeds.
+
+### Fixed
+- **Nested double-frame borders on wrapped `<agent-embed>` Turn Wrap-Up cards (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Updated `upgradeTurnWrapUp` to unwrap single-child wrapper containers (`DIV` / `SECTION` / `ARTICLE` / `MAIN`) downward and strip single-child ancestor shells upward via `[data-cd-turn-outer="1"]` (`padding: 0; border: 0; box-shadow: none; background: transparent`), preventing fallback button-to-root resolution from drawing a second `12px`-radius ring and `16px` gutter around `.card`; added `.next-step-chip` class matching, excluded `.suggested-card` / `#cardB` / task-row embeds from wrap-up promotion, extended `hasVisibleCardNodes` wrapper unwrapping to `.outer` / `.wrapper`, and versioned `patchCardFrameSrcdoc` (`data-cd-align-rev="2"`) so live iframes upgrade seamlessly on hot-reload without hash drift.
+
 ## [1.6.20] - 2026-12-13
 
 Eliminates the **`24px` `#121212` residual dark bar** left beneath `<agent-embed>` action cards in Google Antigravity `2.40.0` by locking `color-scheme` parity across host document, `<iframe data-testid="agent-embed-iframe">`, and embedded `:root`, intercepting `srcdoc` mutations synchronously, stripping slow external Google Fonts requests from action-card iframes, preventing premature stream-tail self-hiding, and collapsing empty/dismissed card containers deterministically to `0px`.
@@ -495,6 +503,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21
 [1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20
 [1.6.19]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.18...v1.6.19
 [1.6.18]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.17...v1.6.18

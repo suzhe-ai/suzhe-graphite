@@ -605,6 +605,8 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hadTransientCard/);
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
+  assert.match(js, /data-cd-turn-outer/);
+  assert.match(js, /data-cd-align-rev="2"/);
   assert.match(js, /"srcdoc"/);
 });
 
