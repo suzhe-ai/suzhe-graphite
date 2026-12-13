@@ -273,6 +273,25 @@ html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="age
   box-sizing: border-box !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"]) {
+  color-scheme: dark !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"]) {
+  color-scheme: light !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > iframe[data-testid="agent-embed-iframe"]:not([srcdoc]):not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > iframe[data-testid="agent-embed-iframe"][srcdoc=""] {
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body [data-cd-invalid-embed-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"] {

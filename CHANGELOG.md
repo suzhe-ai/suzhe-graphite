@@ -5,6 +5,15 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.20] - 2026-12-13
+
+Eliminates the **`24px` `#121212` residual dark bar** left beneath `<agent-embed>` action cards in Google Antigravity `2.40.0` by locking `color-scheme` parity across host document, `<iframe data-testid="agent-embed-iframe">`, and embedded `:root`, intercepting `srcdoc` mutations synchronously, stripping slow external Google Fonts requests from action-card iframes, preventing premature stream-tail self-hiding, and collapsing empty/dismissed card containers deterministically to `0px`.
+
+### Fixed
+- **Antigravity `2.40.0` `24px` `#121212` residual `<agent-embed>` bar (`src/css/00-base-and-settings.css`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Synchronized `color-scheme: dark` / `light` across `[data-testid="agent-embed"]`, `<iframe data-testid="agent-embed-iframe">`, and injected `:root` styles (`buildEmbedAlignStyle`) so Chromium Blink never paints an opaque `#121212` (`rgb(18, 18, 18)`) or `#FFFFFF` cross-scheme canvas backdrop, and collapsed pre-hydration empty `srcdoc` iframes to `0px`.
+  - Added `"srcdoc"` to `rootObserver` `attributeFilter`, neutralized blocking `fonts.googleapis.com` stylesheet links inside action-card `srcdoc`, removed premature `isBusy` stream-tail hiding on newly emitted wrap-up cards, embedded FNV-1a signature fallback (`sig`) + re-sync healing (`postHideToParent`) in `cd-embed-visibility`, respected inline `display: none` / `[hidden]` on wrap-up cards, and auto-collapsed transient cards with zero remaining visible nodes (`hasVisibleCardNodes`) so Antigravity's `MIN_HEIGHT = 24` resizer never leaves an empty `24px` box.
+
 ## [1.6.19] - 2026-12-12
 
 Restores the **borderless `327px` classic right-hand usage & model-quota rail layout** (`Session`, `Context`, `Speed`, `Cache`, `Tokens`, `Usage` across 5 locales × `61` keys) while keeping all `1.6.18` composer, step-plan, and hover-card improvements intact (pure `#FFFFFF` blinking caret with `+3px` placeholder clearance, pure `#FFFFFF` `2.40.0` send-button arrow, pure `#FFFFFF` in-progress `step-plan` ring, and unified `#303030` / `#FFFFFF` zero-blur `[data-hover-card-popup]` preview cards).
@@ -486,6 +495,9 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20
+[1.6.19]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.18...v1.6.19
+[1.6.18]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.17...v1.6.18
 [1.6.17]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.16...v1.6.17
 [1.6.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.15...v1.6.16
 [1.6.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.14...v1.6.15

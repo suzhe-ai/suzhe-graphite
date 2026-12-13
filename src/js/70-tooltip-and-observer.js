@@ -239,6 +239,8 @@
             const btnRef = tgt;
             queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
           }
+        } else if (attr === "srcdoc" && tgt && tgt.nodeType === 1 && tgt.tagName === "IFRAME") {
+          if (_bus.evalEmbed) _bus.evalEmbed(tgt);
         } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
           layoutChanged = true;
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
@@ -411,6 +413,9 @@
             const subHit = !directHit && rn.firstElementChild && rn.querySelector(STATUS_REM_SEL);
             if (directHit || subHit) {
               statusChanged = true;
+              if (rtid === "input-cancel-button" || rtid === "agent-loading") {
+                layoutChanged = true;
+              }
               if (rtid === "input-cancel-button" || (rn.firstElementChild && rn.querySelector('[data-testid="input-cancel-button"], [data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"]'))) {
                 railChanged = true;
               }
@@ -438,7 +443,7 @@
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby", "aria-expanded"]
+    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby", "aria-expanded", "srcdoc"]
   });
 
   const fallbackTimer = window.setInterval(() => {

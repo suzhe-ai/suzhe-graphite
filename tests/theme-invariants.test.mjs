@@ -594,6 +594,18 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
     css,
     /body \[data-lexical-placeholder="true"\],[\s\S]*?padding-left:\s*3px\s*!important/
   );
+  assert.match(
+    css,
+    /body\.dark :is\(\[data-testid="agent-embed"\],\s*\[data-testid="agent-embed-iframe"\],\s*\[data-testid="artifact-dynamic-ui-iframe"\]\)\s*\{\s*color-scheme:\s*dark\s*!important/
+  );
+  assert.match(
+    css,
+    /iframe\[data-testid="agent-embed-iframe"\]:not\(\[srcdoc\]\):not\(\[src\]\)/
+  );
+  assert.match(js, /hadTransientCard/);
+  assert.match(js, /hasVisibleCardNodes/);
+  assert.match(js, /postHideToParent/);
+  assert.match(js, /"srcdoc"/);
 });
 
 

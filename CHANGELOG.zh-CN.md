@@ -4,6 +4,15 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.6.20] - 2026-12-13
+
+彻底根治 Google Antigravity `2.40.0` 下 `<agent-embed>` 交互卡片在收起、流式输出尾帧、自隐藏或热重载后偶发残留 **`24px` 高 `#121212` 黑色横条**的问题：实现宿主、外层 `<iframe>` 与子文档 `:root` 的深浅 `color-scheme` 三端锁死，补齐 `srcdoc` 属性即时拦截与外链字体去阻塞，消除流式尾帧误隐藏并确保无可见子节点时外层容器 `0px` 彻底归零。
+
+### 修复
+- **Antigravity `2.40.0` `<agent-embed>` 卡片收起后残留 `24px` `#121212` 黑色横条（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将 `[data-testid="agent-embed"]`、`<iframe data-testid="agent-embed-iframe">` 与注入样式 `buildEmbedAlignStyle` 的深浅 `color-scheme` 严格同步，消除 Chromium Blink 因父子文档色系不一致强制绘制的 `#121212`（`rgb(18, 18, 18)`）不透明系统暗色底，并将水合前空 `srcdoc` 帧直接压为 `0px`。
+  - 在 `rootObserver` 中新增 `"srcdoc"` 属性即时监听，剥离卡片内阻塞 `onload` 的 `fonts.googleapis.com` 外链样式，移除新生成收尾卡在流式尾帧（`isBusy` 尚未结束）的误隐藏逻辑，为 `cd-embed-visibility` 补齐 8 位 FNV-1a 签名兜底匹配（`sig`）与重同步自愈（`postHideToParent`），兼容内联 `display: none` / `[hidden]` 自隐藏写法，并在临时卡片无可见子节点（`hasVisibleCardNodes`）时立即通知外层归零，杜绝宿主 `MIN_HEIGHT = 24` 留下 `24px` 空壳。
+
 ## [1.6.19] - 2026-12-12
 
 将右侧实时用量与模型额度面板**完整恢复为清爽无框的 `327px` 经典单列行排版**（`会话 / 上下文 / 输出速度 / 缓存 / Token 用量 / 模型额度`，5 语种 × `61` 键），同时完整保留 `1.6.18` 的纯白输入光标（含 `+3px` 占位词防重叠留白）、`2.40.0` 发送按钮纯白箭头、任务步骤卡（`step-plan`）纯白执行转圈与左侧项目悬浮预览卡 Graphite 统一质感。
@@ -484,6 +493,9 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.6.20]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.19...v1.6.20
+[1.6.19]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.18...v1.6.19
+[1.6.18]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.17...v1.6.18
 [1.6.17]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.16...v1.6.17
 [1.6.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.15...v1.6.16
 [1.6.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.14...v1.6.15
