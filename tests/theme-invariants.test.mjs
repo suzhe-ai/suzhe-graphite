@@ -606,8 +606,16 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /data-cd-align-rev="3"/);
+  assert.match(js, /data-cd-align-rev="7"/);
   assert.match(js, /"srcdoc"/);
+  assert.match(js, /EMBED_ACTION_TYPE_RE/);
+  assert.match(js, /executeEmbedComposerAction/);
+  assert.match(js, /extractFallbackAction/);
+  assert.match(js, /knownEmbedFramesByWin/);
+  assert.match(js, /upgradeDecisionCustomInputs/);
+  assert.match(js, /locateSlotBlockInText/);
+  assert.match(js, /cd-cust-row/);
+  assert.match(js, /cd-clear-sel-btn/);
 });
 
 test("standalone zero-dependency CDP runtime, native agentStateProvider telemetry, and zero third-party prerequisites", () => {

@@ -4,6 +4,20 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.2] - 2026-12-13
+
+全面打通 `<agent-embed>` 交互卡片的**跨协议点击执行兼容**（无论模型发出何种 `postMessage` 动作名、乱序隐藏事件甚至无内联脚本按钮，单击卡片均 100% 稳定触发执行不丢消息），为多选决策/巡检卡的每道子题自动补齐**原生 Graphite 风格「其他」自定义输入行**与顶栏 **`↺ 清空已选` 一键重置**，并彻底修复在输入框改字、删空行或手动删改草稿后**已选决定无法单击退回**的问题。
+
+### 新增
+- **多选决策与巡检卡片每题自动补齐「其他」自定义输入行及顶栏一键清空（`src/js/30-layout-fixes.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`、`tests/theme-invariants.test.mjs`）**：
+  - 新增 `upgradeDecisionCustomInputs`（`data-cd-align-rev="7"`，已挂载旧卡片热重载原地无缝升级）：自动为多区块决策/巡检卡的每道子题（以及缺少输入框的单题决策卡）底部挂载与 Graphite 色阶一致的 `.cd-cust-row`（`其他` 徽标 + 行内输入框 + `填入` 按钮），自动提取并继承当前子题的主体标题前缀，与其余子题预设选项（如 `2A`、`3A`、`4A`）无损多选并存；有任意已选项时顶栏自动浮现 `.cd-clear-sel-btn`（`↺ 清空已选` / `↺ Reset`）一键清空按钮，同时隐藏子帧滚动条避免右侧挤出空白槽。
+
+### 修复
+- **建议与收尾卡片发送非标 `postMessage` 动作名或提前自毁导致点击消失却未执行（`src/js/30-layout-fixes.js`、`prompts/GEMINI*.md`）**：
+  - 将父层消息路由升级为通用动作协议识别（`EMBED_ACTION_TYPE_RE` + 载荷字段兜底），完整兼容 `cd-turn-action`、`cd-action`、`cd-embed-action`、`cd-next-step`、`cd-run-task` 等不同模型生成的消息类型；新增 `knownEmbedFramesByWin` `WeakMap` 窗口缓存与 `380ms` 延迟卸载机制，防止卡片先发 `cd-embed-visibility` 后发动作消息（逆序发送）时因 `contentWindow` 提前置空导致指令丢失；并在捕获阶段提供 `65ms` `data-prompt` / `data-chip-prompt` 无脚本兜底直发。
+- **输入框手动改字、删空行或删减段落后已选决定无法单击退回（`src/js/30-layout-fixes.js`）**：
+  - 新增 `extractPromptSubjectLead`、按子题精确隔离的 `groupCandidates` 与跨空行边界提取器 `locateSlotBlockInText`（结合 `MULTI_DECISION_BOUNDARY_RE` 与相邻槽位标题锚点）：即便用户在输入框内修改了已填方案措辞、删掉题目间空行，或跨热重载后未预热内存槽位，悬停已选方案自动提示 `× 退回`（`× Undo`），再次单击即可精准撤回该题决定并恢复 `填入` 角标（末项退回时自动清空输入框，手动删改输入框草稿亦实时同步卡片高亮态），同时锚定状态徽标正则防止含“退回”字样的业务选项标题被误改写。
+
 ## [1.7.1] - 2026-12-13
 
 将回合收尾追问卡与多任务建议卡无损下沉至**文件变更栏（`changed-files-card`）正下方的全宽回合底槽**（消除被正文内边距挤窄 `16px` 及卡在变更栏上方的错位感），新增**前置正文摘要自动去重（`afterAnswer`）**避免重复朗读刚输出的结论，并将多任务建议卡与追问卡统一加固为**用户未点选直接发送下一条消息时 `0ms` 瞬时归零收起**（零 React 卸载冲突、零历史空帧内存占用）。
@@ -528,6 +542,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0
 [1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21

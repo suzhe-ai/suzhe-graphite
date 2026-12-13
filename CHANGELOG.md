@@ -5,6 +5,20 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.2] - 2026-12-13
+
+Hardens `<agent-embed>` interactive action cards with **universal `postMessage` action-protocol compatibility** (so card clicks execute reliably across non-standard LLM message types, reverse hide-before-action dispatch order, and scriptless `data-prompt` chips), automatically injects a **native Graphite `"Other"` (`其他`) custom write-in row** into every sub-question of multi-section decision/patrol cards alongside a header **`↺ Reset` (`↺ 清空已选`)** control, and fixes **1-click toggle-off / undo (`× Undo` / `× 退回`)** even after the user edits filled text or deletes blank lines inside the composer.
+
+### Added
+- **Per-question `"Other"` custom write-in inputs & header reset for decision/patrol cards (`src/js/30-layout-fixes.js`, `prompts/GEMINI.md`, `prompts/GEMINI.en.md`, `tests/theme-invariants.test.mjs`)**:
+  - Added `upgradeDecisionCustomInputs` (`data-cd-align-rev="7"`, upgrading already-mounted cards live in place on hot-reload): automatically appends a Graphite-styled `.cd-cust-row` (`Other` / `其他` badge + inline text input + `Fill` / `填入` button) to every sub-question (and single-question decision card) lacking a custom input, inheriting the sub-question's canonical subject header so custom write-in decisions coexist cleanly alongside preset options (`2A`, `3A`, `4A`); reveals a `.cd-clear-sel-btn` (`↺ Reset` / `↺ 清空已选`) button in the card header whenever at least one option is active and suppresses inner iframe scrollbars.
+
+### Fixed
+- **Action-card clicks hiding the card without executing under variant `postMessage` types or reverse hide-then-send ordering (`src/js/30-layout-fixes.js`, `prompts/GEMINI*.md`)**:
+  - Generalized `onEmbedFillMessage` with `EMBED_ACTION_TYPE_RE` and payload-shape fallback (`cd-turn-action`, `cd-action`, `cd-embed-action`, `cd-next-step`, `cd-run-task`, etc.), cached `contentWindow -> iframe` ownership in `knownEmbedFramesByWin` (`WeakMap`) with a `380ms` deferred `.cd-turn-tail-embed` DOM teardown so reverse-order `cd-embed-visibility` + action messages never drop their source window reference, and added a `65ms` capture-phase `data-prompt` / `data-chip-prompt` fallback for buttons without working inline handlers.
+- **Selected decisions unable to toggle off / undo after editing composer text or collapsing blank lines (`src/js/30-layout-fixes.js`)**:
+  - Added `extractPromptSubjectLead`, sub-question-scoped `groupCandidates`, and lead-anchored span resolution in `locateSlotBlockInText` (`MULTI_DECISION_BOUNDARY_RE` + sibling slot header clamping): hovering any active `✓ Filled` (`✓ 已填入`) option reveals `× Undo` (`× 退回`), and clicking it cleanly removes only that question's block from the composer (even if characters were edited, blank lines between items were deleted, or memory slots were unseeded across a hot-reload), clearing the composer completely when the last decision is undone, syncing manual composer deletions back to card badges in real time, and anchoring status-badge regexes (`^...$`) so option titles containing words like `退回` / `Undo` are never overwritten.
+
 ## [1.7.1] - 2026-12-13
 
 Docks turn-end wrap-up and suggested-task cards cleanly into a **full-width turn-tail slot directly below `changed-files-card`** (eliminating the `16px` horizontal inset inside `px-2` prose containers and the inverted above-diff placement), adds **automatic post-answer `recap` deduplication (`afterAnswer`)** so cards never repeat a summary just stated in prose, and hardens **`0ms` instant auto-dismiss** for both suggested-task and wrap-up cards the moment the user submits a new prompt without selecting an option.
@@ -531,6 +545,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.21...v1.7.0
 [1.6.21]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.6.20...v1.6.21
