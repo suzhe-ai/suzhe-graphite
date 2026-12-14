@@ -2708,6 +2708,16 @@
       const scEnd = s.indexOf("<" + "/script>", scStart);
       if (scEnd !== -1) s = s.slice(0, scStart) + s.slice(scEnd + 9);
     }
+    const psStart = s.indexOf('<style id="cd-embed-scheme-v1"');
+    if (psStart !== -1) {
+      const psEnd = s.indexOf("</style>", psStart);
+      if (psEnd !== -1) s = s.slice(0, psStart) + s.slice(psEnd + 8);
+    }
+    const prStart = s.indexOf('<script id="cd-embed-resize-v1">');
+    if (prStart !== -1) {
+      const prEnd = s.indexOf("<" + "/script>", prStart);
+      if (prEnd !== -1) s = s.slice(0, prStart) + s.slice(prEnd + 9);
+    }
     return s.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"'\s)]+/g, "data:text/css,");
   };
 
@@ -3928,8 +3938,31 @@
         setEmbedHidden(embed, true);
         continue;
       }
+      const origFrame = embed.querySelector(
+        'iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe'
+      );
+      if (origFrame) {
+        registerEmbedFrame(origFrame, embed);
+        if (!origFrame._cdAlignBound) {
+          origFrame._cdAlignBound = true;
+          origFrame.addEventListener("load", () => {
+            registerEmbedFrame(origFrame, embed);
+            const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
+            if (v) syncEmbedLifecycleForView(v, embed);
+            else normalizeClaudeCardEmbed(embed);
+          });
+        }
+        if (origFrame.getAttribute("src") && embed.getAttribute("data-cd-embed-ready") !== "1") {
+          embed.setAttribute("data-cd-embed-ready", "1");
+        }
+      }
       const raw = getCanonicalEmbedRaw(embed);
-      if (!raw || !isInteractiveActionCardHtml(raw)) continue;
+      if (!raw) continue;
+      if (!isInteractiveActionCardHtml(raw)) {
+        if (origFrame) patchPassiveFrameSrcdoc(origFrame, raw, embed);
+        if (embed.getAttribute("data-cd-embed-ready") !== "1") embed.setAttribute("data-cd-embed-ready", "1");
+        continue;
+      }
       const embedSigHash = getEmbedSigHash(cid, raw);
       if (embedSigHash && hasHandledKey(embedSigHash)) {
         embed._cdForceHidden = true;
@@ -3982,6 +4015,7 @@
       if (frame) {
         registerEmbedFrame(frame, embed);
         patchCardFrameSrcdoc(frame, raw, embed, afterAnswer);
+        if (embed.getAttribute("data-cd-embed-ready") !== "1") embed.setAttribute("data-cd-embed-ready", "1");
         if (!frame._cdAlignBound) {
           frame._cdAlignBound = true;
           frame.addEventListener("load", () => {
@@ -4019,6 +4053,54 @@
     }
   };
 
+  const patchPassiveFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed) => {
+    if (!frame || frame.nodeType !== 1) return;
+    const themeMode = getEmbedThemeMode();
+    const expectedTag = 'id="cd-embed-scheme-v1" data-cd-embed-theme="' + themeMode + '"';
+    let curFrameRaw = "";
+    try {
+      curFrameRaw = frame.srcdoc || frame.getAttribute("srcdoc") || "";
+    } catch {}
+    if (curFrameRaw && curFrameRaw.indexOf(expectedTag) !== -1) {
+      if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
+        ownerEmbed.setAttribute("data-cd-embed-ready", "1");
+      }
+      return;
+    }
+    const raw = explicitBaseRaw || curFrameRaw;
+    if (!raw) return;
+    const baseRaw = stripInjectedEmbedPatches(raw);
+    const styleBlock =
+      '<style id="cd-embed-scheme-v1" data-cd-embed-theme="' +
+      themeMode +
+      '">:root{color-scheme:' +
+      (themeMode === "light" ? "light" : "dark") +
+      "!important;}</style>";
+    const needAutoResize = baseRaw.indexOf("RESIZE") === -1;
+    const resizeScript = needAutoResize
+      ? '<script id="cd-embed-resize-v1">(function(){function r(){if(!document.body)return;var b=document.body.getBoundingClientRect?Math.ceil(document.body.getBoundingClientRect().height):0;var h=Math.max(b,Math.ceil(document.body.scrollHeight||0),Math.ceil(document.body.offsetHeight||0));if(h>=24){try{window.parent.postMessage({type:"RESIZE",height:h},"*");}catch(e){}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",r);else r();if(typeof ResizeObserver==="function"&&document.body){try{new ResizeObserver(r).observe(document.body);}catch(e){}}window.setTimeout(r,30);})();<' +
+        "/script>"
+      : "";
+    const closeHead = baseRaw.indexOf("</head>");
+    let patched =
+      closeHead !== -1
+        ? baseRaw.slice(0, closeHead) + styleBlock + baseRaw.slice(closeHead)
+        : styleBlock + baseRaw;
+    if (resizeScript) {
+      const closeBody = patched.lastIndexOf("</body>");
+      patched =
+        closeBody !== -1
+          ? patched.slice(0, closeBody) + resizeScript + patched.slice(closeBody)
+          : patched + resizeScript;
+    }
+    try {
+      frame.srcdoc = patched;
+    } catch {}
+    if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
+      ownerEmbed.setAttribute("data-cd-embed-ready", "1");
+    }
+  };
+
   const patchCardFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed, afterAnswer) => {
     if (!frame || frame.nodeType !== 1) return;
     let curFrameRaw = "";
@@ -4030,6 +4112,9 @@
       curFrameRaw.indexOf('data-cd-align-rev="7"') !== -1 &&
       (!afterAnswer || curFrameRaw.indexOf('data-cd-after-answer","1"') !== -1)
     ) {
+      if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
+        ownerEmbed.setAttribute("data-cd-embed-ready", "1");
+      }
       return;
     }
     const raw = explicitBaseRaw || curFrameRaw;
@@ -4058,6 +4143,9 @@
     try {
       frame.srcdoc = patched;
     } catch {}
+    if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
+      ownerEmbed.setAttribute("data-cd-embed-ready", "1");
+    }
   };
 
   const normalizeClaudeCardEmbed = (embed) => {
@@ -4067,15 +4155,28 @@
       syncEmbedLifecycleForView(view, embed);
       return;
     }
+    const origFrame = embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
+    if (origFrame) {
+      registerEmbedFrame(origFrame, embed);
+      if (!origFrame._cdAlignBound) {
+        origFrame._cdAlignBound = true;
+        origFrame.addEventListener("load", () => normalizeClaudeCardEmbed(embed));
+      }
+      if (origFrame.getAttribute("src") && embed.getAttribute("data-cd-embed-ready") !== "1") {
+        embed.setAttribute("data-cd-embed-ready", "1");
+      }
+    }
     const raw = getCanonicalEmbedRaw(embed);
     if (!raw) return;
+    if (!isInteractiveActionCardHtml(raw)) {
+      if (origFrame) patchPassiveFrameSrcdoc(origFrame, raw, embed);
+      return;
+    }
     const docked =
-      !embed._cdForceHidden && isInteractiveActionCardHtml(raw) && shouldDockCardToTurnTail(embed, raw)
+      !embed._cdForceHidden && shouldDockCardToTurnTail(embed, raw)
         ? ensureDockedTailEmbed(embed)
         : null;
-    const frame =
-      (docked && docked.frame) ||
-      embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
+    const frame = (docked && docked.frame) || origFrame;
     if (!frame) return;
     const agentResp = embed.closest && embed.closest('[data-testid="agent-response"]');
     const afterAnswer = !!(agentResp && isTurnWrapUpOnlyHtml(raw) && detectPrecedingProse(agentResp, embed));
@@ -4083,11 +4184,13 @@
   };
 
   const evalEmbeds = (root) => {
+    const ownEmbed =
+      root &&
+      root.nodeType === 1 &&
+      ((root.getAttribute && root.getAttribute("data-testid") === "agent-embed" ? root : null) ||
+        (root.closest && root.closest('[data-testid="agent-embed"]')));
     const scope = root && root.querySelectorAll ? root : document;
-    const list =
-      root && root.nodeType === 1 && root.getAttribute && root.getAttribute("data-testid") === "agent-embed"
-        ? [root]
-        : scope.querySelectorAll('[data-testid="agent-embed"]');
+    const list = ownEmbed ? [ownEmbed] : scope.querySelectorAll('[data-testid="agent-embed"]');
     list.forEach((embed) => {
       normalizeClaudeCardEmbed(embed);
       const vp = embed.closest('[data-testid="autoscroll-viewport"]');
@@ -6229,6 +6332,37 @@
       }
       return { text: curClear.trim(), action: "toggled-off", activeSubGroups: [], activeSlots: [] };
     }
+    if (rawText === "__CLEAR_SUBGROUP__") {
+      let curSub = readLexicalPlainText(lexEl);
+      const prevSub = slots.get(slotKey);
+      if (prevSub) {
+        const hitSub = locateSlotBlockInText(curSub, prevSub, null, collectOtherSlotVals(slotKey));
+        if (hitSub) curSub = removeSubstringClean(curSub, hitSub);
+        slots.delete(slotKey);
+      }
+      const probeCands =
+        Array.isArray(groupCandidates) && groupCandidates.length
+          ? groupCandidates
+          : (subCardCount || 1) <= 1
+            ? candidates
+            : null;
+      if (Array.isArray(probeCands)) {
+        const otherVals = collectOtherSlotVals(slotKey);
+        for (let ci = 0; ci < probeCands.length && ci < 32; ci++) {
+          if (typeof probeCands[ci] !== "string") continue;
+          const hitC = locateSlotBlockInText(curSub, probeCands[ci].trim(), null, otherVals);
+          if (hitC) curSub = removeSubstringClean(curSub, hitC);
+        }
+      }
+      const trimmedSub = curSub.trim();
+      const selAfter = collectActiveEmbedSelection(scopeCid, safeEmbedId, trimmedSub);
+      return {
+        text: trimmedSub,
+        action: "toggled-off",
+        activeSubGroups: selAfter.activeSubGroups,
+        activeSlots: selAfter.activeSlots
+      };
+    }
     if (!nextPrompt) return { text: "", action: "noop", activeSubGroups: [], activeSlots: [] };
     if (isDirectSend) {
       slots.clear();
@@ -6618,9 +6752,10 @@
     }
     if (!lexEl) return;
     bindCardDraftEditTracker(lexEl);
+    const isClearSub = cleanPrompt === "__CLEAR_SUBGROUP__";
     const isClearCard = data.mode === "clear-card" || cleanPrompt === "__CLEAR__";
-    const wantSend = !isClearCard && data.mode === "send";
-    const wantToggleOff = !wantSend && (data.toggleOff === true || frameEl._cdLastWasSelected === true);
+    const wantSend = !isClearCard && !isClearSub && data.mode === "send";
+    const wantToggleOff = !wantSend && (isClearSub || data.toggleOff === true || frameEl._cdLastWasSelected === true);
     const grpCandidates = Array.isArray(data.groupCandidates) ? data.groupCandidates : frameEl._cdLastGroupCandidates;
     frameEl._cdLastWasSelected = false;
     frameEl._cdLastGroupCandidates = null;
@@ -6631,7 +6766,7 @@
           cid,
           embedId,
           subGroup,
-          isClearCard ? "__CLEAR__" : cleanPrompt,
+          isClearCard ? "__CLEAR__" : isClearSub ? "__CLEAR_SUBGROUP__" : cleanPrompt,
           data.candidates,
           subCount,
           wantSend,
@@ -6797,6 +6932,11 @@
     }
     const msgType = typeof data.type === "string" ? data.type : "";
     if (EMBED_CONTROL_TYPES.has(msgType)) return;
+    const hasExplicitTextField =
+      typeof data.text === "string" ||
+      typeof data.prompt === "string" ||
+      typeof data.command === "string" ||
+      typeof data.value === "string";
     const rawPayloadText =
       typeof data.text === "string"
         ? data.text
@@ -6807,9 +6947,16 @@
             : typeof data.value === "string"
               ? data.value
               : "";
-    if (!/\S/.test(rawPayloadText) || rawPayloadText.length > 65536) return;
+    if (rawPayloadText.length > 65536) return;
     const frameEl = resolveEmbedFrame(ev.source);
     if (!frameEl) return;
+    const isEmptyClearSignal =
+      hasExplicitTextField &&
+      !/\S/.test(rawPayloadText) &&
+      data.mode !== "send" &&
+      data.mode !== "new-conversation" &&
+      (EMBED_ACTION_TYPE_RE.test(msgType) || data.mode === "clear-card" || data.toggleOff === true || data.replace === true);
+    if (!/\S/.test(rawPayloadText) && !isEmptyClearSignal) return;
     const isRecognizedAction =
       EMBED_ACTION_TYPE_RE.test(msgType) ||
       data.mode === "send" ||
@@ -6820,7 +6967,7 @@
       data.replace === true ||
       Array.isArray(data.candidates);
     if (!isRecognizedAction) return;
-    executeEmbedComposerAction(frameEl, ev.source, data, rawPayloadText);
+    executeEmbedComposerAction(frameEl, ev.source, data, isEmptyClearSignal ? "__CLEAR_SUBGROUP__" : rawPayloadText);
   };
 
   const onPageHideFlush = () => flushAllPatchedEditors();
@@ -7648,7 +7795,7 @@
     }
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating","data-cd-has-tail-slot"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating","data-cd-has-tail-slot","data-cd-embed-ready"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -9202,7 +9349,7 @@
             queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
           }
         } else if (attr === "srcdoc" && tgt && tgt.nodeType === 1 && tgt.tagName === "IFRAME") {
-          if (_bus.evalEmbed) _bus.evalEmbed(tgt);
+          if (_bus.evalEmbed) _bus.evalEmbed((tgt.closest && tgt.closest('[data-testid="agent-embed"]')) || tgt.parentElement || tgt);
         } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
           layoutChanged = true;
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
@@ -9240,8 +9387,8 @@
         if (_bus.evalEmbed) {
           const mdTid = node.getAttribute("data-testid") || "";
           if (mdTid === "agent-embed" || mdTid === "agent-embed-iframe" || mdTid === "artifact-dynamic-ui-iframe") {
-            _bus.evalEmbed(mdTid === "agent-embed" ? node : node.parentElement || node);
-          } else if (node.tagName === "IFRAME" || (node.firstElementChild && node.getElementsByTagName("iframe").length > 0)) {
+            _bus.evalEmbed(mdTid === "agent-embed" ? node : (node.closest && node.closest('[data-testid="agent-embed"]')) || node.parentElement || node);
+          } else if (node.tagName === "IFRAME" || (node.firstElementChild && (node.getElementsByTagName("iframe").length > 0 || node.querySelector('[data-testid="agent-embed"]')))) {
             const emb = node.closest ? node.closest('[data-testid="agent-embed"]') : null;
             if (emb) _bus.evalEmbed(emb);
             else if (node.querySelectorAll) {

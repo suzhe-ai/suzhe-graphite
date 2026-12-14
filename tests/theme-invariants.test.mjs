@@ -662,6 +662,10 @@ test("completed-turn Thinking placeholder veto, sidebar spinner wakeup bridge, a
   assert.match(js, /hasSettledIdleComposer/);
   assert.match(js, /armInstantWatch/);
   assert.match(js, /if \(\(changedSpin \|\| document\.querySelector\("\[data-cd-instant-loading\]"\)\) && _bus\.statusKick\)/);
+  assert.match(js, /patchPassiveFrameSrcdoc/);
+  assert.match(js, /cd-embed-scheme-v1/);
+  assert.match(js, /__CLEAR_SUBGROUP__/);
+  assert.match(css, /\[data-testid="agent-embed"\]:not\(\[data-cd-embed-ready="1"\]\) iframe\[data-testid="agent-embed-iframe"\]:not\(\[src\]\)/);
 });
 
 

@@ -4,6 +4,17 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.4] - 2026-12-13
+
+彻底根治流式或后台定时巡检异步挂载 `<agent-embed>` 卡片时**被压缩成一条 `24px` 高 `#121212` 黑色横条**的问题：修复 `srcdoc` 属性异步到达 `<iframe>` 时的向上宿主容器寻址与前置 `load` 绑定，新增未就绪子帧 `0px` 透明遮蔽与全类型 `<agent-embed>`（含纯展示组件）的深浅 `color-scheme` 及 `RESIZE` 高度兜底同步，并补齐二次点击传空字符串（`text: ""`）的单题退回清空兼容。
+
+### 修复
+- **异步读盘挂载 `srcdoc` 的 `<agent-embed>` 卡片被压成 `24px` `#121212` 黑色横条（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 修复客户端先挂载 `height: 24px` 空 `<iframe>`、异步读盘后再更新 `srcdoc` 属性时，`70-tooltip-and-observer.js` 将 `<iframe>` 自身传入 `evalEmbeds` 而 `evalEmbeds` 仅检查根节点是否为 `data-testid="agent-embed"` 导致漏掉补丁注入的问题：现统一通过 `closest('[data-testid="agent-embed"]')` 向上定位宿主并在空帧阶段前置绑定 `load` 监听，确保异步 `srcdoc` 到达瞬间 100% 完成深浅色系与自适应高度注入。
+  - 在 `00-base-and-settings.css` 对尚未完成补丁就绪（`:not([data-cd-embed-ready="1"])`）的 `srcdoc` 子帧维持 `0px` 透明遮蔽，彻底消除异步读盘窗口期的 `24px` `#121212` 黑底闪现；新增 `patchPassiveFrameSrcdoc`（`cd-embed-scheme-v1` + `cd-embed-resize-v1`）为非交互类纯展示 `<agent-embed>` 组件同步补齐 `:root { color-scheme }` 与自动高度撑开。
+- **决策卡二次点击发送空字符串 `text: ""` 时未能撤回输入框已填段落（`src/js/30-layout-fixes.js`）**：
+  - 在 `onEmbedFillMessage` 与 `computeMultiCardComposerFill` 中识别显式空文本清除信号（`__CLEAR_SUBGROUP__`），支持采用 `fillComposer('')` 清空协议的卡片再次单击已选项时精准撤回该题草稿并恢复初始状态。
+
 ## [1.7.3] - 2026-12-13
 
 彻底消除提问卡片点击「暂不改动 / 维持现状」等**零工具快速结项场景下回合已结束（`just now`）但底部仍残留 `Thinking`（`思考中`）状态行**的问题：引入完结工具栏与空闲输入框双重硬拦截、打通左侧会话栏加载转圈卸载对主状态机的即时联动唤醒，并在瞬时占位行挂载期间加入轻量自愈巡检（空闲态零定时器开销）。
@@ -551,6 +562,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1

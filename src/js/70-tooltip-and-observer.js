@@ -240,7 +240,7 @@
             queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
           }
         } else if (attr === "srcdoc" && tgt && tgt.nodeType === 1 && tgt.tagName === "IFRAME") {
-          if (_bus.evalEmbed) _bus.evalEmbed(tgt);
+          if (_bus.evalEmbed) _bus.evalEmbed((tgt.closest && tgt.closest('[data-testid="agent-embed"]')) || tgt.parentElement || tgt);
         } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
           layoutChanged = true;
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
@@ -278,8 +278,8 @@
         if (_bus.evalEmbed) {
           const mdTid = node.getAttribute("data-testid") || "";
           if (mdTid === "agent-embed" || mdTid === "agent-embed-iframe" || mdTid === "artifact-dynamic-ui-iframe") {
-            _bus.evalEmbed(mdTid === "agent-embed" ? node : node.parentElement || node);
-          } else if (node.tagName === "IFRAME" || (node.firstElementChild && node.getElementsByTagName("iframe").length > 0)) {
+            _bus.evalEmbed(mdTid === "agent-embed" ? node : (node.closest && node.closest('[data-testid="agent-embed"]')) || node.parentElement || node);
+          } else if (node.tagName === "IFRAME" || (node.firstElementChild && (node.getElementsByTagName("iframe").length > 0 || node.querySelector('[data-testid="agent-embed"]')))) {
             const emb = node.closest ? node.closest('[data-testid="agent-embed"]') : null;
             if (emb) _bus.evalEmbed(emb);
             else if (node.querySelectorAll) {

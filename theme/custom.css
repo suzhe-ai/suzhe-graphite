@@ -317,8 +317,9 @@ html:is(#cd#cd#cd#cd, *) body:not(.dark) :is(.cd-turn-tail-embed, .cd-turn-tail-
   color-scheme: light !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > iframe[data-testid="agent-embed-iframe"]:not([srcdoc]):not([src]),
-html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > iframe[data-testid="agent-embed-iframe"][srcdoc=""],
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] iframe[data-testid="agent-embed-iframe"]:not([srcdoc]):not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] iframe[data-testid="agent-embed-iframe"][srcdoc=""],
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"]:not([data-cd-embed-ready="1"]) iframe[data-testid="agent-embed-iframe"]:not([src]),
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-iframe:not([srcdoc]):not([src]),
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-iframe[srcdoc=""] {
   height: 0 !important;

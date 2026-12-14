@@ -5,6 +5,17 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.4] - 2026-12-13
+
+Permanently eliminates the **`24px` `#121212` black bar** on live-streamed and background-scheduled `<agent-embed>` cards whose `srcdoc` attribute arrives asynchronously after initial `<iframe>` mount: fixes upward `closest('[data-testid="agent-embed"]')` resolution on `<iframe>` `srcdoc` mutations, adds pre-hydration `0px` shielding (`data-cd-embed-ready="1"`), extends automatic `:root { color-scheme }` and `RESIZE` synchronization to passive display widgets (`patchPassiveFrameSrcdoc`), and supports empty-string (`text: ""`) toggle-off signals (`__CLEAR_SUBGROUP__`).
+
+### Fixed
+- **Asynchronously hydrated `srcdoc` `<agent-embed>` cards crushed into a `24px` `#121212` black strip (`src/css/00-base-and-settings.css`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - When Antigravity mounts an `<agent-embed>` with an initially empty `height: 24px` `<iframe>` and writes `srcdoc` asynchronously after reading the local HTML file from disk, `rootObserver` (`attr === "srcdoc"`) previously passed the `<iframe data-testid="agent-embed-iframe">` element to `evalEmbeds`, which checked only whether the root itself had `data-testid="agent-embed"` and queried `iframe.querySelectorAll(...)` (`0` matches), leaving the subdocument unpatched without `:root { color-scheme: dark }` (triggering Blink's `#121212` cross-scheme backdrop) or `RESIZE` height reporting. Both `70-tooltip-and-observer.js` and `evalEmbeds` now resolve `closest('[data-testid="agent-embed"]')` upward and bind `load` listeners prior to empty-`srcdoc` early exits.
+  - Added pre-ready `0px` shielding (`[data-testid="agent-embed"]:not([data-cd-embed-ready="1"]) iframe[data-testid="agent-embed-iframe"]:not([src])`) so disk-read latency never flashes an unpatched `24px` box, and added `patchPassiveFrameSrcdoc` (`cd-embed-scheme-v1` + `cd-embed-resize-v1`) so non-action read-only `<agent-embed>` widgets also inherit host `color-scheme` parity and auto-height reporting.
+- **Empty-string `text: ""` toggle-off messages ignored on decision cards (`src/js/30-layout-fixes.js`)**:
+  - Updated `onEmbedFillMessage` and `computeMultiCardComposerFill` (`__CLEAR_SUBGROUP__`) so cards that dispatch `{ type: "cd-fill-composer", text: "", replace: true }` when re-clicking an active option cleanly remove that question's block from the composer.
+
 ## [1.7.3] - 2026-12-13
 
 Eliminates the **stuck `Thinking` (`[data-cd-instant-loading]`) status row beneath completed turns (`just now`)** after zero-tool fast completions (such as selecting a `"no changes / keep current state"` option on an `ask_question` card) by pairing completed-turn toolbar & settled-idle composer vetoes with a sidebar-spinner wakeup bridge and an on-demand self-healing watchdog (zero idle timer overhead).
@@ -554,6 +565,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.0...v1.7.1
