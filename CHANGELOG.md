@@ -5,6 +5,18 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.5] - 2026-12-14
+
+Root-causes and eliminates the remaining **`717px × 24px` `#121212` collapsed `<agent-embed>` bar** under React reconciliation, background tab wakeups, and multi-turn patrol streams (`--cd-embed-h` CSS custom-property height authority + `body.dark { color-scheme: dark }` parity + legacy cleanup draining in `daemon.mjs`), and restores **two-way Lexical composer editing (`Ctrl+A` clear, single-item delete, and instant card re-selection)** across Antigravity `2.40.0` batch decision cards.
+
+### Fixed
+- **React re-render `height: 24px` resets, `body.dark` `#121212` cross-scheme backdrop, and premature ready-flag exposure (`src/css/00-base-and-settings.css`, `src/css/40-typography-and-markdown.css`, `src/js/30-layout-fixes.js`, `scripts/daemon.mjs`, `tests/theme-invariants.test.mjs`)**:
+  - Replaced premature pre-measurement `data-cd-embed-ready="1"` toggling and overwrite-prone inline `frame.style.height` writes with a dedicated parent-owned `--cd-embed-h` CSS custom property (`[data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe { height: var(--cd-embed-h) !important; }`) fed by dedicated `cd-embed-size` / `cd-embed-ping-size` messages (with 8-char FNV-1a `sig` fallback, `IntersectionObserver` viewport wakeup, and direct `contentDocument` measurement fallback), ensuring React's inline `style={{ height: 24 }}` re-renders can never crush a live card back to `24px`.
+  - Locked `body.dark { color-scheme: dark !important; }` in `40-typography-and-markdown.css` alongside universal `iframe` `color-scheme` inheritance so Blink never paints an opaque `#121212` (`rgb(18, 18, 18)`) canvas when `<html>` lacks `color-scheme: dark`, guarded `d.hasFollowingTurn` with `!isDecisionCardDom()` so persistent patrol decision cards survive subsequent turns, unified `EMBED_ALIGN_REV` across style injection and `srcdoc` patch guards, and updated `daemon.mjs` to drain legacy `window.__ag_cleanup_fns` listeners/intervals on hot-inject.
+- **Lexical composer `Ctrl+A` clear resurrection, single-item deletion desync, and blocked re-selection on batch decision cards (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Hooked Lexical's native `ed.registerUpdateListener` (`0ms` zero-throttle flush on deletions) in `bindCardDraftEditTracker` and added `wRoot.selectEnd()` (removing `skip-dom-selection`) inside `mutateLexicalViaUpdate`: pressing `Ctrl+A` + `Backspace`/`Delete` or `Ctrl+X` inside the composer (which Lexical handles via `editor.update()` without dispatching DOM `input` events) now immediately clears `cardComposerDraftsByCid` / `composerCardSlotsByCid` and records `_cdUserClearedDraftCid`, preventing `maybeRestoreCardDraftForView` from resurrecting deleted drafts when `[data-testid="send-button"]` swaps back to `[data-testid="voice-start-button"]`.
+  - Extended `cd-embed-lifecycle-v1` (`EMBED_ALIGN_REV = "9"`) to resolve `data-header` + `data-val` batch cards (`getBoxHeader` / `getOptPrompt`) and take over option clicks, `#recAll` bulk-recommend actions (`mode: "fill-batch-slots"` across independent `sc0..scN` slots), and per-card `.custom-row` inputs in capture phase so the live Lexical composer remains the single source of truth—deleting one item in the composer un-highlights only that option in `0ms`, clearing all items un-highlights the entire card, and clicking any previously deleted or active option immediately re-selects cleanly.
+
 ## [1.7.4] - 2026-12-13
 
 Permanently eliminates the **`24px` `#121212` black bar** on live-streamed and background-scheduled `<agent-embed>` cards whose `srcdoc` attribute arrives asynchronously after initial `<iframe>` mount: fixes upward `closest('[data-testid="agent-embed"]')` resolution on `<iframe>` `srcdoc` mutations, adds pre-hydration `0px` shielding (`data-cd-embed-ready="1"`), extends automatic `:root { color-scheme }` and `RESIZE` synchronization to passive display widgets (`patchPassiveFrameSrcdoc`), and supports empty-string (`text: ""`) toggle-off signals (`__CLEAR_SUBGROUP__`).
@@ -565,6 +577,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2

@@ -4,6 +4,18 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.5] - 2026-12-14
+
+从底层根治 React 重渲染、后台窗口唤醒与多轮定时巡检场景下 `<agent-embed>` 卡片偶发被压回 **`717px × 24px` `#121212` 黑色横条**的剩余根因（父容器 `--cd-embed-h` CSS 变量权威高度锁死 + `body.dark` 色系对齐 + `daemon.mjs` 旧版残留回调排空），并全面修复 Antigravity `2.40.0` 下 Lexical 对话输入框 **`Ctrl+A` 全选删不掉（自动回弹）、单删某条不同步及批量决策卡删后无法重新点选**的问题。
+
+### 修复
+- **React 重渲染回写 `height: 24px`、`body.dark` 跨色系 `#121212` 黑底与过早放行未量高子帧（`src/css/00-base-and-settings.css`、`src/css/40-typography-and-markdown.css`、`src/js/30-layout-fixes.js`、`scripts/daemon.mjs`、`tests/theme-invariants.test.mjs`）**：
+  - 移除水合测量前过早标记 `data-cd-embed-ready="1"` 的逻辑，改由宿主容器维护 `--cd-embed-h` CSS 自定义属性（`[data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe { height: var(--cd-embed-h) !important; }`），配合专属 `cd-embed-size` / `cd-embed-ping-size` 双向握手（带 8 位 FNV-1a `sig` 兜底、`IntersectionObserver` 视口唤醒与同源 `contentDocument` 直量回退），彻底免疫 React 调和重绘把 `iframe.style.height` 重置回 `24px`。
+  - 在 `40-typography-and-markdown.css` 显式锁死 `body.dark { color-scheme: dark !important; }` 与全量 `iframe` `color-scheme` 对齐，根除 `<html>` 缺少 `color-scheme` 时 Blink 强制垫出的 `#121212`（`rgb(18, 18, 18)`）系统暗色底；为 `d.hasFollowingTurn` 补齐 `!isDecisionCardDom()` 守卫避免常驻巡检卡跨轮误收起；统一 `EMBED_ALIGN_REV` 常量防止样式版本与补丁检测失配；并在 `daemon.mjs` 热注入时自动排空旧版 `window.__ag_cleanup_fns` 残留监听与定时器。
+- **Lexical 输入框 `Ctrl+A` 全选清空回弹、无法单删其中一条及删后禁止重新点选（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 在 `mutateLexicalViaUpdate` 内补齐 `wRoot.selectEnd()`（移除 `skip-dom-selection`）以确保程序写入段落后选区挂载完整；在 `bindCardDraftEditTracker` 直接挂载 Lexical 原生 `ed.registerUpdateListener`（删除缩短 `0ms` 零节流直通）：当用户在输入框按 `Ctrl+A` + `Backspace`/`Delete` 或 `Ctrl+X`（Lexical 内部走 `editor.update()` 不派发原生 DOM `input` 事件）清空内容时，即刻清除 `cardComposerDraftsByCid` / `composerCardSlotsByCid` 并记录 `_cdUserClearedDraftCid`，杜绝发送按钮切回语音按钮触发 `scan()` → `maybeRestoreCardDraftForView()` 把已删草稿重新塞回输入框。
+  - 升级 `cd-embed-lifecycle-v1`（`EMBED_ALIGN_REV = "9"`）原生解析 `data-header` + `data-val` 批量决策卡（`getBoxHeader` / `getOptPrompt`），并在捕获阶段统一接管卡片选项点击、`#recAll` 一键全选推荐项（`mode: "fill-batch-slots"` 拆分为独立 `sc0..scN` 槽位）及各子题 `.custom-row` 自定义填入，彻底取代与手动编辑脱节的卡片私有闭包——输入框单删某条时卡片对应项 `0ms` 自动灭灯，全删后整卡灭灯，点击任意原项或新项立即重新选中且绝不带回已删旧条目。
+
 ## [1.7.4] - 2026-12-13
 
 彻底根治流式或后台定时巡检异步挂载 `<agent-embed>` 卡片时**被压缩成一条 `24px` 高 `#121212` 黑色横条**的问题：修复 `srcdoc` 属性异步到达 `<iframe>` 时的向上宿主容器寻址与前置 `load` 绑定，新增未就绪子帧 `0px` 透明遮蔽与全类型 `<agent-embed>`（含纯展示组件）的深浅 `color-scheme` 及 `RESIZE` 高度兜底同步，并补齐二次点击传空字符串（`text: ""`）的单题退回清空兼容。
@@ -562,6 +574,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.1...v1.7.2

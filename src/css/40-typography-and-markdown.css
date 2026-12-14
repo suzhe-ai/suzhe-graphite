@@ -305,6 +305,7 @@ html:is(#cd#cd#cd, *) body.dark {
   --cd-shadow-dialog: var(--cd-highlight-top), 0 20px 56px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.3);
   --font-sans: var(--cd-sans) !important;
   --font-mono: var(--cd-mono) !important;
+  color-scheme: dark !important;
 }
 
 /* ---------- 1. Windows 1080p 1x ClearType root fix & serif-hijack override ---------- */

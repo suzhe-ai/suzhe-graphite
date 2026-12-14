@@ -606,7 +606,8 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /data-cd-align-rev="7"/);
+  assert.match(js, /const EMBED_ALIGN_REV = "9";/);
+  assert.doesNotMatch(js, /data-cd-align-rev="\d+"/);
   assert.match(js, /"srcdoc"/);
   assert.match(js, /EMBED_ACTION_TYPE_RE/);
   assert.match(js, /executeEmbedComposerAction/);
@@ -666,6 +667,14 @@ test("completed-turn Thinking placeholder veto, sidebar spinner wakeup bridge, a
   assert.match(js, /cd-embed-scheme-v1/);
   assert.match(js, /__CLEAR_SUBGROUP__/);
   assert.match(css, /\[data-testid="agent-embed"\]:not\(\[data-cd-embed-ready="1"\]\) iframe\[data-testid="agent-embed-iframe"\]:not\(\[src\]\)/);
+  assert.match(css, /\[data-testid="agent-embed"\]\[data-cd-embed-sized="1"\]\[data-cd-embed-ready="1"\] iframe\[data-testid="agent-embed-iframe"\]:not\(\[src\]\)[\s\S]*?height:\s*var\(--cd-embed-h\)\s*!important/);
+  assert.match(js, /applyEmbedMeasuredHeight/);
+  assert.match(js, /cd-embed-size/);
+  assert.match(js, /cd-embed-ping-size/);
+  assert.match(js, /if\(d\.hasFollowingTurn&&!isDecisionCardDom\(\)\)/);
+  assert.match(js, /handleUserComposerMutation/);
+  assert.match(js, /fill-batch-slots/);
+  assert.match(js, /wRoot\.selectEnd\(\)/);
 });
 
 

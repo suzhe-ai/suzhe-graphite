@@ -137,6 +137,14 @@ const buildCleanupExpression = () => `(() => {
   if (typeof window.__cdSelfClean === "function") {
     try { window.__cdSelfClean(); } catch {}
   }
+  if (Array.isArray(window.__ag_cleanup_fns)) {
+    while (window.__ag_cleanup_fns.length) {
+      const fn = window.__ag_cleanup_fns.pop();
+      if (typeof fn === "function") {
+        try { fn(); } catch {}
+      }
+    }
+  }
   if (Array.isArray(window.__suzheGraphiteCleanups)) {
     while (window.__suzheGraphiteCleanups.length) {
       const fn = window.__suzheGraphiteCleanups.pop();
@@ -236,6 +244,30 @@ ${bundle.js}
   if (typeof window.__ag_mql_cleanup === "function") {
     try { window.__ag_mql_cleanup(); } catch {}
     window.__ag_mql_cleanup = null;
+  }
+  if (window.__ag_tt_guard_interval) {
+    try { clearInterval(window.__ag_tt_guard_interval); } catch {}
+    window.__ag_tt_guard_interval = null;
+  }
+  if (window.__ag_mode_obs_timer) {
+    try { clearTimeout(window.__ag_mode_obs_timer); } catch {}
+    window.__ag_mode_obs_timer = null;
+  }
+  if (window.__ag_mode_obs_raf) {
+    try { cancelAnimationFrame(window.__ag_mode_obs_raf); } catch {}
+    window.__ag_mode_obs_raf = null;
+  }
+  if (window.__ag_sidecar_req_handler) {
+    try { window.removeEventListener("message", window.__ag_sidecar_req_handler); } catch {}
+    window.__ag_sidecar_req_handler = null;
+  }
+  if (Array.isArray(window.__ag_cleanup_fns)) {
+    while (window.__ag_cleanup_fns.length) {
+      const fn = window.__ag_cleanup_fns.pop();
+      if (typeof fn === "function") {
+        try { fn(); } catch {}
+      }
+    }
   }
   const root = document.documentElement;
   if (root) {

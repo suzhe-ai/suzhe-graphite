@@ -309,26 +309,38 @@ html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="agent-embed"], [data-
   color-scheme: light !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark :is(.cd-turn-tail-embed, .cd-turn-tail-iframe) {
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="agent-embed"] iframe, .cd-turn-tail-embed, .cd-turn-tail-iframe, .cd-turn-tail-embed iframe) {
   color-scheme: dark !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body:not(.dark) :is(.cd-turn-tail-embed, .cd-turn-tail-iframe) {
+html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="agent-embed"] iframe, .cd-turn-tail-embed, .cd-turn-tail-iframe, .cd-turn-tail-embed iframe) {
   color-scheme: light !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] iframe[data-testid="agent-embed-iframe"]:not([srcdoc]):not([src]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] iframe[data-testid="agent-embed-iframe"][srcdoc=""],
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"]:not([data-cd-embed-ready="1"]) iframe[data-testid="agent-embed-iframe"]:not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"]:not([data-cd-embed-ready="1"]) iframe[data-testid="artifact-dynamic-ui-iframe"]:not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"]:not([data-cd-embed-ready="1"]) iframe:not([src]),
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-iframe:not([srcdoc]):not([src]),
-html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-iframe[srcdoc=""] {
+html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-iframe[srcdoc=""],
+html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed:not([data-cd-embed-ready="1"]) .cd-turn-tail-iframe:not([src]) {
   height: 0 !important;
   min-height: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   opacity: 0 !important;
+  overflow: hidden !important;
   pointer-events: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe[data-testid="agent-embed-iframe"]:not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe[data-testid="artifact-dynamic-ui-iframe"]:not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe:not([src]),
+html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-sized="1"][data-cd-embed-ready="1"] .cd-turn-tail-iframe:not([src]) {
+  height: var(--cd-embed-h) !important;
+  min-height: var(--cd-embed-h) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-docked="1"],
