@@ -2211,7 +2211,7 @@
       let modelWrap = null;
       for (let i = 0; i < leftGrp.children.length; i++) {
         const ch = leftGrp.children[i];
-        if (!addBtn && ch.tagName === "BUTTON") addBtn = ch;
+        if (!addBtn && (ch.tagName === "BUTTON" || ch.getAttribute("data-testid") === "chat-composer-attach-wrapper" || (ch.querySelector && ch.querySelector('[data-testid="add-context-button"], [data-testid="chat-composer-attach"]')))) addBtn = ch;
         if (!modelWrap && (ch.getAttribute("data-testid") === "model-selector-trigger" || ch.querySelector('[data-testid="model-selector-trigger"]'))) {
           modelWrap = ch;
         }
@@ -4876,7 +4876,7 @@
   };
 
   const EXP_RAIL_SEL = '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]';
-  const HOVER_CARD_TITLE_SEL = '[data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"]';
+  const HOVER_CARD_TITLE_SEL = '[data-testid="sidebar-agent-hover-card"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-option-hover-card"]';
   const ASK_PRIMARY_RE = /\(Recommended\)|（推荐）|\bRecommended\b|已完成登录|已登录|继续执行|Continue/i;
 
   const isPositionerNode = (el) => {

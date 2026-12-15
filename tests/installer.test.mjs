@@ -618,3 +618,33 @@ test("installer disables official seasonal snow animation by default, respects m
     assert.equal(afterUninstall["jetski.typeface"], "google-sans");
   });
 });
+
+test("launch-antigravity.mjs --dry-run preserves saved proxy flags, appends loopback CDP args, and copies into runtimeDir", async () => {
+  const launcherScript = path.join(repoRoot, "scripts", "launch-antigravity.mjs");
+  await withSandbox(async ({ home }) => {
+    runNode(installScript, ["--home", home]);
+    const runtimeLauncher = path.join(home, ".gemini", "antigravity", "graphite", "launch-antigravity.mjs");
+    assert.equal(fs.existsSync(runtimeLauncher), true);
+
+    const profilePath = path.join(home, ".gemini", "antigravity", "graphite", "launch-profile.json");
+    const fakeExe = path.join(home, "FakeAntigravity.exe");
+    fs.writeFileSync(fakeExe, "stub");
+    fs.writeFileSync(
+      profilePath,
+      JSON.stringify({
+        exePath: fakeExe,
+        proxyArgs: ["--proxy-server=http://127.0.0.1:10793", "--proxy-bypass-list=localhost;127.0.0.1;<local>", "--unsafe-secret=123"]
+      })
+    );
+
+    const stdout = runNode(launcherScript, ["--home", home, "--dry-run"]);
+    const plan = JSON.parse(stdout);
+    assert.equal(plan.exePath, fakeExe);
+    assert.deepEqual(plan.args, [
+      "--proxy-server=http://127.0.0.1:10793",
+      "--proxy-bypass-list=localhost;127.0.0.1;<local>",
+      "--remote-debugging-port=0",
+      "--remote-debugging-address=127.0.0.1"
+    ]);
+  });
+});

@@ -53,7 +53,7 @@ const MSG = isZh
       dryRun: "[graphite] 演练模式：未写入任何文件。",
       doneLive: "[graphite] 安装完成。自研守护进程已实时热注入生效，无需重启。",
       doneFirstBoot:
-        "[graphite] 安装完成。自研后台守护进程与快捷方式已就绪；首次裸机安装请从开始菜单/桌面重开一次 Antigravity 以启用本地回环注入（后续升级均免重启热生效）。",
+        "[graphite] 安装完成。自研后台守护进程与快捷方式已就绪；若客户端当前未带回环参数（如刚完成官方应用内更新），重开一次 Antigravity 或运行 node scripts/launch-antigravity.mjs --restart 即可立即生效（后续官方更新将自动补参自愈）。",
       doneSandbox: "[graphite] 安装完成。主题文件与内置加载器已写入目标目录。",
       next: "[graphite] 后续提示:",
       s1: "  1. 在 Antigravity 打开「设置 > 外观」，选择深色主题并关闭「跟随系统」（也完整适配浅色）。",
@@ -89,7 +89,7 @@ const MSG = isZh
       dryRun: "[graphite] Dry run: no files were changed.",
       doneLive: "[graphite] Done. Standalone loader hot-injected changes immediately; no restart needed.",
       doneFirstBoot:
-        "[graphite] Done. Background loader & launcher shortcuts are ready — reopen Antigravity once so loopback DevTools activates (future updates hot-reload without restarting).",
+        "[graphite] Done. Background loader & launcher shortcuts are ready — reopen Antigravity once (or run: node scripts/launch-antigravity.mjs --restart) so loopback DevTools activates (future client updates auto-heal seamlessly).",
       doneSandbox: "[graphite] Done. Theme files and standalone loader written to target home.",
       next: "[graphite] Next steps:",
       s1: "  1. In Antigravity: Settings > Appearance, choose Dark and turn off Follow System (Light is also styled).",
@@ -151,6 +151,8 @@ const userDir = path.join(patchDir, "user");
 const runtimeDir = path.join(home, ".gemini", "antigravity", "graphite");
 const daemonSource = path.join(repoRoot, "scripts", "daemon.mjs");
 const daemonTarget = path.join(runtimeDir, "daemon.mjs");
+const launcherSource = path.join(repoRoot, "scripts", "launch-antigravity.mjs");
+const launcherTarget = path.join(runtimeDir, "launch-antigravity.mjs");
 const backupRoot = path.join(home, ".gemini", "antigravity", "theme-backups");
 const markerFile = path.join(userDir, ".graphite.json");
 const promptSource = path.join(repoRoot, promptRel);
@@ -272,6 +274,9 @@ const hasDaemonSource = fs.existsSync(daemonSource);
 if (hasDaemonSource) {
   fs.copyFileSync(daemonSource, daemonTarget);
 }
+if (fs.existsSync(launcherSource)) {
+  fs.copyFileSync(launcherSource, launcherTarget);
+}
 
 let hadLegacyWinStartup = false;
 const patchedShortcuts = [];
@@ -312,6 +317,17 @@ const provisionHostRuntime = () => {
       ].join("\r\n");
       try {
         fs.writeFileSync(vbsPath, vbsBody, "utf8");
+      } catch {}
+    }
+    if (fs.existsSync(launcherTarget)) {
+      const restartCmdPath = path.join(runtimeDir, "Restart-Antigravity-Graphite.cmd");
+      const restartCmdBody = [
+        "@echo off",
+        `"${process.execPath}" "${launcherTarget}" --restart`,
+        ""
+      ].join("\r\n");
+      try {
+        fs.writeFileSync(restartCmdPath, restartCmdBody, "utf8");
       } catch {}
     }
 

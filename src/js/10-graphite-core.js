@@ -19,6 +19,16 @@
           continue;
         } catch {}
       }
+      if (selector && selector.includes(".md-bubble-trim") && (selector.includes(":first-child >") || selector.includes(":last-child >"))) {
+        try {
+          const safeSel = selector.includes(":first-child")
+            ? ".md-bubble-trim [data-markdown-root] > :first-child, .md-bubble-trim [data-markdown-root] > pre > :first-child, .md-bubble-trim [data-markdown-root] > blockquote > :first-child"
+            : ".md-bubble-trim [data-markdown-root] > :last-child, .md-bubble-trim [data-markdown-root] > pre > :last-child, .md-bubble-trim [data-markdown-root] > blockquote > :last-child, .md-bubble-trim [data-markdown-root] > details[open] > :last-child";
+          container.insertRule(`${safeSel} { ${rule.style.cssText} }`, i + 1);
+          container.deleteRule(i);
+          continue;
+        } catch {}
+      }
       if (selector && selector.includes('div:has(> [data-lexical-editor="true"])')) {
         try {
           const nextSel = selector.split('div:has(> [data-lexical-editor="true"])').join('[data-cd-comp-editor="1"]');

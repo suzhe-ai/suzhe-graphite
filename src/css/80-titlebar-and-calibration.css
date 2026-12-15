@@ -452,6 +452,7 @@ html:is(#cd#cd#cd#cd, *) body .bg-sidebar > .shrink-0.flex.items-center:first-ch
 
 html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.left-0.top-0.z-50 {
   height: 43px !important;
+  padding-top: 0 !important;
   align-items: center !important;
 }
 
@@ -480,7 +481,13 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
 html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
   top: 0 !important;
   height: 43px !important;
+  padding-top: 0 !important;
   align-items: center !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.left-0.top-0.z-50 button,
+html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 button {
+  -webkit-app-region: no-drag !important;
 }
 
 html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 {
@@ -528,12 +535,12 @@ html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-pane-unfocused] [data-testid="pan
   color: #8A867D !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] :is([data-testid="send-button"], button.agy-send-button):not(:disabled):not([aria-disabled="true"]) {
   background-color: #4A4A4A !important;
   color: #D4D4D4 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]):hover {
+html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] :is([data-testid="send-button"], button.agy-send-button):not(:disabled):not([aria-disabled="true"]):hover {
   background-color: #C6613F !important;
   color: #FFFFFF !important;
 }

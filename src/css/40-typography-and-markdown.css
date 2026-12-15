@@ -30,7 +30,7 @@ html body [role="menuitem"]:active,
 html body [role="option"]:active,
 html body [data-testid="conversation-row-sidebar"]:active,
 html body [data-testid="conversation-row-history"]:active,
-html body [data-testid="send-button"]:active,
+html body :is([data-testid="send-button"], button.agy-send-button):active,
 html body .cd-rail .cd-row:active,
 html body .cd-rail .cd-sec-hd:active,
 html body .agy-composer-footer button:active {
@@ -65,14 +65,14 @@ html:is(#cd#cd#cd#cd, *) body .agy-row-actions button {
   transform: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"],
-html:is(#cd#cd#cd#cd, *) body [data-testid="input-cancel-button"],
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="send-button"], button.agy-send-button),
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="input-cancel-button"], button.agy-stop-button),
 html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"] {
   transition: background-color 45ms var(--cd-ease), color 45ms var(--cd-ease), transform 55ms var(--cd-ease) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]):active,
-html:is(#cd#cd#cd#cd, *) body [data-testid="input-cancel-button"]:not(:disabled):not([aria-disabled="true"]):active,
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="send-button"], button.agy-send-button):not(:disabled):not([aria-disabled="true"]):active,
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="input-cancel-button"], button.agy-stop-button):not(:disabled):not([aria-disabled="true"]):active,
 html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"]:not(:disabled):not([aria-disabled="true"]):active {
   transition-duration: 0ms !important;
   transform: scale(0.97) !important;
@@ -86,8 +86,8 @@ html:is(#cd#cd#cd#cd, *) body #ag-titlebar-quota-pill {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:is(#cd#cd#cd#cd, *) body [data-testid="send-button"]:active,
-  html:is(#cd#cd#cd#cd, *) body [data-testid="input-cancel-button"]:active,
+  html:is(#cd#cd#cd#cd, *) body :is([data-testid="send-button"], button.agy-send-button):active,
+  html:is(#cd#cd#cd#cd, *) body :is([data-testid="input-cancel-button"], button.agy-stop-button):active,
   html:is(#cd#cd#cd#cd, *) body [data-testid="voice-start-button"]:active {
     transform: none !important;
   }
@@ -369,6 +369,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] samp {
 
 /* Zero backdrop-filter: blur() across all high-frequency surfaces */
 html:is(#cd#cd#cd, *) body .surface-glass,
+html:is(#cd#cd#cd, *) body .agy-selection-pill,
 html:is(#cd#cd#cd, *) body .agy-fastpick.surface-glass,
 html:is(#cd#cd#cd, *) body .quick-input-widget.surface-glass,
 html:is(#cd#cd#cd, *) body [data-testid="app-logo-menu"],
@@ -1615,7 +1616,7 @@ html:is(#cd#cd#cd, *) body.dark .settings-modal-container {
 
 html:is(#cd#cd#cd, *) body.dark [role="menu"],
 html:is(#cd#cd#cd, *) body.dark [role="listbox"],
-html:is(#cd#cd#cd, *) body.dark .animate-overview-panel {
+html:is(#cd#cd#cd, *) body.dark .animate-overview-panel:not(.bg-transparent):not([data-cards-overlay="true"]) {
   box-shadow: var(--cd-shadow-popover) !important;
 }
 

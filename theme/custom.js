@@ -219,6 +219,16 @@
           continue;
         } catch {}
       }
+      if (selector && selector.includes(".md-bubble-trim") && (selector.includes(":first-child >") || selector.includes(":last-child >"))) {
+        try {
+          const safeSel = selector.includes(":first-child")
+            ? ".md-bubble-trim [data-markdown-root] > :first-child, .md-bubble-trim [data-markdown-root] > pre > :first-child, .md-bubble-trim [data-markdown-root] > blockquote > :first-child"
+            : ".md-bubble-trim [data-markdown-root] > :last-child, .md-bubble-trim [data-markdown-root] > pre > :last-child, .md-bubble-trim [data-markdown-root] > blockquote > :last-child, .md-bubble-trim [data-markdown-root] > details[open] > :last-child";
+          container.insertRule(`${safeSel} { ${rule.style.cssText} }`, i + 1);
+          container.deleteRule(i);
+          continue;
+        } catch {}
+      }
       if (selector && selector.includes('div:has(> [data-lexical-editor="true"])')) {
         try {
           const nextSel = selector.split('div:has(> [data-lexical-editor="true"])').join('[data-cd-comp-editor="1"]');
@@ -2317,7 +2327,7 @@
   };
 
   const hasOverviewPanel = (host) => {
-    const p = host.querySelector(":scope > .animate-overview-panel");
+    const p = host.querySelector(':scope > .animate-overview-panel, [data-testid="overview-panel"]');
     return !!(p && p.offsetWidth > 0 && p.offsetHeight > 0);
   };
   const syncOverviewState = (host, state) => {
@@ -4802,7 +4812,7 @@
       let modelWrap = null;
       for (let i = 0; i < leftGrp.children.length; i++) {
         const ch = leftGrp.children[i];
-        if (!addBtn && ch.tagName === "BUTTON") addBtn = ch;
+        if (!addBtn && (ch.tagName === "BUTTON" || ch.getAttribute("data-testid") === "chat-composer-attach-wrapper" || (ch.querySelector && ch.querySelector('[data-testid="add-context-button"], [data-testid="chat-composer-attach"]')))) addBtn = ch;
         if (!modelWrap && (ch.getAttribute("data-testid") === "model-selector-trigger" || ch.querySelector('[data-testid="model-selector-trigger"]'))) {
           modelWrap = ch;
         }
@@ -7467,7 +7477,7 @@
   };
 
   const EXP_RAIL_SEL = '[data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]';
-  const HOVER_CARD_TITLE_SEL = '[data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"]';
+  const HOVER_CARD_TITLE_SEL = '[data-testid="sidebar-agent-hover-card"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-option-hover-card"]';
   const ASK_PRIMARY_RE = /\(Recommended\)|（推荐）|\bRecommended\b|已完成登录|已登录|继续执行|Continue/i;
 
   const isPositionerNode = (el) => {
@@ -9884,9 +9894,11 @@
         const tid = node.getAttribute("data-testid") || "";
         if (
           node.hasAttribute("data-hover-card-popup") ||
+          tid === "sidebar-agent-hover-card" ||
           tid === "sidebar-agent-hover-card-title" ||
           tid === "coordinator-hover-card-title" ||
           tid === "context-provider-hover-card-title" ||
+          tid === "ask-question-option-hover-card" ||
           tid === "interaction-takeover-card" ||
           tid === "battle-winner-survey" ||
           tid === "ask-question-header-text" ||
@@ -9898,7 +9910,7 @@
         } else if (
           node.firstElementChild &&
           node.querySelector(
-            '[data-hover-card-popup], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-writein"]'
+            '[data-hover-card-popup], [data-testid="sidebar-agent-hover-card"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-option-hover-card"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-writein"]'
           )
         ) {
           _bus.tagPortalCards && _bus.tagPortalCards(node);

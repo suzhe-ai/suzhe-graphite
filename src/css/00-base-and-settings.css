@@ -143,7 +143,8 @@ html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup].w-72 {
   max-width: 276px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] > [data-testid$="-hover-card"] {
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] > [data-testid$="-hover-card"],
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] [data-testid="ask-question-option-hover-card"] {
   padding: 0 !important;
   background: transparent !important;
   border: 0 !important;
@@ -1586,6 +1587,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] svg {
   background-color: transparent !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button,
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"] {
   background-color: #C6613F !important;
   color: #FFFFFF !important;
@@ -1596,24 +1598,29 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"] {
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][data-cd-paste-ready="1"] :is(*, svg, span, .google-symbols, .text-primary-foreground, .text-muted-foreground) {
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important;
   fill: currentColor !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:hover:not(:disabled):not([aria-disabled="true"]) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:hover:not(:disabled):not([aria-disabled="true"]),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: #D97757 !important;
   color: #FFFFFF !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:active:not(:disabled):not([aria-disabled="true"]) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:active:not(:disabled):not([aria-disabled="true"]),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:active:not(:disabled):not([aria-disabled="true"]) {
   background-color: #BA5B3C !important;
   transform: scale(0.97) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]),
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:disabled:not([data-cd-paste-ready="1"]),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) {
   background-color: #383838 !important;
   color: #797979 !important;
   box-shadow: none !important;
@@ -1621,12 +1628,14 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="tr
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground) {
   color: #797979 !important;
   -webkit-text-fill-color: #797979 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="input-cancel-button"] {
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) {
   background-color: #383838 !important;
   color: #F3F3F3 !important;
   border: 0 !important;
@@ -1634,15 +1643,59 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="input-cancel-button"] {
   box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="input-cancel-button"]:hover {
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button):hover {
   background-color: #444444 !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark .animate-overview-panel {
+html:is(#cd#cd#cd, *) body.dark .animate-overview-panel:not(.bg-transparent):not([data-cards-overlay="true"]),
+html:is(#cd#cd#cd, *) body.dark .animate-overview-panel:is(.bg-transparent, [data-cards-overlay="true"]) :is([data-testid="overview-panel-host-header"].bg-card, [data-testid="overview-panel-overview-card"], .bg-card.border) {
   background-color: var(--cd-canvas) !important;
   border: 1px solid #343434 !important;
   border-radius: 12px !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.42) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .animate-overview-panel:is(.bg-transparent, [data-cards-overlay="true"]) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-selection-pill {
+  border-radius: 8px !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .agy-selection-pill {
+  background-color: #2B2B2B !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  color: #F3F3F3 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.44), 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .agy-selection-pill button:hover {
+  background-color: #383838 !important;
+  color: #FFFFFF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="input-box-notification-card"] {
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="input-box-notification-card"] {
+  background-color: #262626 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="model-selector-header-refresh"], [data-testid="model-selector-refresh"], [data-testid="select-plan-refresh"], [data-testid="settings-account-refresh-button"], [data-testid="input-box-notification-card-refresh"]) {
+  border-radius: 8px !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="mcp-tool-step"] {
+  max-height: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .files-changed-header {

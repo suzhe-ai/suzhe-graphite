@@ -677,6 +677,26 @@ test("completed-turn Thinking placeholder veto, sidebar spinner wakeup bridge, a
   assert.match(js, /wRoot\.selectEnd\(\)/);
 });
 
+test("Antigravity 2.41.0 update auto-heal daemon guards, multi-card Overview overlay, inline selection pill, and auxiliary composer buttons", () => {
+  const daemonSrc = fs.readFileSync(path.join(repoRoot, "scripts", "daemon.mjs"), "utf8");
+  assert.match(daemonSrc, /healWindowsShortcutsIfChanged/);
+  assert.match(daemonSrc, /healFreshUpdatedProcessIfNeeded/);
+  assert.match(daemonSrc, /ageMs >= 25000/);
+  assert.match(daemonSrc, /--no-auto-heal/);
+
+  assert.match(css, /\.animate-overview-panel:is\(\.bg-transparent,\s*\[data-cards-overlay="true"\]\)/);
+  assert.match(css, /\[data-testid="overview-panel-overview-card"\]/);
+  assert.match(css, /button\.agy-send-button/);
+  assert.match(css, /button\.agy-stop-button/);
+  assert.match(css, /\.agy-selection-pill/);
+  assert.match(css, /\[data-testid="ask-question-option-hover-card"\]/);
+  assert.match(css, /\[data-testid="model-selector-header-refresh"\]/);
+  assert.match(css, /\.agy-inset-shell > \.absolute\.right-0\.z-50\s*\{[^}]*padding-top:\s*0\s*!important/);
+  assert.match(js, /\[data-testid="overview-panel"\]/);
+  assert.match(js, /ask-question-option-hover-card/);
+  assert.match(js, /\.md-bubble-trim/);
+});
+
 
 
 

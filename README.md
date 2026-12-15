@@ -9,8 +9,8 @@
 <p align="center">
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
-  <img alt="Google Antigravity 2.34–2.40+" src="https://img.shields.io/badge/Antigravity-2.34--2.40%2B-1d1d1f">
-  <img alt="Version 1.7.0" src="https://img.shields.io/badge/version-1.7.0-6e6e73">
+  <img alt="Google Antigravity 2.34–2.41+" src="https://img.shields.io/badge/Antigravity-2.34--2.41%2B-1d1d1f">
+  <img alt="Version 1.7.6" src="https://img.shields.io/badge/version-1.7.6-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -180,7 +180,7 @@ To avoid double-translation conflicts and extra runtime DOM mutations, full-app 
 
 ## Requirements
 
-- **Google Antigravity**: `2.34` or later (verified on `2.40`)
+- **Google Antigravity**: `2.34` or later (verified on `2.41`)
 - **Node.js**: `22` or later (zero third-party patches or `npm install` packages required — bare-machine ready)
 
 ## Install
@@ -306,7 +306,8 @@ src/ (9 CSS modules + 10 JS modules + manifest.json)
 
 Google Antigravity (Electron · React · Tailwind · unmodified app.asar)
 ├── ~/.gemini/antigravity/graphite/
-│   └── daemon.mjs           Standalone zero-dependency loopback CDP hot-reload loader
+│   ├── daemon.mjs               Standalone zero-dependency loopback CDP hot-reload loader
+│   └── launch-antigravity.mjs   Seamless loopback launcher & post-update --restart helper
 ├── ~/.gemini/antigravity/theme-patch/user/
 │   ├── custom.css           Dark & light Graphite design layer
 │   ├── custom.js            7 runtime subsystems · 5 locales · native telemetry
@@ -327,7 +328,7 @@ Google Antigravity (Electron · React · Tailwind · unmodified app.asar)
 - **Third-party composer metric plugins**: Plugins such as Agy Capsule or Agy Powertools' footer metrics pill conflict with the composer bar and significantly raise style-recalculation cost. Disable them.
 - **Native first-party telemetry**: `custom.js` reads Antigravity's own live `agentStateProvider` and `modelQuotaApi` directly — zero external patch daemon or database polling required.
 - **Local Electron UI state**: On a fresh install, the right-side rail defaults to collapsing `Speed / Cache / Tokens` (click any header to toggle); dragging the left sidebar to `~268px` matches our 1080p baseline.
-- **When Antigravity updates**: Both `~/.gemini/antigravity/graphite/daemon.mjs` and `~/.gemini/antigravity/theme-patch/user/` live outside Antigravity's application folder (`app.asar` is never modified), so Antigravity updates **never delete or break the loader**. If Google changes a specific component's DOM structure, only that piece falls back gracefully to default styling until we ship a targeted module update — open an Issue with screenshots if you spot one.
+- **When Antigravity updates**: Both `~/.gemini/antigravity/graphite/daemon.mjs` and `~/.gemini/antigravity/theme-patch/user/` live outside Antigravity's application folder (`app.asar` is never modified), so Antigravity updates **never delete or break the loader**. In addition, `daemon.mjs` automatically heals overwritten launcher shortcuts and seamlessly relaunches fresh `--updated` client restarts with loopback CDP and preserved proxy flags (or run `node scripts/launch-antigravity.mjs --restart` at any time). If Google changes a specific component's DOM structure, only that piece falls back gracefully to default styling until we ship a targeted module update — open an Issue with screenshots if you spot one.
 
 ## Repository Layout
 
@@ -351,6 +352,7 @@ suzhe-graphite/
 ├── scripts/
 │   ├── build.mjs                Concatenates src/ → theme/ (supports --check)
 │   ├── daemon.mjs               Standalone zero-dependency loopback CDP hot-reload loader
+│   ├── launch-antigravity.mjs   Cross-platform loopback launcher & --restart recovery helper
 │   ├── lint.mjs                 Static invariants, 5-locale parity, build sync, link, EOL & privacy gate
 │   ├── install.mjs              Auto-backup, standalone loader setup, file install, opt-in bilingual prompt
 │   ├── update.mjs               Manual GitHub Release checker & SHA-256 verified updater

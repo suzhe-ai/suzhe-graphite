@@ -5,6 +5,24 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.6] - 2026-12-15
+
+Delivers full **Google Antigravity `v2.41.0` (`2.41.1`) compatibility**, hardens the standalone loopback CDP runtime with **automatic post-update `.lnk` shortcut & `--updated` boot auto-healing** plus a cross-platform **`scripts/launch-antigravity.mjs` (`--restart`)** launcher (without touching `app.asar`), and neutralizes a newly introduced **`v2.41.0` `.md-bubble-trim` chained `:last-child > :last-child` Blink invalidation bomb** (`sidebar` `15.9ms → 0.1ms`, `mainContent` `16.5ms → 0.2ms`).
+
+### Added
+- **Post-update auto-healing daemon & seamless `--restart` launcher (`scripts/daemon.mjs`, `scripts/launch-antigravity.mjs`, `scripts/install.mjs`, `scripts/lint.mjs`, `tests/installer.test.mjs`)**:
+  - When Antigravity's in-app updater (`autoUpdater.quitAndInstall`) relaunches `"Antigravity.exe" --updated` without `--remote-debugging-port=0` and overwrites Windows `.lnk` shortcuts, `daemon.mjs` (strictly while disconnected; `0` overhead while connected) now detects `.lnk` `mtime` changes via `fs.statSync` to immediately re-patch Start Menu / Desktop / Taskbar shortcuts, records allowlisted `--proxy-*` flags and executable paths to `~/.gemini/antigravity/graphite/launch-profile.json`, and seamlessly relaunches fresh `< 25s` `--updated` startup instances with loopback CDP and preserved proxy flags (excluding `--type=`, `--crashpad-handler`, and `sidecar_sdk` Node processes, and never interrupting working sessions `>= 25s`).
+  - Added `scripts/launch-antigravity.mjs` (`--restart`, `--force-restart`, `--dry-run`, copied into `~/.gemini/antigravity/graphite/` alongside `Restart-Antigravity-Graphite.cmd` on Windows) for one-command loopback relaunch and live injection verification.
+
+### Changed
+- **Antigravity `v2.41.0` (`2.41.1`) UI & component adaptation (`src/css/00-base-and-settings.css`, `src/css/40-typography-and-markdown.css`, `src/css/50-light-theme.css`, `src/css/80-titlebar-and-calibration.css`, `src/js/20-usage-rail.js`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`)**:
+  - Adapted the new multi-card Overview overlay (`.animate-overview-panel[data-cards-overlay="true"]` + `overview-panel-row-browser` built-in browser launcher) so the outer wrapper stays transparent without double-framing while inner cards render in Graphite matte `#191919`/`#FFFFFF` surfaces and auto-fold the right usage rail in `0ms`.
+  - Styled the new inline widget `"Add to chat"` selection pill (`.agy-selection-pill`, `html-selection-add-to-chat`, `pane-selection-add-to-chat`) with zero glass blur, unified `button.agy-send-button` and `button.agy-stop-button` across `v2.41.0` floating review / side-question / subagent composers, calibrated `padding-top: 0` + `no-drag` on the `43px` New Conversation top-right `toggle-aux-sidebar` cluster, styled `ask-question-option-hover-card` & plan/quota refresh buttons, and preserved natural height flow for inline `[data-testid="mcp-tool-step"]` MCP Apps.
+
+### Fixed
+- **Antigravity `v2.41.0` `.md-bubble-trim` `16ms` Blink universal `:last-child` subtree invalidation (`src/js/10-graphite-core.js`, `tests/theme-invariants.test.mjs`)**:
+  - Rewrote `v2.41.0`'s chained ancestor `:first-child >` / `:last-child >` selectors inside `@layer utilities` (`.md-bubble-trim [data-markdown-root] > pre:last-child > :last-child` etc.) into subject-only `:first-child` / `:last-child` selectors at startup, eliminating Blink's `universal_sibling_invalidation_set` subtree invalidation and cutting live `v2.41.0` DOM insertion latency from `15.9ms` (`sidebar`) / `16.5ms` (`mainContent`) down to `0.1ms` / `0.2ms` (`159x` / `82x` faster, all 7 `bench.mjs` zones `0.0–0.7ms`).
+
 ## [1.7.5] - 2026-12-14
 
 Root-causes and eliminates the remaining **`717px × 24px` `#121212` collapsed `<agent-embed>` bar** under React reconciliation, background tab wakeups, and multi-turn patrol streams (`--cd-embed-h` CSS custom-property height authority + `body.dark { color-scheme: dark }` parity + legacy cleanup draining in `daemon.mjs`), and restores **two-way Lexical composer editing (`Ctrl+A` clear, single-item delete, and instant card re-selection)** across Antigravity `2.40.0` batch decision cards.
@@ -577,6 +595,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3

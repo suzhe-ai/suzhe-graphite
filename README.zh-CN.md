@@ -9,8 +9,8 @@
 <p align="center">
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
-  <img alt="Google Antigravity 2.34–2.40+" src="https://img.shields.io/badge/Antigravity-2.34--2.40%2B-1d1d1f">
-  <img alt="Version 1.7.0" src="https://img.shields.io/badge/version-1.7.0-6e6e73">
+  <img alt="Google Antigravity 2.34–2.41+" src="https://img.shields.io/badge/Antigravity-2.34--2.41%2B-1d1d1f">
+  <img alt="Version 1.7.6" src="https://img.shields.io/badge/version-1.7.6-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -181,7 +181,7 @@
 
 ## 环境要求
 
-- **Google Antigravity**：`2.34` 或更高版本（已在 `2.40` 上完整实测）
+- **Google Antigravity**：`2.34` 或更高版本（已在 `2.41` 上完整实测）
 - **Node.js**：`22` 或更高版本（**裸机直装，零第三方补丁依赖、零 `npm install`**）
 
 ## 安装
@@ -307,7 +307,8 @@ src/（9 个 CSS 模块 + 10 个 JS 模块 + manifest.json）
 
 Google Antigravity (Electron · React · Tailwind · 零改动 app.asar)
 ├── ~/.gemini/antigravity/graphite/
-│   └── daemon.mjs           自研零依赖本地回环 CDP 热注入守护进程
+│   ├── daemon.mjs               自研零依赖本地回环 CDP 热注入守护进程
+│   └── launch-antigravity.mjs   跨平台无缝回环启动与更新后 --restart 重连工具
 ├── ~/.gemini/antigravity/theme-patch/user/
 │   ├── custom.css           深/浅双色 Graphite 设计层
 │   ├── custom.js            7 大运行时子系统 · 5 语种 · 原生指标直读
@@ -328,7 +329,7 @@ Google Antigravity (Electron · React · Tailwind · 零改动 app.asar)
 - **第三方底栏指标插件**：如 Agy Capsule、Agy Powertools 的指标胶囊会与底栏布局冲突并显著拉高样式重算成本，建议停用。
 - **原生一等指标直读**：`custom.js` 直接读取 Antigravity 原生 `agentStateProvider` 与 `modelQuotaApi` 实时数据，零第三方补丁依赖、零数据库轮询开销。
 - **本地 UI 状态**：右侧用量栏在新机器上默认折叠 `输出速度 / 缓存 / Token`（点标题即可展开）；左侧栏推荐拖至 `~268px`。
-- **Antigravity 官方更新后优化还在吗？**：自研守护进程 `~/.gemini/antigravity/graphite/daemon.mjs` 与主题目录 `~/.gemini/antigravity/theme-patch/user/` 均独立于 Antigravity 安装目录之外（不修改 `app.asar`），官方客户端自动升级**不会删掉你的加载器或主题文件**，开箱继续热注入生效；若官方重构了某个局部组件的 DOM 类名，仅该部位会自动回退为原生外观、不会崩溃，我们发布补丁后运行 `update.bat` / `update.sh` 即可升级。
+- **Antigravity 官方更新后优化还在吗？**：自研守护进程 `~/.gemini/antigravity/graphite/daemon.mjs` 与主题目录 `~/.gemini/antigravity/theme-patch/user/` 均独立于 Antigravity 安装目录之外（不修改 `app.asar`），官方客户端自动升级**不会删掉你的加载器或主题文件**；同时 `daemon.mjs` 会自动检测修复被安装包覆盖的快捷方式，并在应用内更新 `--updated` 冷启动瞬间自动保留代理与回环参数无感重连（也可随时执行 `node scripts/launch-antigravity.mjs --restart`）。若官方重构了某个局部组件的 DOM 类名，仅该部位会自动回退为原生外观、不会崩溃，我们发布补丁后运行 `update.bat` / `update.sh` 即可升级。
 
 ## 仓库目录
 
@@ -352,6 +353,7 @@ suzhe-graphite/
 ├── scripts/
 │   ├── build.mjs                拼接 src/ → theme/（支持 --check）
 │   ├── daemon.mjs               自研零依赖本地回环 CDP 热注入守护进程
+│   ├── launch-antigravity.mjs   跨平台本地回环启动与 --restart 无缝重连工具
 │   ├── lint.mjs                 静态硬约束、5 语种一致性、产物同步、链接、换行符与隐私检查
 │   ├── install.mjs              自动备份、部署自研守护进程、写入皮肤与可选双语提示词
 │   ├── update.mjs               手动 GitHub Release 检查与 SHA-256 校验升级器

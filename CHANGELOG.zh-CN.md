@@ -4,6 +4,24 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.6] - 2026-12-15
+
+完整适配 **Google Antigravity `v2.41.0`（前端包 `2.41.1`）** 全部新增组件，为自研本地回环守护引擎新增**官方应用内更新防掉线三层自愈机制**（快捷方式覆盖自动秒修 + `--updated` 冷启动无感补参重拉 + 跨平台 `scripts/launch-antigravity.mjs` 一键无缝重启器，全程零改 `app.asar`），并精准拆掉官方 `v2.41.0` 新引入的 **`.md-bubble-trim` 祖先链式 `:last-child > :last-child` 全子树重排炸弹**（侧栏单次插入 `15.9ms → 0.1ms` 提速 **159 倍**，主内容区 `16.5ms → 0.2ms` 提速 **82 倍**）。
+
+### 新增
+- **官方客户端更新防掉线自愈守护与一键无缝重启器（`scripts/daemon.mjs`、`scripts/launch-antigravity.mjs`、`scripts/install.mjs`、`scripts/lint.mjs`、`tests/installer.test.mjs`）**：
+  - 针对 Antigravity 应用内更新器（`autoUpdater.quitAndInstall`）重启时仅拉起裸进程 `"Antigravity.exe" --updated`（丢失 `--remote-debugging-port=0`）并覆盖开始菜单快捷方式的问题：`daemon.mjs` 在未连接态（已连接工作态**零轮询、零子进程开销**）基于 `fs.statSync` `mtime` 实时检测并秒级修复被覆盖的 `.lnk` 快捷方式；连接成功后自动将可执行路径与白名单 `--proxy-*` 代理参数固化至 `~/.gemini/antigravity/graphite/launch-profile.json`；当捕获到进程存活 `< 25s` 的 `--updated` 更新冷启动裸进程时，自动保留用户代理参数并补齐本地回环参数无感重拉（严格排除 `--type=`、`--crashpad-handler` 与 `sidecar_sdk` 子进程，绝不触碰运行 `>= 25s` 的活跃会话窗口）。
+  - 新增跨平台 `scripts/launch-antigravity.mjs`（支持 `--restart`、`--force-restart`、`--dry-run`，Windows 同步部署 `~/.gemini/antigravity/graphite/Restart-Antigravity-Graphite.cmd`），支持一条命令无缝补参重启并校验热注入生效。
+
+### 变更
+- **Antigravity `v2.41.0`（`2.41.1`）全量新增 UI 与选择器适配（`src/css/00-base-and-settings.css`、`src/css/40-typography-and-markdown.css`、`src/css/50-light-theme.css`、`src/css/80-titlebar-and-calibration.css`、`src/js/20-usage-rail.js`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`）**：
+  - 适配新版「概览（Overview）」多卡透明叠加容器（`.animate-overview-panel[data-cards-overlay="true"]` 及新增「内置浏览器」启动行 `overview-panel-row-browser`），保持外层透明零双框、子卡片统一 Graphite 深浅哑光质感，并在弹出时 `0ms` 自动折叠右侧用量栏。
+  - 接管行内微件新增的「添加到对话」选区引用胶囊（`.agy-selection-pill`、`html-selection-add-to-chat`、`pane-selection-add-to-chat`，剥除毛玻璃模糊，统一 `#2B2B2B`/`#FFFFFF` `8px` 哑光浮层）；统一审阅浮窗、侧问与子代理辅助输入框的 `button.agy-send-button` / `button.agy-stop-button` 陶土橙 `8px` 方圆钮；校准新建对话页右上角 `toggle-aux-sidebar` 侧栏开关在 `43px` 单行顶栏内的 `padding-top: 0` 垂直居中基线与 `no-drag` 点击区；适配提问卡长选项 `ask-question-option-hover-card` 悬停预览、各处手动刷新方案配额按钮，以及行内 `[data-testid="mcp-tool-step"]` MCP App 自然高度展开。
+
+### 修复
+- **拆除 Antigravity `v2.41.0` 新增 `.md-bubble-trim` 引发的 `16ms` Blink 全子树兄弟失活重排（`src/js/10-graphite-core.js`、`tests/theme-invariants.test.mjs`）**：
+  - 官方 `v2.41.0` 在 `compiled_tailwind.css` `@layer utilities` 中新增了 `.md-bubble-trim [data-markdown-root] > pre:last-child > :last-child` 等祖先链式 `:first-child >` / `:last-child >` 选择器，触发 Blink `universal_sibling_invalidation_set` 全子树失活；现于启动阶段在内存样式表中将其等价重写为仅末端匹配的零失活规则，实测真机 7 区热路径单次插入从 `15.9ms`（侧栏）/ `16.5ms`（主内容区）直降至 **`0.1ms` / `0.2ms`**（7 区全量 `0.0–0.7ms`，自动化测试扩充至 48 项全绿）。
+
 ## [1.7.5] - 2026-12-14
 
 从底层根治 React 重渲染、后台窗口唤醒与多轮定时巡检场景下 `<agent-embed>` 卡片偶发被压回 **`717px × 24px` `#121212` 黑色横条**的剩余根因（父容器 `--cd-embed-h` CSS 变量权威高度锁死 + `body.dark` 色系对齐 + `daemon.mjs` 旧版残留回调排空），并全面修复 Antigravity `2.40.0` 下 Lexical 对话输入框 **`Ctrl+A` 全选删不掉（自动回弹）、单删某条不同步及批量决策卡删后无法重新点选**的问题。
@@ -574,6 +592,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.2...v1.7.3

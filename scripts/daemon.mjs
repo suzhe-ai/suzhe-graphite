@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -29,6 +30,7 @@ if (flag("--help") || flag("-h")) {
       "  --home <dir>          Override home directory",
       "  --user-dir <dir>      Override user theme directory",
       "  --port-file <file>    Override Antigravity DevToolsActivePort file path",
+      "  --no-auto-heal        Disable shortcut & post-update splash auto-healing",
       "  --quiet               Suppress informational logs",
       "  -h, --help            Show this help message"
     ].join("\n")
@@ -58,12 +60,228 @@ const resolveDefaultPortFile = (homeDir, useExplicitHome) => {
   return path.join(cfgRoot, "Antigravity", "DevToolsActivePort");
 };
 
-const portFile = path.resolve(readOption("--port-file") || resolveDefaultPortFile(home, explicitHome));
+const portFileOpt = readOption("--port-file");
+const portFile = path.resolve(portFileOpt || resolveDefaultPortFile(home, explicitHome));
+const userDirOpt = readOption("--user-dir");
 const userDir = path.resolve(
-  readOption("--user-dir") || path.join(home, ".gemini", "antigravity", "theme-patch", "user")
+  userDirOpt || path.join(home, ".gemini", "antigravity", "theme-patch", "user")
 );
 const runtimeDir = path.join(home, ".gemini", "antigravity", "graphite");
 const pidFile = path.join(runtimeDir, "daemon.pid");
+const launchProfilePath = path.join(runtimeDir, "launch-profile.json");
+const hostAutoHealEnabled = !explicitHome && !portFileOpt && !userDirOpt && !flag("--no-auto-heal");
+
+const CDP_ARGS = ["--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1"];
+const SAFE_PROXY_RE = /^--(?:proxy-server|proxy-bypass-list|proxy-pac-url|no-proxy-server|proxy-auto-detect)(?:=[^\s"]+|="[^"]*")?$/i;
+const shortcutMtimes = new Map();
+const handledUpdatedPids = new Set();
+let relaunchCooldownUntil = 0;
+let profileRecordedForKey = "";
+
+const extractSafeProxyArgs = (rawText) => {
+  if (typeof rawText !== "string" || !rawText) return [];
+  const tokens = rawText.match(/--[A-Za-z0-9-]+(?:="[^"]*"|=[^\s"]+)?/g) || [];
+  const out = [];
+  const seen = new Set();
+  for (let tok of tokens) {
+    if (/%[A-Za-z0-9_]+%/.test(tok)) {
+      tok = tok.replace(/%([A-Za-z0-9_]+)%/g, (_, k) => process.env[k] || "");
+    }
+    if (/=--/.test(tok) || /=$/.test(tok)) continue;
+    const unquoted = tok.replace(/="([^"]*)"/, "=$1");
+    if (!SAFE_PROXY_RE.test(unquoted)) continue;
+    const key = unquoted.split("=")[0].toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(unquoted);
+  }
+  return out;
+};
+
+const readLaunchProfile = () => {
+  try {
+    if (!fs.existsSync(launchProfilePath)) return {};
+    const parsed = JSON.parse(fs.readFileSync(launchProfilePath, "utf8"));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const discoverProxyLauncherArgs = () => {
+  if (process.platform !== "win32" || !hostAutoHealEnabled) return [];
+  const localAppData = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
+  const cmdPath = path.join(localAppData, "AntigravityProxyLauncher", "Start-Antigravity.cmd");
+  if (!fs.existsSync(cmdPath)) return [];
+  try {
+    const raw = fs.readFileSync(cmdPath, "utf8");
+    const envVars = {};
+    for (const line of raw.split(/\r?\n/)) {
+      const m = line.match(/^\s*set\s+"?([A-Za-z0-9_]+)=([^"\r\n]*)"?/i);
+      if (m) envVars[m[1]] = m[2].trim();
+    }
+    const expanded = raw.replace(/%([A-Za-z0-9_]+)%/g, (_, k) => envVars[k] || process.env[k] || "");
+    return extractSafeProxyArgs(expanded);
+  } catch {
+    return [];
+  }
+};
+
+const recordHealthyLaunchProfile = (portKey) => {
+  if (!hostAutoHealEnabled || !portKey || profileRecordedForKey === portKey) return;
+  profileRecordedForKey = portKey;
+  if (process.platform !== "win32") return;
+  try {
+    const ps = [
+      "$p = Get-CimInstance Win32_Process -Filter \"Name='Antigravity.exe'\" -ErrorAction SilentlyContinue |",
+      "  Where-Object { $_.CommandLine -notmatch '--type=|--crashpad-handler|--import=|sidecar_sdk|\\.mjs(?:\\s|\"|$)' -and $_.CommandLine -match '--remote-debugging-port' } |",
+      "  Select-Object -First 1",
+      "if ($p) { ConvertTo-Json -InputObject @{ exe = [string]$p.ExecutablePath; cmd = [string]$p.CommandLine } -Compress }"
+    ].join("\n");
+    const raw = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000
+    }).trim();
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    const exePath = parsed && typeof parsed.exe === "string" && fs.existsSync(parsed.exe) ? parsed.exe : "";
+    const proxyArgs = extractSafeProxyArgs(parsed && parsed.cmd);
+    const prev = readLaunchProfile();
+    const next = {
+      exePath: exePath || prev.exePath || "",
+      proxyArgs: proxyArgs.length ? proxyArgs : Array.isArray(prev.proxyArgs) ? prev.proxyArgs : discoverProxyLauncherArgs(),
+      updatedAt: new Date().toISOString()
+    };
+    fs.mkdirSync(runtimeDir, { recursive: true });
+    fs.writeFileSync(launchProfilePath, JSON.stringify(next, null, 2) + "\n", "utf8");
+  } catch {}
+};
+
+const getWindowsShortcutDirs = () => {
+  const roaming = process.env.APPDATA || path.join(home, "AppData", "Roaming");
+  const programs = path.join(roaming, "Microsoft", "Windows", "Start Menu", "Programs");
+  return [
+    programs,
+    path.join(programs, "Antigravity"),
+    path.join(home, "Desktop"),
+    path.join(roaming, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar")
+  ];
+};
+
+const healWindowsShortcutsIfChanged = () => {
+  if (process.platform !== "win32" || !hostAutoHealEnabled) return;
+  const changedPaths = [];
+  for (const dir of getWindowsShortcutDirs()) {
+    let entries;
+    try {
+      if (!fs.existsSync(dir)) continue;
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const ent of entries) {
+      if (!ent.isFile() || !/antigravity.*\.lnk$/i.test(ent.name)) continue;
+      const full = path.join(dir, ent.name);
+      try {
+        const st = fs.statSync(full);
+        if (shortcutMtimes.get(full) !== st.mtimeMs) {
+          shortcutMtimes.set(full, st.mtimeMs);
+          changedPaths.push(full);
+        }
+      } catch {}
+    }
+  }
+  if (!changedPaths.length) return;
+  try {
+    const ps = [
+      "$paths = $env:GRAPHITE_LNKS -split '\\|'",
+      "$sh = New-Object -ComObject WScript.Shell",
+      "$fixed = @()",
+      "foreach ($p in $paths) {",
+      "  if (-not $p -or -not (Test-Path -LiteralPath $p)) { continue }",
+      "  $s = $sh.CreateShortcut($p)",
+      "  if ($s.TargetPath -and ($s.TargetPath -match '\\\\Antigravity\\.exe$') -and ($s.Arguments -notmatch '--remote-debugging-port')) {",
+      "    $s.Arguments = (($s.Arguments + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim())",
+      "    $s.Save()",
+      "    $fixed += $p",
+      "  }",
+      "}",
+      "ConvertTo-Json -InputObject @($fixed) -Compress"
+    ].join("\n");
+    const out = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], {
+      env: { ...process.env, GRAPHITE_LNKS: changedPaths.join("|") },
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000
+    }).trim();
+    if (out) {
+      const fixed = JSON.parse(out);
+      if (Array.isArray(fixed) && fixed.length > 0) {
+        for (const fp of fixed) {
+          try {
+            shortcutMtimes.set(fp, fs.statSync(fp).mtimeMs);
+          } catch {}
+        }
+        log(`Auto-healed ${fixed.length} shortcut(s) overwritten by client installer.`);
+      }
+    }
+  } catch {}
+};
+
+const healFreshUpdatedProcessIfNeeded = () => {
+  if (process.platform !== "win32" || !hostAutoHealEnabled) return;
+  const now = Date.now();
+  if (now < relaunchCooldownUntil) return;
+  try {
+    const ps = [
+      "$now = (Get-Date).ToUniversalTime()",
+      "$p = Get-CimInstance Win32_Process -Filter \"Name='Antigravity.exe'\" -ErrorAction SilentlyContinue |",
+      "  Where-Object { $_.CommandLine -notmatch '--type=|--crashpad-handler|--import=|sidecar_sdk|\\.mjs(?:\\s|\"|$)' -and $_.CommandLine -match '--updated' -and $_.CommandLine -notmatch '--remote-debugging-port' } |",
+      "  Select-Object -First 1",
+      "if ($p -and $p.CreationDate) {",
+      "  $ageMs = [int64](($now - $p.CreationDate.ToUniversalTime()).TotalMilliseconds)",
+      "  ConvertTo-Json -InputObject @{ pid = [int]$p.ProcessId; ageMs = $ageMs; exe = [string]$p.ExecutablePath; cmd = [string]$p.CommandLine } -Compress",
+      "}"
+    ].join("\n");
+    const raw = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000
+    }).trim();
+    if (!raw) return;
+    const cand = JSON.parse(raw);
+    const pid = Number(cand && cand.pid);
+    const ageMs = Number(cand && cand.ageMs);
+    if (!Number.isInteger(pid) || pid <= 0 || handledUpdatedPids.has(pid)) return;
+    handledUpdatedPids.add(pid);
+    if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs >= 25000) return;
+    const profile = readLaunchProfile();
+    const exePath = (cand.exe && fs.existsSync(cand.exe) && cand.exe) || (profile.exePath && fs.existsSync(profile.exePath) && profile.exePath) || "";
+    if (!exePath) return;
+    let proxyArgs = extractSafeProxyArgs(cand.cmd);
+    if (!proxyArgs.length && Array.isArray(profile.proxyArgs)) {
+      proxyArgs = profile.proxyArgs.filter((a) => typeof a === "string" && SAFE_PROXY_RE.test(a));
+    }
+    if (!proxyArgs.length) {
+      proxyArgs = discoverProxyLauncherArgs();
+    }
+    relaunchCooldownUntil = now + 30000;
+    log(`Detected fresh post-update Antigravity boot (--updated, age=${ageMs}ms); relaunching with loopback CDP...`);
+    try {
+      execFileSync("taskkill.exe", ["/PID", String(pid), "/T"], { stdio: "ignore", timeout: 4000 });
+    } catch {}
+    try {
+      execFileSync("taskkill.exe", ["/F", "/PID", String(pid), "/T"], { stdio: "ignore", timeout: 3000 });
+    } catch {}
+    const child = spawn(exePath, [...proxyArgs, ...CDP_ARGS], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: false
+    });
+    child.unref();
+  } catch {}
+};
 
 const log = (msg) => {
   if (!quiet) console.log(`[graphite-daemon] ${msg}`);
@@ -624,6 +842,7 @@ const connectBrowserSession = async (info) => {
   activePortKey = info.key;
   sessionsByTarget.clear();
   log(`Connected to Antigravity CDP (127.0.0.1:${info.port}).`);
+  recordHealthyLaunchProfile(info.key);
 
   ws.addEventListener("close", () => {
     if (activeRpc === rpc) {
@@ -725,6 +944,8 @@ const pollTick = async () => {
         activePortKey = "";
         sessionsByTarget.clear();
       }
+      healWindowsShortcutsIfChanged();
+      healFreshUpdatedProcessIfNeeded();
       return;
     }
     if (!activeRpc || activePortKey !== info.key) {

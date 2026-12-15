@@ -33,6 +33,7 @@ const jsTargets = [
   "scripts/build.mjs",
   "scripts/lint.mjs",
   "scripts/daemon.mjs",
+  "scripts/launch-antigravity.mjs",
   "scripts/install.mjs",
   "scripts/update.mjs",
   "scripts/uninstall.mjs",
