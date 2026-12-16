@@ -125,7 +125,6 @@
   let pendingTurn = null;
   let pendingUntil = 0;
   let lastSendIntentAt = 0;
-  let lastLaunchOrigin = null;
   const animatedResponses = new WeakSet();
   const animatedBubbles = new WeakSet();
   const launchTimers = new Set();
@@ -143,112 +142,23 @@
     return (view && view.getAttribute("data-cascade-id")) || location.pathname + location.search;
   };
 
-  const captureLaunchOrigin = (scope) => {
-    const card =
-      (scope && scope.querySelector && scope.querySelector('.surface-composer-card[data-cd-comp-card="1"]')) ||
-      document.querySelector('.surface-composer-card[data-cd-comp-card="1"]');
-    if (!card) return null;
-    const r = card.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      lastLaunchOrigin = { left: r.left, top: r.top, width: r.width, height: r.height };
-    }
-    return card;
-  };
-
-  const fireComposerRecoil = (scope) => {
-    const card = captureLaunchOrigin(scope);
-    if (reduceMotion.matches || document.hidden || !card) return;
-    if (card.classList.contains("cd-composer-fired")) return;
-    card.classList.add("cd-composer-fired");
-    scheduleLaunchTimer(() => card.classList.remove("cd-composer-fired"), 180);
-  };
-
-  const glidePrecedingTurns = (turnEl, pushPx) => {
-    if (!turnEl || pushPx < 16) return;
-    let prev = turnEl.previousElementSibling;
-    let count = 0;
-    while (prev && count < 4) {
-      if (!prev.hasAttribute("data-ag-plugin-ui")) {
-        const pr = prev.getBoundingClientRect();
-        if (pr.height > 4 && pr.bottom > 42) {
-          const target = prev;
-          target.style.setProperty("--cd-stream-push", pushPx + "px");
-          target.classList.add("cd-imessage-stream-shift");
-          const cleanShift = () => {
-            target.removeEventListener("animationend", cleanShift);
-            target.classList.remove("cd-imessage-stream-shift");
-            target.style.removeProperty("--cd-stream-push");
-          };
-          target.addEventListener("animationend", cleanShift);
-          scheduleLaunchTimer(cleanShift, 410);
-          count++;
-        } else if (pr.bottom <= 42) {
-          break;
-        }
-      }
-      prev = prev.previousElementSibling;
-    }
-  };
-
-  const applyFlightToBubble = (message, scrollDeltaHint, attempt) => {
-    if (!message || !message.isConnected || reduceMotion.matches || document.hidden) return;
+  const riseUserBubble = (message) => {
+    if (!message || !message.isConnected || animatedBubbles.has(message) || reduceMotion.matches || document.hidden) return;
+    animatedBubbles.add(message);
     const frame = message.querySelector(".agy-user-bubble-frame") || message;
     const view = message.closest('[data-testid="conversation-view"]');
-    const card =
-      (view && view.querySelector('.surface-composer-card[data-cd-comp-card="1"]')) ||
-      document.querySelector('.surface-composer-card[data-cd-comp-card="1"]');
-    const br = frame.getBoundingClientRect();
-    const cr = (card && card.getBoundingClientRect()) || lastLaunchOrigin;
-    if ((br.height < 8 || !cr || cr.height < 8) && (attempt || 0) < 2) {
-      requestAnimationFrame(() => applyFlightToBubble(message, scrollDeltaHint, (attempt || 0) + 1));
-      return;
-    }
-    let dx = -38;
-    let dy = 152;
-    if (br.height >= 8 && cr && cr.height >= 8) {
-      dy = Math.round(Math.min(380, Math.max(96, cr.top - 4 - br.top)));
-      const anchorX = cr.left + Math.min(br.width * 0.5 + 38, cr.width * 0.44);
-      const centerX = br.left + br.width * 0.5;
-      dx = Math.round(Math.max(-220, Math.min(0, (anchorX - centerX) * 0.58)));
-    }
-    frame.style.setProperty("--cd-fly-x", dx + "px");
-    frame.style.setProperty("--cd-fly-y", dy + "px");
-    frame.classList.add("cd-imessage-launch");
-    const clearLaunch = (ev) => {
-      if (ev && ev.animationName && ev.animationName !== "cd-imessage-glide") return;
-      frame.removeEventListener("animationend", clearLaunch);
-      frame.classList.remove("cd-imessage-launch");
-      frame.style.removeProperty("--cd-fly-x");
-      frame.style.removeProperty("--cd-fly-y");
+    frame.classList.add("cd-bubble-enter");
+    const clearEnter = (ev) => {
+      if (ev && ev.animationName && ev.animationName !== "cd-bubble-enter") return;
+      frame.removeEventListener("animationend", clearEnter);
+      frame.classList.remove("cd-bubble-enter");
     };
-    frame.addEventListener("animationend", clearLaunch);
-    scheduleLaunchTimer(() => clearLaunch(), 470);
-
-    const vp = view && view.querySelector('[data-testid="autoscroll-viewport"]');
-    const gap = vp && vp.querySelector('[data-quotable-root="true"] > .gap-y-3');
-    if (gap && vp && vp.scrollTop > 12) {
-      let turnEl = message;
-      while (turnEl && turnEl.parentElement !== gap) turnEl = turnEl.parentElement;
-      const autoDelta =
-        view && view._cdAutoScrollAt && performance.now() - view._cdAutoScrollAt < 140
-          ? view._cdAutoScrollDelta || 0
-          : 0;
-      const rawPush = Math.max(scrollDeltaHint || 0, autoDelta, Math.min(vp.scrollTop, Math.round(br.height + 24)));
-      const pushPx = Math.round(Math.min(124, Math.max(36, rawPush)));
-      glidePrecedingTurns(turnEl, pushPx);
-    }
-
+    frame.addEventListener("animationend", clearEnter);
+    scheduleLaunchTimer(() => clearEnter(), 490);
     if (view) {
-      fireComposerRecoil(view);
       view.classList.add("cd-turn-launched");
-      scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 620);
+      scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 240);
     }
-  };
-
-  const riseUserBubble = (message, scrollDeltaHint) => {
-    if (!message || animatedBubbles.has(message) || reduceMotion.matches || document.hidden) return;
-    animatedBubbles.add(message);
-    applyFlightToBubble(message, scrollDeltaHint, 0);
   };
 
   const fadeInResponse = () => {};
@@ -428,8 +338,8 @@
       pendingTurn = null;
       if (firstHomeSend) {
         lastSendIntentAt = 0;
-        const delta = stabilizeAfterSend(newest);
-        riseUserBubble(newest, delta);
+        stabilizeAfterSend(newest);
+        riseUserBubble(newest);
       }
       return;
     }
@@ -458,10 +368,10 @@
         hostView._cdNavGuardUntil = 0;
       }
       if (_bus.clearNewDivider) _bus.clearNewDivider(hostView, true);
-      const delta = stabilizeAfterSend(newest);
+      stabilizeAfterSend(newest);
       if (recentSend && !reduceMotion.matches) {
         lastSendIntentAt = 0;
-        riseUserBubble(newest, delta);
+        riseUserBubble(newest);
       }
     }
     lastNewest = newest;
@@ -564,7 +474,6 @@
       hostView._cdNavGuardUntil = 0;
     }
     if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(hostView || document);
-    fireComposerRecoil(hostView || document);
   };
 
   const onSendClick = (event) => {
@@ -578,7 +487,6 @@
       hostView._cdNavGuardUntil = 0;
     }
     if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(hostView || document);
-    fireComposerRecoil(hostView || document);
   };
 
   window.addEventListener("keydown", onKeyDown);
@@ -825,42 +733,10 @@
       return;
     }
     if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
-    const row = pressingRow;
     const anchor = pressingAnchor;
-    const shouldCommit = event.button === 0 && isPointerInsideRow(row, event);
     clearSidebarPressState();
-
-    if (!shouldCommit || !row.isConnected || !anchor.isConnected) {
-      suppressClickTarget = anchor;
-      suppressClickUntil = performance.now() + 320;
-      return;
-    }
-
-    clearOptimisticSidebarSel();
-    const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
-    list
-      .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
-      .forEach((prev) => {
-        if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
-      });
-    row.setAttribute("data-cd-opt-sel", "1");
-    optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
-
-    const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
-    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
-
     suppressClickTarget = anchor;
-    suppressClickUntil = performance.now() + 560;
-    pendingNavRaf = requestAnimationFrame(() => {
-      pendingNavRaf = 0;
-      if (!anchor.isConnected) return;
-      inInstantPress = true;
-      try {
-        anchor.click();
-      } finally {
-        inInstantPress = false;
-      }
-    });
+    suppressClickUntil = performance.now() + 360;
   }
 
   const onInstantPointerDown = (event) => {
@@ -892,7 +768,19 @@
         activeEl.blur();
       }
 
-      clearSidebarPressState();
+      clearOptimisticSidebarSel();
+      const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
+      list
+        .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
+        .forEach((prev) => {
+          if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
+        });
+      row.setAttribute("data-cd-opt-sel", "1");
+      optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+
+      const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+      if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
+
       pressingRow = row;
       pressingAnchor = anchor;
       pressingPointerId = event.pointerId !== undefined ? event.pointerId : null;
@@ -901,6 +789,15 @@
       document.addEventListener("pointerup", onSidebarPressUp, true);
       document.addEventListener("pointercancel", onSidebarPressCancel, true);
       window.addEventListener("blur", onSidebarPressCancel);
+
+      suppressClickTarget = anchor;
+      suppressClickUntil = performance.now() + 800;
+      inInstantPress = true;
+      try {
+        anchor.click();
+      } finally {
+        inInstantPress = false;
+      }
       return;
     }
 
@@ -956,16 +853,7 @@
     titlebar = null;
     delete styleProto.appendChild;
     delete styleProto.insertBefore;
-    document.querySelectorAll(".cd-imessage-launch").forEach((el) => {
-      el.classList.remove("cd-imessage-launch");
-      el.style.removeProperty("--cd-fly-x");
-      el.style.removeProperty("--cd-fly-y");
-    });
-    document.querySelectorAll(".cd-imessage-stream-shift").forEach((el) => {
-      el.classList.remove("cd-imessage-stream-shift");
-      el.style.removeProperty("--cd-stream-push");
-    });
-    document.querySelectorAll(".cd-composer-fired").forEach((el) => el.classList.remove("cd-composer-fired"));
+    document.querySelectorAll(".cd-bubble-enter").forEach((el) => el.classList.remove("cd-bubble-enter"));
     document.querySelectorAll(".cd-turn-launched").forEach((el) => el.classList.remove("cd-turn-launched"));
     document.querySelectorAll("[data-cd-split-secondary]").forEach((row) => row.removeAttribute("data-cd-split-secondary"));
     document.querySelectorAll("[data-cd-code-host]").forEach((el) => el.removeAttribute("data-cd-code-host"));

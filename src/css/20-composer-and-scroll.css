@@ -1,4 +1,3 @@
-/* ---------- Claude-style floating composer: the chat scroll area (and its scrollbar) runs to the bottom ---------- */
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
   position: absolute !important;
   left: 0;

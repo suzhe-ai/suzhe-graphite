@@ -2,8 +2,8 @@
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const FRAME_MS = 33.333333333333336;
   const DEPART_MS = 380;
-  const HANDOVER_MS = 500;
-  const MIN_TAIL_ELAPSED_MS = 2000;
+  const HANDOVER_MS = 900;
+  const MIN_TAIL_ELAPSED_MS = 1800;
   const TAIL_REMAIN_THRESHOLD_MS = 1500;
   const TAIL_FRAMES = 20;
   const MARK_INNER =
@@ -57,24 +57,22 @@
   };
 
   const DEFAULT_ONLY_RE = /^(?:working|processing|loading|connecting|reconnecting|please wait|处理中|加载中|连接中)[\s.…]*$/i;
-  const COMPOSE_RE = /\.(?:md|mdx|txt|rst|docx?|pdf)\b|\b(?:draft(?:ing)?|compos(?:e|ing)|author(?:ing)?|changelog|readme|skill\.md|gemini\.md|claude\.md|artifact)\b|撰写|起草|写文章|发文|编写(?:文档|说明|手册|日志|规则|提示词)|更新(?:文档|记忆|规则|日志)/i;
-  const CODE_RE = /\b(?:run|running|ran|execut(?:e|ing)|bash|shell|terminal|command|cmd|powershell|build(?:ing)?|compil(?:e|ing)|test(?:ing)?|lint(?:ing)?|install(?:ing)?|deploy(?:ing)?|verif(?:y|ying)|benchmark|render(?:ing)?|script|node|npm|pnpm|python|pytest|cargo|git)\b|运行|执行|构建|编译|测试|单测|压测|实测|静态门禁|门禁|热安装|热更新|安装|部署|校验|跑通|渲染|抓帧|截图/i;
-  const SEARCH_RE = /\b(?:search(?:ing)?|grep(?:ping)?|glob(?:bing)?|find(?:ing)?|fetch(?:ing)?|lookup|query(?:ing)?|web\s*search|brows(?:e|ing))\b|搜索|检索|查找|全网|抓取|查询|浏览/i;
-  const READ_RE = /\b(?:read(?:ing)?|view(?:ing)?|explor(?:e|ing)|inspect(?:ing)?|examin(?:e|ing)|scan(?:ning)?|audit(?:ing)?|check(?:ing)?|unpack(?:ing)?|extract(?:ing)?|reconcil(?:e|ing)|compar(?:e|ing)|diff(?:ing)?|sampl(?:e|ing))\b|读取|查看|探索|对账|比对|对照|拆解|梳理|调研|核查|核对|检查|解包|调取|提取|采集|采样|扫描|审计/i;
-  const WRITE_RE = /\b(?:writ(?:e|ing)|edit(?:ing)?|updat(?:e|ing)|creat(?:e|ing)|patch(?:ing)?|refactor(?:ing)?|fix(?:ing)?|styl(?:e|ing)|implement(?:ing)?|modify(?:ing)?|align(?:ing)?|port(?:ing)?|restor(?:e|ing)|rewrit(?:e|ing))\b|写入|编辑|修改|重构|重塑|修复|补齐|恢复|重写|适配|对齐|移植|锁死|优化|调整|精简/i;
-  const THINK_RE = /\b(?:think(?:ing)?|thought|reason(?:ing)?|plan(?:ning)?|analyz(?:e|ing)|diagnos(?:e|ing)|investigat(?:e|ing)|design(?:ing)?|evaluat(?:e|ing))\b|思考|推理|规划|分析|排查|定位|设计|评估|诊断/i;
+  const COMPOSE_RE = /\.(?:md|mdx|txt|rst|docx?|pdf)\b|\b(?:draft(?:ing)?|compos(?:e|ing)|author(?:ing)?|summariz(?:e|ing)|changelog|readme|skill\.md|gemini\.md|claude\.md|artifact)\b|撰写|起草|写文章|发文|汇总|总结|交付|收尾|编写(?:文档|说明|手册|日志|规则|提示词)|更新(?:文档|记忆|规则|日志)/i;
+  const CODE_RE = /\b(?:run|running|ran|execut(?:e|ing)|bash|shell|terminal|command|cmd|powershell|build(?:ing)?|compil(?:e|ing)|test(?:ing)?|lint(?:ing)?|install(?:ing)?|deploy(?:ing)?|verif(?:y|ying)|benchmark|render(?:ing)?|inject(?:ing)?|script|node|npm|pnpm|python|pytest|cargo|git)\b|运行|执行|构建|编译|测试|单测|压测|实测|跑分|基准|静态门禁|门禁|热安装|热更新|热注入|热加载|安装|部署|校验|验证|验收|跑通|渲染|抓帧|截图/i;
+  const SEARCH_RE = /\b(?:search(?:ing)?|grep(?:ping)?|glob(?:bing)?|find(?:ing)?|fetch(?:ing)?|lookup|query(?:ing)?|web\s*search|brows(?:e|ing))\b|搜索|检索|搜寻|查找|全网|抓取|查询|浏览/i;
+  const READ_RE = /\b(?:read(?:ing)?|view(?:ing)?|explor(?:e|ing)|inspect(?:ing)?|examin(?:e|ing)|scan(?:ning)?|audit(?:ing)?|check(?:ing)?|unpack(?:ing)?|extract(?:ing)?|reconcil(?:e|ing)|compar(?:e|ing)|diff(?:ing)?|sampl(?:e|ing)|measur(?:e|ing))\b|读取|查看|审阅|探索|对账|比对|对照|拆解|拆包|梳理|盘点|清点|调研|深挖|核查|核实|核对|检查|量取|测量|解包|调取|提取|采集|采样|扫描|审计/i;
+  const WRITE_RE = /\b(?:writ(?:e|ing)|edit(?:ing)?|updat(?:e|ing)|creat(?:e|ing)|patch(?:ing)?|refactor(?:ing)?|fix(?:ing)?|styl(?:e|ing)|implement(?:ing)?|modify(?:ing)?|align(?:ing)?|calibrat(?:e|ing)|polish(?:ing)?|port(?:ing)?|restor(?:e|ing)|rewrit(?:e|ing))\b|写入|编辑|修改|校准|精修|打磨|替换|落装|修正|升级|同步|重构|重塑|重绘|排版|着色|修复|补齐|恢复|重写|适配|对齐|移植|锁死|优化|调整|精简/i;
+  const THINK_RE = /\b(?:think(?:ing)?|thought|reason(?:ing)?|plan(?:ning)?|analyz(?:e|ing)|diagnos(?:e|ing)|investigat(?:e|ing)|design(?:ing)?|evaluat(?:e|ing)|compact(?:ing)?)\b|思考|推理|规划|分析|排查|定位|设计|评估|诊断|压缩/i;
 
-  const LEAD_COMPOSE_RE = /^(?:(?:正在|已)?(?:撰写|起草|写文章|发文|编写(?:文档|说明|手册|日志|规则|提示词))|draft(?:ing)?|compos(?:e|ing)|author(?:ing)?)/i;
-  const LEAD_CODE_RE = /^(?:(?:正在|已)?(?:运行|执行|构建|编译|测试|单测|压测|实测|热安装|热更新|安装|部署|校验|重跑|渲染|抓帧|截图)|run(?:ning)?|ran|execut(?:e|ing)|build(?:ing)?|compil(?:e|ing)|test(?:ing)?|lint(?:ing)?|install(?:ing)?|deploy(?:ing)?|verif(?:y|ying)|render(?:ing)?)/i;
-  const LEAD_SEARCH_RE = /^(?:(?:正在|已)?(?:搜索|检索|查找|抓取|查询|浏览)|search(?:ing)?|grep(?:ping)?|glob(?:bing)?|find(?:ing)?|fetch(?:ing)?|lookup|query(?:ing)?|brows(?:e|ing))/i;
-  const LEAD_READ_RE = /^(?:(?:正在|已)?(?:读取|查看|探索|对账|比对|对照|拆解|梳理|调研|核查|核对|检查|解包|调取|提取|采集|采样|扫描|列出|审计)|read(?:ing)?|view(?:ing)?|explor(?:e|ing)|inspect(?:ing)?|examin(?:e|ing)|scan(?:ning)?|audit(?:ing)?|check(?:ing)?|unpack(?:ing)?|extract(?:ing)?|reconcil(?:e|ing)|compar(?:e|ing))/i;
-  const LEAD_THINK_RE = /^(?:(?:正在|已)?(?:思考|推理|规划|分析|排查|定位|设计|评估|诊断)|think(?:ing)?|thought|reason(?:ing)?|plan(?:ning)?|analyz(?:e|ing)|diagnos(?:e|ing)|investigat(?:e|ing)|design(?:ing)?)/i;
-  const LEAD_WRITE_RE = /^(?:(?:正在|已)?(?:写入|编辑|修改|重构|重塑|修复|补齐|恢复|重写|适配|对齐|移植|锁死|优化|调整|精简)|writ(?:e|ing)|edit(?:ing)?|updat(?:e|ing)|creat(?:e|ing)|patch(?:ing)?|refactor(?:ing)?|fix(?:ing)?|styl(?:e|ing)|implement(?:ing)?|modify(?:ing)?|align(?:ing)?|port(?:ing)?|restor(?:e|ing)|rewrit(?:e|ing))/i;
+  const LEAD_COMPOSE_RE = /^(?:(?:正在|已)?(?:撰写|起草|写文章|发文|汇总|总结|交付|编写(?:文档|说明|手册|日志|规则|提示词))|draft(?:ing)?|compos(?:e|ing)|author(?:ing)?|summariz(?:e|ing))/i;
+  const LEAD_CODE_RE = /^(?:(?:正在|已)?(?:运行|执行|构建|编译|测试|单测|压测|实测|跑分|热安装|热更新|热注入|热加载|安装|部署|校验|验证|验收|重跑|渲染|抓帧|截图)|run(?:ning)?|ran|execut(?:e|ing)|build(?:ing)?|compil(?:e|ing)|test(?:ing)?|lint(?:ing)?|install(?:ing)?|deploy(?:ing)?|verif(?:y|ying)|benchmark|render(?:ing)?|inject(?:ing)?)/i;
+  const LEAD_SEARCH_RE = /^(?:(?:正在|已)?(?:搜索|检索|搜寻|查找|抓取|查询|浏览)|search(?:ing)?|grep(?:ping)?|glob(?:bing)?|find(?:ing)?|fetch(?:ing)?|lookup|query(?:ing)?|brows(?:e|ing))/i;
+  const LEAD_READ_RE = /^(?:(?:正在|已)?(?:读取|查看|审阅|探索|对账|比对|对照|拆解|拆包|梳理|盘点|清点|调研|深挖|核查|核实|核对|检查|量取|测量|解包|调取|提取|采集|采样|扫描|列出|审计)|read(?:ing)?|view(?:ing)?|explor(?:e|ing)|inspect(?:ing)?|examin(?:e|ing)|scan(?:ning)?|audit(?:ing)?|check(?:ing)?|unpack(?:ing)?|extract(?:ing)?|reconcil(?:e|ing)|compar(?:e|ing)|measur(?:e|ing))/i;
+  const LEAD_THINK_RE = /^(?:(?:正在|已)?(?:思考|推理|规划|分析|排查|定位|设计|评估|诊断|压缩)|think(?:ing)?|thought|reason(?:ing)?|plan(?:ning)?|analyz(?:e|ing)|diagnos(?:e|ing)|investigat(?:e|ing)|design(?:ing)?|compact(?:ing)?)/i;
+  const LEAD_WRITE_RE = /^(?:(?:正在|已)?(?:写入|编辑|修改|校准|精修|打磨|替换|落装|修正|升级|同步|重构|重塑|重绘|排版|着色|修复|补齐|恢复|重写|适配|对齐|移植|锁死|优化|调整|精简)|writ(?:e|ing)|edit(?:ing)?|updat(?:e|ing)|creat(?:e|ing)|patch(?:ing)?|refactor(?:ing)?|fix(?:ing)?|styl(?:e|ing)|implement(?:ing)?|modify(?:ing)?|align(?:ing)?|calibrat(?:e|ing)|polish(?:ing)?|port(?:ing)?|restor(?:e|ing)|rewrit(?:e|ing))/i;
 
-  const classifyActivity = (rawText, hostEl) => {
-    if (hostEl && hostEl.closest && hostEl.closest('[data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"]')) return "think";
-    const t = (rawText || "").trim();
-    if (!t || DEFAULT_ONLY_RE.test(t)) return "default";
+  const classifyTextOnly = (t) => {
+    if (!t || DEFAULT_ONLY_RE.test(t)) return "";
     if (LEAD_COMPOSE_RE.test(t)) return "compose";
     if (LEAD_CODE_RE.test(t)) return "code";
     if (LEAD_SEARCH_RE.test(t)) return "search";
@@ -87,7 +85,26 @@
     if (READ_RE.test(t)) return "read";
     if (WRITE_RE.test(t)) return "write";
     if (THINK_RE.test(t)) return "think";
-    return "think";
+    return "";
+  };
+
+  const classifyActivity = (rawText, hostEl) => {
+    if (hostEl && hostEl.closest && hostEl.closest('[data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"]')) return "think";
+    const t = (rawText || "").trim();
+    const direct = classifyTextOnly(t);
+    if (direct) return direct;
+    if (hostEl && hostEl.closest) {
+      const turn = hostEl.closest('[data-turn-content="latest"]');
+      if (turn) {
+        const steps = turn.querySelectorAll('[data-testid*="tool-call"], [data-testid*="mcp-tool"], [data-testid*="terminal"], [data-testid*="command"]');
+        if (steps.length > 0) {
+          const lastStepTxt = (steps[steps.length - 1].textContent || "").slice(0, 160).trim();
+          const sub = classifyTextOnly(lastStepTxt);
+          if (sub) return sub;
+        }
+      }
+    }
+    return !t || DEFAULT_ONLY_RE.test(t) ? "default" : "think";
   };
 
   const VALID_BODIES = new Set(["default", "think", "search", "read", "code", "write", "compose", "blocked"]);
@@ -555,7 +572,7 @@
   };
 
   window.__cdDots = {
-    mode: "claude-v18-official-sheets",
+    mode: "graphite-25-stage-sheets",
     sheetCount: Object.keys(SHEET_URLS).length,
     count: () => {
       pruneTracked();
@@ -563,7 +580,7 @@
     },
     running: () => {
       pruneTracked();
-      return tracked.size > 0 && !document.hidden && !document.documentElement.hasAttribute("data-cd-win-unfocused");
+      return tracked.size > 0 && !document.hidden;
     },
     states: () => {
       pruneTracked();
@@ -609,10 +626,18 @@
     return dot;
   };
 
-  const WORKING_LABELS = { en: "Thinking", "zh-CN": "思考中", "zh-TW": "思考中", ja: "思考中", ko: "생각 중" };
-  const readWorkingLabel = () => WORKING_LABELS[_bus.getLocale ? _bus.getLocale() : "en"] || "Thinking";
+  const WORKING_LABELS = { en: "Thinking…", "zh-CN": "思考中…", "zh-TW": "思考中…", ja: "思考中…", ko: "생각 중…" };
+  const readWorkingLabel = () => WORKING_LABELS[_bus.getLocale ? _bus.getLocale() : "en"] || "Thinking…";
 
   const streamTrack = new Map();
+  const gapHoldByCid = new Map();
+  const MORPH_TIMER_RE = /\b(?:for\s+)?(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?\d+(?:\.\d+)?\s*(?:ms|s|m|h)\b|(?:了\s*)?\d+\s*(?:毫秒|秒|分钟?|小时)|\([\d\s/]+\)/gi;
+  const normalizeMorphKey = (txt) =>
+    (txt || "")
+      .replace(MORPH_TIMER_RE, " ")
+      .replace(/[.…·\s]+/g, " ")
+      .trim()
+      .toLowerCase();
   const makeInstantEl = () => {
     const wrap = document.createElement("div");
     wrap.className = "cd-instant-wrap";
@@ -667,15 +692,15 @@
   };
 
   let instantWatchTimer = 0;
-  const armInstantWatch = () => {
+  const armInstantWatch = (delayMs) => {
     if (instantWatchTimer) return;
     instantWatchTimer = window.setTimeout(() => {
       timers.delete(instantWatchTimer);
       instantWatchTimer = 0;
-      if (!document.hidden && document.querySelector("[data-cd-instant-loading]")) {
+      if (!document.hidden && (tracked.size > 0 || document.querySelector("[data-cd-instant-loading]"))) {
         sync();
       }
-    }, 600);
+    }, delayMs || 320);
     timers.add(instantWatchTimer);
   };
 
@@ -694,6 +719,44 @@
     return !!latestTurn.querySelector('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]');
   };
 
+  const isUnsettledApprovalNode = (el) => {
+    if (!el) return false;
+    if (el.closest('[data-turn-content]:not([data-turn-content="latest"])')) return false;
+    const card = el.closest('[data-testid="interaction-takeover-card"], [data-cd-ask-frame="1"], .agy-takeover-card') || el;
+    if (card.getAttribute("aria-disabled") === "true" || card.hasAttribute("disabled")) return false;
+    const opts = card.querySelectorAll('[data-testid="ask-question-option"]');
+    if (opts.length > 0) {
+      let anyEnabled = false;
+      for (let i = 0; i < opts.length; i++) {
+        if (!opts[i].disabled && opts[i].getAttribute("aria-disabled") !== "true" && !opts[i].classList.contains("cursor-not-allowed")) {
+          anyEnabled = true;
+          break;
+        }
+      }
+      if (!anyEnabled) return false;
+    }
+    return true;
+  };
+
+  const hasLiveApprovalInView = (view) => {
+    const scope = view.querySelector('[data-turn-content="latest"]') || view;
+    const nodes = scope.querySelectorAll(
+      '[data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"]'
+    );
+    for (let i = 0; i < nodes.length; i++) {
+      if (isUnsettledApprovalNode(nodes[i])) return true;
+    }
+    return false;
+  };
+
+  const hasLiveNativeStatusNode = (view) => {
+    const nodes = view.querySelectorAll('[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"]');
+    for (let i = 0; i < nodes.length; i++) {
+      if (!nodes[i].closest('[data-turn-content]:not([data-turn-content="latest"])')) return true;
+    }
+    return false;
+  };
+
   const sync = () => {
     if (document.hidden) return;
     const now = performance.now();
@@ -704,45 +767,81 @@
       views.forEach((view) => {
         const activeCols = new Set();
         const activeDots = new Set();
+        const activeShimmerEls = new Set();
+        const mutedShimmerEls = new Set();
         const hasComposerBusy = !!view.querySelector(
           '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], button[data-tooltip-id="input-send-button-cancel-tooltip"]'
         );
         const turnDone = !hasComposerBusy && isLatestTurnCompleted(view);
-        const hasApprovalInView =
-          !turnDone &&
-          !!view.querySelector(
-            '[data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"]'
-          );
-        const shimmers = turnDone
+        const hasApprovalInView = !turnDone && hasLiveApprovalInView(view);
+        const shimmerCandidates = turnDone
           ? []
-          : view.querySelectorAll('[data-turn-content="latest"] .animate-shimmer-text, :not([data-turn-content]) .animate-shimmer-text');
-        const liveShimmers = [];
+          : view.querySelectorAll(
+              '[data-turn-content="latest"] .animate-shimmer-text, :not([data-turn-content]) .animate-shimmer-text'
+            );
+        const foundShimmers = [];
         const seenHosts = new Set();
-        shimmers.forEach((el) => {
+        shimmerCandidates.forEach((el) => {
           if (el.closest("[data-cd-instant-loading], .agc-comp-pill")) return;
           if (el.closest('[data-turn-content]:not([data-turn-content="latest"])')) return;
           const host = el.parentElement;
           if (!host || seenHosts.has(host)) return;
           seenHosts.add(host);
-          liveShimmers.push(el);
+          foundShimmers.push(el);
         });
+        const waitRow = hasApprovalInView ? findWaitingInputRow(view) : null;
+        const primaryShimmer = !waitRow && foundShimmers.length > 0 ? foundShimmers[foundShimmers.length - 1] : null;
+        const liveShimmers = primaryShimmer ? [primaryShimmer] : [];
+        for (let i = 0; i < foundShimmers.length; i++) {
+          if (foundShimmers[i] !== primaryShimmer) {
+            mutedShimmerEls.add(foundShimmers[i]);
+            if (foundShimmers[i].getAttribute("data-cd-shimmer-muted") !== "1") {
+              foundShimmers[i].setAttribute("data-cd-shimmer-muted", "1");
+            }
+          }
+        }
         const retiringDots = [];
         view.querySelectorAll(".cd-dot-ind").forEach((dot) => {
           if (dot.closest("[data-cd-instant-loading]")) return;
           const host = dot.parentElement;
           const stillActive =
-            (hasApprovalInView && host && host.getAttribute("data-cd-wait-row") === "1") ||
-            liveShimmers.some((s) => s.parentElement === host);
+            (waitRow && host === waitRow) ||
+            (primaryShimmer && primaryShimmer.parentElement === host);
           if (!stillActive) retiringDots.push(dot);
         });
-        const willHaveLiveDot = liveShimmers.length > 0 || (hasApprovalInView && !!findWaitingInputRow(view));
+        const latestScope = view.querySelector('[data-turn-content="latest"]');
+        const turnHasBody = !!(
+          latestScope &&
+          latestScope.querySelector(
+            '[data-testid="step-plan"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="agent-response"], [data-testid="interaction-takeover-card"]'
+          )
+        );
+        const willHaveLiveDot = !!primaryShimmer || !!waitRow || hasComposerBusy || turnHasBody;
         for (let i = 0; i < retiringDots.length; i++) {
           departDot(retiringDots[i], willHaveLiveDot);
         }
+        for (let i = 0; i < foundShimmers.length; i++) {
+          if (!foundShimmers[i].classList.contains("no-animations")) {
+            foundShimmers[i].classList.add("no-animations");
+            foundShimmers[i].setAttribute("data-cd-noanim", "1");
+          }
+        }
         liveShimmers.forEach((el) => {
-          const rawTxt = el.textContent || el.getAttribute("title") || "";
+          activeShimmerEls.add(el);
+          if (el.hasAttribute("data-cd-shimmer-muted")) el.removeAttribute("data-cd-shimmer-muted");
+          if (el.getAttribute("data-cd-shimmer-host") !== "1") el.setAttribute("data-cd-shimmer-host", "1");
+          const rawTxt = (el.textContent || el.getAttribute("title") || "").trim();
+          const morphKey = normalizeMorphKey(rawTxt);
+          if (morphKey && el._cdMorphKey !== morphKey) {
+            const hadPrev = !!el._cdMorphKey;
+            el._cdMorphKey = morphKey;
+            if (hadPrev) {
+              const nextMorph = el.getAttribute("data-cd-morph") === "a" ? "b" : "a";
+              el.setAttribute("data-cd-morph", nextMorph);
+            }
+          }
           const isExplicitWaitRow =
-            hasApprovalInView && /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i.test(rawTxt.trim());
+            hasApprovalInView && /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i.test(rawTxt);
           const activity = classifyActivity(rawTxt, el);
           const stageTag = isExplicitWaitRow ? "blocked" : activity;
           if (el.getAttribute("data-cd-stage") !== stageTag) el.setAttribute("data-cd-stage", stageTag);
@@ -757,19 +856,27 @@
             if (col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
           }
         });
-        if (hasApprovalInView) {
-          const waitRow = findWaitingInputRow(view);
-          if (waitRow) {
-            if (waitRow.getAttribute("data-cd-wait-row") !== "1") waitRow.setAttribute("data-cd-wait-row", "1");
-            const wDot = ensureDot(waitRow);
-            if (wDot) {
-              activeDots.add(wDot);
-              trackDot(wDot, "blocked", true);
-            }
+        if (waitRow) {
+          if (waitRow.getAttribute("data-cd-wait-row") !== "1") waitRow.setAttribute("data-cd-wait-row", "1");
+          const wDot = ensureDot(waitRow);
+          if (wDot) {
+            activeDots.add(wDot);
+            trackDot(wDot, "blocked", true);
           }
         }
-        view.querySelectorAll("[data-cd-stage]:not(.animate-shimmer-text)").forEach((el) => {
-          el.removeAttribute("data-cd-stage");
+        view.querySelectorAll("[data-cd-shimmer-host], [data-cd-stage], [data-cd-morph], [data-cd-shimmer-muted]").forEach((el) => {
+          if (!activeShimmerEls.has(el)) {
+            el.removeAttribute("data-cd-shimmer-host");
+            el.removeAttribute("data-cd-stage");
+            el.removeAttribute("data-cd-morph");
+            el._cdMorphKey = "";
+          }
+          if (!mutedShimmerEls.has(el) && el.hasAttribute("data-cd-shimmer-muted")) {
+            el.removeAttribute("data-cd-shimmer-muted");
+          }
+        });
+        view.querySelectorAll('[data-cd-wait-row="1"]').forEach((row) => {
+          if (row !== waitRow) row.removeAttribute("data-cd-wait-row");
         });
         view.querySelectorAll('[data-cd-active-step="1"]').forEach((col) => {
           if (!activeCols.has(col)) col.removeAttribute("data-cd-active-step");
@@ -798,14 +905,29 @@
           hasComposerBusy ||
           (allowSideSpinFallback && !!(sideRow && sideRow.querySelector('[data-testid="status-loading-spinner"]')));
         const hasNative = !!(
-          liveShimmers.length > 0 ||
-          view.querySelector(
-            '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-turn-content="latest"] [data-testid="tool-group-elapsed"], [data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="permission-target-editor"]'
-          )
+          foundShimmers.length > 0 ||
+          !!waitRow ||
+          hasApprovalInView ||
+          hasLiveNativeStatusNode(view)
         );
         const streaming = isRunning && !hasNative ? isStreamingProse(view, cid, now) : false;
         const switchHold = view.hasAttribute("data-cd-switching") && !existing;
-        const need = isRunning && !turnDone && !hasNative && !streaming && !switchHold;
+        const rawNeed = isRunning && !turnDone && !hasNative && !streaming && !switchHold;
+        let gapHold = false;
+        if (rawNeed && turnHasBody && !existing) {
+          let gapStart = gapHoldByCid.get(cid);
+          if (!gapStart) {
+            gapStart = now;
+            gapHoldByCid.set(cid, gapStart);
+          }
+          if (now - gapStart < 380) {
+            gapHold = true;
+            armInstantWatch(390 - Math.floor(now - gapStart));
+          }
+        } else {
+          gapHoldByCid.delete(cid);
+        }
+        const need = rawNeed && !gapHold;
         if (need) {
           anyInstantLive = true;
           if (!existing) instantHost.appendChild(makeInstantEl());
@@ -818,10 +940,11 @@
           existing.remove();
         }
         const instDot = need ? instantHost.querySelector(":scope > [data-cd-instant-loading] .cd-dot-ind") : null;
-        if (instDot) trackDot(instDot, "think", hasApprovalInView);
+        if (instDot) trackDot(instDot, "think", false);
       });
-      if (anyInstantLive) {
-        armInstantWatch();
+      pruneTracked();
+      if (anyInstantLive || tracked.size > 0) {
+        armInstantWatch(tracked.size > 0 ? 280 : 600);
       } else if (instantWatchTimer) {
         window.clearTimeout(instantWatchTimer);
         timers.delete(instantWatchTimer);
@@ -829,7 +952,7 @@
       }
       for (const k of streamTrack.keys()) if (!activeCids.has(k)) streamTrack.delete(k);
       for (const k of lastLeftByCid.keys()) if (!activeCids.has(k)) lastLeftByCid.delete(k);
-      pruneTracked();
+      for (const k of gapHoldByCid.keys()) if (!activeCids.has(k)) gapHoldByCid.delete(k);
     } catch {}
   };
 
@@ -869,11 +992,16 @@
       el.removeAttribute("data-cd-stage");
       el.classList.remove("cd-status-label-enter");
     });
+    document.querySelectorAll('[data-cd-noanim="1"]').forEach((el) => {
+      el.classList.remove("no-animations");
+      el.removeAttribute("data-cd-noanim");
+    });
     document.querySelectorAll('[data-cd-active-step="1"]').forEach((el) => el.removeAttribute("data-cd-active-step"));
     document.querySelectorAll('[data-cd-wait-row="1"]').forEach((el) => el.removeAttribute("data-cd-wait-row"));
     tracked.clear();
     streamTrack.clear();
     lastLeftByCid.clear();
+    gapHoldByCid.clear();
     decodedKeys.clear();
     predecoded.length = 0;
     delete window.__cdDots;

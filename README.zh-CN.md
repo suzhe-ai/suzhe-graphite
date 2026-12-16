@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.41+" src="https://img.shields.io/badge/Antigravity-2.34--2.41%2B-1d1d1f">
-  <img alt="Version 1.7.6" src="https://img.shields.io/badge/version-1.7.6-6e6e73">
+  <img alt="Version 1.7.7" src="https://img.shields.io/badge/version-1.7.7-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -44,7 +44,7 @@
 </p>
 
 > [!NOTE]
-> **独立开源声明**：本项目由 [苏哲 AI](https://suzhe.ai) 维护，与 Google、Anthropic 均无关联。视觉比例与中性灰层级参考了当下主流 AI 桌面客户端（如 Claude 桌面版）的克制取向。所有样式、脚本、内联回退几何图形与文档均为原创实现，**不包含任何第三方字体、品牌素材、外发网络请求或私有配置**。
+> **独立开源声明**：本项目由 [苏哲 AI](https://suzhe.ai) 独立原创与维护，与 Google 及任何第三方厂商均无关联。所有中性灰阶色板、高定字体排版体系、渲染性能优化脚本、内联几何矢量与文档均为苏哲 AI 原创实现，**不包含任何第三方字体、品牌素材、外发网络请求或私有配置**。
 
 ## 一眼看懂：关键实测指标
 
@@ -56,10 +56,10 @@
 | **Windows ClearType 覆盖** | **`76.3% – 91.4%` 全五区命中** | 输入框从 `14.1%` 提升至 `90.6%`（占位符 `91.4%`、输入文字 `80.5%`、模型栏 `87.4%–91.8%`） |
 | **静态 CSS 硬门禁** | **`0` `:has()` · `0` `blur()` · `0` `.5px` 字号** | `6,413` 行（`231.6 KB`，拆自 `src/css/` 9 个模块），零 `font-weight: 450`，启动后 `0` 条未展开 `:is()` 规则 |
 | **DOM 节点插入延迟** | **全 7 区 `0.3 – 1.0 ms`** | `body 0ms`、`sidebar 0.3ms`、`mainContent 0.5ms`、`conversation 0.7ms`、`markdown 0.8ms`、`composer 1.0ms`（远低于 `4ms` 预算） |
-| **状态与发射动效流畅度** | **`0%` 静止帧（240Hz 实测）** | 纯 CSS 合成层微动效 + 240Hz iMessage 空间 FLIP 弹簧飞入（`430ms`）与历史流同频上滑让位 |
+| **状态与发射动效流畅度** | **`0%` 静止帧（240Hz 实测）** | 纯 CSS 合成层微动效 + 240Hz 右锚点微过冲气泡入场与历史流零跳动衔接 |
 | **运行时调度开销** | **`1` Observer + `1` 定时任务** | `3,407` 行（`145.0 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`（含 `__cdPatchGen` 代际防重互斥），切后台自动暂停 |
 | **自有 UI 多语言覆盖** | **5 语种 · 每语种 `61` 键** | 自动跟随 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`（用量与模型额度栏、未读分隔线、`.txt` 文档卡、状态占位、Tooltip 抑制、设置净化），CI 自动校验零漏翻 |
-| **自动化质量保障** | **44 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、主题不变量单测、全新裸机安装、本地回环 CDP 热注入与离线升级回归测试在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
+| **自动化质量保障** | **51 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、主题不变量单测、全新裸机安装、本地回环 CDP 热注入与离线升级回归测试在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）并行验证 |
 | **无源码注入透明计数** | **`2,296` `!important` · `10` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `1,161` 处 3 级 / `233` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `10` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
 
 ## 为什么选择 suzhe-graphite？

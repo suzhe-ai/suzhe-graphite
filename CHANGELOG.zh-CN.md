@@ -4,6 +4,27 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.7] - 2026-12-16
+
+统一锁定**零跳动 `15px / 30px` 思考与工具折叠状态行**（彻底消除 `v2.41.0` 读秒拆字上下翻滚跳白字、步骤衔接闪烁与同回合多条动画并存），实现 **`ask_question` 提问卡自定义输入与预设选项双向 `0ms` 互斥高亮及纯中性主按钮/蓝色推荐微胶囊**，完成**深色石墨与浅色暖纸（`#FAF9F6`）双模式光学可变字重层级及等宽代码字重轴隔离校准**，升级 **Markdown 表格悬浮工具条与放大弹窗、语音听写状态胶囊、多题决策卡自定义题号前缀继承及手机网页端双协议卡片直填**，并将左侧会话切换升级为 **`0ms` `pointerdown` 按下即切**。
+
+### 新增
+- **多题决策卡自定义题号自动前缀、反转义金额代码框清洗与桌面/手机双协议卡片桥接（`src/js/30-layout-fixes.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 在 `cd-embed-lifecycle-v1`（`EMBED_ALIGN_REV = "10"`）新增 `resolveQuestionHeaderPrefix`：多题巡检/决策卡的自定义输入行填入底部输入框时，自动识别并补齐所属子题编号与标题首行（`1. <事项标题>:\n自定义: <输入内容>`），与预设方案多选段落格式完全一致。
+  - 新增 `sanitizeEscapedCurrencyCodes`（支持热重载无损还原）自动清除模型误用反引号包裹 `\$100` 时露出的反斜杠，并在宿主捕获阶段拦截 `_cdFallback: true` 兜底消息，使双协议 `<agent-embed>` 卡片在桌面端 Graphite（`cd-fill-composer`）与手机网页端 `antigravity.google.com`（原生 `PROMPT`）均 `0ms` 精准响应且零重复触发。
+
+### 变更
+- **深浅双色光学可变字体层级、奇偶像素列居中校准与全界面语义标记色板统一（`src/css/00-base-and-settings.css`、`src/css/40-typography-and-markdown.css`、`src/css/50-light-theme.css`、`src/css/70-composer-pill-and-home.css`、`src/css/80-titlebar-and-calibration.css`、`src/js/10-graphite-core.js`）**：
+  - 锁定对话主栏整数像素居中（`data-cd-odd-w`）、全区灰度抗锯齿、无边框纯净 `#252525` / `#F0EEE7` 用户气泡（`15px / 22px`，并为 `/compact` 等单胶囊斜杠消息补齐 `data-cd-sole-pill="1"` 去双框居中）以及暗色分档光学可变字重（正文/气泡/输入框/状态行 `"wght" 380`、侧栏与控件 `"wght" 420`、项目分组 `"wght" 450`、中字重标题 `"wght" 500`、粗体与章节标题 `"wght" 550`），同时对全部 `code` / `pre` / `kbd` / `samp` 显式隔离 `font-variation-settings: normal`，防止可变等宽代码字体继承正文细字重轴。
+  - 统一深色与浅色暖纸（`#FAF9F6`）双模式语义高亮角色：陶土橙严格收敛至活动思考点阵、发送主按钮与新消息分隔线；文字选中 `::selection`（`rgba(37, 125, 224, 0.35)` / `0.20`）、无边框柔和行内代码（`rgba(255, 255, 255, 0.08)` / `rgba(20, 20, 19, 0.06)`）、纯净行内链接（`#6AABF1` / `#1B64BE`，去除 `file://` 灰盒）、`[role="switch"]` 开关、未读蓝点、`@` 引用聚焦环、`#FFFFFF` / `#191919` 输入光标与 `#32D74B` / `#FF4D6A` 变更统计色全面拉齐；左侧会话列表切换升级为 `pointerdown` `0ms` 同步激活（配 `800ms` 合成点击防重锁）。
+  - 重构 Markdown 宽表格右上角悬浮胶囊（`.md-table-host > .sticky`）与全屏放大弹窗（`[data-testid="markdown-table-modal"]`），深浅双色统一配备实心分层表头、吸顶列标题与无框幽灵操作钮。
+
+### 修复
+- **`Thinking for Xs` 逐秒跳白字、完成态折叠行字号缩水跳动与同回合多条状态动画并存（`src/js/60-status-stages.js`、`src/css/30-motion-and-indicators.css`、`src/css/60-timeline-and-step-plan.css`）**：
+  - 为活动流光节点自动挂载 `.no-animations` 直通 `v2.41.0` 原生零分配快路径（彻底阻断每秒将读秒数字拆为 `[data-slot]` 上下翻滚并刷成亮白字），在 `normalizeMorphKey` 中剥离耗时读秒并移除 `cd-status-morph-a/b` 的 `translateY(3px)` 纵向位移；将思考行、执行中工具行与已完成折叠行全程统一锁死为 `15px / 22px`（`min-height: 30px`、`padding: 4px 6px`，耗时读秒 `14px / 22px`），加入 `380ms` `gapHoldByCid` 跨步间隙防闪保持，并通过 `syncTurnShimmerExclusivity` 自动静默上方已结算旧行，确保单回合最多仅最底部 1 条活动状态行流光点亮。
+- **`ask_question` 提问卡输入自定义后预设项仍残留高亮、浮层对比度与语音听写胶囊配色修复（`src/js/30-layout-fixes.js`、`src/css/60-timeline-and-step-plan.css`、`src/css/00-base-and-settings.css`、`tests/theme-invariants.test.mjs`）**：
+  - 补齐捕获阶段 `input` / `focusin` / `pointerdown` / `click` 同步与 `data-cd-writein-active="1"` 双向 `0ms` 互斥锁——点击或输入底部自定义框时 `0ms` 熄灭预设选项底色与右侧 `✓`，反过来重选预设选项时 `0ms` 熄灭自定义行；卡片独立升层为 `#242424` / `#FFFFFF`（`14px` 圆角、零横线分隔），自动将 `(Recommended)` / `（推荐）` 前缀升级为蓝色 `.cd-ask-rec-pill` 推荐微胶囊，将 `Submit ↵` 升级为 `#EFEFEF` / `#191919` 纯中性主按钮，保留 `[data-testid="voice-live-pill"]` 录音态红色高对比胶囊，并将自动化回归测试扩充至 51 项全绿。
+
 ## [1.7.6] - 2026-12-15
 
 完整适配 **Google Antigravity `v2.41.0`（前端包 `2.41.1`）** 全部新增组件，为自研本地回环守护引擎新增**官方应用内更新防掉线三层自愈机制**（快捷方式覆盖自动秒修 + `--updated` 冷启动无感补参重拉 + 跨平台 `scripts/launch-antigravity.mjs` 一键无缝重启器，全程零改 `app.asar`），并精准拆掉官方 `v2.41.0` 新引入的 **`.md-bubble-trim` 祖先链式 `:last-child > :last-child` 全子树重排炸弹**（侧栏单次插入 `15.9ms → 0.1ms` 提速 **159 倍**，主内容区 `16.5ms → 0.2ms` 提速 **82 倍**）。
@@ -168,7 +189,7 @@
 
 ## [1.6.15] - 2026-12-11
 
-将 `<agent-embed>` 任务/工单直填升级为**跨卡片多选叠加状态机**（跨卡点击双换行并存、同卡改选原地替换、已选再点取消并复位徽章），补齐 `Turn Wrap-Up` 收尾卡（卡片 C）、`Suggested tasks` 建议任务卡（卡片 B，兼容任意自定义类名并通过 8 位 FNV-1a 哈希账本跨会话切回记忆）及 Antigravity `2.39.0` 历史轮次工单卡（`user-input-step`）的**已办自动 `0px` 收起生命周期**（彻底消除点 `×` 或执行完残留的 `24px` `#121212` 黑条），将卡片 B（`100%` 全宽齐平）与卡片 C（`8px` 圆角按钮、`400` 常规字重追问句、`[Ctrl][↵]` 双独立键帽）100% 对齐 Claude Desktop `v18.35363.2.0` 原版 CDS 规范，修复点击「启动」跳新会话首页无发送箭头按钮的问题，并从全局提示词与主题渲染层双向消除底部红色 `Invalid embed:` 报错框。
+将 `<agent-embed>` 任务/工单直填升级为**跨卡片多选叠加状态机**（跨卡点击双换行并存、同卡改选原地替换、已选再点取消并复位徽章），补齐 `Turn Wrap-Up` 收尾卡（卡片 C）、`Suggested tasks` 建议任务卡（卡片 B，兼容任意自定义类名并通过 8 位 FNV-1a 哈希账本跨会话切回记忆）及 Antigravity `2.39.0` 历史轮次工单卡（`user-input-step`）的**已办自动 `0px` 收起生命周期**（彻底消除点 `×` 或执行完残留的 `24px` `#121212` 黑条），将卡片 B（`100%` 全宽齐平）与卡片 C（`8px` 圆角按钮、`400` 常规字重追问句、`[Ctrl][↵]` 双独立键帽）升级为 Graphite 中性色阶规范，修复点击「启动」跳新会话首页无发送箭头按钮的问题，并从全局提示词与主题渲染层双向消除底部红色 `Invalid embed:` 报错框。
 
 ### 新增
 - **多任务卡跨卡多选叠加、同卡改选替换与二次点击取消状态机（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
@@ -179,9 +200,9 @@
   - 新增 `syncInvalidEmbeds` 与覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko` 五语种的 `INVALID_EMBED_LABELS` 字典：对收尾/建议/巡检类辅助卡（`wrapup` / `suggested` / `turn-next` / `patrol` 等）或已进入下一轮对话的失效嵌入框当场 `0px`（`[data-cd-invalid-embed-hidden="1"]`）彻底消除；对当前活跃轮次的普通图表组件异常去除刺眼 `#EF4444` 红框红字，降级为 `8px` 圆角紧凑中性胶囊（支持点 `×` 一键收起），并在双语配套提示词中锁死 `file:///` 绝对路径与 `</agent-embed>` 闭合规范。
 
 ### 优化
-- **`Turn Wrap-Up` 收尾卡（卡片 C）与 `100%` 全宽 `Suggested tasks` 建议卡（卡片 B）100% 对齐 Claude `v18.35363.2.0` 原版 CDS 规范（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+- **`Turn Wrap-Up` 收尾卡（卡片 C）与 `100%` 全宽 `Suggested tasks` 建议卡（卡片 B）中性色阶与几何规范（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
   - 将建议任务卡与所有 `<agent-embed>` 宽度锁定为 `100%` 全栏撑满（去除旧版 `480px` 半宽限制，与上下正文及报告卡片左右边缘 `0px` 严丝合缝对齐），强制透明 `html`/`body` 画布与 `1px` 外描边安全边距。
-  - 通过 `upgradeTurnWrapUp` 与 `cd-embed-align-v1` 实时规范化收尾小结卡，严格对齐 Claude `cc43287c9` / `ccc416cfd` / `c6a992d55` 源码参数：`12px` 外圆角、`16px` 内边距、`12px` 行距、`14px/20px` `400` 常规字重次级灰字 `recap` + 右上角 `28×28px` `8px` 圆角 `×` 关闭钮、`14px/20px` `400` 常规字重（禁 `700` 加粗）主色追问句，以及 `28px` 高 **`8px` 圆角** `next-step-chip` 按钮组（禁 `999px` 半圆胶囊；首项 `#EFEFEF` / `#191919` `500` 字重主按钮配 `[Ctrl]` `[↵]` 两个独立 `4px` 圆角线框键帽且无 `+` 号，其余为无边框 `rgba(255,255,255,0.10)` / `rgba(0,0,0,0.055)` `400` 字重次级按钮）。
+  - 通过 `upgradeTurnWrapUp` 与 `cd-embed-align-v1` 实时规范化收尾小结卡，统一锁定 Graphite 收尾卡几何与色阶参数：`12px` 外圆角、`16px` 内边距、`12px` 行距、`14px/20px` `400` 常规字重次级灰字 `recap` + 右上角 `28×28px` `8px` 圆角 `×` 关闭钮、`14px/20px` `400` 常规字重（禁 `700` 加粗）主色追问句，以及 `28px` 高 **`8px` 圆角** `next-step-chip` 按钮组（禁 `999px` 半圆胶囊；首项 `#EFEFEF` / `#191919` `500` 字重主按钮配 `[Ctrl]` `[↵]` 两个独立 `4px` 圆角线框键帽且无 `+` 号，其余为无边框 `rgba(255,255,255,0.10)` / `rgba(0,0,0,0.055)` `400` 字重次级按钮）。
 
 ### 修复
 - **点击建议卡「启动」跳新会话首页无发送箭头按钮（`src/js/30-layout-fixes.js`、`src/css/70-composer-pill-and-home.css`）**：
@@ -191,18 +212,18 @@
 
 ## [1.6.14] - 2026-12-10
 
-将左侧任务栏 100% 对齐 Claude Desktop `v18.35363.2.0`（去除 `#3B3B3B` 刺眼灰白反光条与选中跳粗，对齐原版 CDS 平面色阶、`paintFirst` 按压微动分帧秒切与零 `mask-image` `240Hz` 虚拟列表丝滑滚动），取消用户长消息气泡内部纵向滚动条并对齐 Claude `> 300px → 200px` 底部渐隐自动折叠（`展开 / 收起`），同时修复首页与空闲态粘贴 `TXT` 卡片无发送按钮、左侧切换项目文件夹文字上飞跳动、`AskUserQuestion` 底部 `Other` 输入栏整行误亮与中间多余麦克风、`@` 代码引用胶囊错位以及 `.md-table-bleed` 宽表格左移裁切问题。
+优化左侧任务栏平面色阶与交互响应（去除 `#3B3B3B` 刺眼灰白反光条与选中跳粗，升级中性平面色阶、`paintFirst` 按压微动分帧秒切与零 `mask-image` `240Hz` 虚拟列表丝滑滚动），取消用户长消息气泡内部纵向滚动条并实现 `> 300px → 200px` 底部渐隐自动折叠（`展开 / 收起`），同时修复首页与空闲态粘贴 `TXT` 卡片无发送按钮、左侧切换项目文件夹文字上飞跳动、`AskUserQuestion` 底部 `Other` 输入栏整行误亮与中间多余麦克风、`@` 代码引用胶囊错位以及 `.md-table-bleed` 宽表格左移裁切问题。
 
 ### 新增
-- **用户长消息气泡对齐 Claude `300px → 200px` 渐隐自动折叠（`src/css/50-light-theme.css`、`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`、`scripts/lint.mjs`）**：
-  - 彻底移除 `.agy-user-bubble`（`[data-testid="user-message-content"]`）内部的 `360px` 纵向滚动条，改为对齐 Claude Desktop 原版的 `> 300px → max-height: 200px` 底部渐隐遮罩与五语种自适应 `展开 / 收起` 按钮（`.cd-um-fold-btn`，覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`）；达到 `>= 20` 行或 `>= 900` 字的超长消息通过块级换行感知提取（`extractBlockAwareText`）自动升级为可展开/复制/下载的 `.txt` 文档卡。
+- **用户长消息气泡 `300px → 200px` 渐隐自动折叠（`src/css/50-light-theme.css`、`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`、`scripts/lint.mjs`）**：
+  - 彻底移除 `.agy-user-bubble`（`[data-testid="user-message-content"]`）内部的 `360px` 纵向滚动条，改为 `> 300px → max-height: 200px` 底部渐隐遮罩与五语种自适应 `展开 / 收起` 按钮（`.cd-um-fold-btn`，覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`）；达到 `>= 20` 行或 `>= 900` 字的超长消息通过块级换行感知提取（`extractBlockAwareText`）自动升级为可展开/复制/下载的 `.txt` 文档卡。
 - **首页与空闲态粘贴 `TXT` 附件块专属发送按钮（`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`src/css/70-composer-pill-and-home.css`）**：
   - 当在项目首页或会话空闲态粘贴长文本生成 `.cd-paste-doc-tile`（`data-cd-has-paste-docs="1"`）且输入框正文为空时，自动隐藏右下角 `[data-testid="voice-start-button"]`（`data-cd-voice-slot`）并挂载 `28×28px` `#C6613F` 陶土橙发送按钮（`.cd-paste-queue-send-btn`）；点击即合并写入全部 `TXT` 文本、同步刷空 `patchLexicalComposer` 防卡顿缓冲（`flushAllPatchedEditors`）并立即触发真实发送。
 
 ### 优化
-- **左侧任务栏 100% 对齐 Claude `v18.35363.2.0` 色阶、`paintFirst` 按压秒切与 `240Hz` 零遮罩滚动引擎（`src/css/00-base-and-settings.css`、`src/css/10-usage-rail.css`、`src/css/30-motion-and-indicators.css`、`src/css/50-light-theme.css`、`src/js/10-graphite-core.js`）**：
-  - 彻底消除选中项 `#3B3B3B` 高反差反光条与 `500` 字重跳粗，锁定全程 `400` 字重与 Claude 原版平面色阶（深色 `#1F1F1F` 底 → `#272727` 悬停 → `#323232` 按压 → `#2D2D2D` 选中 → `#303030` 选中悬停；浅色 `#F2F0EA` → `#EAE6DE` → `#DFDBD0` → `#E5E1D8` → `#E1DDD3`），并通过 `@layer theme` / `@layer base` 同步 `--row-bg: var(--cd-row-fill)` 消除选中行右侧状态点灰圈断层。
-  - 点击交互对齐 Claude `paintFirst` 分帧调度：`pointerdown` 瞬间触发按压底色反馈（`data-cd-pressing`）并收起旧会话焦点，`pointerup` 第 1 帧优先锁定新选中态绘制，第 2 帧异步触发 React 路由跳转，且仅当大会话切换耗时超过 `200ms` 时才渐入 `120ms` 轻雾过渡（`opacity: 0.45`）。
+- **左侧任务栏中性平面色阶、`paintFirst` 按压秒切与 `240Hz` 零遮罩滚动引擎（`src/css/00-base-and-settings.css`、`src/css/10-usage-rail.css`、`src/css/30-motion-and-indicators.css`、`src/css/50-light-theme.css`、`src/js/10-graphite-core.js`）**：
+  - 彻底消除选中项 `#3B3B3B` 高反差反光条与 `500` 字重跳粗，锁定全程 `400` 字重与 Graphite 中性平面色阶（深色 `#1F1F1F` 底 → `#272727` 悬停 → `#323232` 按压 → `#2D2D2D` 选中 → `#303030` 选中悬停；浅色 `#F2F0EA` → `#EAE6DE` → `#DFDBD0` → `#E5E1D8` → `#E1DDD3`），并通过 `@layer theme` / `@layer base` 同步 `--row-bg: var(--cd-row-fill)` 消除选中行右侧状态点灰圈断层。
+  - 点击交互采用 `paintFirst` 分帧调度：`pointerdown` 瞬间触发按压底色反馈（`data-cd-pressing`）并收起旧会话焦点，`pointerup` 第 1 帧优先锁定新选中态绘制，第 2 帧异步触发 React 路由跳转，且仅当大会话切换耗时超过 `200ms` 时才渐入 `120ms` 轻雾过渡（`opacity: 0.45`）。
   - 保持侧栏 `0` `mask-image` 离屏 GPU 遮罩纹理与 `0` 自定义曲率光栅路径：标题尾部采用跟随 `--cd-row-fill` 的纯不透明 `24px` `span.truncate::after` 背景渐变渐隐，会话行维持 `34px`/`35px` 锁死 TanStack Virtual `estimateSize`，并移除 `[data-testid="overlay-scrollbar-thumb"]` 上的 `transform` 过渡延迟，实现滚动条滑块 `0ms` 瞬时跟手（120 行连续下滑实测单步仅 `0.40–0.98ms`）。
 
 ### 修复
@@ -215,22 +236,22 @@
 
 ## [1.6.13] - 2026-12-10
 
-修复 Antigravity `2.39.0` 下 Markdown 表格右上角 `⋮` 菜单按钮压住最右列表头及末列文字右半边被渐隐裁切的问题，将实时任务执行步骤面板（`[data-testid="step-plan"]`）100% 像素级对齐 Claude Desktop `v18.35363.2.0` 原生 `EpitaxyTurnBox`（无顶栏、绝无 `×` 关闭钮、纯中性 CDS 石墨/冷白色阶与暂停态未完成项 `0ms` 单击直填），并将 `cd-fill-composer` 桥接协议升级为三模式（`prefill` 直填 / `send` 当前会话直发 / `new-conversation` 新开会话直填）与 Claude 原版智能前缀替换（`candidates`）。
+修复 Antigravity `2.39.0` 下 Markdown 表格右上角 `⋮` 菜单按钮压住最右列表头及末列文字右半边被渐隐裁切的问题，将实时任务执行步骤面板（`[data-testid="step-plan"]`）升级为无顶栏、无 `×` 关闭钮、纯中性石墨/冷白色阶与暂停态未完成项 `0ms` 单击直填），并将 `cd-fill-composer` 桥接协议升级为三模式（`prefill` 直填 / `send` 当前会话直发 / `new-conversation` 新开会话直填）与智能候选前缀替换（`candidates`）。
 
 ### 新增
 - **三模式 `cd-fill-composer` 桥接引擎与智能前缀替换（`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`scripts/lint.mjs`、`tests/theme-invariants.test.mjs`）**：
-  - `onEmbedFillMessage` 新增 `computeClaudeSmartFillText`（100% 移植 Claude Desktop 智能前缀替换逻辑：切换选项时自动替换旧前缀并完整保留用户手写补充备注），并在原有 `prefill`（`0ms` 直填草稿）基础上新增 `mode: "send"`（当前窗格 `0ms` 直填并触发发送）与 `mode: "new-conversation"`（`startInNewConversation` 自动新开会话并将任务指令填入新会话输入框）。
+  - `onEmbedFillMessage` 新增 `computeSmartFillText`（智能候选前缀替换逻辑：切换选项时自动替换旧前缀并完整保留用户手写补充备注），并在原有 `prefill`（`0ms` 直填草稿）基础上新增 `mode: "send"`（当前窗格 `0ms` 直填并触发发送）与 `mode: "new-conversation"`（`startInNewConversation` 自动新开会话并将任务指令填入新会话输入框）。
   - 为暂停待续的 `[data-testid="step-plan"]` 未完成步骤行补齐 `0ms` 点击直填（`onStepPlanItemClick` 及覆盖 `en` / `zh-CN` / `zh-TW` / `ja` / `ko` 五语种的 `STEP_PLAN_LABELS` 字典，纳入 `scripts/lint.mjs` 静态门禁；`Ctrl`/`Cmd+单击` 直接发送执行）。
-- **双语配套提示词同步 Claude `v18.35363.2.0` 原生 CDS 三类任务面板规范（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+- **双语配套提示词同步 Graphite 三类任务面板规范（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
   - 完整对齐无 `×` 执行步骤面板（卡片 A）、`480px` 透明画布底 `1px` 细框 `Suggested tasks` 建议任务卡（`在此执行` + `#EFEFEF` / `#191919` 纯中性 `启动 | ▾` 双段连体按钮，卡片 B）、以及透明画布底 `1px` 内描边 `Turn Wrap-Up` 收尾小结卡（`28px` 无边框 `rgba(255,255,255,0.14)` 次级胶囊按钮与透明底线框 `Ctrl+↵` 键帽，卡片 C）。
 
 ### 优化
-- **执行步骤面板 100% 还原 Claude `EpitaxyTurnBox`（`Bu`）无叉号纯净形态（`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`）**：
+- **执行步骤面板无顶栏无叉号纯净列表设计（`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`）**：
   - 锁定 `[data-testid="step-plan"]` 为无顶栏、无 `×` 号的 `12px` 圆角（`rounded-card`）扁平列表（深色 `#202020` / 浅色 `#F4F3EE`，`box-shadow: none`）：已完成项采用 `CheckCircleFilled` 灰圆对勾 + `1px` 细删除线（`:hover` 悬停取消删除线方便阅读），执行中项采用 `#EDEDED` / `#191919` 纯白转圈 + `400` 常规字重，运行期（`data-cd-sp-running="1"`）后续待执行项采用点状虚线圆 `Placeholder` + `0.57` 次级中性灰字；阶段停下尚余未完成项时（`data-cd-sp-running="0"`）转为 `#EDEDED` / `#191919` 主色亮字，悬停右侧浮现无边框胶囊 `+ 填入对话框`。
 
 ### 修复
 - **Antigravity `2.39.0` Markdown 表格右上角 `⋮` 按钮重叠与末列裁切修复（`src/css/40-typography-and-markdown.css`、`src/css/80-titlebar-and-calibration.css`）**：
-  - 消除 `2.39.0` 新增外层 `.md-table-host > .sticky`（`-mb-8`）悬浮菜单栏与内层 `.md-table-scroll` 外边距的顶撞偏移，清除桌面端导致末列汉字右半边发虚被切的 `24px` 渐隐 `mask-image`（同时保护整表 Windows 1080p DirectWrite ClearType 清晰度），统一单元格留白为 Claude 原版 `py-2 pr-4`（`8px 16px 8px 0`），并在 `.md-table-host` 末列预留 `36px` 专属右侧停靠区、将 `[data-testid="markdown-table-menu"]`（`24×24px`、`6px` 圆角实心按钮）垂直居中对齐表头（实测与最右表头文字保持 `+8px` 净间距、零重叠零溢出）。
+  - 消除 `2.39.0` 新增外层 `.md-table-host > .sticky`（`-mb-8`）悬浮菜单栏与内层 `.md-table-scroll` 外边距的顶撞偏移，清除桌面端导致末列汉字右半边发虚被切的 `24px` 渐隐 `mask-image`（同时保护整表 Windows 1080p DirectWrite ClearType 清晰度），统一单元格留白为 `py-2 pr-4`（`8px 16px 8px 0`），并在 `.md-table-host` 末列预留 `36px` 专属右侧停靠区、将 `[data-testid="markdown-table-menu"]`（`24×24px`、`6px` 圆角实心按钮）垂直居中对齐表头（实测与最右表头文字保持 `+8px` 净间距、零重叠零溢出）。
 
 ## [1.6.12] - 2026-12-09
 
@@ -244,12 +265,12 @@
 
 ## [1.6.11] - 2026-12-09
 
-将交互式提问点选卡片（`[data-testid="interaction-takeover-card"]`）100% 像素级对齐 Claude Desktop `v18` 官方原版 `AskUserQuestion` 组件（`16px` 圆角单层浮层、`28×28px` 中性 `bg-alpha-2` 数字键帽、`44px` 行高与 `0.5px` 缩进细分割线、悬停右侧 `↵` 回车微标、以及带原版铅笔图标的单行紧凑自由输入底栏），并加固中英双语配套提示词以彻底杜绝轻量模型「只写引导语却漏调 `ask_question` 工具」的断尾问题。
+将交互式提问点选卡片（`[data-testid="interaction-takeover-card"]`）升级为 Graphite 单层浮层结构（`16px` 圆角单层浮层、`28×28px` 中性 `bg-alpha-2` 数字键帽、`44px` 行高与 `0.5px` 缩进细分割线、悬停右侧 `↵` 回车微标、以及带原版铅笔图标的单行紧凑自由输入底栏），并加固中英双语配套提示词以彻底杜绝轻量模型「只写引导语却漏调 `ask_question` 工具」的断尾问题。
 
 ### 优化
-- **提问选择卡片 100% 对齐 Claude Desktop `v18` 官方原版（`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+- **提问选择卡片单层浮层与中性键帽优化（`src/css/60-timeline-and-step-plan.css`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
   - 外层卡片升级为 `16px` 圆角（深色 `#303030` / 浅色 `#FFFFFF`）与 `8px 6px 6px` 紧凑内边距，清理内嵌包装层多余间距（`data-cd-ask-head-wrap` / `data-cd-ask-body` / `data-cd-ask-list`），问题标题升级为 `15px / 500` 自然字重并与下方键帽左边缘严丝合缝锁定在 `16px` 轴线。
-  - 彻底移除选中项刺眼的橙色数字方块，升级为 Claude 原版 `28×28px`（`8px` 圆角）中性键帽（常态 `bg-alpha-1`，悬停/选中统一为中性 `bg-alpha-2` 高亮）；底部自由输入行左侧数字徽标升级为 Claude 原版 `Edit` 铅笔矢量图标。
+  - 彻底移除选中项刺眼的橙色数字方块，升级为 `28×28px`（`8px` 圆角）中性键帽（常态 `bg-alpha-1`，悬停/选中统一为中性 `bg-alpha-2` 高亮）；底部自由输入行左侧数字徽标升级为 `Edit` 铅笔矢量图标。
   - 选项行高对齐至 `min-height: 44px`，相邻行间加入 `12px` 缩进 `0.5px` 细分割线（`data-cd-ask-opt-item`，悬停/聚焦/选中时自动消隐，全程 `0` `:has()` 选择器），单选项悬停时右侧浮现 `↵` 回车微标；单选模式下 `[data-cd-ask-bottom="1"]` 恢复单行水平内联，将 `Skip` 与陶土色紧凑 `Submit ↵` 直接收进自由输入行右侧，整卡高度立减 `42px`。
 
 ### 修复
@@ -592,6 +613,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.4...v1.7.5
 [1.7.4]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.3...v1.7.4

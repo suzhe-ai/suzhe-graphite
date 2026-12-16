@@ -91,11 +91,12 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-navigation-items"] b
   font-size: 14px !important;
   line-height: 20px !important;
   font-weight: 400 !important;
-  min-height: 34px !important;
-  height: 34px !important;
-  max-height: 34px !important;
-  padding: 7px 10px !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  max-height: 32px !important;
+  padding: 6px 10px !important;
   border-radius: 8px !important;
+  cursor: default !important;
   opacity: 1 !important;
   transition: none !important;
 }
@@ -155,7 +156,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"] {
   --cd-row-fill: #F2F0EA;
   border: 0 !important;
   border-radius: 8px !important;
-  color: #3D3B37 !important;
+  color: #2E2C29 !important;
   box-shadow: none !important;
   font-size: 14px !important;
   line-height: 20px !important;
@@ -171,7 +172,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-history"] {
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] .truncate {
-  color: #3D3B37 !important;
+  color: #2E2C29 !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
 }
@@ -276,8 +277,8 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] {
   outline: none !important;
   border-radius: 8px !important;
   color: #6B6760 !important;
-  font-size: 13px !important;
-  line-height: 20px !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
   font-weight: 500 !important;
   min-height: 32px !important;
   height: 32px !important;
@@ -291,7 +292,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] {
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-project-card="true"] span {
   color: inherit !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
   line-height: 18px !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
@@ -404,18 +405,18 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-row-sidebar"] .
   display: none !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] button.text-muted-foreground {
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] button.text-muted-foreground:not([data-project-card="true"]) {
   background-color: #F2F0EA !important;
   color: #6B6760 !important;
-  font-size: 13px !important;
-  line-height: 20px !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
   font-weight: 500 !important;
   border-radius: 8px !important;
   box-shadow: none !important;
   transition: none !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] button.text-muted-foreground:hover {
+html:is(#cd#cd#cd, *) body:not(.dark) [data-sidebar-scroll-container="true"] button.text-muted-foreground:not([data-project-card="true"]):hover {
   color: #2E2C29 !important;
   background-color: #EAE6DE !important;
   box-shadow: none !important;
@@ -458,7 +459,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) .agy-user-bubble.agy-user-bubble-tinted {
   background-color: var(--cd-surface-bubble) !important;
   border: 0 !important;
   border-radius: 12px !important;
-  padding: 10px 15px !important;
+  padding: 10px 16px !important;
   gap: 6px !important;
   box-shadow: none !important;
 }
@@ -514,7 +515,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] p {
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] p + p {
-  margin-top: 8px !important;
+  margin-top: 6px !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [id="antigravity.agentSidePanelInputBox"],
@@ -564,7 +565,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled:not([
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]),
 html:is(#cd#cd#cd, *) body:not(.dark) button.agy-send-button:disabled:not([data-cd-paste-ready="1"]),
 html:is(#cd#cd#cd, *) body:not(.dark) button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) {
-  background-color: #EAE7DF !important;
+  background-color: transparent !important;
   color: #9E998E !important;
   box-shadow: none !important;
   opacity: 1 !important;
@@ -588,6 +589,27 @@ html:is(#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], b
 
 html:is(#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], button.agy-stop-button):hover {
   background-color: #DFDBD0 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"] {
+  border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: #6B6760 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600):hover {
+  background-color: #EFECE5 !important;
+  color: #1A1918 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600) button,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600) svg {
+  color: inherit !important;
+  background-color: transparent !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [role="menu"],
@@ -679,6 +701,16 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="queued-messages-card"] {
   border-color: var(--cd-border-default) !important;
   color: var(--cd-ink-1) !important;
   box-shadow: var(--cd-shadow-composer) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-lexical-editor="true"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-lexical-editor="true"] p,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-lexical-editor="true"] span,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-lexical-placeholder="true"] {
+  font-family: var(--cd-sans) !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 400 !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-lexical-editor="true"] {

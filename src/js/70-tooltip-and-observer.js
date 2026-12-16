@@ -159,7 +159,7 @@
 
   const STATUS_HIT_SEL =
     '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-testid="status-loading-spinner"], [data-testid="input-cancel-button"], [data-testid="send-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="voice-start-button"], [data-testid="cascade-system-message-toolbar"], [data-testid="interaction-takeover-card"], [data-testid="ask-question-option"], [data-testid="ask-question-entry-readonly"], [data-testid="permission-target-editor"], .animate-shimmer-text';
-  const STATUS_REM_SEL = STATUS_HIT_SEL + ", .cd-dot-ind, [data-cd-stage]";
+  const STATUS_REM_SEL = STATUS_HIT_SEL + ", .cd-dot-ind, [data-cd-stage], [data-cd-shimmer-host]";
 
   const classifyTargetZone = (el) => {
     let flags = 0;
@@ -244,6 +244,9 @@
         } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
           layoutChanged = true;
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
+          if (!statusChanged && (tgt.classList.contains("animate-shimmer-text") || tgt.hasAttribute("data-cd-shimmer-host"))) {
+            statusChanged = true;
+          }
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
         continue;
@@ -259,6 +262,15 @@
         if (!layoutChanged && (zone & 16)) layoutChanged = true;
         if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!tipChanged && (zone & 32)) tipChanged = true;
+        if (
+          !statusChanged &&
+          tgt.classList &&
+          (tgt.classList.contains("shimmer-text-content") ||
+            tgt.classList.contains("shimmer-text-mask") ||
+            tgt.classList.contains("animate-shimmer-text"))
+        ) {
+          statusChanged = true;
+        }
       }
 
       const added = r.addedNodes;
@@ -274,6 +286,9 @@
         }
         if (node.tagName === "IMG" || (node.firstElementChild && node.getElementsByTagName("img").length > 0)) {
           _bus.markAsyncImages && _bus.markAsyncImages(node);
+        }
+        if (node.tagName === "CODE" || (node.firstElementChild && node.getElementsByTagName("code").length > 0)) {
+          _bus.sanitizeCurrencyCodes && _bus.sanitizeCurrencyCodes(node);
         }
         if (_bus.evalEmbed) {
           const mdTid = node.getAttribute("data-testid") || "";
@@ -420,6 +435,7 @@
               rtid === "ephemeral-tool-status" ||
               rtid === "status-loading-spinner" ||
               rn.hasAttribute("data-cd-stage") ||
+              rn.hasAttribute("data-cd-shimmer-host") ||
               (rn.classList && (rn.classList.contains("animate-shimmer-text") || rn.classList.contains("cd-dot-ind")));
             const subHit = !directHit && rn.firstElementChild && rn.querySelector(STATUS_REM_SEL);
             if (directHit || subHit) {

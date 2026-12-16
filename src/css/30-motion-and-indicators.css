@@ -90,7 +90,10 @@ body.dark [data-testid="conversation-view"] [data-testid="status-loading-spinner
   will-change: auto !important;
 }
 
-[data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .animate-shimmer-text .shimmer-text-content {
+[data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) :is(.animate-shimmer-text, [data-cd-shimmer-host="1"]) .shimmer-text-content,
+[data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .shimmer-text-content,
+[data-testid="conversation-view"] [data-cd-shimmer-muted="1"] .shimmer-text-content {
+  animation: none !important;
   background-image: none !important;
   -webkit-text-fill-color: currentColor !important;
   color: inherit !important;
@@ -111,9 +114,9 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switchin
 
 .cd-instant-wrap {
   width: 100%;
-  max-width: var(--max-conversation-width, 768px);
+  max-width: var(--max-conversation-width, 734px);
   margin: 0 auto;
-  padding: 2px 8px 6px;
+  padding: 0;
   box-sizing: border-box;
   user-select: none;
   pointer-events: none;
@@ -122,10 +125,24 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switchin
 .cd-instant-row {
   display: flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 30px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  font-family: var(--cd-sans);
   font-size: 15px;
   line-height: 22px;
-  color: var(--cd-fg-2, var(--muted-foreground));
+  font-weight: 400;
+  color: var(--cd-fg-3, var(--muted-foreground));
+}
+
+body.dark .cd-instant-row,
+body.dark [data-testid="conversation-view"] :is(.animate-shimmer-text, [data-cd-shimmer-host="1"], [data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) {
+  font-variation-settings: "wght" 380 !important;
+}
+
+body:not(.dark) .cd-instant-row,
+body:not(.dark) [data-testid="conversation-view"] :is(.animate-shimmer-text, [data-cd-shimmer-host="1"], [data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) {
+  font-variation-settings: normal !important;
 }
 
 .cd-instant-row .cd-instant-text {
@@ -134,121 +151,55 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switchin
 }
 
 :root {
-  --cd-imessage-spring: linear(
-    0,
-    0.019 2.3%,
-    0.068 4.7%,
-    0.136 7%,
-    0.214 9.3%,
-    0.38 14%,
-    0.535 18.6%,
-    0.666 23.3%,
-    0.77 27.9%,
-    0.848 32.6%,
-    0.905 37.2%,
-    0.945 41.9%,
-    0.972 46.5%,
-    0.989 51.2%,
-    0.999 55.8%,
-    1.004 60.5%,
-    1.006 67.4%,
-    1.005 74.4%,
-    1.003 83.7%,
-    1.001 93%,
-    1
-  );
+  --cd-overshoot-ease: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --cd-arrive-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
-@keyframes cd-imessage-glide {
-  from {
-    transform: translate3d(var(--cd-fly-x, -42px), var(--cd-fly-y, 156px), 0) scale(0.86);
+@keyframes cd-bubble-enter {
+  0% {
+    transform: scale(0.92) translateY(6px);
   }
-  to {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes cd-imessage-solid {
-  from {
-    opacity: 0.32;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes cd-imessage-stream-glide {
-  from {
-    transform: translate3d(0, var(--cd-stream-push, 68px), 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
+  100% {
+    transform: none;
   }
 }
 
 @keyframes cd-queued-rise {
   from {
-    opacity: 0.35;
-    transform: translate3d(0, 28px, 0) scale(0.96);
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
   }
 }
 
-@keyframes cd-composer-recoil {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  28% {
-    transform: translate3d(0, 1px, 0) scale(0.992);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes cd-agent-catch {
+@keyframes cd-status-arrive {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
-html:is(#cd#cd#cd, *) body .agy-user-bubble-frame.cd-imessage-launch {
-  transform-origin: 86% 100% !important;
-  will-change: transform, opacity !important;
-  animation:
-    cd-imessage-glide 430ms var(--cd-imessage-spring) both,
-    cd-imessage-solid 55ms ease-out both !important;
-}
-
-html:is(#cd#cd#cd, *) body .cd-imessage-stream-shift {
+html:is(#cd#cd#cd, *) body .agy-user-bubble-frame.cd-bubble-enter {
+  transform-origin: 100% 50% !important;
   will-change: transform !important;
-  animation: cd-imessage-stream-glide 370ms var(--cd-imessage-spring) both !important;
+  animation: cd-bubble-enter 450ms var(--cd-overshoot-ease) both !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="queued-messages-card"] {
   transform-origin: 50% 100%;
-  animation: cd-queued-rise 270ms var(--cd-imessage-spring) backwards;
-}
-
-html:is(#cd#cd#cd, *) body .surface-composer-card.cd-composer-fired::before {
-  transform-origin: 50% 50% !important;
-  will-change: transform !important;
-  animation: cd-composer-recoil 160ms cubic-bezier(0.2, 0, 0, 1) both !important;
+  animation: cd-queued-rise 200ms var(--cd-arrive-ease) backwards;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [data-testid="agent-loading"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [data-testid="ephemeral-tool-status"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
-  will-change: transform, opacity;
-  animation: cd-agent-catch 230ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both !important;
+  will-change: opacity;
+  animation: cd-status-arrive 150ms var(--cd-arrive-ease) both !important;
 }
 
 [data-testid="conversation-view"] .cd-dot-host {
@@ -259,8 +210,10 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
 [data-testid="conversation-view"] [data-cd-wait-row="1"] {
   display: flex !important;
   align-items: center !important;
-  padding-left: 0 !important;
-  font-size: 14px !important;
+  min-height: 30px !important;
+  padding: 4px 6px !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
 }
 
 @keyframes cd-status-fade-in {
@@ -272,8 +225,30 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
   }
 }
 
+@keyframes cd-status-morph-a {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes cd-status-morph-b {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 .cd-status-label-enter {
-  animation: cd-status-fade-in 250ms ease-in-out both;
+  animation: cd-status-fade-in 200ms ease-in-out both;
+}
+
+[data-testid="conversation-view"] :is(.cd-dot-host, [data-cd-active-step="1"]) [data-testid="status-loading-spinner"] {
+  display: none !important;
 }
 
 .cd-dot-ind {
@@ -284,7 +259,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
   flex: 0 0 20px;
   width: 20px;
   height: 20px;
-  margin-right: 7px;
+  margin-right: 8px;
   overflow: clip;
   contain: strict;
   pointer-events: none;
@@ -295,17 +270,22 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
 }
 
 [data-testid="conversation-view"] [data-cd-active-step="1"] > .cd-dot-ind {
-  margin-right: 7px;
+  margin-right: 8px;
 }
 
 [data-testid="conversation-view"] .gap-1 > .cd-dot-ind,
 [data-testid="conversation-view"] [data-cd-active-step="1"].gap-1 > .cd-dot-ind {
-  margin-right: 3px;
+  margin-right: 4px;
 }
 
 [data-testid="conversation-view"] .gap-1\.5 > .cd-dot-ind,
 [data-testid="conversation-view"] [data-cd-active-step="1"].gap-1\.5 > .cd-dot-ind {
-  margin-right: 1px;
+  margin-right: 2px;
+}
+
+[data-testid="conversation-view"] .gap-2 > .cd-dot-ind,
+[data-testid="conversation-view"] [data-cd-active-step="1"].gap-2 > .cd-dot-ind {
+  margin-right: 0px;
 }
 
 .cd-dot-ind::before,
@@ -505,17 +485,18 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
   animation: cd-mark-depart 380ms linear forwards !important;
 }
 
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .cd-dot-ind,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .cd-dot-ind .cd-wm-layer,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .cd-dot-ind .cd-wm-strip,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="status-loading-spinner"]::before,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .cd-instant-row .cd-instant-text,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="conversation-view"] .animate-shimmer-text,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="conversation-view"] .shimmer-text-mask,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="conversation-view"] .shimmer-text-track,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="conversation-view"] .shimmer-text-content,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .animate-spin,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .animate-pulse,
+html[data-ag-window-hidden="1"] .cd-dot-ind,
+html[data-ag-window-hidden="1"] .cd-dot-ind .cd-wm-layer,
+html[data-ag-window-hidden="1"] .cd-dot-ind .cd-wm-strip,
+html[data-ag-window-hidden="1"] [data-testid="status-loading-spinner"]::before,
+html[data-ag-window-hidden="1"] .cd-instant-row .cd-instant-text,
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .animate-shimmer-text,
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"] [data-cd-shimmer-host="1"],
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-mask,
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-track,
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-content,
+html[data-ag-window-hidden="1"] .animate-spin,
+html[data-ag-window-hidden="1"] .animate-pulse,
 :is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .animate-ping,
 :is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .animate-bounce,
 :is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-agent-state-dot],
@@ -527,13 +508,11 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
   will-change: auto !important;
 }
 
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .agy-user-bubble-frame.cd-imessage-launch,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .cd-imessage-stream-shift,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="queued-messages-card"],
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .surface-composer-card.cd-composer-fired::before,
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="conversation-view"].cd-turn-launched [data-testid="agent-loading"],
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="conversation-view"].cd-turn-launched [data-testid="ephemeral-tool-status"],
-:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
+html[data-ag-window-hidden="1"] .agy-user-bubble-frame.cd-bubble-enter,
+html[data-ag-window-hidden="1"] [data-testid="queued-messages-card"],
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launched [data-testid="agent-loading"],
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launched [data-testid="ephemeral-tool-status"],
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
   animation: none !important;
   transform: none !important;
 }
@@ -545,10 +524,8 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [d
   [data-testid="conversation-view"] .shimmer-text-mask,
   [data-testid="conversation-view"] .shimmer-text-track,
   [data-testid="conversation-view"] .shimmer-text-content,
-  .agy-user-bubble-frame.cd-imessage-launch,
-  .cd-imessage-stream-shift,
+  .agy-user-bubble-frame.cd-bubble-enter,
   [data-testid="queued-messages-card"],
-  .surface-composer-card.cd-composer-fired::before,
   [data-testid="conversation-view"].cd-turn-launched [data-testid="agent-loading"],
   [data-testid="conversation-view"].cd-turn-launched [data-testid="ephemeral-tool-status"],
   [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
@@ -590,40 +567,63 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
   padding-left: calc(var(--conversation-nav-reserve, 0px) + 17px) !important;
 }
 
-/* ---------- Larger, crisper in-progress & step status lines ---------- */
 [data-testid="conversation-view"] [data-testid="agent-loading"],
 [data-testid="conversation-view"] [data-testid="ephemeral-tool-status"],
 [data-testid="conversation-view"] [data-testid="tool-group-collapsible"],
 [data-testid="conversation-view"] [data-testid="worked-for-collapsible"],
 [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"],
 [data-testid="conversation-view"] [data-testid="thought-collapsible"],
-[data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"] {
+[data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"],
+[data-testid="conversation-view"] [data-testid="progress-updates-collapsible"],
+[data-testid="conversation-view"] div.min-h-8.tabular-nums.select-none {
   font-size: 15px !important;
   line-height: 22px !important;
-  min-height: 34px !important;
+  min-height: 30px !important;
+  padding: 4px 6px !important;
+  box-sizing: border-box !important;
   white-space: nowrap !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+[data-testid="conversation-view"] [data-slot-out] {
+  display: none !important;
+  animation: none !important;
+}
+
+[data-testid="conversation-view"] [data-slot],
+[data-testid="conversation-view"] [data-slot-in] {
+  transform: none !important;
+  filter: none !important;
+  animation: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
 }
 
 @keyframes cd-shimmer-ltr-soft {
   0%,
-  12% {
-    background-position: 88% 50%;
-    animation-timing-function: cubic-bezier(0.38, 0.04, 0.28, 0.96);
+  15% {
+    background-position: 83.333% 0;
+    animation-timing-function: cubic-bezier(0.714, 0.121, 0.211, 0.888);
   }
-  88%,
+  85%,
   100% {
-    background-position: 12% 50%;
+    background-position: 16.667% 0;
   }
 }
 
 [data-testid="conversation-view"] .animate-shimmer-text,
-[data-testid="conversation-view"] .animate-shimmer-text.text-muted-foreground {
+[data-testid="conversation-view"] .animate-shimmer-text.text-muted-foreground,
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"],
+[data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) .shimmer-text-mask {
   display: inline-block !important;
   max-width: 100% !important;
   overflow: clip !important;
   white-space: nowrap !important;
+  font-family: var(--cd-sans) !important;
   font-size: 15px !important;
   line-height: 22px !important;
+  font-weight: 400 !important;
+  font-variant-numeric: tabular-nums !important;
   color: #6E6B64 !important;
   animation: none !important;
   transform: none !important;
@@ -632,12 +632,24 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
 }
 
 body.dark [data-testid="conversation-view"] .animate-shimmer-text,
-body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-foreground {
-  color: #96948F !important;
+body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-foreground,
+body.dark [data-testid="conversation-view"] [data-cd-shimmer-host="1"],
+body.dark [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) .shimmer-text-mask {
+  color: #9E9E9E !important;
+}
+
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"][data-cd-morph="a"] {
+  animation: cd-status-morph-a 120ms cubic-bezier(0.2, 0, 0, 1) both !important;
+}
+
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"][data-cd-morph="b"] {
+  animation: cd-status-morph-b 120ms cubic-bezier(0.2, 0, 0, 1) both !important;
 }
 
 [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-mask,
-[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-track {
+[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-track,
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-mask,
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-track {
   display: contents !important;
   width: auto !important;
   -webkit-mask-image: none !important;
@@ -648,7 +660,8 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-for
   will-change: auto !important;
 }
 
-[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content {
+[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content,
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-content {
   display: block !important;
   max-width: 100% !important;
   overflow: hidden !important;
@@ -658,42 +671,36 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-for
   translate: none !important;
   background-repeat: no-repeat !important;
   background-size: 400% 100% !important;
-  background-position: 88% 50%;
+  background-position: 83.333% 0;
   background-image: linear-gradient(
-    115deg,
+    120deg,
     #6E6B64 0%,
-    #6E6B64 34%,
-    #837F77 40.5%,
-    #A39E94 45.5%,
-    #C2BCB0 50%,
-    #A39E94 54.5%,
-    #837F77 59.5%,
-    #6E6B64 66%,
+    #6E6B64 37.5%,
+    #C6C0B4 50%,
+    #6E6B64 62.5%,
     #6E6B64 100%
   ) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: transparent !important;
-  animation: cd-shimmer-ltr-soft 3.2s linear infinite !important;
+  animation: cd-shimmer-ltr-soft 3s linear infinite !important;
 }
 
-body.dark [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content {
+body.dark [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content,
+body.dark [data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-content {
   background-image: linear-gradient(
-    115deg,
-    #96948F 0%,
-    #96948F 34%,
-    #ACA9A3 40.5%,
-    #CCCAC4 45.5%,
-    #E6E4DF 50%,
-    #CCCAC4 54.5%,
-    #ACA9A3 59.5%,
-    #96948F 66%,
-    #96948F 100%
+    120deg,
+    #9A9A9A 0%,
+    #9A9A9A 37.5%,
+    #F2F2F0 50%,
+    #9A9A9A 62.5%,
+    #9A9A9A 100%
   ) !important;
 }
 
-[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content * {
+[data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content *,
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-content * {
   color: inherit !important;
   -webkit-text-fill-color: transparent !important;
 }
@@ -702,15 +709,14 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-
   font-size: 14px !important;
   line-height: 22px !important;
   font-variant-numeric: tabular-nums !important;
-  color: #8A857C !important;
+  color: #847F76 !important;
   opacity: 1 !important;
 }
 
 body.dark [data-testid="conversation-view"] [data-testid="tool-group-elapsed"] {
-  color: #7A7A7A !important;
+  color: #8C8C8C !important;
 }
 
-/* ---------- Claude-style full-width warm terracotta sine-wave New divider (static SVG tile, 0 animation) ---------- */
 .cd-new-divider {
   display: flex;
   align-items: center;

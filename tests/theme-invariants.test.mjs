@@ -71,7 +71,7 @@ test("status dots use leak-free CSS keyframes with zero infinite WAAPI animation
   assert.match(css, /@keyframes cd-wm-play-a/);
   assert.match(css, /@keyframes cd-wm-play-b/);
   assert.match(css, /steps\(110,\s*jump-none\)/);
-  assert.match(js, /claude-v18-official-sheets/);
+  assert.match(js, /graphite-25-stage-sheets/);
 });
 
 test("cross-platform typography stack isolates Win32 fonts and avoids optimizeLegibility", () => {
@@ -97,10 +97,10 @@ test("scroll hot-paths avoid forced win-controls reflow and menus enforce 12px/8
   assert.match(css, /transform:\s*scale\(0\.97\)\s*!important/);
 });
 
-test("top scroll fade skirt, directional popover anchor, warm terracotta selection, and empty listbox guard", () => {
+test("top scroll fade skirt, directional popover anchor, Graphite blue selection, and empty listbox guard", () => {
   assert.match(css, /\[data-testid="conversation-view"\] > \.relative\.self-stretch\.flex-grow::before/);
   assert.match(css, /\.agy-overlay\[data-side="top"\]\[data-align="start"\]\s*\{[^}]*transform-origin:\s*bottom left/);
-  assert.match(css, /body\.dark ::selection\s*\{[^}]*rgba\(217,\s*119,\s*87,\s*0\.28\)/);
+  assert.match(css, /body\.dark ::selection\s*\{[^}]*rgba\(37,\s*125,\s*224,\s*0\.35\)/);
   assert.match(css, /\[role="listbox"\]:is\(:empty, \[data-base-ui-inert\]\)/);
   assert.match(css, /\[data-testid="user-message-content"\] :not\(pre\):not\(\.code-block\) > code/);
 });
@@ -113,38 +113,41 @@ test("cold-boot sidebar overlap guard, adaptive missing-Turbo composer grid, and
   assert.match(js, /nudgeSidebarVirtualizer/);
 });
 
-test("Claude official CDS palette, split-pane top-right header reserve, and 240Hz iMessage launch", () => {
+test("Graphite surface palette, split-pane top-right header reserve, and right-anchored in-place bubble enter", () => {
   assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*background-color:\s*#252525\s*!important;[^}]*border:\s*0\s*!important;[^}]*border-radius:\s*12px\s*!important/);
   assert.match(css, /body\.dark \[data-testid="user-message-content"\]\s*\{[^}]*background-color:\s*#252525\s*!important/);
   assert.match(css, /body\.dark \[data-testid="step-plan"\]\s*\{[^}]*background-color:\s*#202020\s*!important/);
   assert.match(css, /body\.dark \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*background-color:\s*#303030/);
   assert.match(css, /body\.dark \.surface-composer-card \[data-lexical-editor="true"\]\s*\{[^}]*background-color:\s*#303030\s*!important/);
   assert.match(css, /body\.dark \[data-testid="send-button"\]\s*\{[^}]*background-color:\s*#C6613F\s*!important/);
-  assert.match(css, /body\.dark \[data-markdown-root\][\s\S]*?color:\s*#ECECEC\s*!important/);
+  assert.match(css, /body\.dark \[data-markdown-root\][\s\S]*?color:\s*#EFEFEF\s*!important/);
+  assert.match(css, /body\.dark \[data-testid="conversation-row-sidebar"\] \.truncate\s*\{[^}]*color:\s*#EFEFEF\s*!important/);
+  assert.match(css, /body\.dark \.bg-sidebar[\s\S]*?font-variation-settings:\s*"wght" 420\s*!important/);
   assert.match(css, /\[data-tiling-pane="top"\]\[data-edge-right\]\) \[data-testid="pane-titlebar-toolbar"\]/);
   assert.match(css, /\[data-markdown-root\] :is\(td, th\) :not\(pre\):not\(\.code-block\) > code/);
-  assert.match(css, /--cd-imessage-spring:\s*linear\(/);
+  assert.match(css, /--cd-overshoot-ease:\s*cubic-bezier\(0\.34,\s*1\.3,\s*0\.64,\s*1\)/);
+  assert.match(css, /@keyframes cd-bubble-enter\s*\{[\s\S]*?scale\(0\.92\)\s*translateY\(6px\)/);
+  assert.doesNotMatch(css, /cd-imessage/);
   assert.match(css, /\[data-testid="agent-embed-iframe"\]/);
   assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]*?border:\s*0\s*!important/);
-  assert.match(js, /cd-imessage-launch/);
-  assert.match(js, /cd-imessage-stream-shift/);
-  assert.match(js, /cd-composer-fired/);
+  assert.match(js, /cd-bubble-enter/);
   assert.match(js, /cd-turn-launched/);
+  assert.doesNotMatch(js, /cd-imessage|cd-composer-fired/);
 });
 
-test("full 28-dimension Claude Desktop v18 parity preserves colorful Gemini icon and 240Hz invariants", () => {
+test("28-dimension Graphite desktop visual craft preserves colorful Gemini icon and 240Hz invariants", () => {
   assert.match(css, /\[data-testid="model-selector-icon"\][\s\S]*?filter:\s*none\s*!important;[\s\S]*?opacity:\s*1\s*!important/);
   assert.match(css, /\[data-pane-unfocused\] \[data-testid="model-selector-icon"\]\s*\{[^}]*opacity:\s*1\s*!important;[^}]*filter:\s*none\s*!important/);
   assert.match(css, /body\.dark \[data-testid="changed-files-card"\]/);
   assert.match(css, /body\.dark \[data-testid="changed-files-card-review"\]\s*\{[^}]*background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.075\)\s*!important/);
   assert.match(css, /\[data-testid="user-message-media-scroll"\] img[\s\S]*?outline:\s*1px solid rgba\(255,\s*255,\s*255,\s*0\.10\)\s*!important/);
-  assert.match(css, /body\.dark \.agy-takeover-card,[\s\S]*?background-color:\s*#303030\s*!important/);
+  assert.match(css, /body\.dark \.agy-takeover-card,[\s\S]*?background-color:\s*#242424\s*!important/);
   assert.match(css, /body\.dark :is\(\[data-testid="ask-question-option"\],\s*\[data-cd-ask-writein-row="1"\]\)\s*\{[^}]*background-color:\s*transparent\s*!important/);
-  assert.match(css, /cubic-bezier\(0\.38,\s*0\.04,\s*0\.28,\s*0\.96\)/);
+  assert.match(css, /cubic-bezier\(0\.714,\s*0\.121,\s*0\.211,\s*0\.888\)/);
   assert.match(css, /--syntax-keyword:\s*#C678DD\s*!important/);
   assert.match(css, /--syntax-string:\s*#98C379\s*!important/);
   assert.match(css, /--syntax-function:\s*#61AEEE\s*!important/);
-  assert.match(css, /body\.dark \[data-markdown-root\] a\s*\{[^}]*color:\s*#74ABE2\s*!important;[^}]*text-decoration-color:\s*rgba\(116,\s*171,\s*226,\s*0\.40\)\s*!important/);
+  assert.match(css, /body\.dark \[data-markdown-root\] a\s*\{[^}]*color:\s*#6AABF1\s*!important;[^}]*text-decoration-color:\s*rgba\(106,\s*171,\s*241,\s*0\.38\)\s*!important/);
   assert.match(css, /body\.dark kbd\s*\{[^}]*border-color:\s*#3A3A3A\s*!important/);
   assert.match(css, /\.markdown-alert\.markdown-alert-note/);
   assert.match(css, /\[data-markdown-root\] details\s*\{/);
@@ -154,8 +157,8 @@ test("full 28-dimension Claude Desktop v18 parity preserves colorful Gemini icon
   assert.match(css, /height:\s*28px;\s*z-index:\s*12;/);
   assert.match(css, /top:\s*-28px;\s*height:\s*28px;/);
   assert.match(css, /\.cd-drag-over\) \.surface-composer-card\[data-cd-comp-card="1"\]::before/);
-  assert.match(css, /body \[role="switch"\]\[aria-checked="true"\][\s\S]*?background-color:\s*#C6613F\s*!important/);
-  assert.match(css, /body\.dark \[data-testid="status-unread-dot"\] > div:last-child\s*\{[^}]*background-color:\s*#D97757\s*!important/);
+  assert.match(css, /body \[role="switch"\]\[aria-checked="true"\][\s\S]*?background-color:\s*#257DE0\s*!important/);
+  assert.match(css, /body\.dark \[data-testid="status-unread-dot"\] > div:last-child\s*\{[^}]*background-color:\s*#519CED\s*!important/);
   assert.match(js, /cd-scroll-flash/);
   assert.match(js, /cd-drag-over/);
   assert.match(js, /__cdPatchGen/);
@@ -194,7 +197,7 @@ test("narrow-viewport composer keeps 16px safe gutters and attachment strip span
   assert.match(css, /\[data-testid="custom-window-controls"\]\s*\{[^}]*z-index:\s*100000\s*!important/);
   assert.match(js, /windowControlsOverlay/);
   assert.match(js, /setTitleBarOverlay/);
-  assert.match(css, /body \[data-side-panel-strip\]\s*\{[^}]*height:\s*43px\s*!important/);
+  assert.match(css, /body \[data-side-panel-strip\]\s*\{[^}]*height:\s*44px\s*!important/);
   assert.match(css, /\[data-testid="side-panel-drag-spacer"\]\s*\{[^}]*min-width:\s*0\s*!important/);
   assert.match(css, /\[data-testid="right-cluster-fade"\]\s*\{[^}]*display:\s*none\s*!important/);
   assert.match(js, /data-cd-comp-lex/);
@@ -274,11 +277,12 @@ test("large composer text anti-jank guards and auto-collapsed .txt document card
   assert.match(css, /\[data-markdown-root\] \[data-md-table\]\s*\{[^}]*border:\s*0\s*!important/);
   assert.match(css, /\[data-lexical-editor="true"\] \[data-lexical-decorator="true"\] \.inline-pill[\s\S]*?height:\s*22px\s*!important/);
   assert.match(css, /@layer base\s*\{\s*\[data-testid="conversation-row-sidebar"\][\s\S]*?--row-bg:\s*var\(--cd-row-fill\)\s*!important/);
-  assert.match(css, /\[data-markdown-root\] \.md-table-host table :is\(th,\s*td\):last-child\s*\{\s*padding-right:\s*36px\s*!important/);
+  assert.match(css, /\[data-markdown-root\] \.md-table-host table :is\(th,\s*td\):last-child\s*\{\s*padding-right:\s*68px\s*!important/);
+  assert.match(css, /\[data-markdown-root\] \[data-testid="markdown-table-expand"\],/);
   assert.match(css, /\[data-markdown-root\] \[data-testid="markdown-table-menu"\]\s*\{/);
   assert.match(js, /onEmbedFillMessage/);
   assert.match(js, /cd-fill-composer-ack/);
-  assert.match(js, /removeEventListener\("message",\s*onEmbedFillMessage\)/);
+  assert.match(js, /removeEventListener\("message",\s*onEmbedFillMessage,\s*true\)/);
 });
 
 test("scroll-to-bottom button preserves translate(-50%) center lock on press and low-spec GPU/reflow guards stay active", () => {
@@ -328,11 +332,11 @@ test("0ms pointerdown task switching, micro-3D keycap/bubble craft, and bottom h
   assert.doesNotMatch(css, /conversation-row-sidebar[\s\S]{0,220}#3B3B3B/);
   assert.match(
     css,
-    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]\s*\{[^}]*background-color:\s*#2D2D2D\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
+    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]\s*\{[^}]*background-color:\s*#404040\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
   );
   assert.match(
     css,
-    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]:hover\s*\{[^}]*background-color:\s*#303030\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
+    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]:hover\s*\{[^}]*background-color:\s*#404040\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
   );
   assert.match(
     css,
@@ -378,13 +382,13 @@ test("pure-JS hot-path and GC optimizations avoid full-DOM textContent and folde
   assert.match(js, /fastPctCache\.clear\(\)/);
 });
 
-test("navigator dot jump guards, authentic Claude v18 25-sheet multi-state WorkingMark, zero main-thread shimmer paint, and unfocused-window GPU pause", () => {
+test("navigator dot jump guards, 25-sheet multi-state WorkingMark, zero main-thread shimmer paint, and unfocused-window GPU pause", () => {
   assert.match(js, /onNavPointerDownCapture/);
   assert.match(js, /onNavClickCapture/);
   assert.match(js, /_cdNavDetached/);
   assert.match(js, /_cdNavGuardUntil/);
   assert.match(js, /tryFlashLandedTurn/);
-  assert.match(js, /HANDOVER_MS\s*=\s*500/);
+  assert.match(js, /HANDOVER_MS\s*=\s*900/);
   assert.match(js, /"think\.loop":\{"frames":110/);
   assert.match(js, /"code\.loop":\{"frames":75/);
   assert.match(js, /"compose\.loop":\{"frames":62/);
@@ -405,33 +409,36 @@ test("navigator dot jump guards, authentic Claude v18 25-sheet multi-state Worki
   assert.doesNotMatch(js, /\.animate-shimmer-text:first-child/);
   assert.match(
     css,
-    /\.animate-shimmer-text \.shimmer-text-mask,\s*\[data-testid="conversation-view"\] \.animate-shimmer-text \.shimmer-text-track\s*\{[\s\S]*?display:\s*contents\s*!important;[\s\S]*?animation:\s*none\s*!important;[\s\S]*?transform:\s*none\s*!important/
+    /\.animate-shimmer-text \.shimmer-text-mask,\s*\[data-testid="conversation-view"\] \.animate-shimmer-text \.shimmer-text-track,[\s\S]*?display:\s*contents\s*!important;[\s\S]*?animation:\s*none\s*!important;[\s\S]*?transform:\s*none\s*!important/
   );
   assert.match(
     css,
-    /\.animate-shimmer-text \.shimmer-text-content\s*\{[\s\S]*?max-width:\s*100%\s*!important;[\s\S]*?white-space:\s*nowrap\s*!important;[\s\S]*?transform:\s*none\s*!important;[\s\S]*?animation:\s*cd-shimmer-ltr-soft 3\.2s linear infinite\s*!important/
+    /\.animate-shimmer-text \.shimmer-text-content,\s*\[data-testid="conversation-view"\] \[data-cd-shimmer-host="1"\] \.shimmer-text-content\s*\{[\s\S]*?max-width:\s*100%\s*!important;[\s\S]*?white-space:\s*nowrap\s*!important;[\s\S]*?transform:\s*none\s*!important;[\s\S]*?animation:\s*cd-shimmer-ltr-soft 3s linear infinite\s*!important/
   );
+  assert.match(css, /@keyframes cd-status-morph-a/);
+  assert.match(js, /hasLiveApprovalInView/);
+  assert.match(js, /data-cd-shimmer-host/);
   assert.doesNotMatch(css, /\.shimmer-text-track > \.shimmer-text-content/);
   assert.match(css, /\[data-testid="thinking-collapsible-trigger"\]/);
   assert.match(js, /thinking-collapsible-trigger/);
   assert.match(css, /html\[data-cd-win-unfocused="1"\]\)/);
 });
 
-test("exact Claude v18 surface locks, hover preview card clipping fix, zero-jump thread switch, and single-shell Claude AskUserQuestion card", () => {
+test("Graphite surface locks, hover preview card clipping fix, zero-jump thread switch, and single-shell AskUserQuestion card", () => {
   const promptZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
   const promptEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"), "utf8");
 
   assert.match(
     css,
-    /\.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border-radius:\s*14px;[^}]*border:\s*1px solid rgba\(20,\s*20,\s*19,\s*0\.10\)/
+    /\.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border-radius:\s*14px;[^}]*border:\s*1px solid rgba\(20,\s*20,\s*19,\s*0\.13\)/
   );
   assert.match(
     css,
-    /body:not\(\.dark\) \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border:\s*1px solid rgba\(20,\s*20,\s*19,\s*0\.10\)/
+    /body:not\(\.dark\) \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border:\s*1px solid rgba\(20,\s*20,\s*19,\s*0\.20\)/
   );
   assert.match(
     css,
-    /body\.dark \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*background-color:\s*#303030;[^}]*border:\s*1px solid rgba\(255,\s*255,\s*255,\s*0\.08\)/
+    /body\.dark \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*background-color:\s*#303030;[^}]*border:\s*1px solid rgba\(255,\s*255,\s*255,\s*0\.11\)/
   );
   assert.match(css, /\[data-cd-hover-shell="1"\]\s*\{[^}]*background-color:\s*transparent\s*!important/);
   assert.match(css, /body\.dark \[data-cd-hover-card="1"\]\s*\{[^}]*background-color:\s*#303030\s*!important/);
@@ -448,7 +455,7 @@ test("exact Claude v18 surface locks, hover preview card clipping fix, zero-jump
   assert.match(css, /\[data-cd-ask-bottom="1"\]\s*\{[^}]*flex-direction:\s*row\s*!important;[^}]*min-height:\s*44px\s*!important/);
   assert.doesNotMatch(css, /\[data-cd-ask-bottom="1"\]:is\(:hover,\s*:focus-within\)/);
   assert.match(css, /\[data-cd-ask-writein-row="1"\]:hover:not\(\.cursor-not-allowed\)/);
-  assert.match(css, /\[data-testid="ask-question-option"\]\s*\{[^}]*min-height:\s*44px\s*!important;[^}]*border-radius:\s*8px\s*!important/);
+  assert.match(css, /\[data-testid="ask-question-option"\]\s*\{[^}]*min-height:\s*44px\s*!important;[^}]*border-radius:\s*10px\s*!important/);
   assert.match(css, /\[data-testid="ask-question-shortcut-badge"\],\s*\[data-testid="ask-question-writein-shortcut-badge"\]\)\s*\{[^}]*width:\s*28px\s*!important;[^}]*height:\s*28px\s*!important/);
   assert.match(css, /\[data-testid="ask-question-writein-shortcut-badge"\]::before/);
   assert.doesNotMatch(css, /ask-question-shortcut-badge[\s\S]{0,120}#D97757/);
@@ -511,7 +518,7 @@ test("Antigravity 2.39.0 project-header-container, input-box-bottom-toolbar, win
   assert.doesNotMatch(css, /\[data-cd-ask-writein-row="1"\] > div:not/);
 });
 
-test("v1.6.15 multi-card multi-select, Claude CDS Turn Wrap-Up & Suggested Tasks lifecycle, 2.39.0 historical card auto-hide, and Invalid embed governance", () => {
+test("v1.6.15 multi-card multi-select, Graphite Turn Wrap-Up & Suggested Tasks lifecycle, 2.39.0 historical card auto-hide, and Invalid embed governance", () => {
   const pZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
   const pEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"), "utf8");
 
@@ -606,7 +613,7 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /const EMBED_ALIGN_REV = "9";/);
+  assert.match(js, /const EMBED_ALIGN_REV = "10";/);
   assert.doesNotMatch(js, /data-cd-align-rev="\d+"/);
   assert.match(js, /"srcdoc"/);
   assert.match(js, /EMBED_ACTION_TYPE_RE/);
@@ -695,6 +702,68 @@ test("Antigravity 2.41.0 update auto-heal daemon guards, multi-card Overview ove
   assert.match(js, /\[data-testid="overview-panel"\]/);
   assert.match(js, /ask-question-option-hover-card/);
   assert.match(js, /\.md-bubble-trim/);
+  assert.match(js, /ESCAPED_CURRENCY_CODE_RE/);
+  assert.match(js, /audio-streaming-sync/);
+  assert.match(js, /data\.type === "PROMPT" && data\._cdFallback === true/);
+  assert.match(js, /window\.addEventListener\("message", onEmbedFillMessage, true\)/);
+  assert.match(js, /findNativeCustomRow/);
+  assert.match(js, /extractSubCardHeader/);
+  assert.match(js, /_cdLastGroupHeader/);
+  assert.match(js, /data-cd-native-cust="1"\]\[data-cd-sel="1"/);
+  assert.match(css, /body:not\(\.dark\) \[data-lexical-editor="true"\] p/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="voice-live-pill"\]:not\(\.bg-red-600\)/);
+  assert.match(css, /\[data-testid="markdown-table-modal"\]\s*\{[^}]*border-radius:\s*16px\s*!important/);
+  assert.match(css, /\[data-testid="markdown-table-modal"\] table\.md-table-modal-el > :is\(thead,\s*tbody\) > tr > :is\(th,\s*td\):first-child\s*\{\s*padding-left:\s*22px\s*!important/);
+  assert.match(css, /body \[data-lexical-editor="true"\] \[data-lexical-decorator="true"\]\s*\{[^}]*display:\s*inline\s*!important;[^}]*height:\s*auto\s*!important;[^}]*max-height:\s*none\s*!important/);
+  assert.match(css, /body \[data-lexical-editor="true"\] \[data-lexical-decorator="true"\] > span:is\(\[style\*="pointer-events: none"\]/);
+});
+
+test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px precision scale, dark optical weight thinning, and 0ms sidebar switch", () => {
+  assert.match(css, /--max-conversation-width:\s*734px\s*!important/);
+  assert.match(css, /html\[data-ag-os="win32"\][\s\S]{0,600}-webkit-font-smoothing:\s*antialiased\s*!important/);
+  assert.match(css, /"Segoe UI Variable",\s*"Segoe UI Variable Text",\s*"Inter",\s*"Segoe UI",\s*"PingFang SC",\s*"Microsoft YaHei"/);
+  assert.doesNotMatch(css, /"Microsoft YaHei UI"/);
+  assert.match(css, /--cd-mono:\s*"JetBrains Mono",\s*"SFMono-Regular",\s*Consolas/);
+  assert.match(css, /font-variation-settings:\s*"wght" 380\s*!important/);
+  assert.match(css, /font-variation-settings:\s*"wght" 420\s*!important/);
+  assert.match(css, /font-variation-settings:\s*"wght" 550\s*!important/);
+  assert.match(css, /body \[data-markdown-root\]\s*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*23px\s*!important/);
+  assert.match(css, /\[data-testid="conversation-row-sidebar"\]\s*\{[^}]*clip-path:\s*inset\(1px 0 round 8px\)\s*!important;[^}]*cursor:\s*default\s*!important/);
+  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*10px 16px\s*!important/);
+  assert.doesNotMatch(js, /\[data-turn-content="latest"\] \.shimmer-text-mask/);
+  assert.match(js, /primaryShimmer/);
+  assert.match(js, /data-cd-shimmer-muted/);
+  assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-lexical-editor="true"\]\s*\{[^}]*min-height:\s*36px\s*!important;[^}]*padding:\s*7px 6px\s*!important;[^}]*line-height:\s*22px\s*!important;[^}]*font-size:\s*15px\s*!important/);
+  assert.match(css, /html body \.cd-rail-btn\.cd-rail-btn-on\s*\{[^}]*background-color:\s*transparent\s*!important/);
+  assert.doesNotMatch(css, /html\[data-cd-win-unfocused="1"\]\)\s*\.cd-dot-ind/);
+  assert.match(css, /\[data-project-card="true"\]\[data-project-icon="folder"\] \[data-testid="project-header-icon"\]\s*\{\s*display:\s*none\s*!important/);
+  assert.match(css, /\.scroll-mt-4:is\(:hover,\s*:focus-within\) :is\(\[data-testid="cascade-system-message-toolbar"\],\s*\[data-testid="message-actions"\]\)/);
+  assert.match(js, /suppressClickUntil = performance\.now\(\) \+ 800;[\s\S]{0,120}anchor\.click\(\)/);
+});
+
+test("zero-jump 15px status rows, timer-immune morph key, write-in mutual exclusion, and Graphite monochrome/blue tokens", () => {
+  assert.match(js, /normalizeMorphKey/);
+  assert.match(js, /classList\.add\("no-animations"\)/);
+  assert.match(js, /gapHoldByCid/);
+  assert.match(js, /data-cd-writein-active/);
+  assert.match(js, /document\.addEventListener\("input", onAskCardEvent, true\)/);
+  assert.match(js, /cd-ask-rec-pill/);
+  assert.doesNotMatch(css, /@keyframes cd-status-morph-a\s*\{[^}]*translateY/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-slot-out\]\s*\{\s*display:\s*none\s*!important/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-cd-active-step="1"\]\s*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*30px\s*!important/);
+  assert.match(css, /\[data-testid="tool-group-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,780}font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*30px\s*!important/);
+  assert.match(css, /body\.dark \[data-testid="interaction-continue-button"\]\s*\{[^}]*background-color:\s*#EFEFEF\s*!important;[^}]*color:\s*#191919\s*!important/);
+  assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,360}box-shadow:\s*none\s*!important/);
+});
+
+test("variable-weight monospace isolation, light-mode caret/switch/card parity, and originality hygiene", () => {
+  assert.match(css, /\[data-markdown-root\] code,[\s\S]{0,750}font-variation-settings:\s*normal\s*!important/);
+  assert.match(css, /body\.dark \[data-testid="user-message-content"\] strong[\s\S]{0,550}font-variation-settings:\s*"wght" 550\s*!important/);
+  assert.match(css, /body:not\(\.dark\) :is\(\[data-lexical-editor="true"\][\s\S]{0,360}\[data-testid="ask-question-writein"\][\s\S]{0,240}caret-color:\s*#191919\s*!important/);
+  assert.match(css, /body:not\(\.dark\) \[role="switch"\]\[aria-checked="true"\]:hover[\s\S]{0,160}background-color:\s*#1B64BE\s*!important/);
+  assert.match(css, /\[data-cd-ask-card="1"\]:not\(\[data-cd-writein-active="1"\]\) \[data-testid="ask-question-option"\]/);
+  assert.doesNotMatch(css, /claude|chuan/i);
+  assert.doesNotMatch(js, /normalizeClaudeCardEmbed|claude-v18|chuan/i);
 });
 
 

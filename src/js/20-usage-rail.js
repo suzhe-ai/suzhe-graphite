@@ -2,7 +2,7 @@
   const LS_OPEN = "cd.rail.open.v2";
   const LS_COLLAPSED = "cd.rail.collapsed";
   const LS_LANG = "cd.rail.lang";
-  const RAIL_W = 280;
+  const RAIL_W = 320;
   const MIN_CHAT_W = 600;
   const sx = (pct) => (Math.max(0, Math.min(100, Number(pct) || 0)) / 100).toFixed(4);
   const LOCALE_BADGE = { en: "EN", "zh-CN": "中文", "zh-TW": "繁中", ja: "日本語", ko: "한국어" };
@@ -1098,7 +1098,7 @@
     const model = modelBtn ? modelBtn.getAttribute("data-model-label") || modelBtn.textContent.trim() : "";
     const sidebarRow = cid ? document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}"]`) : null;
     const live = !!(
-      host.querySelector('[data-testid="input-cancel-button"], [data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], .animate-shimmer-text') ||
+      host.querySelector('[data-testid="input-cancel-button"], [data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-turn-content="latest"] .animate-shimmer-text') ||
       (sidebarRow && sidebarRow.querySelector('[data-testid="status-loading-spinner"]'))
     );
     const ctxPct = res.state === "data" ? NaN : officialCtxPct(host);

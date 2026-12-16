@@ -1,4 +1,3 @@
-/* ---------- Item 4: Claude Desktop composer layout (single-row pill + outside bottom-right meta, model LOGO kept) ---------- */
 html:is(#cd#cd#cd, *) body [id="antigravity.agentSidePanelInputBox"][data-cd-comp-shell="1"],
 html:is(#cd#cd#cd, *) body .surface-composer[data-cd-comp-shell="1"],
 html:is(#cd#cd#cd, *) body [id="antigravity.agentSidePanelInputBox"][data-cd-comp-shell="1"]:focus-within,
@@ -16,7 +15,7 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] {
   position: relative !important;
   display: grid !important;
   grid-template-columns: 38px minmax(0, 1fr) minmax(76px, auto) 28px !important;
-  grid-template-rows: auto minmax(46px, auto) 28px !important;
+  grid-template-rows: auto minmax(44px, auto) 28px !important;
   column-gap: 4px !important;
   row-gap: 0 !important;
   align-items: center !important;
@@ -30,7 +29,6 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] {
   overflow: visible !important;
 }
 
-/* Pill capsule backdrop spanning optional attachment row (1) + input row (2) — soft border, zero white top highlight */
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"]::before {
   content: "";
   grid-column: 1 / -1;
@@ -42,37 +40,37 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"]::before
   border-radius: 14px;
   box-sizing: border-box;
   background-color: #FFFFFF;
-  border: 1px solid rgba(20, 20, 19, 0.10);
-  box-shadow: 0 3px 14px rgba(20, 20, 19, 0.035), 0 1px 2px rgba(20, 20, 19, 0.025);
-  transition: box-shadow 80ms var(--cd-ease) !important;
+  border: 1px solid rgba(20, 20, 19, 0.13);
+  box-shadow: 0 1px 3px rgba(20, 20, 19, 0.04);
+  transition: border-color 80ms var(--cd-ease), box-shadow 80ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"]::before {
   background-color: #303030;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.20), 0 1px 2px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer[data-cd-comp-shell="1"]:focus-within .surface-composer-card[data-cd-comp-card="1"]::before {
   background-color: #303030;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.20);
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer[data-cd-comp-shell="1"]:focus-within .surface-composer-card[data-cd-comp-card="1"]::before {
   background-color: #FFFFFF;
-  border: 1px solid rgba(20, 20, 19, 0.10);
-  box-shadow: 0 6px 20px rgba(20, 20, 19, 0.075), 0 1px 3px rgba(20, 20, 19, 0.04);
+  border: 1px solid rgba(20, 20, 19, 0.20);
+  box-shadow: 0 2px 6px rgba(20, 20, 19, 0.05);
 }
 
 html:is(#cd#cd#cd, *) body .surface-composer[data-cd-comp-shell="1"]:is([data-dragging="true"], [data-drag-over="true"], .cd-drag-over) .surface-composer-card[data-cd-comp-card="1"]::before {
-  border-color: #C6613F !important;
-  box-shadow: inset 0 0 0 1px #C6613F, inset 0 0 24px -2px rgba(198, 97, 63, 0.14), 0 6px 20px rgba(26, 25, 24, 0.09) !important;
+  border-color: #257DE0 !important;
+  box-shadow: inset 0 0 0 1px #257DE0, inset 0 0 24px -2px rgba(37, 125, 224, 0.14), 0 6px 20px rgba(26, 25, 24, 0.09) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer[data-cd-comp-shell="1"]:is([data-dragging="true"], [data-drag-over="true"], .cd-drag-over) .surface-composer-card[data-cd-comp-card="1"]::before {
-  border-color: #D97757 !important;
-  box-shadow: inset 0 0 0 1px #D97757, inset 0 0 24px -2px rgba(217, 119, 87, 0.18), 0 6px 20px rgba(0, 0, 0, 0.36) !important;
+  border-color: #338CED !important;
+  box-shadow: inset 0 0 0 1px #338CED, inset 0 0 24px -2px rgba(51, 140, 237, 0.18), 0 6px 20px rgba(0, 0, 0, 0.36) !important;
 }
 
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] {
@@ -120,6 +118,11 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-t
   box-shadow: 0 1px 2px rgba(26, 25, 24, 0.08) !important;
 }
 
+html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card[data-cd-comp-card="1"] [data-testid="input-attachment-remove"]:hover {
+  background-color: #F2EFE9 !important;
+  color: #141413 !important;
+}
+
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="input-attachment-remove"] {
   background-color: #323232 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
@@ -140,7 +143,7 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data
   z-index: 1 !important;
   min-width: 0 !important;
   align-self: center !important;
-  padding: 5px 0 !important;
+  padding: 4px 0 !important;
   background: transparent !important;
   background-color: transparent !important;
   border-radius: 0 !important;
@@ -159,8 +162,8 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-c
 
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] {
   min-height: 36px !important;
-  padding: 6px 6px !important;
-  line-height: 24px !important;
+  padding: 7px 6px !important;
+  line-height: 22px !important;
   font-size: 15px !important;
   border-radius: 8px !important;
   box-sizing: border-box !important;
@@ -168,7 +171,17 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-l
   transition: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] {
+html:is(#cd#cd#cd#cd, *) body [data-lexical-editor="true"] [data-lexical-decorator="true"] {
+  display: inline !important;
+  height: auto !important;
+  max-height: none !important;
+  line-height: inherit !important;
+  vertical-align: baseline !important;
+  margin: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-lexical-editor="true"] [data-lexical-decorator="true"] > :is([data-beautiful-mention], bdi),
+html:is(#cd#cd#cd#cd, *) body [data-lexical-editor="true"] [data-lexical-decorator="true"] > span:not([style*="pointer-events: none"]):not([style*="pointer-events:none"]):not([style*="user-select: none"]):not([style*="user-select:none"]) {
   display: inline-flex !important;
   align-items: center !important;
   vertical-align: top !important;
@@ -176,13 +189,18 @@ html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"
   max-height: 22px !important;
   line-height: 22px !important;
   margin: 1px 3px 1px 0 !important;
+  max-width: 100% !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] > span {
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 22px !important;
-  max-width: 100% !important;
+html:is(#cd#cd#cd#cd, *) body [data-lexical-editor="true"] [data-lexical-decorator="true"] > span:is([style*="pointer-events: none"], [style*="pointer-events:none"], [style*="user-select: none"], [style*="user-select:none"]) {
+  display: inline !important;
+  height: auto !important;
+  max-height: none !important;
+  line-height: inherit !important;
+  vertical-align: baseline !important;
+  margin: 0 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill,
@@ -197,46 +215,44 @@ html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"
   margin: 0 !important;
   border-radius: 6px !important;
   box-sizing: border-box !important;
-  background-color: #F2EFE9 !important;
-  border: 1px solid rgba(20, 20, 19, 0.12) !important;
+  background-color: rgba(20, 20, 19, 0.065) !important;
+  border: 0 !important;
   color: #191918 !important;
   font-family: var(--cd-sans) !important;
-  font-size: 13px !important;
+  font-size: 14px !important;
   line-height: 20px !important;
   font-weight: 500 !important;
   box-shadow: none !important;
-  transition: background-color 50ms var(--cd-ease), border-color 50ms var(--cd-ease) !important;
+  transition: background-color 50ms var(--cd-ease), box-shadow 50ms var(--cd-ease) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):hover {
-  background-color: #EAE6DD !important;
-  border-color: rgba(20, 20, 19, 0.20) !important;
+  background-color: rgba(20, 20, 19, 0.10) !important;
   color: #141413 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):is(.bg-secondary, :focus-visible, [data-popup-open]) {
-  background-color: #F7ECE6 !important;
-  border-color: #C6613F !important;
+  background-color: rgba(37, 125, 224, 0.11) !important;
+  box-shadow: inset 0 0 0 1px rgba(37, 125, 224, 0.42) !important;
   color: #141413 !important;
   outline: none !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill,
 html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] code {
-  background-color: #3E3E3E !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  border: 0 !important;
   color: #F0F0F0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):hover {
-  background-color: #464646 !important;
-  border-color: rgba(255, 255, 255, 0.20) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
   color: #FFFFFF !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] :is(.inline-pill, code):is(.bg-secondary, :focus-visible, [data-popup-open]) {
-  background-color: #48413D !important;
-  border-color: #D97757 !important;
+  background-color: rgba(37, 125, 224, 0.20) !important;
+  box-shadow: inset 0 0 0 1px rgba(106, 171, 241, 0.50) !important;
   color: #FFFFFF !important;
   outline: none !important;
 }
@@ -246,7 +262,7 @@ html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"
   align-items: center !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill > span.whitespace-nowrap > span:first-child,
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill > span.whitespace-nowrap > span:first-child:not(.select-text),
 html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] [data-lexical-decorator="true"] .inline-pill > span:first-child:not(.whitespace-nowrap):not(.select-text) {
   display: inline-flex !important;
   align-items: center !important;
@@ -289,10 +305,10 @@ html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"
 
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-placeholder="true"],
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] ~ p.pointer-events-none {
-  top: 6px !important;
+  top: 7px !important;
   left: 6px !important;
   right: 6px !important;
-  line-height: 24px !important;
+  line-height: 22px !important;
   font-size: 15px !important;
   color: #8C877E !important;
   opacity: 1 !important;
@@ -369,7 +385,7 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-c
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
-  margin: 0 9px 9px 6px !important;
+  margin: 0 8px 8px 6px !important;
   height: 28px !important;
 }
 
@@ -451,7 +467,6 @@ html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [d
   opacity: 1 !important;
 }
 
-/* Native full-colour model LOGO (Gemini 4-star / Claude / GPT) */
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-icon"],
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="model-selector-trigger"]:hover [data-testid="model-selector-icon"] {
   display: inline-block !important;
@@ -752,6 +767,11 @@ html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-c
   line-height: 24px !important;
   font-size: 15px !important;
   border-radius: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-lexical-editor="true"] :is(p, span) {
+  line-height: 24px !important;
+  font-size: 15px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body[data-cd-page="home"] .surface-composer-card[data-cd-comp-card="1"] [data-lexical-placeholder="true"],
@@ -1133,6 +1153,7 @@ html:is(#cd#cd#cd#cd, *) body .cd-paste-tile-rm svg {
   flex-shrink: 0 !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card:is([data-cd-has-paste-docs="1"], [data-cd-has-unrecognized-text="1"]) [data-testid="voice-live-pill"]:not(.bg-red-600),
 html:is(#cd#cd#cd#cd, *) body .surface-composer-card:is([data-cd-has-paste-docs="1"], [data-cd-has-unrecognized-text="1"]) [data-testid="voice-start-button"],
 html:is(#cd#cd#cd#cd, *) body .surface-composer-card:is([data-cd-has-paste-docs="1"], [data-cd-has-unrecognized-text="1"]) [data-cd-voice-slot="1"] {
   display: none !important;
