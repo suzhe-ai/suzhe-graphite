@@ -5,6 +5,18 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.9] - 2026-12-17
+
+Adds an **inline 5-locale `/compact` running & completion status receipt** directly beneath `/compact` user bubbles (bridging upstream's silent `0–5s` compaction window and zero-feedback completion state) and lights up the **right-rail green `Compacted` badge** when `v2.41.0` returns immediate server-side `estimatedAfterCompaction` counts.
+
+### Added
+- **Inline 5-locale `/compact` running & completion receipt (`src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `src/css/60-timeline-and-step-plan.css`)**:
+  - Added `syncCompactReceipts` and `readMentionCmd` (supporting both `<bdi class="context-scope-mention">` slash pills with embedded SVG icons and plain `/compact` text without requiring `.scroll-mt-4` turn classes): immediately displays a localized `Compacting context…` / `正在压缩上下文…` pulse row during upstream's suppressed `0–5s` `sBd()` window (yielding automatically if native `Compacting` appears after 5 seconds), and transitions in `0ms` to a crisp `✓ Context compacted` / `✓ 上下文已压缩` receipt (`15px / 22px`, `min-height: 30px`, `padding: 4px 6px`, aligned flush-left with `Worked for Xs` across Dark and Warm-Paper Light themes, with automatic animation pause when the window is unfocused).
+
+### Fixed
+- **Right-rail `Compacted` badge & exact percentage display on server-updated `estimatedAfterCompaction` (`src/js/20-usage-rail.js`, `tests/theme-invariants.test.mjs`)**:
+  - Updated `d.compacted` to stay active when `contextWindowUsage.estimatedAfterCompaction` or unconsumed `compactedAtStepIndices` are present prior to the next model turn, while scoping the `~` approximation prefix strictly to `d.approxCompacted` so server-updated post-compaction usage (`91k / 512k`) renders cleanly as `Compacted 18%` / `已压缩 18%` and clears automatically after the next reply. Automated test suite expanded to 54 `node:test` cases.
+
 ## [1.7.8] - 2026-12-17
 
 Adds **cursor-anchored multi-stage click-to-zoom, modifier-free mouse-wheel zooming (up to `600%`), and `100%` `zoom-in` cursor affordance** inside the `media-modal` image lightbox, eliminates **cross-conversation `agentStateProvider` cache bleed** when switching threads on a reused `conversation-view` container, delivers **instant `0ms` post-`/compact` Context bar refresh with a 5-locale `Compacted` badge** before the next reply arrives, and expands **arrow/comparison multi-currency code-span backslash sanitization**.

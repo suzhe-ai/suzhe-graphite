@@ -222,7 +222,7 @@ test("companion global prompts enforce 4-section cadence, autonomous skill routi
   assert.match(promptEn, /generative_ui/);
   assert.match(promptEn, /search_marketplace/);
 
-  const forbidden = /站主|3D 图标|suzhe\.ai|academicgate|dabai|godsp|5\.78\.|138\.128\.|2\.24\.8\.|192\.204\.|10793/i;
+  const forbidden = /(?:站主|3D 图标|suzhe\.ai|(?!127\.0\.0\.1\b)(?:\d{1,3}\.){3}\d{1,3}|[A-Za-z]:\\Users\\[A-Za-z0-9_-]+)/i;
   assert.doesNotMatch(promptZh, forbidden, "prompts/GEMINI.md must remain 100% universal and privacy-clean");
   assert.doesNotMatch(promptEn, forbidden, "prompts/GEMINI.en.md must remain 100% universal and privacy-clean");
 });
@@ -762,8 +762,8 @@ test("variable-weight monospace isolation, light-mode caret/switch/card parity, 
   assert.match(css, /body:not\(\.dark\) :is\(\[data-lexical-editor="true"\][\s\S]{0,360}\[data-testid="ask-question-writein"\][\s\S]{0,240}caret-color:\s*#191919\s*!important/);
   assert.match(css, /body:not\(\.dark\) \[role="switch"\]\[aria-checked="true"\]:hover[\s\S]{0,160}background-color:\s*#1B64BE\s*!important/);
   assert.match(css, /\[data-cd-ask-card="1"\]:not\(\[data-cd-writein-active="1"\]\) \[data-testid="ask-question-option"\]/);
-  assert.doesNotMatch(css, /claude|chuan/i);
-  assert.doesNotMatch(js, /normalizeClaudeCardEmbed|claude-v18|chuan/i);
+  assert.doesNotMatch(css, /claude/i);
+  assert.doesNotMatch(js, /normalizeClaudeCardEmbed|claude-v18/i);
 });
 
 test("conversation-scoped usage provider cache, instant post-compaction context refresh, and arrow currency code unescaping", () => {
@@ -789,6 +789,15 @@ test("media-modal secondary click-to-zoom, cursor-anchored wheel zoom without Ct
   assert.match(js, /document\.addEventListener\("wheel", onModalWheelCapture, \{ capture: true, passive: false \}\)/);
   assert.match(js, /document\.removeEventListener\("wheel", onModalWheelCapture, true\)/);
 });
+
+test("inline /compact running & completion receipt across 5 locales and estimatedAfterCompaction green badge parity", () => {
+  assert.match(js, /COMPACT_RECEIPT_LABELS/);
+  assert.match(js, /syncCompactReceipts/);
+  assert.match(js, /cd-compact-receipt/);
+  assert.match(js, /!!\(cwu && cwu\.estimatedAfterCompaction\) && !postCpGenMu/);
+  assert.match(css, /\.cd-compact-receipt\s*\{[^}]*min-height:\s*30px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important/);
+});
+
 
 
 

@@ -393,7 +393,7 @@
             layoutChanged = true;
             _bus.tagHome && _bus.tagHome();
           }
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"]')) {
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');

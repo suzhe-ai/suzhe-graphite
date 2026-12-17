@@ -1573,3 +1573,78 @@ html:is(#cd#cd#cd#cd, *) body .cd-txt-doc-btn svg {
   flex-shrink: 0 !important;
 }
 
+@keyframes cd-compact-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-compact-receipt {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: flex-start !important;
+  gap: 8px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 4px 6px !important;
+  font-size: 15px !important;
+  line-height: 22px !important;
+  font-weight: 400 !important;
+  color: #6E6B64 !important;
+  user-select: none !important;
+  box-sizing: border-box !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-view"] .cd-compact-receipt {
+  color: #8E8D8A !important;
+  font-variation-settings: "wght" 380 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-compact-ic {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 15px !important;
+  height: 15px !important;
+  flex-shrink: 0 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-compact-ic-done {
+  color: #1F7A3F !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-view"] .cd-compact-ic-done {
+  color: rgba(74, 222, 128, 0.88) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-compact-ic-run::before {
+  content: "" !important;
+  display: block !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background-color: #C6613F !important;
+  animation: cd-compact-pulse 1.2s ease-in-out infinite !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-view"] .cd-compact-ic-run::before {
+  background-color: #D97757 !important;
+}
+
+:is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) body [data-testid="conversation-view"] .cd-compact-ic-run::before {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .cd-compact-ic-run::before {
+    animation: none !important;
+    opacity: 0.9 !important;
+  }
+}
+
+

@@ -434,7 +434,11 @@
       }
       const freeT = Math.max(0, cwuMax - effUsed);
       const pfx = approxCompacted ? "~" : "";
-      d.compacted = approxCompacted;
+      d.approxCompacted = approxCompacted;
+      d.compacted =
+        approxCompacted ||
+        (!!(cwu && cwu.estimatedAfterCompaction) && !postCpGenMu) ||
+        (hasPendingCompaction && !postCpGenMu);
       d.ctxPct = Math.max(0, Math.min(100, Math.round((effUsed / cwuMax) * 100)));
       d.ctxUsed = pfx + fmtTok(effUsed);
       d.ctxLimit = fmtTok(cwuMax);
@@ -1037,7 +1041,7 @@
 
     const pct = Number.isFinite(d.ctxPct) ? d.ctxPct : null;
     const compactedTag = d.compacted && T.compactedBadge ? `<span class="cd-tier-txt-good">${esc(T.compactedBadge)}</span>` : "";
-    const pctPrefix = d.compacted ? "~" : "";
+    const pctPrefix = d.approxCompacted ? "~" : "";
     const ctxMeta =
       pct == null
         ? ""

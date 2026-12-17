@@ -1517,7 +1517,11 @@
       }
       const freeT = Math.max(0, cwuMax - effUsed);
       const pfx = approxCompacted ? "~" : "";
-      d.compacted = approxCompacted;
+      d.approxCompacted = approxCompacted;
+      d.compacted =
+        approxCompacted ||
+        (!!(cwu && cwu.estimatedAfterCompaction) && !postCpGenMu) ||
+        (hasPendingCompaction && !postCpGenMu);
       d.ctxPct = Math.max(0, Math.min(100, Math.round((effUsed / cwuMax) * 100)));
       d.ctxUsed = pfx + fmtTok(effUsed);
       d.ctxLimit = fmtTok(cwuMax);
@@ -2120,7 +2124,7 @@
 
     const pct = Number.isFinite(d.ctxPct) ? d.ctxPct : null;
     const compactedTag = d.compacted && T.compactedBadge ? `<span class="cd-tier-txt-good">${esc(T.compactedBadge)}</span>` : "";
-    const pctPrefix = d.compacted ? "~" : "";
+    const pctPrefix = d.approxCompacted ? "~" : "";
     const ctxMeta =
       pct == null
         ? ""
@@ -5368,6 +5372,19 @@
 
   const getStepPlanCopy = () => STEP_PLAN_LABELS[getTxtLocale()] || STEP_PLAN_LABELS.en;
 
+  const COMPACT_RECEIPT_LABELS = {
+    en: { running: "Compacting context…", done: "Context compacted" },
+    "zh-CN": { running: "正在压缩上下文…", done: "上下文已压缩" },
+    "zh-TW": { running: "正在壓縮內容視窗…", done: "內容視窗已壓縮" },
+    ja: { running: "コンテキストを圧縮中…", done: "コンテキストを圧縮しました" },
+    ko: { running: "컨텍스트 압축 중…", done: "컨텍스트가 압축되었습니다" }
+  };
+
+  const getCompactReceiptCopy = () => COMPACT_RECEIPT_LABELS[getTxtLocale()] || COMPACT_RECEIPT_LABELS.en;
+
+  const COMPACT_CHECK_SVG =
+    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
+
   const INVALID_EMBED_LABELS = {
     en: { unavailable: "Inline preview unavailable", dismiss: "Dismiss" },
     "zh-CN": { unavailable: "内嵌预览未加载", dismiss: "关闭" },
@@ -8477,6 +8494,118 @@
   _bus.sanitizeCurrencyCodes = sanitizeEscapedCurrencyCodes;
   _bus.beginCascadeSwitch = beginCascadeSwitch;
   _bus.checkSwitchProgress = checkSwitchProgress;
+  const readMentionCmd = (m) => {
+    const sel = m.querySelector(".select-text, [data-pill-label]");
+    if (sel) return (sel.textContent || "").trim();
+    let out = "";
+    const walk = (n) => {
+      if (!n) return;
+      if (n.nodeType === 3) {
+        out += n.nodeValue || "";
+        return;
+      }
+      if (n.nodeType !== 1) return;
+      const tag = (n.tagName || "").toUpperCase();
+      if (tag === "SVG" || tag === "STYLE") return;
+      if (n.getAttribute("aria-hidden") === "true") return;
+      if (n.classList && (n.classList.contains("google-symbols") || n.classList.contains("codicon"))) return;
+      for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
+    };
+    walk(m);
+    return out.trim();
+  };
+
+  const syncCompactReceipts = (view) => {
+    if (!view || !view.querySelector) return;
+    const qr = view.querySelector('[data-quotable-root="true"]');
+    const gap =
+      qr &&
+      (qr.firstElementChild && qr.firstElementChild.classList && qr.firstElementChild.classList.contains("gap-y-3")
+        ? qr.firstElementChild
+        : qr.querySelector(".gap-y-3"));
+    if (!gap) return;
+    const kids = gap.children;
+    if (!kids.length) return;
+    let lastTurnWrap = null;
+    for (let i = kids.length - 1; i >= 0; i--) {
+      const k = kids[i];
+      if (k.tagName === "H1" || k.hasAttribute("data-ag-plugin-ui")) continue;
+      lastTurnWrap = k;
+      break;
+    }
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const sbSpin = cid
+      ? !!document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}" i] [data-testid="status-loading-spinner"]`)
+      : false;
+    const viewBusy = !!view.querySelector('[data-testid="input-cancel-button"]') || sbSpin;
+    const locale = getTxtLocale();
+    const copy = COMPACT_RECEIPT_LABELS[locale] || COMPACT_RECEIPT_LABELS.en;
+    for (let i = 0; i < kids.length; i++) {
+      const wrap = kids[i];
+      if (wrap.tagName === "H1" || wrap.hasAttribute("data-ag-plugin-ui")) continue;
+      const um = wrap.querySelector('[data-testid="user-message"]');
+      const turnCol = um ? um.parentElement : null;
+      if (!turnCol) continue;
+      const contentEl = um.querySelector('[data-testid="user-message-content"]');
+      let isCompact = false;
+      if (contentEl && !contentEl.hasAttribute("data-cd-txt-upgraded")) {
+        const rawTxt = (contentEl.textContent || "").trim();
+        if (rawTxt.length > 0 && rawTxt.length <= 48) {
+          const mentions = contentEl.querySelectorAll(".context-scope-mention");
+          if (mentions.length === 1) {
+            if (rawTxt === (mentions[0].textContent || "").trim()) {
+              isCompact = /^\/?compact$/i.test(readMentionCmd(mentions[0]));
+            }
+          } else if (mentions.length === 0) {
+            isCompact = /^\/compact$/i.test(rawTxt);
+          }
+        }
+      }
+      const existing = turnCol.querySelector(':scope > [data-testid="cd-compact-receipt"]');
+      if (
+        !isCompact ||
+        turnCol.querySelector('[role="alert"], [data-testid="error-message"], [data-testid="planner-response-text"], [data-markdown-root]')
+      ) {
+        if (existing) existing.remove();
+        continue;
+      }
+      const isLatest = wrap === lastTurnWrap;
+      const hasNativeLoading = !!turnCol.querySelector(
+        '[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], .animate-shimmer-text'
+      );
+      let desired = "done";
+      if (isLatest && (viewBusy || hasNativeLoading)) {
+        desired = hasNativeLoading ? "hide" : "running";
+      }
+      if (desired === "hide") {
+        if (existing) existing.remove();
+        continue;
+      }
+      const labelTxt = desired === "running" ? copy.running : copy.done;
+      let el = existing;
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "cd-compact-receipt";
+        el.setAttribute("data-testid", "cd-compact-receipt");
+        el.setAttribute("data-ag-plugin-ui", "1");
+        el.setAttribute("data-ag-no-i18n", "1");
+        um.insertAdjacentElement("afterend", el);
+      } else if (um.nextElementSibling !== el) {
+        um.insertAdjacentElement("afterend", el);
+      }
+      if (el.getAttribute("data-cd-compact-state") !== desired || el.getAttribute("data-cd-lang") !== locale) {
+        el.setAttribute("data-cd-compact-state", desired);
+        el.setAttribute("data-cd-lang", locale);
+        el.innerHTML =
+          desired === "running"
+            ? `<span class="cd-compact-ic cd-compact-ic-run" aria-hidden="true"></span><span class="cd-compact-lbl"></span>`
+            : `<span class="cd-compact-ic cd-compact-ic-done" aria-hidden="true">${COMPACT_CHECK_SVG}</span><span class="cd-compact-lbl"></span>`;
+        const lblNode = el.lastElementChild;
+        if (lblNode) lblNode.textContent = labelTxt;
+      }
+    }
+  };
+
   const syncViewAuxTags = (view) => {
     const qr = view.querySelector('[data-quotable-root="true"]');
     if (qr) {
@@ -8503,6 +8632,7 @@
     for (let i = 0; i < prev.length; i++) {
       if (!activePanels.has(prev[i])) prev[i].removeAttribute("data-cd-exp-rail");
     }
+    syncCompactReceipts(view);
   };
   const syncExpRailBtn = (btn) => {
     const next = btn && btn.nextElementSibling;
@@ -8675,6 +8805,9 @@
   _bus.cascadeHandlers.push(queueScan);
   _bus.langHandlers.push(syncTxtDocLabels);
   _bus.langHandlers.push(() => syncInvalidEmbeds(document));
+  _bus.langHandlers.push(() => {
+    document.querySelectorAll('[data-testid="conversation-view"]').forEach(syncCompactReceipts);
+  });
   _bus.visHandlers.push(() => {
     if (document.hidden) flushAllPatchedEditors();
     else scan();
@@ -8728,7 +8861,7 @@
         delete code._cdOrigEscCode;
       }
     });
-    document.querySelectorAll(".cd-txt-doc-card, .cd-um-fold-btn, .cd-paste-doc-strip, .cd-paste-queue-send-btn, .cd-sp-head, .cd-ask-rec-pill").forEach((el) => {
+    document.querySelectorAll(".cd-txt-doc-card, .cd-um-fold-btn, .cd-paste-doc-strip, .cd-paste-queue-send-btn, .cd-sp-head, .cd-ask-rec-pill, .cd-compact-receipt").forEach((el) => {
       if (el.classList.contains("cd-ask-rec-pill")) {
         const ns = el.nextSibling;
         if (ns && ns.nodeType === 3 && typeof ns._cdOrigRecPrefix === "string") {
@@ -10641,7 +10774,7 @@
             layoutChanged = true;
             _bus.tagHome && _bus.tagHome();
           }
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"]')) {
+          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');

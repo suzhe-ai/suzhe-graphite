@@ -4,6 +4,18 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.9] - 2026-12-17
+
+为聊天时间线新增**五语自适应的 `/compact` 压缩中即时状态行与「✓ 上下文已压缩」完成回执**（彻底消除官方前 5 秒静默期与秒级压缩完成后零视觉反馈的盲区），并同步修复 **`v2.41.0` 服务端秒级返回 `estimatedAfterCompaction` 时右侧绿色 `已压缩` 标签未点亮**的问题。
+
+### 新增
+- **聊天流 `/compact` 压缩中即时状态与「上下文已压缩」五语完成回执（`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`src/css/60-timeline-and-step-plan.css`）**：
+  - 新增 `syncCompactReceipts` 与 `readMentionCmd`（完整兼容带内嵌 SVG 图标的 `<bdi class="context-scope-mention">` 斜杠胶囊与纯文本 `/compact`，且不依赖 `.scroll-mt-4` 滚动锚点类名）：发送 `/compact` 瞬间立即在气泡左下方展示 `正在压缩上下文…` / `Compacting context…` 呼吸点状态行（补齐官方 `sBd()` 前 5000ms 不渲染 `Compacting` 的空白期；若超过 5 秒原生 `Compacting` 出现则自动让位防重），压缩结束 `0ms` 切换为 `✓ 上下文已压缩` 完成回执（`15px / 22px`、`min-height: 30px`、`padding: 4px 6px`，深浅双色与 `Worked for Xs` 基线严丝合缝左对齐，窗口失焦自动暂停动画）。
+
+### 修复
+- **服务端秒级返回 `estimatedAfterCompaction` 时右侧 `已压缩` 绿色标签与精确百分比对齐（`src/js/20-usage-rail.js`、`tests/theme-invariants.test.mjs`）**：
+  - 扩充 `d.compacted` 判定以覆盖 `contextWindowUsage.estimatedAfterCompaction === true` 及未消费的 `compactedAtStepIndices` 状态，同时将 `~` 预估前缀严格限定于客户端估算态（`d.approxCompacted`），使服务端已返回压缩后计数的会话精准展示绿色 `已压缩 18%`（`91k / 512k`）并在下一轮回复生成后自动消退；自动化回归测试扩充至 54 项全绿。
+
 ## [1.7.8] - 2026-12-17
 
 补齐**大图预览（`media-modal`）指哪放哪的多级单击二次放大、免按 `Ctrl` 光标锚定滚轮无级缩放（最高 `600%`）与 `100%` 放大镜光标提示**，根治**左侧切换会话复用容器时右侧用量栏 `Context` 数据源串台不刷新**的问题，新增 **`/compact` 压缩完成 `0ms` 即时回落预估占比与 `已压缩` 状态徽标**，并扩展**箭头对比格式多金额代码框的反斜杠自动清洗**。
