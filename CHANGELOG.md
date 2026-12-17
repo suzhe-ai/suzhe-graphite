@@ -5,6 +5,23 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.8] - 2026-12-17
+
+Adds **cursor-anchored multi-stage click-to-zoom, modifier-free mouse-wheel zooming (up to `600%`), and `100%` `zoom-in` cursor affordance** inside the `media-modal` image lightbox, eliminates **cross-conversation `agentStateProvider` cache bleed** when switching threads on a reused `conversation-view` container, delivers **instant `0ms` post-`/compact` Context bar refresh with a 5-locale `Compacted` badge** before the next reply arrives, and expands **arrow/comparison multi-currency code-span backslash sanitization**.
+
+### Added
+- **Multi-stage click-to-zoom, modifier-free cursor-anchored wheel zoom, and `zoom-in` affordance in `media-modal` (`src/js/30-layout-fixes.js`, `src/css/00-base-and-settings.css`)**:
+  - Added `cursor: zoom-in` on `[data-testid="media-modal-image"]` at `100%` fit scale and implemented `stepModalImageZoom` (cleanly distinguishing drag-to-pan from stationary clicks and deduplicating fast double-clicks): standard images toggle `100% ↔ 200%` anchored directly at the clicked point, while wide multi-panel stitched images automatically unlock `100% → 200% → native-pixel detail (300%–450%) → 100%` three-stage click zooming.
+  - Added `onModalWheelCapture` so plain mouse-wheel / trackpad scrolling zooms smoothly from `50%` to `600%` without requiring `Ctrl`/`Cmd`, maintaining `0.0px` focal drift under the pointer while keeping the native `- / % / +` toolbar and grab-panning fully synchronized.
+- **Instant `0ms` post-`/compact` Context bar drop & 5-locale `Compacted` indicator (`src/js/20-usage-rail.js`)**:
+  - Detects completed non-`intentOnly` `checkpoint` compaction steps immediately—before upstream recalculates `contextWindowUsage` on the next model call—dropping both the right-rail Context meter and top-right toolbar ring to the post-compaction estimate with a localized `Compacted` / `已压缩` badge (`en`, `zh-CN`, `zh-TW`, `ja`, `ko`) and seamlessly transitioning to exact server counts on the following reply.
+
+### Fixed
+- **Cross-conversation usage-rail stale state on reused `conversation-view` DOM containers (`src/js/20-usage-rail.js`, `src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Replaced DOM-keyed `WeakMap` provider caching with `conversationId`-verified `providerByCid` lookup, prioritized always-mounted `autoscroll-viewport` (17 Fiber hops) and `agent-input-box` anchors for `0ms` first-turn subscription, and triggered `_bus.railKick()` synchronously on thread-switch reveal so `Turns / calls` and `Context` never retain metrics from a previously viewed conversation.
+- **Multi-amount arrow & comparison escaped currency spans (`src/js/30-layout-fixes.js`)**:
+  - Extended `ESCAPED_CURRENCY_CODE_RE` separators (`→`, `←`, `↔`, `⇒`, `->`, `=>`, `+`, `±`, `vs`) to clean literal backslashes from multi-price comparison spans while leaving shell/awk/regex code untouched, expanding automated regression coverage to 53 `node:test` cases.
+
 ## [1.7.7] - 2026-12-16
 
 Unifies **zero-jump `15px / 30px` thinking & collapsible tool-status rows** (neutralizing `v2.41.0`'s 1-second digit-reel slot jump and multi-row shimmer clutter), enforces **bidirectional `0ms` custom write-in mutual exclusion & monochrome/blue action tokens** on `ask_question` cards, calibrates **multi-tier optical variable font weights with monospace axis isolation** across Dark and Warm-Paper Light themes, upgrades **Markdown table zoom modals, voice dictation pills, multi-question custom header prefixing, and mobile-web dual-protocol cards**, and switches left-sidebar thread selection to **`0ms` synchronous `pointerdown` activation**.
@@ -616,6 +633,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.7...v1.7.8
 [1.7.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.4...v1.7.5

@@ -766,6 +766,32 @@ test("variable-weight monospace isolation, light-mode caret/switch/card parity, 
   assert.doesNotMatch(js, /normalizeClaudeCardEmbed|claude-v18|chuan/i);
 });
 
+test("conversation-scoped usage provider cache, instant post-compaction context refresh, and arrow currency code unescaping", () => {
+  assert.doesNotMatch(js, /providerByView/);
+  assert.match(js, /const providerByCid = new Map\(\)/);
+  assert.match(js, /getProviderCid\(cached\) === normCid/);
+  assert.match(js, /hasPendingCompaction/);
+  assert.match(js, /compactedBadge/);
+  assert.match(js, /if \(_bus\.railKick\) _bus\.railKick\(\)/);
+  const reMatch = js.match(/const ESCAPED_CURRENCY_CODE_RE =\s*(\/\^[\s\S]*?\$\/);/);
+  assert.ok(reMatch, "ESCAPED_CURRENCY_CODE_RE should exist in bundle");
+  const currencyRe = new Function(`return ${reMatch[1]};`)();
+  assert.equal(currencyRe.test("\\$7.84 → \\$9.31"), true);
+  assert.equal(currencyRe.test("\\$20 -> \\$100/mo"), true);
+  assert.equal(currencyRe.test("awk '{print \\$1}'"), false);
+});
+
+test("media-modal secondary click-to-zoom, cursor-anchored wheel zoom without Ctrl, and zoom-in cursor affordance", () => {
+  assert.match(css, /\[data-testid="media-modal"\] \[data-testid="media-modal-image"\]:not\(\.cursor-grab\):not\(\.cursor-grabbing\)\s*\{\s*cursor:\s*zoom-in\s*!important/);
+  assert.match(js, /findMediaModalZoomHook/);
+  assert.match(js, /stepModalImageZoom/);
+  assert.match(js, /onModalWheelCapture/);
+  assert.match(js, /document\.addEventListener\("wheel", onModalWheelCapture, \{ capture: true, passive: false \}\)/);
+  assert.match(js, /document\.removeEventListener\("wheel", onModalWheelCapture, true\)/);
+});
+
+
+
 
 
 

@@ -1,6 +1,6 @@
 {
   "name": "suzhe-graphite",
-  "version": "1.7.7",
+  "version": "1.7.8",
   "description": "Neutral graphite design layer and rendering-performance patch for Google Antigravity Desktop: standalone zero-dependency CDP hot-reload runtime, 5-locale UI support, native usage & quota rail, platform-aware 43px title bar, Windows ClearType calibration, and opt-in bilingual GEMINI.md prompts.",
   "type": "module",
   "license": "Apache-2.0",

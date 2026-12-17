@@ -4,6 +4,23 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.8] - 2026-12-17
+
+补齐**大图预览（`media-modal`）指哪放哪的多级单击二次放大、免按 `Ctrl` 光标锚定滚轮无级缩放（最高 `600%`）与 `100%` 放大镜光标提示**，根治**左侧切换会话复用容器时右侧用量栏 `Context` 数据源串台不刷新**的问题，新增 **`/compact` 压缩完成 `0ms` 即时回落预估占比与 `已压缩` 状态徽标**，并扩展**箭头对比格式多金额代码框的反斜杠自动清洗**。
+
+### 新增
+- **大图预览多级单击二次放大、免按 `Ctrl` 光标锚定滚轮缩放与放大镜提示（`src/js/30-layout-fixes.js`、`src/css/00-base-and-settings.css`）**：
+  - 在 `[data-testid="media-modal"]` 打开图片处于 `100%` 适配态时自动呈现 `cursor: zoom-in` 放大镜光标；新增 `stepModalImageZoom` 单击缩放状态机（严格区分按住左键平移拖拽与原地单击，并与原生双击防重互斥）：普通图片支持 `100% ↔ 200%` 点击坐标零偏移切换，宽幅多联长拼图自动解锁 `100% → 200% → 原图级高清（300%–450%）→ 100%` 三段单击缩放。
+  - 新增 `onModalWheelCapture` 解锁免按 `Ctrl` 键的鼠标滚轮/触控板直接无级缩放（`50%–600%`），全程围绕指针落点精确补偿平移矩阵（`0.0px` 漂移），并与底部 `- / 比例% / +` 控制栏及按住拖拽手势实时双向同步。
+- **`/compact` 压缩完成 `0ms` 即时刷新上下文预估占比与 `已压缩` 徽标（`src/js/20-usage-rail.js`）**：
+  - 针对官方底层在 `/compact` 生成 `checkpoint` 步骤后需等待下一次模型回复才重算 `contextWindowUsage` 的延迟，自动检测已完成压缩节点并即刻根据指令基线与摘要体积回落右侧 `Context` 进度条及右上角圆环，同步在五语界面（简/繁/英/日/韩）展示绿色 `已压缩` / `Compacted` 标记与预估窗口占用，下一轮回复到达后无缝切换为精确计数。
+
+### 修复
+- **跨会话切换复用 `conversation-view` 容器导致右侧用量栏卡在旧会话数据（`src/js/20-usage-rail.js`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将 `agentStateProvider` 缓存由按 DOM 容器索引（`WeakMap`）升级为按 `conversationId` 严格校验绑定（`providerByCid`），将常驻子节点 `autoscroll-viewport`（17 层 Fiber）与 `agent-input-box` 置为首选锚点，并在会话切换揭示帧同步触发 `_bus.railKick()`，彻底杜绝切换窗口或新开会话首轮时右侧 `Turns / calls` 与 `Context` 残留上一窗口数据。
+- **箭头与比较符连接的多金额行内代码框反斜杠残留（`src/js/30-layout-fixes.js`）**：
+  - 扩展 `ESCAPED_CURRENCY_CODE_RE` 分隔符集（兼容 `→`、`←`、`↔`、`⇒`、`->`、`=>`、`+`、`±`、`vs`），自动反转义多金额对比表达式（同时保持 `awk` / Shell / 正则代码段原样不动），自动化回归测试扩充至 53 项全绿。
+
 ## [1.7.7] - 2026-12-16
 
 统一锁定**零跳动 `15px / 30px` 思考与工具折叠状态行**（彻底消除 `v2.41.0` 读秒拆字上下翻滚跳白字、步骤衔接闪烁与同回合多条动画并存），实现 **`ask_question` 提问卡自定义输入与预设选项双向 `0ms` 互斥高亮及纯中性主按钮/蓝色推荐微胶囊**，完成**深色石墨与浅色暖纸（`#FAF9F6`）双模式光学可变字重层级及等宽代码字重轴隔离校准**，升级 **Markdown 表格悬浮工具条与放大弹窗、语音听写状态胶囊、多题决策卡自定义题号前缀继承及手机网页端双协议卡片直填**，并将左侧会话切换升级为 **`0ms` `pointerdown` 按下即切**。
@@ -613,6 +630,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.7...v1.7.8
 [1.7.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.5...v1.7.6
 [1.7.5]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.4...v1.7.5

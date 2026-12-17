@@ -24,7 +24,7 @@
       quota: "Usage", geminiModels: "Gemini Models", claudeGptModels: "Claude and GPT models",
       weeklyLimit: "Weekly limit", dailyLimit: "Daily limit", timedLimit: "{n}{u} limit",
       pctLeft: "{p}% left", resetsIn: "Resets in {t}", resetsSoon: "Resets in <1m",
-      unitD: "d", unitH: "h", unitM: "m", unitS: "s"
+      unitD: "d", unitH: "h", unitM: "m", unitS: "s", compactedBadge: "Compacted"
     },
     "zh-CN": {
       session: "会话", model: "模型", status: "状态", live: "生成中", idle: "空闲", turns: "轮次 / 调用",
@@ -41,7 +41,7 @@
       quota: "模型额度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 与 GPT 模型",
       weeklyLimit: "每周限额", dailyLimit: "每日限额", timedLimit: "{n} {u}限额",
       pctLeft: "剩余 {p}%", resetsIn: "{t}后重置", resetsSoon: "即将重置 (<1分)",
-      unitD: "天", unitH: "小时", unitM: "分", unitS: "秒"
+      unitD: "天", unitH: "小时", unitM: "分", unitS: "秒", compactedBadge: "已压缩"
     },
     "zh-TW": {
       session: "工作階段", model: "模型", status: "狀態", live: "產生中", idle: "閒置", turns: "輪次 / 呼叫",
@@ -58,7 +58,7 @@
       quota: "模型額度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 與 GPT 模型",
       weeklyLimit: "每週限額", dailyLimit: "每日限額", timedLimit: "{n} {u}限額",
       pctLeft: "剩餘 {p}%", resetsIn: "{t}後重置", resetsSoon: "即將重置 (<1分)",
-      unitD: "天", unitH: "小時", unitM: "分", unitS: "秒"
+      unitD: "天", unitH: "小時", unitM: "分", unitS: "秒", compactedBadge: "已壓縮"
     },
     ja: {
       session: "セッション", model: "モデル", status: "ステータス", live: "生成中", idle: "待機中", turns: "ターン / 呼出",
@@ -75,7 +75,7 @@
       quota: "利用枠", geminiModels: "Gemini モデル", claudeGptModels: "Claude & GPT モデル",
       weeklyLimit: "週間上限", dailyLimit: "日間上限", timedLimit: "{n}{u} 上限",
       pctLeft: "残り {p}%", resetsIn: "あと {t} でリセット", resetsSoon: "まもなくリセット",
-      unitD: "日", unitH: "時間", unitM: "分", unitS: "秒"
+      unitD: "日", unitH: "時間", unitM: "分", unitS: "秒", compactedBadge: "圧縮済"
     },
     ko: {
       session: "세션", model: "모델", status: "상태", live: "생성 중", idle: "유휴", turns: "턴 / 호출",
@@ -92,7 +92,7 @@
       quota: "모델 한도", geminiModels: "Gemini 모델", claudeGptModels: "Claude 및 GPT 모델",
       weeklyLimit: "주간 한도", dailyLimit: "일간 한도", timedLimit: "{n}{u} 한도",
       pctLeft: "{p}% 남음", resetsIn: "{t} 후 초기화", resetsSoon: "곧 초기화 (<1분)",
-      unitD: "일", unitH: "시간", unitM: "분", unitS: "초"
+      unitD: "일", unitH: "시간", unitM: "분", unitS: "초", compactedBadge: "압축됨"
     }
   };
   const SUB_TERMS = {
@@ -216,14 +216,30 @@
   const fastPctCache = new Map();
   const nativeParseCache = new Map();
   const nativeAccByCid = new Map();
-  const providerByView = new WeakMap();
+  const providerByCid = new Map();
   const subscribedProviders = new WeakSet();
   const providerDisposers = [];
+  let parseSeq = 0;
   const tsSec = (ts) => {
     if (!ts || ts.seconds == null) return 0;
     const s = Number(ts.seconds);
     const n = Number(ts.nanos || 0);
     return Number.isFinite(s) && s > 0 ? s + (Number.isFinite(n) ? n / 1e9 : 0) : 0;
+  };
+  const getProviderCid = (prov) => {
+    if (!prov || typeof prov.getState !== "function") return "";
+    try {
+      const st = prov.getState();
+      return st && st.conversationId ? String(st.conversationId).trim().toLowerCase() : "";
+    } catch {
+      return "";
+    }
+  };
+  const rememberProvider = (pCid, prov) => {
+    if (!pCid || !prov) return;
+    if (providerByCid.has(pCid)) providerByCid.delete(pCid);
+    providerByCid.set(pCid, prov);
+    if (providerByCid.size > 48) providerByCid.delete(providerByCid.keys().next().value);
   };
   const subscribeNativeProvider = (prov) => {
     if (!prov || subscribedProviders.has(prov)) return;
@@ -237,18 +253,28 @@
     }
   };
   const resolveAgentStateProvider = (scope, cid) => {
+    const normCid = cid ? String(cid).trim().toLowerCase() : "";
+    if (normCid) {
+      const cached = providerByCid.get(normCid);
+      if (cached && typeof cached.getState === "function" && getProviderCid(cached) === normCid) {
+        return cached;
+      }
+    }
     const base = scope && scope.querySelector ? scope : document;
     const view =
-      (cid && base.querySelector(`[data-testid="conversation-view"][data-cascade-id="${cid}" i]`)) ||
+      (normCid && base.querySelector(`[data-testid="conversation-view"][data-cascade-id="${normCid}" i]`)) ||
       base.querySelector('[data-testid="conversation-view"]');
     if (!view) return null;
-    const cached = providerByView.get(view);
-    if (cached && typeof cached.getState === "function") return cached;
+    const viewCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    if (normCid && viewCid && viewCid !== normCid) return null;
     const anchors = [
+      view.querySelector('[data-testid="autoscroll-viewport"]'),
+      view.querySelector('[data-testid="agent-input-box"]'),
       view.querySelector('[data-testid="cascade-system-message-toolbar"]'),
       view.querySelector('[data-testid="context-usage-indicator"]'),
       view
     ];
+    let looseCandidate = null;
     for (let a = 0; a < anchors.length; a++) {
       const el = anchors[a];
       if (!el) continue;
@@ -263,18 +289,26 @@
             (val.state && val.state.agentStateProvider) ||
             val.agentStateProvider;
           if (prov && typeof prov.getState === "function") {
-            providerByView.set(view, prov);
             subscribeNativeProvider(prov);
-            return prov;
+            const pCid = getProviderCid(prov);
+            if (pCid) rememberProvider(pCid, prov);
+            if (!normCid || pCid === normCid) return prov;
+            if (!pCid && !looseCandidate) looseCandidate = prov;
           }
         }
         cur = cur.return;
       }
     }
-    return null;
+    return looseCandidate;
   };
-  const extractNativeContextFallback = (scope) => {
+  const extractNativeContextFallback = (scope, cid) => {
+    const normCid = cid ? String(cid).trim().toLowerCase() : "";
     const base = scope && scope.querySelector ? scope : document;
+    if (normCid) {
+      const view = base.querySelector('[data-testid="conversation-view"]');
+      const viewCid = view ? (view.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
+      if (viewCid && viewCid !== normCid) return null;
+    }
     const btn = base.querySelector('[data-testid="context-usage-indicator"]');
     if (!btn) return null;
     const fk = Object.keys(btn).find((k) => k.startsWith("__reactFiber$"));
@@ -295,10 +329,13 @@
     return null;
   };
   const extractNativeMetrics = (cid, scope) => {
-    if (!cid) return null;
-    const prov = resolveAgentStateProvider(scope, cid);
-    const st = prov ? prov.getState() : null;
-    const fbCtx = !st || !st.contextWindowUsage ? extractNativeContextFallback(scope) : null;
+    const normCid = cid ? String(cid).trim().toLowerCase() : "";
+    if (!normCid) return null;
+    const prov = resolveAgentStateProvider(scope, normCid);
+    const rawSt = prov ? prov.getState() : null;
+    const stCid = rawSt && rawSt.conversationId ? String(rawSt.conversationId).trim().toLowerCase() : "";
+    const st = rawSt && (!stCid || stCid === normCid) ? rawSt : null;
+    const fbCtx = !st || !st.contextWindowUsage ? extractNativeContextFallback(scope, normCid) : null;
     if (!st && !fbCtx) return null;
     const turnsLen = st && Array.isArray(st.turns) ? st.turns.length : 0;
     const slice = st && st.trajectorySlice ? st.trajectorySlice : null;
@@ -307,20 +344,64 @@
     const cwu = st && st.contextWindowUsage ? st.contextWindowUsage : null;
     const cwuUsed = cwu && cwu.estimatedTokensUsed != null ? Number(cwu.estimatedTokensUsed) || 0 : fbCtx ? fbCtx.usedT : 0;
     const cwuMax = cwu && cwu.maxContextTokens != null ? Number(cwu.maxContextTokens) || 0 : fbCtx ? fbCtx.maxT : 0;
+    const cwuLastStepIdx = cwu && cwu.lastStepIndex != null ? Number(cwu.lastStepIndex) : -1;
+    const compactedArr = st && Array.isArray(st.compactedAtStepIndices) ? st.compactedAtStepIndices : [];
+    const lastCompactedArrIdx = compactedArr.length ? Number(compactedArr[compactedArr.length - 1]) : -1;
+    let cpStep = null;
+    let cpStepIdx = -1;
+    let postCpGenMu = null;
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const s = steps[i];
+      if (!s) continue;
+      const sm = s.metadata;
+      const ssi = sm && sm.sourceTrajectoryStepInfo;
+      const sIdx = ssi && ssi.stepIndex != null ? Number(ssi.stepIndex) : -1;
+      if (cwuLastStepIdx >= 0 && sIdx >= 0 && sIdx < cwuLastStepIdx) break;
+      const isCp =
+        (s.type === 23 || (s.step && s.step.case === "checkpoint")) &&
+        s.status === 3 &&
+        !(s.step && s.step.case === "checkpoint" && s.step.value && s.step.value.intentOnly);
+      if (isCp) {
+        cpStep = s;
+        cpStepIdx = sIdx;
+        break;
+      }
+      if (!postCpGenMu && sm && sm.modelUsage) {
+        const postIn = Math.max(0, Number(sm.modelUsage.inputTokens || 0)) + Math.max(0, Number(sm.modelUsage.cacheReadTokens || 0));
+        if (postIn > 0) postCpGenMu = sm.modelUsage;
+      }
+    }
+    const hasPendingCompaction = !!(cpStep || (lastCompactedArrIdx >= 0 && cwuLastStepIdx >= 0 && lastCompactedArrIdx > cwuLastStepIdx));
     const lastStep = steps.length ? steps[steps.length - 1] : null;
+    const lastStatus = lastStep && lastStep.status != null ? Number(lastStep.status) : 0;
     const lastMetaRaw = lastStep && lastStep.metadata ? lastStep.metadata : null;
     const lastSi = lastMetaRaw && lastMetaRaw.sourceTrajectoryStepInfo ? lastMetaRaw.sourceTrajectoryStepInfo : null;
     const lastTs = lastMetaRaw ? tsSec(lastMetaRaw.finishedGeneratingAt || lastMetaRaw.viewableAt || lastMetaRaw.createdAt) : 0;
     const lastOutSig = lastMetaRaw && lastMetaRaw.modelUsage ? String(lastMetaRaw.modelUsage.outputTokens || 0) : "";
-    const sig = [turnsLen, totalCalls, cwuUsed, cwuMax, steps.length, lastSi && lastSi.stepIndex != null ? lastSi.stepIndex : -1, lastTs, lastOutSig].join(":");
-    const hit = nativeParseCache.get(cid);
+    const sig = [
+      turnsLen,
+      totalCalls,
+      cwuUsed,
+      cwuMax,
+      cwuLastStepIdx,
+      cwu && cwu.estimatedAfterCompaction ? 1 : 0,
+      lastCompactedArrIdx,
+      cpStepIdx,
+      steps.length,
+      lastSi && lastSi.stepIndex != null ? lastSi.stepIndex : -1,
+      lastStatus,
+      lastTs,
+      lastOutSig
+    ].join(":");
+    const hit = nativeParseCache.get(normCid);
     if (hit && hit.sig === sig) return hit.res;
 
     const d = { extra: [] };
     if (cwuMax > 0) {
       let convT = 0;
       let instrT = 0;
-      let freeT = Math.max(0, cwuMax - cwuUsed);
+      let effUsed = cwuUsed;
+      let approxCompacted = false;
       if (cwu && Array.isArray(cwu.tokenGroups)) {
         for (let i = 0; i < cwu.tokenGroups.length; i++) {
           const g = cwu.tokenGroups[i];
@@ -333,23 +414,42 @@
       } else if (fbCtx) {
         instrT = fbCtx.instrT;
         convT = fbCtx.convT;
-        freeT = fbCtx.freeT;
       }
-      d.ctxPct = Math.max(0, Math.min(100, Math.round((cwuUsed / cwuMax) * 100)));
-      d.ctxUsed = fmtTok(cwuUsed);
+      if (hasPendingCompaction && !(cwu && cwu.estimatedAfterCompaction)) {
+        if (postCpGenMu) {
+          const exactIn = Math.max(0, Number(postCpGenMu.inputTokens || 0)) + Math.max(0, Number(postCpGenMu.cacheReadTokens || 0));
+          if (exactIn > 0) {
+            effUsed = Math.min(cwuMax, exactIn);
+            instrT = Math.min(effUsed, instrT);
+            convT = Math.max(0, effUsed - instrT);
+          }
+        } else {
+          const cpMu = cpStep && cpStep.metadata ? cpStep.metadata.modelUsage : null;
+          const cpSummaryT = cpMu ? Math.max(0, Number(cpMu.responseOutputTokens || cpMu.outputTokens || 0)) : 0;
+          const estConv = Math.min(convT, cpSummaryT > 0 ? cpSummaryT : Math.min(8192, Math.round(cwuMax * 0.02)));
+          convT = estConv;
+          effUsed = Math.min(cwuUsed, instrT + convT);
+          approxCompacted = true;
+        }
+      }
+      const freeT = Math.max(0, cwuMax - effUsed);
+      const pfx = approxCompacted ? "~" : "";
+      d.compacted = approxCompacted;
+      d.ctxPct = Math.max(0, Math.min(100, Math.round((effUsed / cwuMax) * 100)));
+      d.ctxUsed = pfx + fmtTok(effUsed);
       d.ctxLimit = fmtTok(cwuMax);
       d.barInstr = Number(((instrT / cwuMax) * 100).toFixed(2));
       d.barConv = Number(((convT / cwuMax) * 100).toFixed(2));
       d.ctxClass = d.ctxPct >= 90 ? "crit" : d.ctxPct >= 75 ? "warn" : "ok";
       d.legInstr = fmtTok(instrT);
-      d.legConv = fmtTok(convT);
-      d.legFree = fmtTok(freeT);
+      d.legConv = pfx + fmtTok(convT);
+      d.legFree = pfx + fmtTok(freeT);
     }
 
-    let acc = nativeAccByCid.get(cid);
+    let acc = nativeAccByCid.get(normCid);
     if (!acc) {
       acc = { seen: new Map(), newIn: 0, cacheIn: 0, out: 0, think: 0, resp: 0 };
-      nativeAccByCid.set(cid, acc);
+      nativeAccByCid.set(normCid, acc);
       if (nativeAccByCid.size > 32) nativeAccByCid.delete(nativeAccByCid.keys().next().value);
     }
 
@@ -478,20 +578,20 @@
     d.recognized = [d.ctxPct, d.tpsStream, d.tpsE2e, d.inLast, d.outLast, d.outTurn, d.inSession, d.outSession].filter(
       (v) => v != null && v !== "" && !(typeof v === "number" && Number.isNaN(v))
     ).length;
-    const res = d.recognized > 0 ? { state: "data", data: d, at: Date.now() } : { state: "empty" };
-    nativeParseCache.set(cid, { sig, res });
+    const res = d.recognized > 0 ? { state: "data", data: d, at: Date.now(), seq: ++parseSeq } : { state: "empty" };
+    nativeParseCache.set(normCid, { sig, res });
     if (nativeParseCache.size > 24) nativeParseCache.delete(nativeParseCache.keys().next().value);
     return res;
   };
   const readFoldedCtxPct = (cid, scope) => {
-    const hitNative = nativeParseCache.get(cid);
+    const normCid = cid ? String(cid).trim().toLowerCase() : "";
+    const hitNative = normCid ? nativeParseCache.get(normCid) : null;
     if (hitNative && hitNative.res.state === "data" && Number.isFinite(hitNative.res.data?.ctxPct)) {
       return hitNative.res.data.ctxPct;
     }
-    const prov = resolveAgentStateProvider(scope, cid);
-    const cwu = prov && prov.getState ? prov.getState()?.contextWindowUsage : null;
-    if (cwu && Number(cwu.maxContextTokens) > 0 && cwu.estimatedTokensUsed != null) {
-      return Math.max(0, Math.min(100, Math.round((Number(cwu.estimatedTokensUsed) / Number(cwu.maxContextTokens)) * 100)));
+    const nativeRes = normCid ? extractNativeMetrics(normCid, scope) : null;
+    if (nativeRes && nativeRes.state === "data" && Number.isFinite(nativeRes.data?.ctxPct)) {
+      return nativeRes.data.ctxPct;
     }
     const store = window.__ag_metrics_by_id;
     const payload = store && store[cid];
@@ -936,10 +1036,12 @@
     }
 
     const pct = Number.isFinite(d.ctxPct) ? d.ctxPct : null;
+    const compactedTag = d.compacted && T.compactedBadge ? `<span class="cd-tier-txt-good">${esc(T.compactedBadge)}</span>` : "";
+    const pctPrefix = d.compacted ? "~" : "";
     const ctxMeta =
       pct == null
         ? ""
-        : `<span>${pct}%</span><span class="cd-minibar cd-ctx-${d.ctxClass}"><i style="transform:scaleX(${sx(pct > 0 ? Math.max(4, pct) : 0)})"></i></span>`;
+        : `${compactedTag}<span>${pctPrefix}${pct}%</span><span class="cd-minibar cd-ctx-${d.ctxClass}"><i style="transform:scaleX(${sx(pct > 0 ? Math.max(4, pct) : 0)})"></i></span>`;
     const instrPct = Math.max(0, Math.min(100, Number(d.barInstr) || 0));
     const totalPct = Math.max(instrPct, Math.min(100, instrPct + Math.max(0, Number(d.barConv) || 0)));
     let ctxBody = `<div class="cd-stack cd-ctx-${d.ctxClass}"><span class="cd-seg-conv" style="transform:scaleX(${sx(totalPct)})"></span><span class="cd-seg-instr" style="transform:scaleX(${sx(instrPct)})"></span></div>`;
@@ -1104,7 +1206,7 @@
     const ctxPct = res.state === "data" ? NaN : officialCtxPct(host);
     const quotaGroups = refreshQuotaIfNeeded(false);
     const resetMinBucket = Math.floor(Date.now() / 60000);
-    const key = [cid, res.state, res.at || 0, model, live ? 1 : 0, ctxPct, lang, _quotaSig, resetMinBucket].join("|");
+    const key = [cid, res.state, res.seq || res.at || 0, model, live ? 1 : 0, ctxPct, lang, _quotaSig, resetMinBucket].join("|");
     if (key === state.key) return;
     const sk = [cid, model, live ? 1 : 0, lang, res.state, _quotaSig].join("|");
     const nowMs = performance.now();
@@ -1226,8 +1328,6 @@
   };
   const readActiveCtxPct = (bar) => {
     const pane = (bar && bar.closest && bar.closest('[data-testid="overview-panel-host"]')) || document;
-    const direct = officialCtxPct(pane);
-    if (Number.isFinite(direct)) return direct;
     const view = pane.querySelector('[data-testid="conversation-view"]');
     const cid = view ? (view.getAttribute("data-cascade-id") || "").toLowerCase() : "";
     if (cid) {
@@ -1238,6 +1338,8 @@
       const parsed = getParsed(cid, pane);
       if (parsed.state === "data" && Number.isFinite(parsed.data?.ctxPct)) return parsed.data.ctxPct;
     }
+    const direct = officialCtxPct(pane);
+    if (Number.isFinite(direct)) return direct;
     return NaN;
   };
   const toolbarButtons = new Set();
@@ -1301,27 +1403,27 @@
     if (document.hidden && force !== true) return;
     try {
       ensureToolbarButtons();
-      const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
-      const seen = new Set();
-      let ovChanged = false;
-      hosts.forEach((host) => {
-        if (!host.querySelector('[data-testid="conversation-view"]')) return;
-        seen.add(host);
-        const state = rails.get(host) || mountRail(host);
-        if (syncOverviewState(host, state)) ovChanged = true;
-        if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
-      });
-      for (const [host, state] of rails) {
-        if (!seen.has(host) || !host.isConnected) {
-          resizeObserver.unobserve(host);
-          host.removeAttribute("data-cd-rail-host");
-          host.removeAttribute("data-cd-overview-open");
-          state.rail.remove();
-          rails.delete(host);
-          ovChanged = true;
-        }
+    const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
+    const seen = new Set();
+    let ovChanged = false;
+    hosts.forEach((host) => {
+      if (!host.querySelector('[data-testid="conversation-view"]')) return;
+      seen.add(host);
+      const state = rails.get(host) || mountRail(host);
+      if (syncOverviewState(host, state)) ovChanged = true;
+      if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
+    });
+    for (const [host, state] of rails) {
+      if (!seen.has(host) || !host.isConnected) {
+        resizeObserver.unobserve(host);
+        host.removeAttribute("data-cd-rail-host");
+        host.removeAttribute("data-cd-overview-open");
+        state.rail.remove();
+        rails.delete(host);
+        ovChanged = true;
       }
-      if (ovChanged) updateToolbarButtons();
+    }
+    updateToolbarButtons();
     } catch {}
   };
 
@@ -1392,6 +1494,7 @@
     fastPctCache.clear();
     nativeParseCache.clear();
     nativeAccByCid.clear();
+    providerByCid.clear();
     for (let i = providerDisposers.length - 1; i >= 0; i--) {
       try {
         providerDisposers[i]();

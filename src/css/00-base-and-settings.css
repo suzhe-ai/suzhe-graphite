@@ -1984,4 +1984,9 @@ html:is(#cd#cd#cd, *) body .md-table-modal-scroll::-webkit-scrollbar-thumb:hover
   background-color: rgba(128, 128, 128, 0.44) !important;
 }
 
+html:is(#cd#cd#cd, *) body [data-testid="media-modal"] [data-testid="media-modal-image"]:not(.cursor-grab):not(.cursor-grabbing) {
+  cursor: zoom-in !important;
+}
+
+
 

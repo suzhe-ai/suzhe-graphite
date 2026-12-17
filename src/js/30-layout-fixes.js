@@ -5509,6 +5509,7 @@
       }
     }
     syncEmbedLifecycleForView(view);
+    if (_bus.railKick) _bus.railKick();
     if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
     if (view._cdSwitchEndTimer) window.clearTimeout(view._cdSwitchEndTimer);
     view._cdSwitchingUntil = performance.now() + 260;
@@ -5630,7 +5631,7 @@
   };
 
   const ESCAPED_CURRENCY_CODE_RE =
-    /^(?:[~≈±+\-]?\s*\\\$\d[\d,]*(?:\.\d+)?(?:[kKmMbB]|\/(?:mo|yr|month|year|天|月|年))?(?:\s*(?:USD|USDT|CAD|AUD|SGD|HKD))?)(?:\s*(?:\/|~|-|–|—|至|到|\||,|、)\s*[~≈±+\-]?\s*\\\$\d[\d,]*(?:\.\d+)?(?:[kKmMbB]|\/(?:mo|yr|month|year|天|月|年))?(?:\s*(?:USD|USDT|CAD|AUD|SGD|HKD))?)*$/;
+    /^(?:[~≈±+\-]?\s*\\\$\d[\d,]*(?:\.\d+)?(?:[kKmMbB]|\/(?:mo|yr|month|year|天|月|年))?(?:\s*(?:USD|USDT|CAD|AUD|SGD|HKD))?)(?:\s*(?:\/|~|-|–|—|→|←|↔|⇒|->|=>|\+|±|vs\.?|至|到|\||,|、)\s*[~≈±+\-]?\s*\\\$\d[\d,]*(?:\.\d+)?(?:[kKmMbB]|\/(?:mo|yr|month|year|天|月|年))?(?:\s*(?:USD|USDT|CAD|AUD|SGD|HKD))?)*$/;
 
   const sanitizeSingleCurrencyCode = (code) => {
     const tn = code.firstChild;
@@ -5670,6 +5671,214 @@
       if (imgs[i].decoding !== "async") imgs[i].decoding = "async";
     }
   };
+
+  const findMediaModalZoomHook = (img) => {
+    if (!img) return null;
+    const fk = Object.keys(img).find((k) => k.startsWith("__reactFiber$"));
+    let cur = fk ? img[fk] : null;
+    for (let i = 0; cur && i < 14; i++, cur = cur.return) {
+      let h = cur.memoizedState;
+      for (let j = 0; h && j < 6; j++, h = h.next) {
+        const ms = h.memoizedState;
+        if (
+          ms &&
+          typeof ms === "object" &&
+          typeof ms.zoom === "number" &&
+          ms.pan &&
+          typeof ms.pan.x === "number" &&
+          typeof ms.pan.y === "number" &&
+          h.queue &&
+          typeof h.queue.dispatch === "function"
+        ) {
+          return { state: ms, dispatch: h.queue.dispatch };
+        }
+      }
+    }
+    return null;
+  };
+
+  const parseModalTransform = (img) => {
+    const tf = (img && img.style && img.style.transform) || "";
+    const sm = tf.match(/scale\(\s*([\d.]+)\s*\)/);
+    const tm = tf.match(/translate\(\s*([-\d.]+)px\s*,\s*([-\d.]+)px\s*\)/);
+    return {
+      zoom: sm ? Math.max(0.1, Number(sm[1]) || 1) : 1,
+      pan: {
+        x: tm ? Number(tm[1]) || 0 : 0,
+        y: tm ? Number(tm[2]) || 0 : 0
+      }
+    };
+  };
+
+  let modalPress = null;
+  let lastModalZoomClickAt = 0;
+  let modalWheelTimer = 0;
+  let inSyntheticModalWheel = false;
+
+  const stepModalImageZoom = (img, clientX, clientY) => {
+    if (!img || !img.isConnected) return;
+    const hook = findMediaModalZoomHook(img);
+    const rect = img.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    if (hook) {
+      hook.dispatch((prev) => {
+        const pObj = prev && typeof prev === "object" ? prev : { zoom: 1, pan: { x: 0, y: 0 } };
+        const r1 = Math.max(0.1, Number(pObj.zoom) || 1);
+        const tx1 = r1 > 1 && pObj.pan ? Number(pObj.pan.x) || 0 : 0;
+        const ty1 = r1 > 1 && pObj.pan ? Number(pObj.pan.y) || 0 : 0;
+        const baseW = rect.width > 0 ? rect.width / r1 : 0;
+        const baseH = rect.height > 0 ? rect.height / r1 : 0;
+        const natRatioW = img.naturalWidth > 0 && baseW > 0 ? img.naturalWidth / baseW : 0;
+        const natRatioH = img.naturalHeight > 0 && baseH > 0 ? img.naturalHeight / baseH : 0;
+        const natRatio = Math.max(natRatioW, natRatioH, 2);
+        let r2 = 1;
+        if (r1 < 1.85) {
+          r2 = 2;
+        } else if (natRatio > 2.35 && r1 < Math.min(4.5, natRatio) - 0.25) {
+          r2 = Math.min(4.5, Math.max(3, Math.round(natRatio * 2) / 2));
+        } else {
+          r2 = 1;
+        }
+        const nextPan =
+          r2 <= 1
+            ? { x: 0, y: 0 }
+            : {
+                x: tx1 * (r1 / r2) + (clientX - cx) * (1 / r2 - 1 / r1),
+                y: ty1 * (r1 / r2) + (clientY - cy) * (1 / r2 - 1 / r1)
+              };
+        return { zoom: r2, pan: nextPan };
+      });
+      return;
+    }
+    img.dispatchEvent(
+      new MouseEvent("dblclick", {
+        bubbles: true,
+        cancelable: true,
+        clientX,
+        clientY
+      })
+    );
+  };
+
+  const onModalPointerDownCapture = (ev) => {
+    if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.altKey) {
+      modalPress = null;
+      return;
+    }
+    const tgt = ev.target;
+    const img = tgt && tgt.closest ? tgt.closest('[data-testid="media-modal-image"]') : null;
+    if (!img) {
+      modalPress = null;
+      return;
+    }
+    modalPress = {
+      img,
+      pointerId: ev.pointerId,
+      x: ev.clientX,
+      y: ev.clientY,
+      at: performance.now(),
+      moved: false
+    };
+  };
+
+  const onModalPointerMoveCapture = (ev) => {
+    if (!modalPress || ev.pointerId !== modalPress.pointerId) return;
+    if (!modalPress.moved && Math.hypot(ev.clientX - modalPress.x, ev.clientY - modalPress.y) > 5) {
+      modalPress.moved = true;
+    }
+  };
+
+  const onModalPointerUpCapture = (ev) => {
+    if (!modalPress || ev.pointerId !== modalPress.pointerId) return;
+    const press = modalPress;
+    modalPress = null;
+    if (press.moved || ev.button !== 0 || !press.img.isConnected) return;
+    const now = performance.now();
+    if (now - press.at > 600) return;
+    if (now - lastModalZoomClickAt < 320) return;
+    lastModalZoomClickAt = now;
+    const cx = ev.clientX;
+    const cy = ev.clientY;
+    queueMicrotask(() => stepModalImageZoom(press.img, cx, cy));
+  };
+
+  const onModalDblClickCapture = (ev) => {
+    const tgt = ev.target;
+    if (!tgt || !tgt.closest || !tgt.closest('[data-testid="media-modal-image"]')) return;
+    if (performance.now() - lastModalZoomClickAt < 450) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }
+  };
+
+  const onModalWheelCapture = (ev) => {
+    if (inSyntheticModalWheel) return;
+    const tgt = ev.target;
+    if (!tgt || !tgt.closest) return;
+    const stage = tgt.closest('[data-testid="media-modal-stage"]');
+    if (!stage) return;
+    const img = stage.querySelector('[data-testid="media-modal-image"]');
+    if (!img) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    const rawDelta = ev.deltaMode === 1 ? ev.deltaY * 32 : ev.deltaMode === 2 ? ev.deltaY * 320 : ev.deltaY;
+    if (!rawDelta) return;
+    const clamped = Math.max(-64, Math.min(64, rawDelta));
+    const hook = findMediaModalZoomHook(img);
+    if (hook) {
+      const rect = img.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const evX = ev.clientX;
+      const evY = ev.clientY;
+      img.style.transition = "none";
+      if (modalWheelTimer) window.clearTimeout(modalWheelTimer);
+      modalWheelTimer = window.setTimeout(() => {
+        modalWheelTimer = 0;
+        if (img.isConnected) img.style.transition = "";
+      }, 140);
+      hook.dispatch((prev) => {
+        const pObj = prev && typeof prev === "object" ? prev : parseModalTransform(img);
+        const r1 = Math.max(0.1, Number(pObj.zoom) || 1);
+        const tx1 = r1 > 1 && pObj.pan ? Number(pObj.pan.x) || 0 : 0;
+        const ty1 = r1 > 1 && pObj.pan ? Number(pObj.pan.y) || 0 : 0;
+        let r2 = Math.min(6, Math.max(0.5, r1 * Math.exp(-clamped * 0.0045)));
+        if (((r1 > 1 && r2 < 1) || (r1 < 1 && r2 > 1)) && Math.abs(r2 - 1) < 0.03) r2 = 1;
+        if (Math.abs(r2 - r1) < 1e-4) return pObj;
+        const nextPan =
+          r2 <= 1
+            ? { x: 0, y: 0 }
+            : {
+                x: tx1 * (r1 / r2) + (evX - cx) * (1 / r2 - 1 / r1),
+                y: ty1 * (r1 / r2) + (evY - cy) * (1 / r2 - 1 / r1)
+              };
+        return { zoom: r2, pan: nextPan };
+      });
+      return;
+    }
+    inSyntheticModalWheel = true;
+    try {
+      stage.dispatchEvent(
+        new WheelEvent("wheel", {
+          bubbles: false,
+          cancelable: true,
+          ctrlKey: true,
+          deltaY: clamped * 0.45,
+          clientX: ev.clientX,
+          clientY: ev.clientY
+        })
+      );
+    } finally {
+      inSyntheticModalWheel = false;
+    }
+  };
+
+  document.addEventListener("pointerdown", onModalPointerDownCapture, true);
+  document.addEventListener("pointermove", onModalPointerMoveCapture, true);
+  document.addEventListener("pointerup", onModalPointerUpCapture, true);
+  document.addEventListener("dblclick", onModalDblClickCapture, true);
+  document.addEventListener("wheel", onModalWheelCapture, { capture: true, passive: false });
 
   _bus.tagPortalCards = tagPortalCards;
   _bus.markAsyncImages = markAsyncImages;
@@ -5895,6 +6104,14 @@
     document.removeEventListener("pointerdown", onAskCardEvent, true);
     document.removeEventListener("focusin", onAskCardEvent, true);
     document.removeEventListener("focusout", onAskCardEvent, true);
+    document.removeEventListener("pointerdown", onModalPointerDownCapture, true);
+    document.removeEventListener("pointermove", onModalPointerMoveCapture, true);
+    document.removeEventListener("pointerup", onModalPointerUpCapture, true);
+    document.removeEventListener("dblclick", onModalDblClickCapture, true);
+    document.removeEventListener("wheel", onModalWheelCapture, true);
+    if (modalWheelTimer) window.clearTimeout(modalWheelTimer);
+    modalWheelTimer = 0;
+    modalPress = null;
     window.removeEventListener("message", onEmbedFillMessage, true);
     window.removeEventListener("pagehide", onPageHideFlush);
     closePastePreview();

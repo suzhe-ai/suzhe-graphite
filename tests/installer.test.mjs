@@ -633,7 +633,7 @@ test("launch-antigravity.mjs --dry-run preserves saved proxy flags, appends loop
       profilePath,
       JSON.stringify({
         exePath: fakeExe,
-        proxyArgs: ["--proxy-server=http://127.0.0.1:10793", "--proxy-bypass-list=localhost;127.0.0.1;<local>", "--unsafe-secret=123"]
+        proxyArgs: ["--proxy-server=http://127.0.0.1:7890", "--proxy-bypass-list=localhost;127.0.0.1;<local>", "--unsafe-secret=123"]
       })
     );
 
@@ -641,7 +641,7 @@ test("launch-antigravity.mjs --dry-run preserves saved proxy flags, appends loop
     const plan = JSON.parse(stdout);
     assert.equal(plan.exePath, fakeExe);
     assert.deepEqual(plan.args, [
-      "--proxy-server=http://127.0.0.1:10793",
+      "--proxy-server=http://127.0.0.1:7890",
       "--proxy-bypass-list=localhost;127.0.0.1;<local>",
       "--remote-debugging-port=0",
       "--remote-debugging-address=127.0.0.1"
