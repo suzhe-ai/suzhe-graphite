@@ -1,4 +1,4 @@
-# 设计规范（v1.4.0）
+# 设计规范（v1.7.10）
 
 ## 色彩系统（深 / 浅双色实色层级）
 
@@ -26,7 +26,7 @@ Graphite 不使用半透明玻璃叠层与 `backdrop-filter: blur()`，所有视
 
 ### 浅色适配（Warm-Paper Light）
 
-`src/css/50-light-theme.css` 提供 `68` 组 `body:not(.dark)` 规则，以暖纸白 **`#FAF9F6`**（`--cd-surface-0`）为主画布，侧栏 `#F2F0EA`（悬停 `#E9E5DC`、选中 `#E4E0D6`、分屏次要 `#EBE7DE`），陶土状态点 `#C6613F`，覆盖顶栏、侧栏、右侧用量栏、胶囊输入框、引用块与步骤清单卡片。
+`src/css/50-light-theme.css` 提供 `282` 组 `body:not(.dark)` 规则，以暖纸白 **`#FAF9F6`**（`--cd-surface-0`）为主画布，侧栏 `#F2F0EA`（悬停 `#E9E5DC`、选中 `#E4E0D6`、分屏次要 `#EBE7DE`），陶土状态点 `#C6613F`，覆盖顶栏、侧栏、右侧用量栏、胶囊输入框、引用块与步骤清单卡片。
 
 规则：悬停、选中等状态色同时写入背景与 `--row-bg` / `--cd-row-fill`，确保右侧悬停操作按钮的渐隐垫底与行背景完全一致，无接缝色块。
 
@@ -49,7 +49,7 @@ Graphite 不使用半透明玻璃叠层与 `backdrop-filter: blur()`，所有视
 
 ## 关键尺寸与布局比例（1920×1032 基准）
 
-- **单行顶栏**：高 **`43px`**，全部 15 个按钮中心线统一对齐 **`cy = 21.5px`**，窗口三键 SVG 统一 `13×13`（`svgCy = 21.5px`）。Windows / Linux 折叠原生菜单行并仅在存在自定义三键（`data-cd-win-controls="1"`）时保留右侧 `104px`；macOS 保留原生红绿灯安全区且顶栏背景无缝衔接 `var(--cd-surface-0)`。
+- **单行顶栏**：高 **`44px`**，全部 15 个按钮与内部 SVG 中心线统一对齐 **`cy = 22.0px`**（`±0.0px`），窗口三键 SVG 统一 `13×13`（`svgCy = 22.0px`）。Windows / Linux 归零全部 5 轨 `--titlebar-row-top-padding` / `--strip-top-padding` 折叠原生菜单行并仅在存在自定义三键（`data-cd-win-controls="1"`）时保留右侧 `104px`；macOS 保留原生红绿灯安全区且顶栏背景无缝衔接 `var(--cd-surface-0)`。
 - **三栏宽度**：左侧栏推荐 **`268px`** · 对话正文列 **`733px`** · 右侧用量栏 **`327px`**。
 - **底部悬浮胶囊输入框**：单行 **`765 × 43px`**，底部元信息行 `34px`，`+` 与右侧操作按钮垂直居中；顶部 `22px` 渐隐独立在 `::before` 伪元素上，主容器保持 100% 不透明。
 - **运行态底部留白**：`--cd-composer-h + 64px`（写入 `AutoScroll` `contentRef` 内部，保证 `scrollHeight === contentRef.offsetHeight`），移除重复 `48px` 原生渐隐遮挡，状态行底边距输入框 `65px`，存在排队消息卡片时自动抬高。
@@ -61,7 +61,8 @@ Graphite 不使用半透明玻璃叠层与 `backdrop-filter: blur()`，所有视
 
 | 组件 / 场景 | 规范参数 |
 |---|---|
-| **4 点状态指示器（`DotEngine`）** | 4 颗暖陶土圆点，60Hz 预采样参数曲线 + WAAPI 合成器循环；覆盖 `thinking / running / reading / editing`（`560ms` 过渡、`900ms` 最短驻留、切后台暂停） |
+| **纯 GPU 思考扫光（`cd-shimmer-band`）** | 静态底字 + 精确重叠 `.cd-shimmer-clone`（`-webkit-mask-clip: text`）+ `::after` `120°` 高光带纯 GPU `translate3d(-62.5%,0,0) → translate3d(-12.5%,0,0)` 平移，扫光边际主线程重算开销直降 `94%` |
+| **多态状态指示标** | 暖陶土纯 CSS 合成器关键帧循环，覆盖 `thinking / running / reading / editing`，零常驻 WAAPI 泄漏，切后台与静默态自动暂停 |
 | **彗星加载环** | `28×28px` 锥形渐变 2× 超采样 `scale(0.5)` 至 `14×14px`，`1.45s linear` 旋转 |
 | **三态步骤清单卡片** | `#191919` 实底 + `1px solid #262626` 外框：`done` 实心圆勾 / `in_progress` 彗星环 + `#ECECEC` / `pending` 虚线空心圆 + `#8E8E8E` |
 | **波浪 `New` 未读分隔线** | `12×6` 静态 SVG 正弦瓦片（零动画开销），切离防抖 `300ms` + 隐藏 `≥ 1s` 才触发，下次发送自动收起 |

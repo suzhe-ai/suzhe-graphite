@@ -403,7 +403,8 @@ test("navigator dot jump guards, 25-sheet multi-state WorkingMark, zero main-thr
   assert.match(css, /@keyframes cd-wm-play-a/);
   assert.match(css, /@keyframes cd-wm-crossfade/);
   assert.match(css, /@keyframes cd-mark-depart/);
-  assert.match(css, /@keyframes cd-shimmer-ltr-soft/);
+  assert.match(css, /@keyframes cd-shimmer-band/);
+  assert.doesNotMatch(css, /@keyframes cd-shimmer-ltr-soft/);
   assert.doesNotMatch(css, /@keyframes cd-shimmer-mask-ltr/);
   assert.doesNotMatch(css, /@keyframes cd-shimmer-track-ltr/);
   assert.doesNotMatch(js, /\.animate-shimmer-text:first-child/);
@@ -413,8 +414,14 @@ test("navigator dot jump guards, 25-sheet multi-state WorkingMark, zero main-thr
   );
   assert.match(
     css,
-    /\.animate-shimmer-text \.shimmer-text-content,\s*\[data-testid="conversation-view"\] \[data-cd-shimmer-host="1"\] \.shimmer-text-content\s*\{[\s\S]*?max-width:\s*100%\s*!important;[\s\S]*?white-space:\s*nowrap\s*!important;[\s\S]*?transform:\s*none\s*!important;[\s\S]*?animation:\s*cd-shimmer-ltr-soft 3s linear infinite\s*!important/
+    /\.animate-shimmer-text \.shimmer-text-content,\s*\[data-testid="conversation-view"\] \[data-cd-shimmer-host="1"\] \.shimmer-text-content\s*\{[\s\S]*?max-width:\s*100%\s*!important;[\s\S]*?white-space:\s*nowrap\s*!important;[\s\S]*?animation:\s*none\s*!important/
   );
+  assert.match(
+    css,
+    /\.cd-shimmer-clone\s*\{[\s\S]*?-webkit-mask-clip:\s*text\s*!important;[\s\S]*?\.cd-shimmer-clone::after\s*\{[\s\S]*?inset:\s*0 -300% 0 0\s*!important;[\s\S]*?animation:\s*cd-shimmer-band 3s linear infinite\s*!important/
+  );
+  assert.match(js, /syncShimmerClone/);
+  assert.match(js, /observeShimmerText/);
   assert.match(css, /@keyframes cd-status-morph-a/);
   assert.match(js, /hasLiveApprovalInView/);
   assert.match(js, /data-cd-shimmer-host/);
@@ -796,6 +803,16 @@ test("inline /compact running & completion receipt across 5 locales and estimate
   assert.match(js, /cd-compact-receipt/);
   assert.match(js, /!!\(cwu && cwu\.estimatedAfterCompaction\) && !postCpGenMu/);
   assert.match(css, /\.cd-compact-receipt\s*\{[^}]*min-height:\s*30px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important/);
+});
+
+test("Antigravity 2.41.1/2.41.2 44px single-axis titlebar zero-padding-top alignment and scrollable hover-card popup parity", () => {
+  assert.match(css, /\.agy-inset-shell\s*\{\s*--titlebar-row-top-padding:\s*0px\s*!important;/);
+  assert.match(css, /\[data-main-content-header\],[\s\S]{0,120}\[data-testid="pane-title-bar"\]\s*\{[^}]*padding-top:\s*0\s*!important;/);
+  assert.match(css, /\[data-side-panel-strip\]\s*\{[^}]*padding-top:\s*0\s*!important;[^}]*--strip-top-padding:\s*0px\s*!important;/);
+  assert.match(css, /\[data-testid="custom-window-controls"\]\s*\{[^}]*padding-top:\s*0\s*!important;/);
+  assert.match(css, /\[data-testid="custom-window-controls"\] button\s*\{[^}]*margin-top:\s*0\s*!important;/);
+  assert.match(css, /\.agy-inset-shell > \.absolute\.right-0\.z-50 > \[data-testid="window-controls-reserve"\]\s*\{[^}]*height:\s*44px\s*!important;[^}]*margin-top:\s*0\s*!important;/);
+  assert.match(css, /\[data-hover-card-popup\]\.overflow-y-auto\s*\{[^}]*overflow-y:\s*auto\s*!important;/);
 });
 
 

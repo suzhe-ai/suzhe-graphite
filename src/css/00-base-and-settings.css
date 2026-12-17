@@ -117,7 +117,6 @@ html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] {
   background-image: none !important;
   border: 1px solid rgba(20, 20, 19, 0.10) !important;
   border-radius: 12px !important;
-  overflow: hidden !important;
   padding: 10px 13px !important;
   gap: 5px !important;
   box-shadow: 0 10px 26px rgba(20, 20, 19, 0.11), 0 2px 6px rgba(20, 20, 19, 0.06) !important;
@@ -127,6 +126,15 @@ html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] {
   font-family: var(--cd-sans) !important;
   animation: none !important;
   transition: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup]:not(.overflow-y-auto) {
+  overflow: hidden !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup].overflow-y-auto {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] {

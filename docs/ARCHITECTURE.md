@@ -1,4 +1,4 @@
-# 架构说明（v1.7.0）
+# 架构说明（v1.7.10）
 
 ## 运行时分层
 
@@ -31,10 +31,10 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
 | `20-composer-and-scroll.css` | 输入框基础容器、滚动条、运行态底部留白（`--cd-composer-h + 64px`） |
 | `30-motion-and-indicators.css` | 入场动效、2× 超采样彗星环、`prefers-reduced-motion` 降级 |
 | `40-typography-and-markdown.css` | 正文/代码块/引用微卡片/表格/行内代码/中文斜体排版 |
-| `50-light-theme.css` | 暖纸白浅色模式（`#FAF9F6`）68 组 `body:not(.dark)` 覆写 |
-| `60-timeline-and-step-plan.css` | 时间线节点、三态步骤清单卡片（`done / in_progress / pending`）、波浪 `New` 分隔线 |
+| `50-light-theme.css` | 暖纸白浅色模式（`#FAF9F6`）282 组 `body:not(.dark)` 覆写 |
+| `60-timeline-and-step-plan.css` | 时间线节点、`/compact` 回执、三态步骤清单卡片（`done / in_progress / pending`）、波浪 `New` 分隔线 |
 | `70-composer-pill-and-home.css` | 悬浮胶囊输入框、新建页居中问候语布局、底部渐隐 `::before` 伪元素 |
-| `80-titlebar-and-calibration.css` | 平台自适应单行 `43px` 顶栏、1080p ClearType 校准、暗色语音图标修复、离线四角星回退与 macOS Retina 抗锯齿 |
+| `80-titlebar-and-calibration.css` | 平台自适应单行 `44px`（`cy = 22.0px`）5 轨顶栏、1080p ClearType 校准、暗色语音图标修复、离线四角星回退与 macOS Retina 抗锯齿 |
 
 ### `src/js/`（10 个模块 → `theme/custom.js`）
 
@@ -44,11 +44,11 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
 |---|---|
 | `00-bus.js` | `_bus` 事件总线、`ctx.onCleanup` 清理注册、统一 5 语种解析（`_bus.getLocale`）、平台属性 `data-cd-os` 与窗口三键探测 `_syncWinControls` |
 | `10-graphite-core.js` | `initGraphite`：样式表全局失效规则清洗、Markdown `<style>` 全局去重为 `#cd-md-shared`、发送动效、新建页标记、设置页净化、分屏标记、标题栏 `--cd-sidebar-w` |
-| `20-usage-rail.js` | `initUsageRail`：直读原生 `agentStateProvider` 与 `modelQuotaApi`（订阅 `onDidChange` 实时驱动），流式 `~480ms` 节流 + diff 跳过、默认折叠明细、5 语种 `DICT`（`61` 键）、`Overview` 展开自动让位折叠、`Ctrl+Shift+U` |
+| `20-usage-rail.js` | `initUsageRail`：直读原生 `agentStateProvider` 与 `modelQuotaApi`（订阅 `onDidChange` 实时驱动），流式 `~480ms` 节流 + diff 跳过、`/compact` 预估回落与绿色 `已压缩` 标签、默认折叠明细、5 语种 `DICT`（`62` 键）、`Overview` 展开自动让位折叠、`Ctrl+Shift+U` |
 | `30-layout-fixes.js` | `initLayoutFixes`：P0 `AutoScroll` 空白屏修复（`contentRef` 内置预留 + `stabilizeAfterSend`）、`--cd-composer-h` `ResizeObserver`、离线 `model-selector-icon` 回退 `syncModelIconFallback` |
 | `40-selector-optimizer.js` | `initSelectorOptimizer`：词法扫描展开顶层 `:is(...)` 命中 Blink 祖先布隆过滤器，用恒真 `:not()` 补齐精确优先级，替换前校验匹配元素集合一致 |
 | `50-focus-modality.js` | `initFocusHasModality`：鼠标交互期间停泊原生 `~40` 条 `:has(:focus-visible)` 规则，按下 `Tab` 立即恢复 |
-| `60-status-stages.js` | `initStatusStages`：`DotEngine`（60Hz 预采样参数曲线 + WAAPI 合成器循环）与切入运行态会话即时进度提示 |
+| `60-status-stages.js` | `initStatusStages`：纯 GPU `.cd-shimmer-clone` 思考扫光同步、多态状态指示器与切入运行态会话即时进度提示 |
 | `70-tooltip-and-observer.js` | 预抑制模型/设置按钮悬停 tooltip 闪烁，并统一驱动根 `MutationObserver` 分发 |
 | `80-new-divider.js` | `initNewDivider`：`pointerdown` 快照 + `300ms` 防抖 + `≥1s` 隐藏门槛的波浪 `New` 未读分隔线 |
 | `90-cleanup.js` | 热重载与卸载时的统一收尾 |
@@ -70,15 +70,15 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
 
 由于 Graphite 属于**零源码改动的外部运行时注入层**，必须稳定压过上游带 ID 加权的内联/补丁样式与 Tailwind 工具类，因此样式表中存在：
 
-- 统一使用 `html:is(#cd#cd#cd, *)`（3 级，`653` 处）与少量 `html:is(#cd#cd#cd#cd, *)`（4 级，`92` 处）优先级前缀；
-- 组件覆写声明带 `!important`（`1,540` 处）；
-- 边框、轮廓与遮罩中保留 `5` 处非字号 `.5px` / `1.5px` 细线值（**字号 `font-size` 中严格为 `0` 处 `.5px`**）。
+- 统一使用 `html:is(#cd#cd#cd, *)`（3 级，`1,773` 处）与少量 `html:is(#cd#cd#cd#cd, *)`（4 级，`643` 处）优先级前缀；
+- 组件覆写声明带 `!important`（`4,041` 处）；
+- 边框、轮廓与遮罩中保留 `8` 处非字号 `.5px` / `1.5px` 细线值（**字号 `font-size` 中严格为 `0` 处 `.5px`**）。
 
 这些是无源码注入架构的明确权衡，全部由 `scripts/lint.mjs` 持续计数公开，避免静默膨胀；同时在运行时由 `initSelectorOptimizer` 自动展开顶层 `:is(...)` 并验证匹配集合一致，不牺牲 Blink 匹配性能。
 
 ## 静态硬约束与 CI 质量门禁
 
-`.github/workflows/ci.yml` 在 `ubuntu-latest`、`macos-latest`、`windows-latest`（Node 22）上并行执行：
+`.github/workflows/ci.yml` 在 `ubuntu-latest`、`macos-15-intel`、`windows-latest`（Node 22）上并行执行：
 
 1. `npm run build:check`：校验 `src/` 拼接结果与已提交的 `theme/custom.css`、`theme/custom.js` 逐字节一致。
 2. `npm run lint`（`scripts/lint.mjs`）：
@@ -93,7 +93,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
    - 全仓库 Markdown 相对链接有效；
    - LF 换行规范（`*.bat` 为 CRLF，配合 `.gitattributes`）；
    - 通用密钥 / 私钥头 / 本机路径隐私扫描。
-3. `npm test`（`tests/installer.test.mjs`）：17 项 `node:test` 回归测试，覆盖安装器（`--dry-run`、默认不覆盖 `GEMINI.md`、`--with-prompt` `zh`/`en`、`--lang zh`、`--skip-prompt`、非法参数拦截、`1.0.x` 旧备份兼容）与手动更新器（本地回环 Mock API、`--check --json`、`--dry-run`、SHA-256 校验通过并升级回滚、篡改哈希拦截）。
+3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：55 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 35 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测）。
 
 运行时性能约束：
 - 防抖使用 `queueMicrotask`，避免 `requestAnimationFrame` 在后台暂停导致状态位卡死；

@@ -84,10 +84,16 @@ body.dark [data-testid="conversation-view"] [data-testid="status-loading-spinner
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .shimmer-text-mask,
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .shimmer-text-track,
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .shimmer-text-content,
+[data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .cd-shimmer-clone::after,
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .animate-spin,
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .animate-pulse {
   animation: none !important;
   will-change: auto !important;
+}
+
+[data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .cd-shimmer-clone,
+[data-testid="conversation-view"] [data-cd-shimmer-muted="1"] .cd-shimmer-clone {
+  display: none !important;
 }
 
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) :is(.animate-shimmer-text, [data-cd-shimmer-host="1"]) .shimmer-text-content,
@@ -495,6 +501,7 @@ html[data-ag-window-hidden="1"] [data-testid="conversation-view"] [data-cd-shimm
 html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-mask,
 html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-track,
 html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .shimmer-text-content,
+html[data-ag-window-hidden="1"] [data-testid="conversation-view"] .cd-shimmer-clone::after,
 html[data-ag-window-hidden="1"] .animate-spin,
 html[data-ag-window-hidden="1"] .animate-pulse,
 :is(html[data-ag-window-hidden="1"], html[data-cd-win-unfocused="1"]) .animate-ping,
@@ -550,6 +557,10 @@ html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launch
     animation: none !important;
   }
 
+  [data-testid="conversation-view"] .cd-shimmer-clone {
+    display: none !important;
+  }
+
   [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content {
     background-image: none !important;
     -webkit-text-fill-color: currentColor !important;
@@ -599,15 +610,15 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
   mask-image: none !important;
 }
 
-@keyframes cd-shimmer-ltr-soft {
+@keyframes cd-shimmer-band {
   0%,
   15% {
-    background-position: 83.333% 0;
     animation-timing-function: cubic-bezier(0.714, 0.121, 0.211, 0.888);
+    transform: translate3d(-62.5%, 0, 0);
   }
   85%,
   100% {
-    background-position: 16.667% 0;
+    transform: translate3d(-12.5%, 0, 0);
   }
 }
 
@@ -615,6 +626,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
 [data-testid="conversation-view"] .animate-shimmer-text.text-muted-foreground,
 [data-testid="conversation-view"] [data-cd-shimmer-host="1"],
 [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) .shimmer-text-mask {
+  position: relative !important;
   display: inline-block !important;
   max-width: 100% !important;
   overflow: clip !important;
@@ -635,7 +647,7 @@ body.dark [data-testid="conversation-view"] .animate-shimmer-text,
 body.dark [data-testid="conversation-view"] .animate-shimmer-text.text-muted-foreground,
 body.dark [data-testid="conversation-view"] [data-cd-shimmer-host="1"],
 body.dark [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) .shimmer-text-mask {
-  color: #9E9E9E !important;
+  color: #9A9A9A !important;
 }
 
 [data-testid="conversation-view"] [data-cd-shimmer-host="1"][data-cd-morph="a"] {
@@ -669,40 +681,66 @@ body.dark [data-testid="conversation-view"] :is([data-testid="worked-for-collaps
   white-space: nowrap !important;
   transform: none !important;
   translate: none !important;
-  background-repeat: no-repeat !important;
-  background-size: 400% 100% !important;
-  background-position: 83.333% 0;
-  background-image: linear-gradient(
-    120deg,
-    #6E6B64 0%,
-    #6E6B64 37.5%,
-    #C6C0B4 50%,
-    #6E6B64 62.5%,
-    #6E6B64 100%
-  ) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  color: transparent !important;
-  animation: cd-shimmer-ltr-soft 3s linear infinite !important;
-}
-
-body.dark [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content,
-body.dark [data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-content {
-  background-image: linear-gradient(
-    120deg,
-    #9A9A9A 0%,
-    #9A9A9A 37.5%,
-    #F2F2F0 50%,
-    #9A9A9A 62.5%,
-    #9A9A9A 100%
-  ) !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: inherit !important;
+  animation: none !important;
 }
 
 [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content *,
 [data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-content * {
   color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+[data-testid="conversation-view"] .cd-shimmer-clone {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  padding: inherit !important;
+  overflow: clip !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  pointer-events: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  font: inherit !important;
+  font-variation-settings: inherit !important;
+  letter-spacing: inherit !important;
+  font-variant-numeric: tabular-nums !important;
   -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  -webkit-mask-image: linear-gradient(#000 0 0) !important;
+  -webkit-mask-clip: text !important;
+  mask-image: linear-gradient(#000 0 0) !important;
+  mask-clip: text !important;
+}
+
+[data-testid="conversation-view"] .cd-shimmer-clone::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 -300% 0 0 !important;
+  background-image: linear-gradient(
+    120deg,
+    transparent 37.5%,
+    #C6C0B4 50%,
+    transparent 62.5%
+  ) !important;
+  transform: translate3d(-62.5%, 0, 0);
+  will-change: transform !important;
+  animation: cd-shimmer-band 3s linear infinite !important;
+}
+
+body.dark [data-testid="conversation-view"] .cd-shimmer-clone::after {
+  background-image: linear-gradient(
+    120deg,
+    transparent 37.5%,
+    #F2F2F0 50%,
+    transparent 62.5%
+  ) !important;
 }
 
 [data-testid="conversation-view"] [data-testid="tool-group-elapsed"] {

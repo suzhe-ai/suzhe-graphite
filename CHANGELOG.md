@@ -5,6 +5,22 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.10] - 2026-12-17
+
+Delivers full **Google Antigravity `v2.41.1` / `v2.41.2` shell alignment** (locking all 5 top-bar tracks and 15 window/toolbar controls onto a single `44px` axis at `cy = 22.0px` with `0.0px` variance while preserving scrollable long-option hover cards), upgrades **thinking-status text shimmer to a pure GPU compositor architecture** (`-webkit-mask-clip: text` + `translate3d`, cutting marginal shimmer main-thread cost by **94%** at 240Hz with zero extra observers), and **refreshes the flagship README showcase (`docs/compare.png`, `docs/banner.png`) and engineering docs** to match `v1.7.10`.
+
+### Changed
+- **Pure GPU compositor-only thinking shimmer (`src/css/30-motion-and-indicators.css`, `src/js/60-status-stages.js`, `src/js/70-tooltip-and-observer.js`)**:
+  - Replaced main-thread `background-position` shimmer (`cd-shimmer-ltr-soft`, which triggered `606` Blink `UpdateLayoutTree` recalculations / `~190ms` marginal CPU per `2.5s` on 240Hz displays) with static base prose on `.shimmer-text-content`, an exact-geometry overlay `.cd-shimmer-clone` masked with `-webkit-mask-clip: text` (`inset: 0`, `overflow: clip`, `0.00px` overlap), and a `::after` `120deg` highlight band swept exclusively on the GPU compositor via `transform: translate3d(-62.5%, 0, 0) -> translate3d(-12.5%, 0, 0)` (`cd-shimmer-band`, `#F2F2F0` dark / `#C6C0B4` light, hidden and paused when inactive, muted, unfocused, or under `prefers-reduced-motion`).
+  - Added `readShimmerText` / `syncShimmerClone` and `_bus.observeShimmerText` reusing the existing single `rootObserver` for scoped `characterData` sync on the one active shimmer host (keeping `mutationObservers === 1` and `setIntervals === 1`), cutting marginal shimmer main-thread style recalc cost by **94%** (`~190ms -> ~11ms` per `2.5s` in live CDP `StyleRecalcInvalidationTracking`).
+- **Flagship `v1.7.10` visuals & refreshed documentation (`docs/compare.png`, `docs/banner.png`, `README.md`, `README.zh-CN.md`, `docs/PERFORMANCE.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`)**:
+  - Replaced the legacy `v1.1.0` comparison showcase and `v1.4.0` banner with high-resolution `v1.7.10` artwork (`3200×1400` side-by-side comparison and `2560×1280` pure `#000000` obsidian hero banner) depicting the single-row `44px` bar, `/compact` inline receipt, pure GPU shimmer, wave `New` divider, 3-state step plan, and right-side usage & quota rail; synced all measured `lint`, `bench.mjs`, and 55-test figures across English and Chinese docs.
+
+### Fixed
+- **Antigravity `v2.41.1` / `v2.41.2` top-bar vertical misalignment & scrollable hover-card clipping (`src/css/80-titlebar-and-calibration.css`, `src/css/00-base-and-settings.css`, `tests/theme-invariants.test.mjs`)**:
+  - Zeroed `v2.41.2`'s mismatched `--titlebar-row-top-padding` / `--strip-top-padding` offsets across all five shell tracks (`.agy-inset-shell`, `[data-main-content-header]`, `[data-tiling-pane="top"] [data-testid="pane-title-bar"]`, `[data-side-panel-strip]`, `[data-testid="custom-window-controls"]` buttons, and `.agy-inset-shell > .absolute.right-0.z-50 > [data-testid="window-controls-reserve"]`) so every control and inner SVG aligns onto `height: 44px` (`cy = 22.0px`, `±0.0px` across all 15 controls).
+  - Split `[data-hover-card-popup]` overflow handling into `:not(.overflow-y-auto)` vs `.overflow-y-auto` (`overflow-x: hidden; overflow-y: auto`) so `v2.41.1`'s scrollable `ask-question-option-hover-card` previews never clip in shorter windows; expanded automated regression coverage to **55** `node:test` cases (CI running across `ubuntu-latest`, `macos-15-intel`, and `windows-latest`).
+
 ## [1.7.9] - 2026-12-17
 
 Adds an **inline 5-locale `/compact` running & completion status receipt** directly beneath `/compact` user bubbles (bridging upstream's silent `0–5s` compaction window and zero-feedback completion state) and lights up the **right-rail green `Compacted` badge** when `v2.41.0` returns immediate server-side `estimatedAfterCompaction` counts.

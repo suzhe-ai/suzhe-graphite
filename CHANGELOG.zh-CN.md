@@ -4,6 +4,22 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.10] - 2026-12-17
+
+全面完成 **Google Antigravity `v2.41.1` / `v2.41.2` 顶部 5 轨单轴 `44px` 对齐适配**（全部 15 个窗口与工具栏控件严格居中于 `cy = 22.0px`，误差 `0.0px`，并保留长选项悬停卡片滚动能力），将**思考状态流光升级为纯 GPU 合成器架构**（`-webkit-mask-clip: text` + `translate3d`，240Hz 下扫光边际主线程样式重算开销直降 **94%** 且零新增观察器），并按 `v1.7.10` 实装形态**全面翻新首页对比图（`docs/compare.png`）、纯黑旗舰横幅（`docs/banner.png`）及双语文档与实测指标**。
+
+### 变更
+- **纯 GPU 合成器思考扫光架构（`src/css/30-motion-and-indicators.css`、`src/js/60-status-stages.js`、`src/js/70-tooltip-and-observer.js`）**：
+  - 将原逐帧触发布局样式重算的 `background-position` 扫光（`cd-shimmer-ltr-soft`，240Hz 下每 `2.5s` 触发 `606` 次 Blink `UpdateLayoutTree`、边际开销 `~190ms`）彻底替换为静态底座字色 + 精确重叠层 `.cd-shimmer-clone`（`-webkit-mask-clip: text`、`inset: 0`、`overflow: clip`，`0.00px` 重合）+ `::after` `120°` 高光带纯 GPU `transform: translate3d(-62.5%, 0, 0) -> translate3d(-12.5%, 0, 0)` 平移（`cd-shimmer-band`，深色 `#F2F2F0` / 浅色 `#C6C0B4`，在静默、失焦或 `prefers-reduced-motion` 下自动隐藏暂停）。
+  - 新增 `readShimmerText` / `syncShimmerClone` 与 `_bus.observeShimmerText`，复用既有唯一 `rootObserver` 对当前唯一活动扫光节点做局部 `characterData` 同步（严格维持 `mutationObservers === 1` 与 `setIntervals === 1`），CDP `StyleRecalcInvalidationTracking` 实测扫光边际主线程开销由 `~190ms` 直降至 `~11ms` / `2.5s`（**-94%**）。
+- **首页 `v1.7.10` 旗舰对比图、纯黑横幅与全套文档翻新（`docs/compare.png`、`docs/banner.png`、`README.md`、`README.zh-CN.md`、`docs/PERFORMANCE.md`、`docs/DESIGN.md`、`docs/ARCHITECTURE.md`）**：
+  - 彻底替换停留在 `v1.1.0` 的首页对比图与 `v1.4.0` 横幅，重制 `3200×1400` 旗舰对比图与 `2560×1280` 纯 `#000000` 旗舰横幅（完整展示单行 `44px` 顶栏、`/compact` 压缩回执、纯 GPU 扫光、波浪 `New` 分隔线、三态步骤卡与右侧实时用量配额栏），并同步全仓中英文档的 `lint`、`bench.mjs` 与 55 项单测最新实测数据。
+
+### 修复
+- **Antigravity `v2.41.1` / `v2.41.2` 顶部三区上下错位与长选项悬停卡片滚动被截断（`src/css/80-titlebar-and-calibration.css`、`src/css/00-base-and-settings.css`、`tests/theme-invariants.test.mjs`）**：
+  - 针对 `v2.41.2` 新增的不等顶内边距变量（`--titlebar-row-top-padding`、`--strip-top-padding`）导致的左侧栏、主内容栏与右上三键错层，在 `.agy-inset-shell`、`[data-main-content-header]`、`[data-tiling-pane="top"] [data-testid="pane-title-bar"]`、`[data-side-panel-strip]`、`[data-testid="custom-window-controls"]` 及 `.agy-inset-shell > .absolute.right-0.z-50 > [data-testid="window-controls-reserve"]` 全 5 轨统一归零 `padding-top` 并锁定 `height: 44px`，实测全部 15 个控件及内部 SVG 中心严格对齐 `cy = 22.0px`（误差 `±0.0px`）。
+  - 将 `[data-hover-card-popup]` 的 `overflow` 拆分为 `:not(.overflow-y-auto)` 与 `.overflow-y-auto`（`overflow-x: hidden; overflow-y: auto`），确保 `v2.41.1` 较矮窗口下的长选项悬停卡片 `ask-question-option-hover-card` 正常纵向滚动不截断；自动化回归测试扩充至 **55** 项全绿（覆盖 `ubuntu-latest`、`macos-15-intel`、`windows-latest` 三端 CI）。
+
 ## [1.7.9] - 2026-12-17
 
 为聊天时间线新增**五语自适应的 `/compact` 压缩中即时状态行与「✓ 上下文已压缩」完成回执**（彻底消除官方前 5 秒静默期与秒级压缩完成后零视觉反馈的盲区），并同步修复 **`v2.41.0` 服务端秒级返回 `estimatedAfterCompaction` 时右侧绿色 `已压缩` 标签未点亮**的问题。

@@ -1,6 +1,6 @@
 # 性能报告
 
-测量环境：Windows 11，Antigravity 2.38，240Hz 显示器，长对话约 800 到 4,000 个 DOM 元素。
+测量环境：Windows 11，Antigravity 2.38–2.41.2，240Hz 显示器，长对话约 800 到 4,000 个 DOM 元素。
 
 ## 问题与修复
 
@@ -50,6 +50,18 @@ html[data-ag-metrics-active="1"] ... div[data-ag-row-mode] > div:last-child > :n
 Agy Capsule 和 Agy Powertools 每次切换对话都会增删样式表、强制读取布局，还有每秒运行的定时器。停用后：
 - 空闲样式重算：每秒一次 → 零；
 - 切换大对话时的整页重算：9 次 → 1 次。
+
+### 7. `v2.41.0` `.md-bubble-trim` 祖先链式 `:last-child > :last-child` 全子树失效
+
+Antigravity `v2.41.0` 在 `@layer utilities` 中新增了 `.md-bubble-trim [data-markdown-root] > pre:last-child > :last-child` 等链式 `:first-child >` / `:last-child >` 规则，触发 Blink `universal_sibling_invalidation_set` 全子树失效。
+- 实测：`sidebar` 单次插入 `15.9ms → 0.1ms`（**159×**），`mainContent` 单次插入 `16.5ms → 0.2ms`（**82×**），全 7 区稳定 `0.0 – 0.6ms`。
+- 修复：`src/js/10-graphite-core.js` 在启动阶段将其等价重写为仅末端匹配的零失活规则。
+
+### 8. 240Hz 思考流光 `background-position` 主线程逐帧重算
+
+传统的 `background-position` + `background-clip: text` 流光动画在 240Hz 下每帧都需要回到主线程重算样式与重绘（实测 `2.5s` 内触发 `606` 次 `UpdateLayoutTree`，边际样式重算成本 `~190ms`）。
+- 修复：`src/css/30-motion-and-indicators.css`、`src/js/60-status-stages.js`、`src/js/70-tooltip-and-observer.js` 改用静态底层文字 + 精确重叠 `.cd-shimmer-clone`（`-webkit-mask-clip: text`）+ `::after` `120°` 高光带纯 GPU `transform: translate3d()` 平移（`cd-shimmer-band`），单总线复用唯一 `rootObserver` 同步文本变化（`mutationObservers === 1`）。
+- 实测（CDP `StyleRecalcInvalidationTracking`）：扫光边际主线程样式重算成本从 `~190ms` 降至 `~11ms` / `2.5s`（**-94%**）。
 
 ## 测量方法
 

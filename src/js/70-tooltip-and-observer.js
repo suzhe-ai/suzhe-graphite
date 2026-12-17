@@ -197,6 +197,18 @@
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
       const tgt = r.target;
+      if (r.type === "characterData") {
+        const cp = tgt && tgt.parentElement;
+        if (
+          cp &&
+          cp.closest &&
+          cp.closest('[data-cd-shimmer-host="1"]') &&
+          !(cp.classList && cp.classList.contains("cd-shimmer-clone"))
+        ) {
+          statusChanged = true;
+        }
+        continue;
+      }
       let zone = 0;
       if (tgt && tgt.nodeType === 1) {
         if (tgt === prevTgt) {
@@ -472,6 +484,14 @@
     attributes: true,
     attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby", "aria-expanded", "srcdoc"]
   });
+
+  _bus.observeShimmerText = (el) => {
+    if (!el || el._cdCharObs) return;
+    el._cdCharObs = 1;
+    try {
+      rootObserver.observe(el, { subtree: true, characterData: true });
+    } catch {}
+  };
 
   const fallbackTimer = window.setInterval(() => {
     if (document.hidden) return;
