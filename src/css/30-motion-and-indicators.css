@@ -613,6 +613,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
   width: auto !important;
   min-width: 0 !important;
   max-width: none !important;
+  white-space: pre !important;
   opacity: 1 !important;
   overflow: visible !important;
   transform: none !important;

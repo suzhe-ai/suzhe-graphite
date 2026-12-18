@@ -596,6 +596,18 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"] {
   border-radius: 8px !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body:not(.dark) .agy-composer-footer button.bg-red-500,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) .agy-composer-footer button.bg-red-500 svg,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"].bg-red-600,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"].bg-red-600 :is(span, button, svg) {
+  color: #FFFFFF !important;
+  border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"].bg-red-600 button:hover {
+  background-color: rgba(255, 255, 255, 0.18) !important;
+}
+
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600) {
   background-color: transparent !important;
   border-color: transparent !important;
@@ -758,9 +770,21 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-error-tip"] {
   background-color: #FFFFFF !important;
   border: 1px solid rgba(20, 20, 19, 0.12) !important;
   color: #191919 !important;
+  max-width: min(520px, calc(100vw - 32px)) !important;
+  z-index: 8000 !important;
   box-shadow: 0 8px 24px rgba(20, 20, 19, 0.10) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-picker-use"] {
+  background-color: #191919 !important;
+  color: #FFFFFF !important;
+  border-radius: 10px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-picker-use"]:hover {
+  background-color: #2E2D2B !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .compact-tooltip {
@@ -860,4 +884,48 @@ html:is(#cd#cd#cd, *) body:not(.dark) .agy-takeover-card:not([data-cd-ask-card="
   border-radius: 14px !important;
   box-shadow: 0 0 0 1px rgba(20, 20, 19, 0.10), 0 6px 20px rgba(20, 20, 19, 0.075) !important;
 }
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-mic-warning"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="dictation-native-audio-prompt"] {
+  background-color: #FFFFFF !important;
+  border: 1px solid rgba(20, 20, 19, 0.12) !important;
+  color: #191919 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px rgba(20, 20, 19, 0.08) !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="customization-needs-review-badge"] {
+  background-color: rgba(180, 83, 9, 0.08) !important;
+  border: 1px solid rgba(180, 83, 9, 0.22) !important;
+  color: #9A4406 !important;
+  border-radius: 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="plugin-hooks-caution-list"] > div,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="plugin-source-caution-modal"] > div.rounded-lg.border {
+  background-color: #F8F6F1 !important;
+  border-color: rgba(20, 20, 19, 0.10) !important;
+  border-radius: 10px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="inline-permission-card"] {
+  background-color: #FFFFFF !important;
+  border-color: rgba(20, 20, 19, 0.10) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="settings-account-refresh-button"] {
+  border-radius: 8px !important;
+  color: #6B6760 !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="settings-account-refresh-button"]:hover:not(:disabled) {
+  background-color: #EAE6DE !important;
+  color: #191919 !important;
+}
+
 

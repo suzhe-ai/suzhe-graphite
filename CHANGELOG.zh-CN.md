@@ -4,6 +4,27 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.14] - 2026-12-18
+
+修复 **Antigravity `v2.42.0` 切换会话内存回收后右侧栏 `Context`、`轮次 / 调用` 与 `输出速度` 消失的问题**，打通**语音对话与语音听写子进程（`language_server` gRPC）代理环境变量透传**及录音态红底胶囊样式，确保 **Windows 11 任务栏与开始菜单始终保持原生 `Antigravity.exe` 图标与 `electron.app.Antigravity` 应用标识**，并完成 **`v2.42.0` 新增组件与 RTL 提问卡全量深浅双色适配**。
+
+### 修复
+- **Antigravity `v2.42.0` 右侧栏 `Context` / `轮次` / `速度` 实时恢复与自动配额同步（`src/js/20-usage-rail.js`、`tests/theme-invariants.test.mjs`）**：
+  - 修复 `v2.42.0` 新增“切换对话时回收旧会话内存”后，`providerByCid` 命中已销毁的旧 `agentStateProvider` 导致切回会话时 `Context`、`Turns / calls` 与 `Speed` 丢失并渲染空 `cd-ctx-undefined` 的问题；`resolveAgentStateProvider` 现优先从当前挂载的 `[data-testid="conversation-view"]` 实时 React Fiber 树解析带有效载荷的实例（`hasLivePayload`）。
+  - 升级 `extractNativeContextFallback`（`readContextSummaryObj`）兼容 `v2.42.0` `[data-testid="context-usage-indicator"]` 的 `useSyncExternalStore` Hook 状态，新增 Redux `modelQuotaApi` 订阅（`readStoreQuotaEntry` / `subscribeHostStore`）使 `v2.42.0` 每 5 秒自动配额刷新与账号页手动刷新 `0ms` 同步到右侧栏 `Usage`，并彻底封死 `cd-ctx-undefined`。
+- **语音对话 / 语音听写子进程代理透传与激活态胶囊 UI（`scripts/launch-antigravity.mjs`、`scripts/daemon.mjs`、`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`src/css/60-timeline-and-step-plan.css`、`tests/installer.test.mjs`）**：
+  - 自动从 `--proxy-server` / `--proxy-bypass-list`、`launch-profile.json`、启动脚本或 Windows 系统 WinInet 代理提取并校验合成 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY`（大小写双份），注入 `spawn()` 子进程环境，使 Go `language_server` 的 `StreamAudioTranscription` 与实时语音流正常走本地代理，不再因直连超时报网络错误。
+  - 修复录音激活态 `[data-testid="voice-live-pill"].bg-red-600` 纯白文字图标对比度、锁定 `32px` 胶囊内 `[data-testid="voice-end-button"]` 为 `24×24px`（`6px` 圆角）、解除 `[data-testid="voice-error-tip"]` 窄容器宽度裁切（`max-width: min(520px, calc(100vw - 32px))`），并适配零毛玻璃音色选择按钮 `[data-testid="voice-picker-use"]`。
+- **Windows 11 原生任务栏图标与 `electron.app.Antigravity` 标识守护（`scripts/install.mjs`、`scripts/launch-antigravity.mjs`、`scripts/daemon.mjs`、`tests/installer.test.mjs`）**：
+  - 快捷方式自愈逻辑统一将 `TargetPath` 与 `IconLocation` 直接指向 `Antigravity.exe`（严禁改写为 `cmd.exe` 中转；若检测到历史 `cmd.exe` 包装快捷方式则自动从 `Antigravity.original.lnk` 恢复原生 `electron.app.Antigravity` `AppUserModelID` 并直挂代理与回环 CDP 参数），杜绝任务栏变成黑框命令提示符图标。
+- **工具状态栏 `[data-slot-in]` 前导空格塌陷修复（`Runningcheck` → `Running check`）（`src/css/30-motion-and-indicators.css`、`src/css/00-base-and-settings.css`）**：
+  - 针对 `v2.42.0` `compiled_tailwind.css` 移除 `.whitespace-pre` 导致 `inline-block` 过渡槽位前导空格塌陷为 `0px` 的问题，全局补齐 `[data-slot], [data-slot-in] { white-space: pre !important; }`。
+
+### 变更
+- **Antigravity `v2.42.0` 全组件与 RTL 逻辑排版深浅双色对齐（`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`src/css/60-timeline-and-step-plan.css`、`tests/theme-invariants.test.mjs`）**：
+  - 将 `[data-testid="ask-question-option"]` 文本对齐与 `::after` 指示符边距升级为 CSS 逻辑属性（`text-align: start`、`margin-inline-start: auto`、`padding-inline-start: 6px`），原生兼容 `v2.42.0` 从右到左（`dir="rtl"`）提问与选项排版。
+  - 补齐 `v2.42.0` 待审阅插件 `[data-testid="customization-needs-review-badge"]`、钩子确认弹窗 `[data-testid="plugin-source-caution-modal"]` / `[data-testid="plugin-hooks-caution-list"]`、行内权限与多文件上传审批卡 `[data-testid="inline-permission-card"]`、账号页手动刷新按钮 `[data-testid="settings-account-refresh-button"]`、麦克风警告 `[data-testid="voice-mic-warning"]` 与原生音频听写提示卡 `[data-testid="dictation-native-audio-prompt"]` 的深色与暖纸白浅色（`314` 组浅色规则）样式。自动化回归测试扩充至 **61** 项全绿。
+
 ## [1.7.13] - 2026-12-18
 
 通过**单层光栅化纯 GPU 扫光架构 + Claude Desktop 1:1 换字克隆节点重建与跨阶段连续相位交接**彻底消除双层叠绘笔画毛刺与遮罩旧位图残影，并将**任务步骤卡（`step-plan`）、交互选择卡（`ask_question` 与 `<agent-embed>`）、提交后只读回执卡及回车/点击发送交互体感**全面对齐 Claude Desktop `19.28495.1.0` 原版阻尼质感。

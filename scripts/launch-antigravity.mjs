@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const CDP_ARGS = ["--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1"];
 const SAFE_PROXY_RE = /^--(?:proxy-server|proxy-bypass-list|proxy-pac-url|no-proxy-server|proxy-auto-detect)(?:=[^\s"]+|="[^"]*")?$/i;
+const SAFE_PROXY_URL_RE = /^(?:https?|socks4a?|socks5h?):\/\/[^\s"'`;]+$/i;
+const SAFE_NO_PROXY_VAL_RE = /^[A-Za-z0-9.*,:\-_[\]/]+$/;
+const PROXY_URL_KEYS = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"];
+const PROXY_BYPASS_KEYS = ["NO_PROXY", "no_proxy"];
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -100,22 +104,159 @@ const extractSafeProxyArgs = (rawText) => {
   return out;
 };
 
-const discoverWindowsLauncherProxyArgs = () => {
-  if (process.platform !== "win32" || explicitHome) return [];
+const normalizeProxyEndpointUrl = (raw) => {
+  if (typeof raw !== "string") return "";
+  let v = raw.trim().replace(/^["']|["']$/g, "");
+  if (!v) return "";
+  if (!/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(v) && /^[A-Za-z0-9.-]+:\d+$/.test(v)) {
+    v = `http://${v}`;
+  }
+  return SAFE_PROXY_URL_RE.test(v) ? v : "";
+};
+
+const normalizeNoProxyList = (raw) => {
+  if (typeof raw !== "string" || !raw.trim()) return "";
+  const items = [];
+  const seen = new Set();
+  const push = (tok) => {
+    const t = String(tok || "").trim();
+    if (!t || !SAFE_NO_PROXY_VAL_RE.test(t)) return;
+    const low = t.toLowerCase();
+    if (seen.has(low)) return;
+    seen.add(low);
+    items.push(t);
+  };
+  for (const part of raw.split(/[;,]/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    if (/^<local>$/i.test(trimmed)) {
+      push("localhost");
+      push("127.0.0.1");
+      push("::1");
+      continue;
+    }
+    push(trimmed);
+  }
+  return items.join(",");
+};
+
+const sanitizeProxyEnvMap = (rawObj) => {
+  const out = {};
+  if (!rawObj || typeof rawObj !== "object") return out;
+  for (const k of PROXY_URL_KEYS) {
+    const u = normalizeProxyEndpointUrl(rawObj[k]);
+    if (u) out[k] = u;
+  }
+  for (const k of PROXY_BYPASS_KEYS) {
+    const np = normalizeNoProxyList(rawObj[k]);
+    if (np) out[k] = np;
+  }
+  const anyUrl = out.HTTPS_PROXY || out.https_proxy || out.HTTP_PROXY || out.http_proxy || out.ALL_PROXY || out.all_proxy || "";
+  if (anyUrl) {
+    const httpUrl = out.HTTP_PROXY || out.http_proxy || anyUrl;
+    const httpsUrl = out.HTTPS_PROXY || out.https_proxy || anyUrl;
+    const allUrl = out.ALL_PROXY || out.all_proxy || httpsUrl;
+    out.HTTP_PROXY = httpUrl;
+    out.http_proxy = httpUrl;
+    out.HTTPS_PROXY = httpsUrl;
+    out.https_proxy = httpsUrl;
+    out.ALL_PROXY = allUrl;
+    out.all_proxy = allUrl;
+  }
+  const anyBypass = out.NO_PROXY || out.no_proxy || (anyUrl ? "localhost,127.0.0.1,::1" : "");
+  if (anyBypass) {
+    out.NO_PROXY = anyBypass;
+    out.no_proxy = anyBypass;
+  }
+  return out;
+};
+
+const deriveProxyEnvFromArgs = (proxyArgs) => {
+  if (!Array.isArray(proxyArgs) || !proxyArgs.length) return {};
+  const raw = {};
+  for (const arg of proxyArgs) {
+    if (typeof arg !== "string") continue;
+    const eq = arg.indexOf("=");
+    if (eq < 0) continue;
+    const flagKey = arg.slice(0, eq).toLowerCase();
+    const val = arg.slice(eq + 1).trim().replace(/^"|"$/g, "");
+    if (flagKey === "--proxy-server" && val) {
+      if (val.includes("=")) {
+        for (const seg of val.split(";")) {
+          const kv = seg.split("=");
+          if (kv.length !== 2) continue;
+          const scheme = kv[0].trim().toLowerCase();
+          const url = normalizeProxyEndpointUrl(kv[1]);
+          if (!url) continue;
+          if (scheme === "http") raw.HTTP_PROXY = url;
+          else if (scheme === "https") raw.HTTPS_PROXY = url;
+          else if (scheme === "socks" || scheme === "all") raw.ALL_PROXY = url;
+        }
+      } else {
+        const url = normalizeProxyEndpointUrl(val);
+        if (url) {
+          raw.HTTP_PROXY = url;
+          raw.HTTPS_PROXY = url;
+          raw.ALL_PROXY = url;
+        }
+      }
+    } else if (flagKey === "--proxy-bypass-list" && val) {
+      const np = normalizeNoProxyList(val);
+      if (np) raw.NO_PROXY = np;
+    } else if (flagKey === "--no-proxy-server") {
+      return {};
+    }
+  }
+  return sanitizeProxyEnvMap(raw);
+};
+
+const discoverWindowsLauncherProxy = () => {
+  if (process.platform !== "win32" || explicitHome) return { proxyArgs: [], proxyEnv: {} };
   const localAppData = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
   const cmdPath = path.join(localAppData, "AntigravityProxyLauncher", "Start-Antigravity.cmd");
-  if (!fs.existsSync(cmdPath)) return [];
+  if (!fs.existsSync(cmdPath)) return { proxyArgs: [], proxyEnv: {} };
   try {
     const raw = fs.readFileSync(cmdPath, "utf8");
     const envVars = {};
     for (const line of raw.split(/\r?\n/)) {
       const m = line.match(/^\s*set\s+"?([A-Za-z0-9_]+)=([^"\r\n]*)"?/i);
-      if (m) envVars[m[1]] = m[2].trim();
+      if (m) {
+        const rhs = m[2].trim().replace(/%([A-Za-z0-9_]+)%/g, (_, k) => envVars[k] || process.env[k] || "");
+        envVars[m[1]] = rhs;
+      }
     }
     const expanded = raw.replace(/%([A-Za-z0-9_]+)%/g, (_, k) => envVars[k] || process.env[k] || "");
-    return extractSafeProxyArgs(expanded);
+    const proxyArgs = extractSafeProxyArgs(expanded);
+    const proxyEnv = sanitizeProxyEnvMap({ ...deriveProxyEnvFromArgs(proxyArgs), ...envVars });
+    return { proxyArgs, proxyEnv };
   } catch {
-    return [];
+    return { proxyArgs: [], proxyEnv: {} };
+  }
+};
+
+const discoverWinInetProxy = () => {
+  if (process.platform !== "win32" || explicitHome) return { proxyArgs: [], proxyEnv: {} };
+  try {
+    const ps = [
+      "$k = Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings' -ErrorAction SilentlyContinue",
+      "if ($k -and $k.ProxyEnable -eq 1 -and $k.ProxyServer) {",
+      "  ConvertTo-Json -InputObject @{ server = [string]$k.ProxyServer; bypass = [string]$k.ProxyOverride } -Compress",
+      "}"
+    ].join("\n");
+    const out = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 4000
+    }).trim();
+    if (!out) return { proxyArgs: [], proxyEnv: {} };
+    const parsed = JSON.parse(out);
+    const url = normalizeProxyEndpointUrl(parsed && parsed.server);
+    if (!url) return { proxyArgs: [], proxyEnv: {} };
+    const bypassRaw = String((parsed && parsed.bypass) || "localhost;127.0.0.1;<local>").replace(/\s+/g, "");
+    const proxyArgs = extractSafeProxyArgs(`--proxy-server=${url} --proxy-bypass-list=${bypassRaw}`);
+    return { proxyArgs, proxyEnv: deriveProxyEnvFromArgs(proxyArgs) };
+  } catch {
+    return { proxyArgs: [], proxyEnv: {} };
   }
 };
 
@@ -199,8 +340,35 @@ const inspectRunningProcesses = () => {
 const healWindowsShortcuts = () => {
   if (process.platform !== "win32" || explicitHome || dryRun) return 0;
   try {
+    const localAppData = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
+    const proxyLauncherCmd = path.join(localAppData, "AntigravityProxyLauncher", "Start-Antigravity.cmd");
+    if (fs.existsSync(proxyLauncherCmd)) {
+      try {
+        const cmdBody = fs.readFileSync(proxyLauncherCmd, "utf8");
+        if (!/--remote-debugging-port/i.test(cmdBody) && /Antigravity\.exe/i.test(cmdBody)) {
+          const patchedBody = cmdBody.replace(
+            /(Antigravity\.exe"[^\r\n]*)/i,
+            "$1 --remote-debugging-port=0 --remote-debugging-address=127.0.0.1"
+          );
+          if (patchedBody !== cmdBody) fs.writeFileSync(proxyLauncherCmd, patchedBody, "utf8");
+        }
+      } catch {}
+    }
     const ps = [
       "$sh = New-Object -ComObject WScript.Shell",
+      "$origBackup = Join-Path $env:LOCALAPPDATA 'AntigravityProxyLauncher\\Antigravity.original.lnk'",
+      "$defaultExe = Join-Path $env:LOCALAPPDATA 'Programs\\antigravity\\Antigravity.exe'",
+      "$hubCmd = Join-Path $env:LOCALAPPDATA 'AntigravityProxyLauncher\\Start-Antigravity.cmd'",
+      "$extraProxy = ''",
+      "if (Test-Path -LiteralPath $hubCmd) {",
+      "  $rawCmd = Get-Content -Raw -LiteralPath $hubCmd -ErrorAction SilentlyContinue",
+      "  if ($rawCmd -match '(--proxy-server=[^\\s`\"]+)') {",
+      "    $pSrv = $Matches[1]",
+      "    if ($pSrv -match '%HTTP_PROXY%' -and $rawCmd -match 'HTTP_PROXY=([^`\"\\r\\n]+)') { $pSrv = '--proxy-server=' + $Matches[1].Trim() }",
+      "    if ($pSrv -notmatch '%') { $extraProxy = $pSrv }",
+      "  }",
+      "  if ($rawCmd -match '(--proxy-bypass-list=(?:`\"[^`\"]*`\"|[^\\s`\"]+))') { $extraProxy = ($extraProxy + ' ' + $Matches[1]).Trim() }",
+      "}",
       "$dirs = @(",
       "  [Environment]::GetFolderPath('Programs'),",
       "  (Join-Path ([Environment]::GetFolderPath('Programs')) 'Antigravity'),",
@@ -211,11 +379,32 @@ const healWindowsShortcuts = () => {
       "foreach ($d in $dirs) {",
       "  if (-not (Test-Path -LiteralPath $d)) { continue }",
       "  Get-ChildItem -LiteralPath $d -Filter '*Antigravity*.lnk' -File -ErrorAction SilentlyContinue | ForEach-Object {",
-      "    $s = $sh.CreateShortcut($_.FullName)",
-      "    if ($s.TargetPath -and ($s.TargetPath -match '\\\\Antigravity\\.exe$') -and ($s.Arguments -notmatch '--remote-debugging-port')) {",
-      "      $s.Arguments = (($s.Arguments + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim())",
+      "    $lnkPath = $_.FullName",
+      "    $s = $sh.CreateShortcut($lnkPath)",
+      "    $wasCmdWrapper = ($s.TargetPath -match '\\\\cmd\\.exe$') -and ($s.Arguments -match 'Start-Antigravity\\.cmd')",
+      "    if ($wasCmdWrapper -and (Test-Path -LiteralPath $defaultExe)) {",
+      "      if ((Test-Path -LiteralPath $origBackup) -and ($_.Name -ieq 'Antigravity.lnk')) {",
+      "        Copy-Item -LiteralPath $origBackup -Destination $lnkPath -Force",
+      "        $s = $sh.CreateShortcut($lnkPath)",
+      "      }",
+      "      $s.TargetPath = $defaultExe",
+      "      $s.WorkingDirectory = Split-Path -Parent $defaultExe",
+      "      $s.WindowStyle = 1",
+      '      $s.IconLocation = "$defaultExe,0"',
+      "      $s.Arguments = (($extraProxy + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim())",
       "      $s.Save()",
       "      $n++",
+      "    } elseif ($s.TargetPath -and ($s.TargetPath -match '\\\\Antigravity\\.exe$')) {",
+      "      $prev = [string]$s.Arguments",
+      "      $next = $prev",
+      "      if ($extraProxy -and ($next -notmatch '--proxy-server')) { $next = ($extraProxy + ' ' + $next).Trim() }",
+      "      if ($next -notmatch '--remote-debugging-port') { $next = ($next + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim() }",
+      "      if ($next -ne $prev) {",
+      "        $s.Arguments = $next",
+      '        if (-not $s.IconLocation -or $s.IconLocation -eq ",0") { $s.IconLocation = "$($s.TargetPath),0" }',
+      "        $s.Save()",
+      "        $n++",
+      "      }",
       "    }",
       "  }",
       "}",
@@ -271,6 +460,8 @@ const running = inspectRunningProcesses();
 const runningWithCdp = running.some((p) => /--remote-debugging-port/i.test(String(p.cmd || "")));
 const hasPortFile = fs.existsSync(portFile);
 
+const launcherProxy = discoverWindowsLauncherProxy();
+
 let proxyArgs = [];
 for (const p of running) {
   const found = extractSafeProxyArgs(p.cmd);
@@ -282,8 +473,21 @@ for (const p of running) {
 if (!proxyArgs.length && Array.isArray(saved.proxyArgs)) {
   proxyArgs = saved.proxyArgs.filter((a) => typeof a === "string" && SAFE_PROXY_RE.test(a));
 }
-if (!proxyArgs.length) {
-  proxyArgs = discoverWindowsLauncherProxyArgs();
+if (!proxyArgs.length && launcherProxy.proxyArgs.length) {
+  proxyArgs = launcherProxy.proxyArgs;
+}
+
+let proxyEnv = sanitizeProxyEnvMap({
+  ...deriveProxyEnvFromArgs(proxyArgs),
+  ...(saved && typeof saved.proxyEnv === "object" ? saved.proxyEnv : {}),
+  ...launcherProxy.proxyEnv,
+  ...(!explicitHome ? sanitizeProxyEnvMap(process.env) : {})
+});
+
+if (!proxyArgs.length && !Object.keys(proxyEnv).length) {
+  const winInet = discoverWinInetProxy();
+  if (winInet.proxyArgs.length) proxyArgs = winInet.proxyArgs;
+  if (Object.keys(winInet.proxyEnv).length) proxyEnv = winInet.proxyEnv;
 }
 
 const runningExe = (running.find((p) => p.exe && fs.existsSync(p.exe)) || {}).exe;
@@ -296,6 +500,7 @@ if (dryRun) {
       {
         exePath,
         args: launchArgs,
+        proxyEnv,
         portFile,
         hasPortFile,
         runningRootCount: running.length,
@@ -342,11 +547,30 @@ if (running.length > 0) {
   } catch {}
 }
 
+try {
+  fs.mkdirSync(runtimeDir, { recursive: true });
+  fs.writeFileSync(
+    profilePath,
+    JSON.stringify(
+      {
+        exePath,
+        proxyArgs,
+        proxyEnv,
+        updatedAt: new Date().toISOString()
+      },
+      null,
+      2
+    ) + "\n",
+    "utf8"
+  );
+} catch {}
+
 log(`Launching ${exePath} ${launchArgs.join(" ")}`);
 const child = spawn(exePath, launchArgs, {
   detached: true,
   stdio: "ignore",
-  windowsHide: false
+  windowsHide: false,
+  env: { ...process.env, ...proxyEnv }
 });
 child.unref();
 

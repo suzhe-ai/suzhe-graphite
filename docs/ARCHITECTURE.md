@@ -1,4 +1,4 @@
-# 架构说明（v1.7.13）
+# 架构说明（v1.7.14）
 
 ## 运行时分层
 
@@ -31,7 +31,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
 | `20-composer-and-scroll.css` | 输入框基础容器、滚动条、运行态底部留白（`--cd-composer-h + 64px`） |
 | `30-motion-and-indicators.css` | 入场动效、2× 超采样彗星环、`prefers-reduced-motion` 降级 |
 | `40-typography-and-markdown.css` | 正文/代码块/引用微卡片/表格/行内代码/中文斜体排版 |
-| `50-light-theme.css` | 暖纸白浅色模式（`#FAF9F6`）299 组 `body:not(.dark)` 覆写 |
+| `50-light-theme.css` | 暖纸白浅色模式（`#FAF9F6`）314 组 `body:not(.dark)` 覆写 |
 | `60-timeline-and-step-plan.css` | 时间线节点、`/compact` 回执、三态步骤清单卡片（`done / in_progress / pending`）、波浪 `New` 分隔线 |
 | `70-composer-pill-and-home.css` | 悬浮胶囊输入框、新建页居中问候语布局、底部渐隐 `::before` 伪元素 |
 | `80-titlebar-and-calibration.css` | 平台自适应单行 `44px`（`cy = 22.0px`）5 轨顶栏、1080p ClearType 校准、暗色语音图标修复、离线四角星回退与 macOS Retina 抗锯齿 |
@@ -93,7 +93,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
    - 全仓库 Markdown 相对链接有效；
    - LF 换行规范（`*.bat` 为 CRLF，配合 `.gitattributes`）；
    - 通用密钥 / 私钥头 / 本机路径隐私扫描。
-3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：59 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 39 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测）。
+3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：61 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 41 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测）。
 
 运行时性能约束：
 - 防抖使用 `queueMicrotask`，避免 `requestAnimationFrame` 在后台暂停导致状态位卡死；

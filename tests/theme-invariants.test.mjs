@@ -892,6 +892,35 @@ test("zero-ghosting single-rasterization shimmer with clone remount and Claude D
   assert.match(js, /"data-status"/);
 });
 
+test("voice mode active red live-pill, 24px end button, container-independent error tip, and zero-blur picker parity", () => {
+  assert.match(css, /\.agy-composer-footer button:not\(\[data-testid="voice-end-button"\]\)/);
+  assert.match(css, /\[data-testid="voice-end-button"\]\s*\{[\s\S]*?width:\s*24px\s*!important;[\s\S]*?height:\s*24px\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="voice-live-pill"\]\.bg-red-600 :is\(span, button, svg\)\s*\{\s*color:\s*#FFFFFF\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="voice-live-pill"\]\.bg-red-600 :is\(span, button, svg\)/);
+  assert.match(css, /body\.dark \[data-testid="voice-error-tip"\][\s\S]*?max-width:\s*min\(520px,\s*calc\(100vw - 32px\)\)\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="voice-error-tip"\][\s\S]*?max-width:\s*min\(520px,\s*calc\(100vw - 32px\)\)\s*!important;/);
+  assert.match(css, /\[data-testid="voice-picker-use"\]/);
+});
+
+test("v2.42.0 live-first Fiber context provider resolution, zero cd-ctx-undefined, data-slot pre whitespace, RTL options, and new review/permission surfaces", () => {
+  assert.match(js, /hasLivePayload/);
+  assert.match(js, /readContextSummaryObj/);
+  assert.match(js, /readStoreQuotaEntry/);
+  assert.match(js, /subscribeHostStore/);
+  assert.match(js, /const ctxCls = d\.ctxClass \|\|/);
+  assert.doesNotMatch(js, /cd-ctx-\$\{d\.ctxClass\}/);
+  assert.match(css, /body \[data-slot\],\s*html:is\(#cd#cd#cd, \*\) body \[data-slot-in\]\s*\{\s*white-space:\s*pre\s*!important;/);
+  assert.match(css, /\[data-testid="ask-question-option"\]\s*\{[\s\S]{0,420}text-align:\s*start\s*!important;/);
+  assert.match(css, /\[data-testid="ask-question-option"\]::after\s*\{[\s\S]{0,160}margin-inline-start:\s*auto\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="customization-needs-review-badge"\]/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="customization-needs-review-badge"\]/);
+  assert.match(css, /body\.dark \[data-testid="inline-permission-card"\]/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="inline-permission-card"\]/);
+  assert.match(css, /body\.dark \[data-testid="settings-account-refresh-button"\]/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="settings-account-refresh-button"\]/);
+});
+
+
 
 
 

@@ -1361,52 +1361,82 @@
   };
   const resolveAgentStateProvider = (scope, cid) => {
     const normCid = cid ? String(cid).trim().toLowerCase() : "";
+    const base = scope && scope.querySelector ? scope : document;
+    const view =
+      (normCid && base.querySelector(`[data-testid="conversation-view"][data-cascade-id="${normCid}" i]`)) ||
+      base.querySelector('[data-testid="conversation-view"]');
+    if (view) {
+      const viewCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+      if (!normCid || !viewCid || viewCid === normCid) {
+        const anchors = [
+          view.querySelector('[data-testid="autoscroll-viewport"]'),
+          view.querySelector('[data-testid="agent-input-box"]'),
+          view.querySelector('[data-testid="cascade-system-message-toolbar"]'),
+          view.querySelector('[data-testid="context-usage-indicator"]'),
+          view
+        ];
+        let matchedFallback = null;
+        let looseCandidate = null;
+        for (let a = 0; a < anchors.length; a++) {
+          const el = anchors[a];
+          if (!el) continue;
+          const fk = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
+          let cur = fk ? el[fk] : null;
+          let guard = 0;
+          while (cur && guard++ < 80) {
+            const val = cur.memoizedProps && cur.memoizedProps.value;
+            if (val && typeof val === "object") {
+              const prov =
+                (val.cascadeContext && val.cascadeContext.state && val.cascadeContext.state.agentStateProvider) ||
+                (val.state && val.state.agentStateProvider) ||
+                val.agentStateProvider;
+              if (prov && typeof prov.getState === "function") {
+                subscribeNativeProvider(prov);
+                const pCid = getProviderCid(prov);
+                if (pCid) rememberProvider(pCid, prov);
+                if (!normCid || pCid === normCid) {
+                  let hasLivePayload = false;
+                  try {
+                    const pst = prov.getState();
+                    hasLivePayload = !!(
+                      pst &&
+                      (pst.contextWindowUsage ||
+                        (Array.isArray(pst.turns) && pst.turns.length > 0) ||
+                        (pst.trajectorySlice && Array.isArray(pst.trajectorySlice.stepsInSlice) && pst.trajectorySlice.stepsInSlice.length > 0))
+                    );
+                  } catch {}
+                  if (hasLivePayload) return prov;
+                  if (!matchedFallback) matchedFallback = prov;
+                } else if (!pCid && !looseCandidate) {
+                  looseCandidate = prov;
+                }
+              }
+            }
+            cur = cur.return;
+          }
+        }
+        if (matchedFallback) return matchedFallback;
+        if (looseCandidate) return looseCandidate;
+      }
+    }
     if (normCid) {
       const cached = providerByCid.get(normCid);
       if (cached && typeof cached.getState === "function" && getProviderCid(cached) === normCid) {
         return cached;
       }
     }
-    const base = scope && scope.querySelector ? scope : document;
-    const view =
-      (normCid && base.querySelector(`[data-testid="conversation-view"][data-cascade-id="${normCid}" i]`)) ||
-      base.querySelector('[data-testid="conversation-view"]');
-    if (!view) return null;
-    const viewCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
-    if (normCid && viewCid && viewCid !== normCid) return null;
-    const anchors = [
-      view.querySelector('[data-testid="autoscroll-viewport"]'),
-      view.querySelector('[data-testid="agent-input-box"]'),
-      view.querySelector('[data-testid="cascade-system-message-toolbar"]'),
-      view.querySelector('[data-testid="context-usage-indicator"]'),
-      view
-    ];
-    let looseCandidate = null;
-    for (let a = 0; a < anchors.length; a++) {
-      const el = anchors[a];
-      if (!el) continue;
-      const fk = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
-      let cur = fk ? el[fk] : null;
-      let guard = 0;
-      while (cur && guard++ < 80) {
-        const val = cur.memoizedProps && cur.memoizedProps.value;
-        if (val && typeof val === "object") {
-          const prov =
-            (val.cascadeContext && val.cascadeContext.state && val.cascadeContext.state.agentStateProvider) ||
-            (val.state && val.state.agentStateProvider) ||
-            val.agentStateProvider;
-          if (prov && typeof prov.getState === "function") {
-            subscribeNativeProvider(prov);
-            const pCid = getProviderCid(prov);
-            if (pCid) rememberProvider(pCid, prov);
-            if (!normCid || pCid === normCid) return prov;
-            if (!pCid && !looseCandidate) looseCandidate = prov;
-          }
-        }
-        cur = cur.return;
-      }
-    }
-    return looseCandidate;
+    return null;
+  };
+  const readContextSummaryObj = (cand) => {
+    if (!cand || typeof cand !== "object") return null;
+    const obj = Number(cand.maxTokens) > 0 && cand.usedTokens != null ? cand : cand.value && typeof cand.value === "object" && Number(cand.value.maxTokens) > 0 && cand.value.usedTokens != null ? cand.value : null;
+    if (!obj) return null;
+    const usedT = Math.max(0, Number(obj.usedTokens) || 0);
+    const maxT = Math.max(1, Number(obj.maxTokens) || 1);
+    const instrT = Math.max(0, Number(obj.instructionTokens) || 0);
+    const convT = Math.max(0, obj.conversationTokens != null ? Number(obj.conversationTokens) || 0 : usedT - instrT);
+    const freeT = Math.max(0, obj.freeTokens != null ? Number(obj.freeTokens) || 0 : maxT - usedT);
+    return { usedT, maxT, instrT, convT, freeT };
   };
   const extractNativeContextFallback = (scope, cid) => {
     const normCid = cid ? String(cid).trim().toLowerCase() : "";
@@ -1422,14 +1452,14 @@
     let cur = fk ? btn[fk] : null;
     let guard = 0;
     while (cur && guard++ < 16) {
-      const mp = cur.memoizedProps;
-      if (mp && Number(mp.maxTokens) > 0 && mp.usedTokens != null) {
-        const usedT = Math.max(0, Number(mp.usedTokens) || 0);
-        const maxT = Math.max(1, Number(mp.maxTokens) || 1);
-        const instrT = Math.max(0, Number(mp.instructionTokens) || 0);
-        const convT = Math.max(0, mp.conversationTokens != null ? Number(mp.conversationTokens) || 0 : usedT - instrT);
-        const freeT = Math.max(0, mp.freeTokens != null ? Number(mp.freeTokens) || 0 : maxT - usedT);
-        return { usedT, maxT, instrT, convT, freeT };
+      const fromProps = readContextSummaryObj(cur.memoizedProps) || readContextSummaryObj(cur.memoizedProps && cur.memoizedProps.summary);
+      if (fromProps) return fromProps;
+      let hs = cur.memoizedState;
+      let hGuard = 0;
+      while (hs && hGuard++ < 14) {
+        const fromHook = readContextSummaryObj(hs.memoizedState);
+        if (fromHook) return fromHook;
+        hs = hs.next;
       }
       cur = cur.return;
     }
@@ -1899,11 +1929,53 @@
   const syncOpenAttr = () => document.documentElement.setAttribute("data-cd-rail", open ? "open" : "closed");
 
   let _hostStore = null;
+  let _hostStoreUnsub = null;
   let _hostQuotaFn = null;
   let _localQuotaGroups = null;
   let _localQuotaAt = 0;
   let _quotaInFlight = false;
   let _quotaSig = "";
+
+  const readStoreQuotaEntry = (store) => {
+    if (!store || typeof store.getState !== "function") return null;
+    try {
+      const queries = store.getState()?.modelQuotaApi?.queries;
+      if (!queries || typeof queries !== "object") return null;
+      let best = null;
+      let bestAt = -1;
+      const entries = queries.all ? [queries.all, ...Object.values(queries)] : Object.values(queries);
+      for (let i = 0; i < entries.length; i++) {
+        const q = entries[i];
+        if (q && Array.isArray(q.data?.groups) && q.data.groups.length) {
+          const at = Number(q.fulfilledTimeStamp) || 0;
+          if (at >= bestAt) {
+            best = q.data.groups;
+            bestAt = at;
+          }
+        }
+      }
+      return best ? { groups: best, at: bestAt } : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const subscribeHostStore = (store) => {
+    if (!store || _hostStoreUnsub || typeof store.subscribe !== "function") return;
+    try {
+      _hostStoreUnsub = store.subscribe(() => {
+        const entry = readStoreQuotaEntry(store);
+        if (!entry) return;
+        const nextSig = computeQuotaSig(entry.groups);
+        if (nextSig && nextSig !== _quotaSig) {
+          _localQuotaGroups = entry.groups;
+          _localQuotaAt = entry.at || Date.now();
+          _quotaSig = nextSig;
+          kick();
+        }
+      });
+    } catch {}
+  };
 
   const ensureHostBridges = () => {
     if (_hostStore && _hostQuotaFn) return;
@@ -1923,6 +1995,7 @@
       if (mp) {
         if (!_hostStore && mp.store && typeof mp.store.getState === "function") {
           _hostStore = mp.store;
+          subscribeHostStore(_hostStore);
         }
         const val = mp.value;
         if (!_hostQuotaFn && val && typeof val === "object") {
@@ -1961,20 +2034,10 @@
       return _localQuotaGroups;
     }
     ensureHostBridges();
-    let storeGroups = null;
-    let storeAt = 0;
-    if (_hostStore) {
-      try {
-        const qAll = _hostStore.getState()?.modelQuotaApi?.queries?.all;
-        if (qAll && Array.isArray(qAll.data?.groups) && qAll.data.groups.length) {
-          storeGroups = qAll.data.groups;
-          storeAt = Number(qAll.fulfilledTimeStamp) || 0;
-        }
-      } catch {}
-    }
-    if (storeGroups && storeAt >= _localQuotaAt) {
-      _localQuotaGroups = storeGroups;
-      _localQuotaAt = storeAt || Date.now();
+    const storeEntry = readStoreQuotaEntry(_hostStore);
+    if (storeEntry && storeEntry.at >= _localQuotaAt) {
+      _localQuotaGroups = storeEntry.groups;
+      _localQuotaAt = storeEntry.at || Date.now();
       _quotaSig = computeQuotaSig(_localQuotaGroups);
     }
     const now = Date.now();
@@ -2146,21 +2209,29 @@
       return parts.join("");
     }
 
-    const pct = Number.isFinite(d.ctxPct) ? d.ctxPct : null;
+    const hasDirectPct = Number.isFinite(d.ctxPct);
+    const pct = hasDirectPct ? d.ctxPct : Number.isFinite(info.officialCtxPct) ? info.officialCtxPct : null;
+    const ctxCls = d.ctxClass || (pct != null ? (pct >= 90 ? "crit" : pct >= 75 ? "warn" : "ok") : "ok");
     const compactedTag = d.compacted && T.compactedBadge ? `<span class="cd-tier-txt-good">${esc(T.compactedBadge)}</span>` : "";
     const pctPrefix = d.approxCompacted ? "~" : "";
     const ctxMeta =
       pct == null
         ? ""
-        : `${compactedTag}<span>${pctPrefix}${pct}%</span><span class="cd-minibar cd-ctx-${d.ctxClass}"><i style="transform:scaleX(${sx(pct > 0 ? Math.max(4, pct) : 0)})"></i></span>`;
+        : `${compactedTag}<span>${pctPrefix}${pct}%</span><span class="cd-minibar cd-ctx-${ctxCls}"><i style="transform:scaleX(${sx(pct > 0 ? Math.max(4, pct) : 0)})"></i></span>`;
     const instrPct = Math.max(0, Math.min(100, Number(d.barInstr) || 0));
-    const totalPct = Math.max(instrPct, Math.min(100, instrPct + Math.max(0, Number(d.barConv) || 0)));
-    let ctxBody = `<div class="cd-stack cd-ctx-${d.ctxClass}"><span class="cd-seg-conv" style="transform:scaleX(${sx(totalPct)})"></span><span class="cd-seg-instr" style="transform:scaleX(${sx(instrPct)})"></span></div>`;
-    if (d.legInstr) ctxBody += row(null, T.instr, d.legInstr, { swatch: "instr" });
-    if (d.legConv) ctxBody += row(null, T.conv, d.legConv, { swatch: "conv" });
-    if (d.legFree) ctxBody += row(null, T.free, d.legFree, { swatch: "free" });
-    if (d.ctxUsed) ctxBody += row("layers", T.window, "", { valueHtml: `<b>${esc(d.ctxUsed)}</b> / ${esc(d.ctxLimit)}` });
-    addSec("context", T.context, ctxMeta, ctxBody, `cd-ctx-${d.ctxClass}`);
+    const totalPct = hasDirectPct
+      ? Math.max(instrPct, Math.min(100, instrPct + Math.max(0, Number(d.barConv) || 0)))
+      : pct != null
+        ? Math.max(0, Math.min(100, pct))
+        : 0;
+    if (pct != null || d.ctxUsed || d.legInstr || d.legConv) {
+      let ctxBody = `<div class="cd-stack cd-ctx-${ctxCls}"><span class="cd-seg-conv" style="transform:scaleX(${sx(totalPct)})"></span><span class="cd-seg-instr" style="transform:scaleX(${sx(instrPct)})"></span></div>`;
+      if (d.legInstr) ctxBody += row(null, T.instr, d.legInstr, { swatch: "instr" });
+      if (d.legConv) ctxBody += row(null, T.conv, d.legConv, { swatch: "conv" });
+      if (d.legFree) ctxBody += row(null, T.free, d.legFree, { swatch: "free" });
+      if (d.ctxUsed) ctxBody += row("layers", T.window, "", { valueHtml: `<b>${esc(d.ctxUsed)}</b> / ${esc(d.ctxLimit)}` });
+      addSec("context", T.context, ctxMeta, ctxBody, `cd-ctx-${ctxCls}`);
+    }
 
     let speedBody = "";
     if (d.tpsStream) speedBody += row("stream", T.stream, "", { valueHtml: `<b>${esc(d.tpsStream)}</b> tok/s` });
@@ -2314,7 +2385,7 @@
       host.querySelector('[data-testid="input-cancel-button"], [data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-turn-content="latest"] .animate-shimmer-text') ||
       (sidebarRow && sidebarRow.querySelector('[data-testid="status-loading-spinner"]'))
     );
-    const ctxPct = res.state === "data" ? NaN : officialCtxPct(host);
+    const ctxPct = res.state === "data" && Number.isFinite(res.data?.ctxPct) ? NaN : officialCtxPct(host);
     const quotaGroups = refreshQuotaIfNeeded(false);
     const resetMinBucket = Math.floor(Date.now() / 60000);
     const key = [cid, res.state, res.seq || res.at || 0, model, live ? 1 : 0, ctxPct, lang, _quotaSig, resetMinBucket].join("|");
@@ -2606,6 +2677,12 @@
     nativeParseCache.clear();
     nativeAccByCid.clear();
     providerByCid.clear();
+    if (typeof _hostStoreUnsub === "function") {
+      try {
+        _hostStoreUnsub();
+      } catch {}
+      _hostStoreUnsub = null;
+    }
     for (let i = providerDisposers.length - 1; i >= 0; i--) {
       try {
         providerDisposers[i]();

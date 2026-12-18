@@ -5,6 +5,27 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.14] - 2026-12-18
+
+Restores **live Context, Turns/Calls, and Speed telemetry in the right Usage Rail under Antigravity `v2.42.0`** after conversation-switch memory eviction, fixes **Voice Mode / Voice Dictation proxy routing (`language_server` gRPC env inheritance)** and **active red live-pill UI**, preserves **native Windows 11 Taskbar & Start Menu `Antigravity.exe` icons (`electron.app.Antigravity` AUMID)** across shortcut auto-healing, and completes **full Antigravity `v2.42.0` component & RTL adaptation**.
+
+### Fixed
+- **Antigravity `v2.42.0` Usage Rail `Context` / `Turns / calls` / `Speed` telemetry & auto-refreshing quota sync (`src/js/20-usage-rail.js`, `tests/theme-invariants.test.mjs`)**:
+  - Fixed a regression where Antigravity `v2.42.0`'s new conversation-switch memory eviction disposed previous `agentStateProvider` instances while `providerByCid` returned the stale empty provider on switch-back, causing `Context`, `Turns / calls`, and `Speed` to disappear (`cd-ctx-undefined`). `resolveAgentStateProvider` now resolves directly from the live mounted `[data-testid="conversation-view"]` React Fiber (`hasLivePayload`) before falling back to `providerByCid`.
+  - Updated `extractNativeContextFallback` (`readContextSummaryObj`) to read `v2.42.0`'s `useSyncExternalStore` hook state on `[data-testid="context-usage-indicator"]`, subscribed directly to Redux `modelQuotaApi` updates (`readStoreQuotaEntry` / `subscribeHostStore`) so `v2.42.0`'s 5-second auto-refresh and manual account refresh update `Usage` in `0ms`, and hardened `buildHtml` so `cd-ctx-undefined` can never render.
+- **Voice Mode & Voice Dictation child-process proxy inheritance + active live-pill UI (`scripts/launch-antigravity.mjs`, `scripts/daemon.mjs`, `src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `src/css/60-timeline-and-step-plan.css`, `tests/installer.test.mjs`)**:
+  - Synthesized and sanitized `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY` (uppercase + lowercase) from `--proxy-server` / `--proxy-bypass-list`, `launch-profile.json`, launcher scripts, or Windows WinInet system proxy, passing `env: { ...process.env, ...proxyEnv }` into `spawn()` so Go `language_server` gRPC streaming (`StreamAudioTranscription` / Live Voice) routes cleanly behind local proxies instead of hanging on direct connections.
+  - Preserved high-contrast white text/icons on active `[data-testid="voice-live-pill"].bg-red-600`, kept `[data-testid="voice-end-button"]` at a crisp `24×24px` (`6px` radius) inside the `32px` live pill, decoupled `[data-testid="voice-error-tip"]` width (`max-width: min(520px, calc(100vw - 32px))`), and styled `[data-testid="voice-picker-use"]` without `backdrop-filter`.
+- **Native Windows 11 Taskbar icon & `electron.app.Antigravity` AUMID preservation (`scripts/install.mjs`, `scripts/launch-antigravity.mjs`, `scripts/daemon.mjs`, `tests/installer.test.mjs`)**:
+  - Ensured Windows `.lnk` shortcut auto-healing always points `TargetPath` and `IconLocation` directly to `Antigravity.exe` (never wrapping via `cmd.exe`, and automatically restoring `Antigravity.original.lnk` AUMID metadata when healing legacy wrapper shortcuts) so Windows 11 Explorer and Taskbar always display the genuine Antigravity app icon.
+- **Status-row `[data-slot-in]` leading-space collapse (`Runningcheck` → `Running check`) (`src/css/30-motion-and-indicators.css`, `src/css/00-base-and-settings.css`)**:
+  - Added explicit `white-space: pre !important` on `[data-slot]` and `[data-slot-in]` to compensate for `.whitespace-pre` removal in Antigravity `v2.42.0`'s `compiled_tailwind.css`, preventing leading spaces inside `inline-block` transition slots from collapsing to `0px`.
+
+### Changed
+- **Full Antigravity `v2.42.0` Dark & Warm-Paper Light surface parity (`src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `src/css/60-timeline-and-step-plan.css`, `tests/theme-invariants.test.mjs`)**:
+  - Switched `[data-testid="ask-question-option"]` alignment and `::after` action-glyph offsets to CSS logical properties (`text-align: start`, `margin-inline-start: auto`, `padding-inline-start: 6px`) for native `v2.42.0` RTL (`dir="rtl"`) question & option alignment.
+  - Styled `v2.42.0` paused-plugin `[data-testid="customization-needs-review-badge"]`, `[data-testid="plugin-source-caution-modal"]`, `[data-testid="plugin-hooks-caution-list"]`, `[data-testid="inline-permission-card"]` (multi-file upload approval & MCP tool arguments), `[data-testid="settings-account-refresh-button"]`, `[data-testid="voice-mic-warning"]`, and `[data-testid="dictation-native-audio-prompt"]` across Graphite Dark and Warm-Paper Light (`314` light-mode rules). Expanded automated verification to **61** `node:test` cases.
+
 ## [1.7.13] - 2026-12-18
 
 Eliminates **double-rasterization stem ghosting and stale mask-cache shimmer flicker** via a **single-layer GPU shimmer architecture with Claude Desktop 1:1 clone remounting and continuous phase handover**, and upgrades **task cards (`step-plan`), selection cards (`ask_question` & `<agent-embed>`), submitted read-only receipts, and message-send feedback** to match Claude Desktop `19.28495.1.0` tactile craft.

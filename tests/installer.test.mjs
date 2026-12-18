@@ -633,7 +633,8 @@ test("launch-antigravity.mjs --dry-run preserves saved proxy flags, appends loop
       profilePath,
       JSON.stringify({
         exePath: fakeExe,
-        proxyArgs: ["--proxy-server=http://127.0.0.1:7890", "--proxy-bypass-list=localhost;127.0.0.1;<local>", "--unsafe-secret=123"]
+        proxyArgs: ["--proxy-server=http://127.0.0.1:7890", "--proxy-bypass-list=localhost;127.0.0.1;<local>", "--unsafe-secret=123"],
+        proxyEnv: { HTTPS_PROXY: "http://127.0.0.1:7890; rm -rf /" }
       })
     );
 
@@ -646,5 +647,20 @@ test("launch-antigravity.mjs --dry-run preserves saved proxy flags, appends loop
       "--remote-debugging-port=0",
       "--remote-debugging-address=127.0.0.1"
     ]);
+    assert.deepEqual(plan.proxyEnv, {
+      HTTP_PROXY: "http://127.0.0.1:7890",
+      http_proxy: "http://127.0.0.1:7890",
+      HTTPS_PROXY: "http://127.0.0.1:7890",
+      https_proxy: "http://127.0.0.1:7890",
+      ALL_PROXY: "http://127.0.0.1:7890",
+      all_proxy: "http://127.0.0.1:7890",
+      NO_PROXY: "localhost,127.0.0.1,::1",
+      no_proxy: "localhost,127.0.0.1,::1"
+    });
   });
+
+  for (const rel of ["scripts/install.mjs", "scripts/launch-antigravity.mjs", "scripts/daemon.mjs"]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.equal(/TargetPath\s*=\s*"\$env:WINDIR\\\\System32\\\\cmd\.exe"/i.test(src), false, `${rel} must never set shortcut TargetPath to cmd.exe`);
+  }
 });

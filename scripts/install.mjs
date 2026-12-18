@@ -332,8 +332,35 @@ const provisionHostRuntime = () => {
     }
 
     try {
+      const localAppData = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
+      const proxyLauncherCmd = path.join(localAppData, "AntigravityProxyLauncher", "Start-Antigravity.cmd");
+      if (fs.existsSync(proxyLauncherCmd)) {
+        try {
+          const cmdBody = fs.readFileSync(proxyLauncherCmd, "utf8");
+          if (!/--remote-debugging-port/i.test(cmdBody) && /Antigravity\.exe/i.test(cmdBody)) {
+            const patchedBody = cmdBody.replace(
+              /(Antigravity\.exe"[^\r\n]*)/i,
+              "$1 --remote-debugging-port=0 --remote-debugging-address=127.0.0.1"
+            );
+            if (patchedBody !== cmdBody) fs.writeFileSync(proxyLauncherCmd, patchedBody, "utf8");
+          }
+        } catch {}
+      }
       const psShortcutScript = [
         "$sh = New-Object -ComObject WScript.Shell",
+        "$origBackup = Join-Path $env:LOCALAPPDATA 'AntigravityProxyLauncher\\Antigravity.original.lnk'",
+        "$defaultExe = Join-Path $env:LOCALAPPDATA 'Programs\\antigravity\\Antigravity.exe'",
+        "$hubCmd = Join-Path $env:LOCALAPPDATA 'AntigravityProxyLauncher\\Start-Antigravity.cmd'",
+        "$extraProxy = ''",
+        "if (Test-Path -LiteralPath $hubCmd) {",
+        "  $rawCmd = Get-Content -Raw -LiteralPath $hubCmd -ErrorAction SilentlyContinue",
+        "  if ($rawCmd -match '(--proxy-server=[^\\s`\"]+)') {",
+        "    $pSrv = $Matches[1]",
+        "    if ($pSrv -match '%HTTP_PROXY%' -and $rawCmd -match 'HTTP_PROXY=([^`\"\\r\\n]+)') { $pSrv = '--proxy-server=' + $Matches[1].Trim() }",
+        "    if ($pSrv -notmatch '%') { $extraProxy = $pSrv }",
+        "  }",
+        "  if ($rawCmd -match '(--proxy-bypass-list=(?:`\"[^`\"]*`\"|[^\\s`\"]+))') { $extraProxy = ($extraProxy + ' ' + $Matches[1]).Trim() }",
+        "}",
         "$dirs = @(",
         "  [Environment]::GetFolderPath('Programs'),",
         "  (Join-Path ([Environment]::GetFolderPath('Programs')) 'Antigravity'),",
@@ -344,13 +371,32 @@ const provisionHostRuntime = () => {
         "foreach ($d in $dirs) {",
         "  if (-not (Test-Path -LiteralPath $d)) { continue }",
         "  Get-ChildItem -LiteralPath $d -Filter '*Antigravity*.lnk' -File -ErrorAction SilentlyContinue | ForEach-Object {",
-        "    $s = $sh.CreateShortcut($_.FullName)",
-        "    if ($s.TargetPath -and ($s.TargetPath -match '\\\\Antigravity\\.exe$') -and ($s.Arguments -notmatch '--remote-debugging-port')) {",
-        "      $prev = [string]$s.Arguments",
-        "      $next = ($prev + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim()",
-        "      $s.Arguments = $next",
+        "    $lnkPath = $_.FullName",
+        "    $s = $sh.CreateShortcut($lnkPath)",
+        "    $wasCmdWrapper = ($s.TargetPath -match '\\\\cmd\\.exe$') -and ($s.Arguments -match 'Start-Antigravity\\.cmd')",
+        "    if ($wasCmdWrapper -and (Test-Path -LiteralPath $defaultExe)) {",
+        "      if ((Test-Path -LiteralPath $origBackup) -and ($_.Name -ieq 'Antigravity.lnk')) {",
+        "        Copy-Item -LiteralPath $origBackup -Destination $lnkPath -Force",
+        "        $s = $sh.CreateShortcut($lnkPath)",
+        "      }",
+        "      $s.TargetPath = $defaultExe",
+        "      $s.WorkingDirectory = Split-Path -Parent $defaultExe",
+        "      $s.WindowStyle = 1",
+        '      $s.IconLocation = "$defaultExe,0"',
+        "      $s.Arguments = (($extraProxy + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim())",
         "      $s.Save()",
-        "      $changed += @{ path = $_.FullName; prevArgs = $prev }",
+        "      $changed += @{ path = $lnkPath; prevArgs = '' }",
+        "    } elseif ($s.TargetPath -and ($s.TargetPath -match '\\\\Antigravity\\.exe$')) {",
+        "      $prev = [string]$s.Arguments",
+        "      $next = $prev",
+        "      if ($extraProxy -and ($next -notmatch '--proxy-server')) { $next = ($extraProxy + ' ' + $next).Trim() }",
+        "      if ($next -notmatch '--remote-debugging-port') { $next = ($next + ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1').Trim() }",
+        "      if ($next -ne $prev) {",
+        "        $s.Arguments = $next",
+        '        if (-not $s.IconLocation -or $s.IconLocation -eq ",0") { $s.IconLocation = "$($s.TargetPath),0" }',
+        "        $s.Save()",
+        "        $changed += @{ path = $lnkPath; prevArgs = $prev }",
+        "      }",
         "    }",
         "  }",
         "}",

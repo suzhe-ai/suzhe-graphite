@@ -382,7 +382,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-option"] {
   border-radius: 10px !important;
   box-shadow: none !important;
   color: #141413 !important;
-  text-align: left !important;
+  text-align: start !important;
   box-sizing: border-box !important;
   transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 60ms cubic-bezier(0.32, 0.72, 0, 1), transform 55ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
@@ -449,8 +449,8 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-cd-writein-active="1"]:not([data-cd-ask
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-ask-kind="question"]:not([data-cd-ask-multi="1"]) [data-testid="ask-question-option"]::after {
   content: "\21B5" !important;
-  margin-left: auto !important;
-  padding-left: 6px !important;
+  margin-inline-start: auto !important;
+  padding-inline-start: 6px !important;
   flex-shrink: 0 !important;
   font-family: var(--cd-sans) !important;
   font-size: 13px !important;
@@ -1030,7 +1030,7 @@ html:is(#cd#cd#cd, *) body .agy-composer-footer {
   font-variant-numeric: tabular-nums !important;
 }
 
-html:is(#cd#cd#cd, *) body .agy-composer-footer button {
+html:is(#cd#cd#cd, *) body .agy-composer-footer button:not([data-testid="voice-end-button"]) {
   height: 28px !important;
   min-height: 28px !important;
   align-items: center !important;
@@ -1049,6 +1049,25 @@ html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-live-pill"] 
   border: 0 !important;
   box-sizing: border-box !important;
   border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-live-pill"].bg-red-600 button:not([data-testid="voice-start-button"]) {
+  height: 24px !important;
+  min-height: 24px !important;
+  border-radius: 6px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-end-button"] {
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  margin: 2px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-start-button"] {

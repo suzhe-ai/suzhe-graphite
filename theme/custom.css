@@ -1205,7 +1205,6 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar button.font-inherit span {
   letter-spacing: 0 !important;
 }
 
-/* Align Pinned / Projects / Conversations text left baseline (16px + 2px = 18px) with nav, project headers, and conversation rows */
 html:is(#cd#cd#cd, *) body [data-testid="conversation-list-sidebar"] h2 {
   padding-left: 2px !important;
   box-sizing: border-box !important;
@@ -1635,12 +1634,26 @@ html:is(#cd#cd#cd, *) body.dark .agy-composer-footer button.bg-red-500 {
   color: #FFFFFF !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body.dark .agy-composer-footer button.bg-red-500 svg {
+  color: #FFFFFF !important;
+  fill: currentColor !important;
+}
+
 html:is(#cd#cd#cd, *) body.dark .agy-composer-footer button:not(.bg-red-500):not(.bg-red-600):hover {
   background-color: var(--cd-hover-strong) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"] {
   border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"].bg-red-600,
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"].bg-red-600 :is(span, button, svg) {
+  color: #FFFFFF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"].bg-red-600 button:hover {
+  background-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"]:not(.bg-red-600) {
@@ -2081,15 +2094,81 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="voice-error-tip"] {
   background-color: #242424 !important;
   border: 1px solid #383838 !important;
   color: #E4E4E4 !important;
+  max-width: min(520px, calc(100vw - 32px)) !important;
+  z-index: 8000 !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+html:is(#cd#cd#cd, *) body .backdrop-blur-\[2px\] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="voice-picker-use"] {
+  background-color: #EFEFEF !important;
+  color: #191919 !important;
+  border-radius: 10px !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="voice-picker-use"]:hover {
+  background-color: #FFFFFF !important;
 }
 
 html:is(#cd#cd#cd, *) body ul[data-scroll-overflow] {
   mask-image: none !important;
   -webkit-mask-image: none !important;
 }
+
+html:is(#cd#cd#cd, *) body [data-slot],
+html:is(#cd#cd#cd, *) body [data-slot-in] {
+  white-space: pre !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="voice-mic-warning"],
+html:is(#cd#cd#cd, *) body.dark [data-testid="dictation-native-audio-prompt"] {
+  background-color: #242424 !important;
+  border: 1px solid #383838 !important;
+  color: #ECECEC !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36) !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="customization-needs-review-badge"] {
+  background-color: rgba(217, 119, 87, 0.14) !important;
+  border: 1px solid rgba(217, 119, 87, 0.32) !important;
+  color: #E89A7E !important;
+  border-radius: 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="plugin-hooks-caution-list"] > div,
+html:is(#cd#cd#cd, *) body.dark [data-testid="plugin-source-caution-modal"] > div.rounded-lg.border {
+  background-color: #202020 !important;
+  border-color: #323232 !important;
+  border-radius: 10px !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="inline-permission-card"] {
+  background-color: #202020 !important;
+  border-color: #323232 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="settings-account-refresh-button"] {
+  border-radius: 8px !important;
+  color: #ADADAD !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="settings-account-refresh-button"]:hover:not(:disabled) {
+  background-color: #2A2A2A !important;
+  color: #EFEFEF !important;
+}
+
 
 
 
@@ -3527,6 +3606,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
   width: auto !important;
   min-width: 0 !important;
   max-width: none !important;
+  white-space: pre !important;
   opacity: 1 !important;
   overflow: visible !important;
   transform: none !important;
@@ -6299,6 +6379,18 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"] {
   border-radius: 8px !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body:not(.dark) .agy-composer-footer button.bg-red-500,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) .agy-composer-footer button.bg-red-500 svg,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"].bg-red-600,
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"].bg-red-600 :is(span, button, svg) {
+  color: #FFFFFF !important;
+  border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"].bg-red-600 button:hover {
+  background-color: rgba(255, 255, 255, 0.18) !important;
+}
+
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600) {
   background-color: transparent !important;
   border-color: transparent !important;
@@ -6461,9 +6553,21 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-error-tip"] {
   background-color: #FFFFFF !important;
   border: 1px solid rgba(20, 20, 19, 0.12) !important;
   color: #191919 !important;
+  max-width: min(520px, calc(100vw - 32px)) !important;
+  z-index: 8000 !important;
   box-shadow: 0 8px 24px rgba(20, 20, 19, 0.10) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-picker-use"] {
+  background-color: #191919 !important;
+  color: #FFFFFF !important;
+  border-radius: 10px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-picker-use"]:hover {
+  background-color: #2E2D2B !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .compact-tooltip {
@@ -6563,6 +6667,50 @@ html:is(#cd#cd#cd, *) body:not(.dark) .agy-takeover-card:not([data-cd-ask-card="
   border-radius: 14px !important;
   box-shadow: 0 0 0 1px rgba(20, 20, 19, 0.10), 0 6px 20px rgba(20, 20, 19, 0.075) !important;
 }
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-mic-warning"],
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="dictation-native-audio-prompt"] {
+  background-color: #FFFFFF !important;
+  border: 1px solid rgba(20, 20, 19, 0.12) !important;
+  color: #191919 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px rgba(20, 20, 19, 0.08) !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="customization-needs-review-badge"] {
+  background-color: rgba(180, 83, 9, 0.08) !important;
+  border: 1px solid rgba(180, 83, 9, 0.22) !important;
+  color: #9A4406 !important;
+  border-radius: 6px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="plugin-hooks-caution-list"] > div,
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="plugin-source-caution-modal"] > div.rounded-lg.border {
+  background-color: #F8F6F1 !important;
+  border-color: rgba(20, 20, 19, 0.10) !important;
+  border-radius: 10px !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="inline-permission-card"] {
+  background-color: #FFFFFF !important;
+  border-color: rgba(20, 20, 19, 0.10) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="settings-account-refresh-button"] {
+  border-radius: 8px !important;
+  color: #6B6760 !important;
+  transition: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="settings-account-refresh-button"]:hover:not(:disabled) {
+  background-color: #EAE6DE !important;
+  color: #191919 !important;
+}
+
 
 /* ============================================================================
    P2: Quiet Timeline Rail, Refined Composer Focus & Baseline, Right Rail 3-KPI
@@ -6948,7 +7096,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-option"] {
   border-radius: 10px !important;
   box-shadow: none !important;
   color: #141413 !important;
-  text-align: left !important;
+  text-align: start !important;
   box-sizing: border-box !important;
   transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 60ms cubic-bezier(0.32, 0.72, 0, 1), transform 55ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
@@ -7015,8 +7163,8 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-cd-writein-active="1"]:not([data-cd-ask
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-ask-kind="question"]:not([data-cd-ask-multi="1"]) [data-testid="ask-question-option"]::after {
   content: "\21B5" !important;
-  margin-left: auto !important;
-  padding-left: 6px !important;
+  margin-inline-start: auto !important;
+  padding-inline-start: 6px !important;
   flex-shrink: 0 !important;
   font-family: var(--cd-sans) !important;
   font-size: 13px !important;
@@ -7596,7 +7744,7 @@ html:is(#cd#cd#cd, *) body .agy-composer-footer {
   font-variant-numeric: tabular-nums !important;
 }
 
-html:is(#cd#cd#cd, *) body .agy-composer-footer button {
+html:is(#cd#cd#cd, *) body .agy-composer-footer button:not([data-testid="voice-end-button"]) {
   height: 28px !important;
   min-height: 28px !important;
   align-items: center !important;
@@ -7615,6 +7763,25 @@ html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-live-pill"] 
   border: 0 !important;
   box-sizing: border-box !important;
   border-radius: 8px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-live-pill"].bg-red-600 button:not([data-testid="voice-start-button"]) {
+  height: 24px !important;
+  min-height: 24px !important;
+  border-radius: 6px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-end-button"] {
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  margin: 2px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 html:is(#cd#cd#cd, *) body .agy-composer-footer [data-testid="voice-start-button"] {
