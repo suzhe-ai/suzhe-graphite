@@ -105,10 +105,15 @@ body.dark [data-testid="conversation-view"] [data-testid="status-loading-spinner
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) :is(.animate-shimmer-text, [data-cd-shimmer-host="1"]) .shimmer-text-content,
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .shimmer-text-content,
 [data-testid="conversation-view"] [data-cd-shimmer-muted="1"] .shimmer-text-content {
+  opacity: 1 !important;
   animation: none !important;
   background-image: none !important;
   -webkit-text-fill-color: currentColor !important;
   color: inherit !important;
+}
+
+[data-testid="conversation-view"] [data-testid="agent-loading"][data-cd-loading-superseded="1"] {
+  display: none !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-hydrating="1"] [data-testid="autoscroll-viewport"] {
@@ -164,14 +169,20 @@ body:not(.dark) [data-testid="conversation-view"] :is(.animate-shimmer-text, [da
 
 :root {
   --cd-overshoot-ease: cubic-bezier(0.34, 1.3, 0.64, 1);
-  --cd-arrive-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --cd-arrive-ease: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --cd-snap-ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @keyframes cd-bubble-enter {
   0% {
+    opacity: 0;
     transform: scale(0.92) translateY(6px);
   }
+  38% {
+    opacity: 1;
+  }
   100% {
+    opacity: 1;
     transform: none;
   }
 }
@@ -198,20 +209,13 @@ body:not(.dark) [data-testid="conversation-view"] :is(.animate-shimmer-text, [da
 
 html:is(#cd#cd#cd, *) body .agy-user-bubble-frame.cd-bubble-enter {
   transform-origin: 100% 50% !important;
-  will-change: transform !important;
-  animation: cd-bubble-enter 450ms var(--cd-overshoot-ease) both !important;
+  will-change: transform, opacity !important;
+  animation: cd-bubble-enter 380ms var(--cd-overshoot-ease) both !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="queued-messages-card"] {
   transform-origin: 50% 100%;
   animation: cd-queued-rise 200ms var(--cd-arrive-ease) backwards;
-}
-
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [data-testid="agent-loading"],
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [data-testid="ephemeral-tool-status"],
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
-  will-change: opacity;
-  animation: cd-status-arrive 150ms var(--cd-arrive-ease) both !important;
 }
 
 [data-testid="conversation-view"] .cd-dot-host {
@@ -522,10 +526,7 @@ html[data-ag-window-hidden="1"] .animate-pulse,
 }
 
 html[data-ag-window-hidden="1"] .agy-user-bubble-frame.cd-bubble-enter,
-html[data-ag-window-hidden="1"] [data-testid="queued-messages-card"],
-html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launched [data-testid="agent-loading"],
-html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launched [data-testid="ephemeral-tool-status"],
-html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
+html[data-ag-window-hidden="1"] [data-testid="queued-messages-card"] {
   animation: none !important;
   transform: none !important;
 }
@@ -538,10 +539,7 @@ html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launch
   [data-testid="conversation-view"] .shimmer-text-track,
   [data-testid="conversation-view"] .shimmer-text-content,
   .agy-user-bubble-frame.cd-bubble-enter,
-  [data-testid="queued-messages-card"],
-  [data-testid="conversation-view"].cd-turn-launched [data-testid="agent-loading"],
-  [data-testid="conversation-view"].cd-turn-launched [data-testid="ephemeral-tool-status"],
-  [data-testid="conversation-view"].cd-turn-launched [data-cd-instant-loading] .cd-instant-row {
+  [data-testid="queued-messages-card"] {
     animation: none !important;
     transform: none !important;
     will-change: auto !important;
@@ -567,7 +565,9 @@ html[data-ag-window-hidden="1"] [data-testid="conversation-view"].cd-turn-launch
     display: none !important;
   }
 
-  [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content {
+  [data-testid="conversation-view"] .animate-shimmer-text .shimmer-text-content,
+  [data-testid="conversation-view"] [data-cd-shimmer-host="1"] .shimmer-text-content {
+    opacity: 1 !important;
     background-image: none !important;
     -webkit-text-fill-color: currentColor !important;
     color: inherit !important;
@@ -592,6 +592,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
 [data-testid="conversation-view"] [data-testid="thought-collapsible"],
 [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"],
 [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"],
+[data-testid="conversation-view"] [data-cd-status-row="1"],
 [data-testid="conversation-view"] div.min-h-8.tabular-nums.select-none {
   font-size: 15px !important;
   line-height: 22px !important;
@@ -706,6 +707,11 @@ body.dark [data-testid="conversation-view"] :is([data-testid="worked-for-collaps
   -webkit-text-fill-color: currentColor !important;
 }
 
+[data-testid="conversation-view"] .animate-shimmer-text[data-cd-shimmer-ready="1"]:not([data-cd-shimmer-muted="1"]) .shimmer-text-content,
+[data-testid="conversation-view"] [data-cd-shimmer-host="1"][data-cd-shimmer-ready="1"]:not([data-cd-shimmer-muted="1"]) .shimmer-text-content {
+  opacity: 0 !important;
+}
+
 [data-testid="conversation-view"] .cd-shimmer-clone {
   position: absolute !important;
   inset: 0 !important;
@@ -734,23 +740,26 @@ body.dark [data-testid="conversation-view"] :is([data-testid="worked-for-collaps
   content: "" !important;
   position: absolute !important;
   inset: 0 -300% 0 0 !important;
+  background-color: #6E6B64 !important;
   background-image: linear-gradient(
     120deg,
-    transparent 37.5%,
-    #C6C0B4 50%,
-    transparent 62.5%
+    #6E6B64 37.5%,
+    #B8B3A8 50%,
+    #6E6B64 62.5%
   ) !important;
   transform: translate3d(-62.5%, 0, 0);
   will-change: transform !important;
   animation: cd-shimmer-band 3s linear infinite !important;
+  animation-delay: var(--cd-shimmer-delay, 0ms) !important;
 }
 
 body.dark [data-testid="conversation-view"] .cd-shimmer-clone::after {
+  background-color: #9A9A9A !important;
   background-image: linear-gradient(
     120deg,
-    transparent 37.5%,
-    #F2F2F0 50%,
-    transparent 62.5%
+    #9A9A9A 37.5%,
+    #EDEDED 50%,
+    #9A9A9A 62.5%
   ) !important;
 }
 

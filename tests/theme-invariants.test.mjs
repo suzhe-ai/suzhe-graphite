@@ -620,7 +620,7 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /const EMBED_ALIGN_REV = "10";/);
+  assert.match(js, /const EMBED_ALIGN_REV = "11";/);
   assert.doesNotMatch(js, /data-cd-align-rev="\d+"/);
   assert.match(js, /"srcdoc"/);
   assert.match(js, /EMBED_ACTION_TYPE_RE/);
@@ -846,6 +846,50 @@ test("single-track thinking shimmer: slot-out exclusion, synchronous microtask c
   assert.match(css, /\[data-testid="conversation-view"\] :not\(\.animate-shimmer-text\) > \.cd-shimmer-clone\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\[data-testid="conversation-view"\] \[data-slot\],\s*\[data-testid="conversation-view"\] \[data-slot-in\]\s*\{[^}]*width:\s*auto\s*!important;[^}]*opacity:\s*1\s*!important;/);
   assert.match(css, /\[data-testid="conversation-view"\] \.cd-shimmer-clone\s*\{[^}]*overflow:\s*hidden\s*!important;[^}]*text-overflow:\s*ellipsis\s*!important;/);
+});
+
+test("first-send shimmer continuity: shared phase clock, immediate microtask promotion, compact row alignment, and no double-fade layer", () => {
+  assert.match(css, /animation-delay:\s*var\(--cd-shimmer-delay,\s*0ms\)\s*!important;/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-cd-status-row="1"\]/);
+  assert.doesNotMatch(css, /\.cd-turn-launched \[data-testid="agent-loading"\]/);
+  assert.match(js, /shimmerClockByCid/);
+  assert.match(js, /resolveShimmerDelayCss/);
+  assert.match(js, /--cd-shimmer-delay/);
+  assert.match(js, /isInInactiveTurn/);
+  assert.match(js, /markCompactStatusRow/);
+  assert.match(js, /content\.classList\.add\("no-animations"\)/);
+});
+
+test("zero-ghosting single-rasterization shimmer with clone remount and Claude Desktop card/selection/send tactile physics", () => {
+  assert.match(
+    css,
+    /\.animate-shimmer-text\[data-cd-shimmer-ready="1"\]:not\(\[data-cd-shimmer-muted="1"\]\) \.shimmer-text-content,[\s\S]*?opacity:\s*0\s*!important;/
+  );
+  assert.match(
+    css,
+    /body\.dark \[data-testid="conversation-view"\] \.cd-shimmer-clone::after\s*\{[\s\S]*?#9A9A9A 37\.5%,[\s\S]*?#EDEDED 50%,[\s\S]*?#9A9A9A 62\.5%/
+  );
+  assert.match(css, /\[data-testid="agent-loading"\]\[data-cd-loading-superseded="1"\]\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(js, /ensureViewNoAnim/);
+  assert.match(js, /readCloneStartTime/);
+  assert.match(js, /restoreCloneStartTime/);
+  assert.match(js, /data-cd-shimmer-text/);
+  assert.match(js, /data-cd-shimmer-ready/);
+  assert.match(js, /anims\[j\]\.finish\(\)/);
+  assert.match(css, /@keyframes cd-dock-card-reveal/);
+  assert.match(css, /@keyframes cd-step-card-in/);
+  assert.match(css, /@keyframes cd-epitaxy-check-draw/);
+  assert.match(css, /@keyframes cd-stop-btn-in/);
+  assert.match(css, /\[data-testid="step-plan-item"\]\[data-status="done"\]\[data-cd-check-draw="1"\] > span:first-child::before/);
+  assert.match(css, /\[data-testid="ask-question-option"\]\[data-cd-ask-sel="1"\]\s*\{[\s\S]*?box-shadow:\s*inset 0 0 0 1px/);
+  assert.match(js, /pulseComposerSend/);
+  assert.match(js, /data-cd-sending/);
+  assert.match(js, /data-cd-check-draw/);
+  assert.match(js, /data-cd-sp-enter/);
+  assert.match(js, /data-cd-tail-enter/);
+  assert.match(js, /data-cd-ask-receipt/);
+  assert.match(css, /\[data-cd-ask-receipt="1"\]\[data-cd-receipt-enter="1"\]/);
+  assert.match(js, /"data-status"/);
 });
 
 

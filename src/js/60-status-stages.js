@@ -3,6 +3,9 @@
   const FRAME_MS = 33.333333333333336;
   const DEPART_MS = 380;
   const HANDOVER_MS = 900;
+  const SHIMMER_PERIOD_MS = 3000;
+  const SHIMMER_INITIAL_PHASE_MS = 820;
+  const SHIMMER_HANDOVER_MS = 2400;
   const MIN_TAIL_ELAPSED_MS = 1800;
   const TAIL_REMAIN_THRESHOLD_MS = 1500;
   const TAIL_FRAMES = 20;
@@ -113,7 +116,36 @@
   const tracked = new Set();
   const markMeta = new WeakMap();
   const lastLeftByCid = new Map();
+  const shimmerClockByCid = new Map();
   const timers = new Set();
+
+  const resolveShimmerDelayCss = (cid, now) => {
+    const key = cid || "__global__";
+    let entry = shimmerClockByCid.get(key);
+    if (!entry && UUID_RE.test(key)) {
+      const seed = shimmerClockByCid.get("conversation");
+      if (seed && now - seed.seenAt <= SHIMMER_HANDOVER_MS) {
+        shimmerClockByCid.delete("conversation");
+        entry = { epoch: seed.epoch, seenAt: now };
+        shimmerClockByCid.set(key, entry);
+      }
+    }
+    if (!entry || now - entry.seenAt > SHIMMER_HANDOVER_MS) {
+      entry = { epoch: now - SHIMMER_INITIAL_PHASE_MS, seenAt: now };
+      shimmerClockByCid.set(key, entry);
+    } else {
+      entry.seenAt = now;
+    }
+    const phase = (((now - entry.epoch) % SHIMMER_PERIOD_MS) + SHIMMER_PERIOD_MS) % SHIMMER_PERIOD_MS;
+    return "-" + Math.round(phase) + "ms";
+  };
+
+  const touchShimmerClock = (cid, now) => {
+    const key = cid || "__global__";
+    const entry = shimmerClockByCid.get(key);
+    if (entry) entry.seenAt = now;
+    else shimmerClockByCid.set(key, { epoch: now - SHIMMER_INITIAL_PHASE_MS, seenAt: now });
+  };
 
   const armTimer = (fn, ms) => {
     const id = window.setTimeout(() => {
@@ -638,21 +670,28 @@
       .replace(/[.…·\s]+/g, " ")
       .trim()
       .toLowerCase();
-  const makeInstantEl = () => {
+  const makeInstantEl = (cid, now) => {
     const wrap = document.createElement("div");
     wrap.className = "cd-instant-wrap";
     wrap.setAttribute("data-cd-instant-loading", "1");
     wrap.setAttribute("data-ag-plugin-ui", "1");
     wrap.setAttribute("data-ag-no-i18n", "1");
+    const delayCss = resolveShimmerDelayCss(cid, now || performance.now());
+    const lbl = readWorkingLabel();
+    const safeAttr = lbl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     wrap.innerHTML =
       '<div class="cd-instant-row">' +
       '<span class="cd-dot-ind" data-cd-dot-mode="wm-v18" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
       MARK_INNER +
       "</span>" +
-      '<span class="animate-shimmer-text no-animations"><span class="shimmer-text-mask"><span class="shimmer-text-track"><span class="shimmer-text-content cd-instant-text">' +
-      readWorkingLabel() +
-      '</span></span></span><span class="cd-shimmer-clone" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
-      readWorkingLabel() +
+      '<span class="animate-shimmer-text no-animations" data-cd-shimmer-host="1" data-cd-shimmer-ready="1"><span class="shimmer-text-mask"><span class="shimmer-text-track"><span class="shimmer-text-content cd-instant-text no-animations">' +
+      lbl +
+      '</span></span></span><span class="cd-shimmer-clone" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true" data-cd-shimmer-text="' +
+      safeAttr +
+      '" style="--cd-shimmer-delay:' +
+      delayCss +
+      '">' +
+      lbl +
       "</span></span>" +
       "</div>";
     return wrap;
@@ -751,10 +790,29 @@
     return false;
   };
 
+  const isInInactiveTurn = (el, view) => {
+    if (!el) return true;
+    if (el.closest('[data-turn-content]:not([data-turn-content="latest"])')) return true;
+    if (el.closest('[data-testid="cascade-system-message-toolbar"]')) return true;
+    const latest = view && view.querySelector('[data-turn-content="latest"]');
+    if (latest && !latest.contains(el)) {
+      if (el.closest('[data-testid="agent-loading"]') && !el.closest('[data-testid="agent-response"]')) return false;
+      if (latest.closest('[data-testid="pending-user-messages"]') && !latest.querySelector(".animate-shimmer-text")) {
+        const resp = el.closest('[data-testid="agent-response"]');
+        const turnBox = resp && resp.parentElement;
+        if (turnBox && !turnBox.querySelector('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]')) {
+          return false;
+        }
+      }
+      return true;
+    }
+    return false;
+  };
+
   const hasLiveNativeStatusNode = (view) => {
-    const nodes = view.querySelectorAll('[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"]');
+    const nodes = view.querySelectorAll('[data-testid="agent-loading"], [data-testid="ephemeral-tool-status"], [data-cd-status-row="1"]');
     for (let i = 0; i < nodes.length; i++) {
-      if (!nodes[i].closest('[data-turn-content]:not([data-turn-content="latest"])')) return true;
+      if (!isInInactiveTurn(nodes[i], view)) return true;
     }
     return false;
   };
@@ -782,11 +840,24 @@
     return out;
   };
 
+  const ensureViewNoAnim = (view) => {
+    if (!view || view.nodeType !== 1) return;
+    if (!view.classList.contains("no-animations")) {
+      view.classList.add("no-animations");
+      view.setAttribute("data-cd-view-noanim", "1");
+    }
+  };
+
   const lockShimmerNoAnim = (el) => {
     if (!el || el.nodeType !== 1) return;
     if (!el.classList.contains("no-animations")) {
       el.classList.add("no-animations");
       el.setAttribute("data-cd-noanim", "1");
+    }
+    const content = el.querySelector(".shimmer-text-content");
+    if (content && !content.classList.contains("no-animations")) {
+      content.classList.add("no-animations");
+      content.setAttribute("data-cd-noanim", "1");
     }
     const slots = el.querySelectorAll("[data-slot]");
     for (let i = 0; i < slots.length; i++) {
@@ -794,8 +865,12 @@
         const anims = slots[i].getAnimations({ subtree: true });
         for (let j = 0; j < anims.length; j++) {
           try {
-            anims[j].cancel();
-          } catch {}
+            anims[j].finish();
+          } catch {
+            try {
+              anims[j].cancel();
+            } catch {}
+          }
         }
       }
     }
@@ -809,6 +884,7 @@
     const prevMeta = prevDot ? markMeta.get(prevDot) : null;
     const snap = snapshotMetaForHandover(prevMeta, now);
     if (snap && UUID_RE.test(cid)) lastLeftByCid.set(cid, snap);
+    touchShimmerClock(cid, now);
     existing.remove();
   };
 
@@ -823,23 +899,70 @@
     return (out || el.getAttribute("title") || "").trim();
   };
 
-  const syncShimmerClone = (el, txt) => {
+  const markCompactStatusRow = (host) => {
+    if (!host || host.nodeType !== 1) return;
+    if (host.tagName === "DIV" && !host.hasAttribute("data-testid")) {
+      if (host.getAttribute("data-cd-status-row") !== "1") host.setAttribute("data-cd-status-row", "1");
+    }
+  };
+
+  const clearShimmerClone = (el) => {
+    if (!el || el.nodeType !== 1) return;
+    if (el.hasAttribute("data-cd-shimmer-ready")) el.removeAttribute("data-cd-shimmer-ready");
+    const stale = el.querySelectorAll(":scope > .cd-shimmer-clone");
+    for (let i = 0; i < stale.length; i++) stale[i].remove();
+  };
+
+  const readCloneStartTime = (clone) => {
+    if (!clone || typeof clone.getAnimations !== "function") return null;
+    try {
+      const anims = clone.getAnimations({ subtree: true });
+      for (let i = 0; i < anims.length; i++) {
+        if (typeof anims[i].startTime === "number" && Number.isFinite(anims[i].startTime)) {
+          return anims[i].startTime;
+        }
+      }
+    } catch {}
+    return null;
+  };
+
+  const restoreCloneStartTime = (clone, savedStart) => {
+    if (savedStart === null || !clone || typeof clone.getAnimations !== "function") return;
+    try {
+      const anims = clone.getAnimations({ subtree: true });
+      for (let i = 0; i < anims.length; i++) {
+        anims[i].startTime = savedStart;
+      }
+    } catch {}
+  };
+
+  const syncShimmerClone = (el, txt, cid, now) => {
     const clones = el.querySelectorAll(":scope > .cd-shimmer-clone");
     let clone = clones[0] || null;
     for (let i = 1; i < clones.length; i++) clones[i].remove();
     if (!txt) {
-      if (clone) clone.remove();
+      clearShimmerClone(el);
       return;
     }
-    if (!clone) {
-      clone = document.createElement("span");
-      clone.className = "cd-shimmer-clone";
-      clone.setAttribute("data-ag-plugin-ui", "1");
-      clone.setAttribute("data-ag-no-i18n", "1");
-      clone.setAttribute("aria-hidden", "true");
-      el.appendChild(clone);
+    const ts = now || performance.now();
+    if (clone && clone.getAttribute("data-cd-shimmer-text") === txt && clone.textContent === txt) {
+      touchShimmerClock(cid, ts);
+      if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
+    } else {
+      const savedStart = clone ? readCloneStartTime(clone) : null;
+      if (clone) clone.remove();
+      const fresh = document.createElement("span");
+      fresh.className = "cd-shimmer-clone";
+      fresh.setAttribute("data-ag-plugin-ui", "1");
+      fresh.setAttribute("data-ag-no-i18n", "1");
+      fresh.setAttribute("aria-hidden", "true");
+      fresh.setAttribute("data-cd-shimmer-text", txt);
+      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts));
+      fresh.textContent = txt;
+      el.appendChild(fresh);
+      if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
+      restoreCloneStartTime(fresh, savedStart);
     }
-    if (clone.textContent !== txt) clone.textContent = txt;
     if (_bus.observeShimmerText) _bus.observeShimmerText(el);
   };
 
@@ -848,17 +971,60 @@
     if (el.closest("[data-cd-instant-loading], .agc-comp-pill")) return;
     const view = el.closest('[data-testid="conversation-view"]');
     if (!view) return;
-    if (el.closest('[data-turn-content]:not([data-turn-content="latest"])')) return;
+    ensureViewNoAnim(view);
+    if (isInInactiveTurn(el, view)) return;
     if (!el.classList.contains("animate-shimmer-text")) {
-      const stale = el.querySelectorAll(":scope > .cd-shimmer-clone");
-      for (let i = 0; i < stale.length; i++) stale[i].remove();
+      el.removeAttribute("data-cd-shimmer-host");
+      clearShimmerClone(el);
       return;
     }
+    const hasComposerBusy = !!view.querySelector(
+      '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], button[data-tooltip-id="input-send-button-cancel-tooltip"]'
+    );
+    const turnDone = !hasComposerBusy && isLatestTurnCompleted(view);
+    if (turnDone || hasLiveApprovalInView(view)) {
+      clearShimmerClone(el);
+      return;
+    }
+    const now = performance.now();
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     lockShimmerNoAnim(el);
-    retireInstantLoading(view, performance.now());
-    if (el.hasAttribute("data-cd-shimmer-muted")) return;
-    if (el.getAttribute("data-cd-shimmer-host") === "1" || el.querySelector(":scope > .cd-shimmer-clone")) {
-      syncShimmerClone(el, readShimmerText(el));
+    retireInstantLoading(view, now);
+    const elLoadBox = el.closest('[data-testid="agent-loading"]');
+    const prevHosts = view.querySelectorAll('[data-cd-shimmer-host="1"]');
+    for (let i = 0; i < prevHosts.length; i++) {
+      const other = prevHosts[i];
+      if (other === el || !other.isConnected) continue;
+      const otherLoadBox = other.closest('[data-testid="agent-loading"]');
+      const otherWins =
+        (!!elLoadBox && !otherLoadBox) ||
+        (!!elLoadBox === !!otherLoadBox && !!(el.compareDocumentPosition(other) & 4));
+      if (otherWins) {
+        if (elLoadBox && !otherLoadBox && elLoadBox.getAttribute("data-cd-loading-superseded") !== "1") {
+          elLoadBox.setAttribute("data-cd-loading-superseded", "1");
+        }
+        if (el.getAttribute("data-cd-shimmer-muted") !== "1") el.setAttribute("data-cd-shimmer-muted", "1");
+        clearShimmerClone(el);
+        return;
+      }
+      if (otherLoadBox && !elLoadBox && otherLoadBox.getAttribute("data-cd-loading-superseded") !== "1") {
+        otherLoadBox.setAttribute("data-cd-loading-superseded", "1");
+      }
+      other.removeAttribute("data-cd-shimmer-host");
+      if (other.getAttribute("data-cd-shimmer-muted") !== "1") other.setAttribute("data-cd-shimmer-muted", "1");
+      clearShimmerClone(other);
+      if (other.parentElement && other.parentElement !== el.parentElement) {
+        other.parentElement.querySelectorAll(":scope > .cd-dot-ind").forEach((d) => departDot(d, true));
+      }
+    }
+    if (el.hasAttribute("data-cd-shimmer-muted")) el.removeAttribute("data-cd-shimmer-muted");
+    if (el.getAttribute("data-cd-shimmer-host") !== "1") el.setAttribute("data-cd-shimmer-host", "1");
+    markCompactStatusRow(el.parentElement);
+    const rawTxt = readShimmerText(el);
+    syncShimmerClone(el, rawTxt, cid, now);
+    const dot = ensureDot(el.parentElement);
+    if (dot) {
+      trackDot(dot, classifyActivity(rawTxt, el), false);
     }
   };
 
@@ -870,10 +1036,13 @@
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
       const activeCids = new Set();
       views.forEach((view) => {
+        ensureViewNoAnim(view);
         const activeCols = new Set();
         const activeDots = new Set();
         const activeShimmerEls = new Set();
+        const activeStatusRows = new Set();
         const mutedShimmerEls = new Set();
+        const viewCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
         const hasComposerBusy = !!view.querySelector(
           '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], button[data-tooltip-id="input-send-button-cancel-tooltip"]'
         );
@@ -885,24 +1054,39 @@
               '[data-turn-content="latest"] .animate-shimmer-text, :not([data-turn-content]) .animate-shimmer-text'
             );
         const foundShimmers = [];
+        const stepShimmers = [];
         const seenHosts = new Set();
         shimmerCandidates.forEach((el) => {
           if (el.closest("[data-cd-instant-loading], .agc-comp-pill")) return;
-          if (el.closest('[data-turn-content]:not([data-turn-content="latest"])')) return;
+          if (isInInactiveTurn(el, view)) return;
           const host = el.parentElement;
           if (!host) return;
           if (seenHosts.has(host)) {
             mutedShimmerEls.add(el);
             if (el.getAttribute("data-cd-shimmer-muted") !== "1") el.setAttribute("data-cd-shimmer-muted", "1");
-            const extraClones = el.querySelectorAll(":scope > .cd-shimmer-clone");
-            for (let j = 0; j < extraClones.length; j++) extraClones[j].remove();
+            clearShimmerClone(el);
             return;
           }
           seenHosts.add(host);
           foundShimmers.push(el);
+          if (!el.closest('[data-testid="agent-loading"]')) stepShimmers.push(el);
         });
         const waitRow = hasApprovalInView ? findWaitingInputRow(view) : null;
-        const primaryShimmer = !waitRow && foundShimmers.length > 0 ? foundShimmers[foundShimmers.length - 1] : null;
+        const primaryShimmer = !waitRow
+          ? stepShimmers.length > 0
+            ? stepShimmers[stepShimmers.length - 1]
+            : foundShimmers.length > 0
+              ? foundShimmers[foundShimmers.length - 1]
+              : null
+          : null;
+        view.querySelectorAll('[data-testid="agent-loading"]').forEach((lb) => {
+          const superseded = stepShimmers.length > 0 && (!primaryShimmer || !lb.contains(primaryShimmer));
+          if (superseded) {
+            if (lb.getAttribute("data-cd-loading-superseded") !== "1") lb.setAttribute("data-cd-loading-superseded", "1");
+          } else if (lb.hasAttribute("data-cd-loading-superseded")) {
+            lb.removeAttribute("data-cd-loading-superseded");
+          }
+        });
         const liveShimmers = primaryShimmer ? [primaryShimmer] : [];
         if (foundShimmers.length > 0 || waitRow || hasApprovalInView || turnDone || hasLiveNativeStatusNode(view)) {
           retireInstantLoading(view, now);
@@ -913,6 +1097,7 @@
             if (foundShimmers[i].getAttribute("data-cd-shimmer-muted") !== "1") {
               foundShimmers[i].setAttribute("data-cd-shimmer-muted", "1");
             }
+            clearShimmerClone(foundShimmers[i]);
           }
         }
         const retiringDots = [];
@@ -942,8 +1127,12 @@
           activeShimmerEls.add(el);
           if (el.hasAttribute("data-cd-shimmer-muted")) el.removeAttribute("data-cd-shimmer-muted");
           if (el.getAttribute("data-cd-shimmer-host") !== "1") el.setAttribute("data-cd-shimmer-host", "1");
+          if (el.parentElement) {
+            markCompactStatusRow(el.parentElement);
+            if (el.parentElement.getAttribute("data-cd-status-row") === "1") activeStatusRows.add(el.parentElement);
+          }
           const rawTxt = readShimmerText(el);
-          syncShimmerClone(el, rawTxt);
+          syncShimmerClone(el, rawTxt, viewCid, now);
           const morphKey = normalizeMorphKey(rawTxt);
           if (morphKey && el._cdMorphKey !== morphKey) {
             const hadPrev = !!el._cdMorphKey;
@@ -977,14 +1166,13 @@
             trackDot(wDot, "blocked", true);
           }
         }
-        view.querySelectorAll("[data-cd-shimmer-host], [data-cd-stage], [data-cd-morph], [data-cd-shimmer-muted]").forEach((el) => {
+        view.querySelectorAll("[data-cd-shimmer-host], [data-cd-shimmer-ready], [data-cd-stage], [data-cd-morph], [data-cd-shimmer-muted]").forEach((el) => {
           if (!activeShimmerEls.has(el)) {
             el.removeAttribute("data-cd-shimmer-host");
             el.removeAttribute("data-cd-stage");
             el.removeAttribute("data-cd-morph");
             el._cdMorphKey = "";
-            const staleClones = el.querySelectorAll(":scope > .cd-shimmer-clone");
-            for (let j = 0; j < staleClones.length; j++) staleClones[j].remove();
+            clearShimmerClone(el);
           }
           if (!mutedShimmerEls.has(el) && el.hasAttribute("data-cd-shimmer-muted")) {
             el.removeAttribute("data-cd-shimmer-muted");
@@ -995,6 +1183,9 @@
         });
         view.querySelectorAll('[data-cd-active-step="1"]').forEach((col) => {
           if (!activeCols.has(col)) col.removeAttribute("data-cd-active-step");
+        });
+        view.querySelectorAll('[data-cd-status-row="1"]').forEach((row) => {
+          if (!activeStatusRows.has(row)) row.removeAttribute("data-cd-status-row");
         });
 
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
@@ -1045,14 +1236,21 @@
         const need = rawNeed && !gapHold;
         if (need) {
           anyInstantLive = true;
-          if (!existing) instantHost.appendChild(makeInstantEl());
-          else if (existing.nextElementSibling) instantHost.appendChild(existing);
+          if (!existing) instantHost.appendChild(makeInstantEl(cid, now));
+          else {
+            touchShimmerClock(cid, now);
+            if (existing.nextElementSibling) instantHost.appendChild(existing);
+          }
         } else if (existing) {
           const prevDot = existing.querySelector(".cd-dot-ind");
           const prevMeta = prevDot ? markMeta.get(prevDot) : null;
           const snap = snapshotMetaForHandover(prevMeta, now);
           if (snap) lastLeftByCid.set(cid, snap);
+          touchShimmerClock(cid, now);
           existing.remove();
+        }
+        if (turnDone && !need && liveShimmers.length === 0) {
+          shimmerClockByCid.delete(cid);
         }
         const instDot = need ? instantHost.querySelector(":scope > [data-cd-instant-loading] .cd-dot-ind") : null;
         if (instDot) trackDot(instDot, "think", false);
@@ -1067,6 +1265,7 @@
       }
       for (const k of streamTrack.keys()) if (!activeCids.has(k)) streamTrack.delete(k);
       for (const k of lastLeftByCid.keys()) if (!activeCids.has(k)) lastLeftByCid.delete(k);
+      for (const k of shimmerClockByCid.keys()) if (k !== "__global__" && !activeCids.has(k)) shimmerClockByCid.delete(k);
       for (const k of gapHoldByCid.keys()) if (!activeCids.has(k)) gapHoldByCid.delete(k);
     } catch {}
   };
@@ -1090,8 +1289,11 @@
   });
   _bus.langHandlers.push(() => {
     const lbl = readWorkingLabel();
-    document.querySelectorAll(".cd-instant-row .cd-instant-text, .cd-instant-row .cd-shimmer-clone").forEach((n) => {
+    document.querySelectorAll(".cd-instant-row .cd-instant-text").forEach((n) => {
       if (n.textContent !== lbl) n.textContent = lbl;
+    });
+    document.querySelectorAll(".cd-instant-row .animate-shimmer-text").forEach((el) => {
+      syncShimmerClone(el, lbl, "__global__", performance.now());
     });
   });
   _bus.visHandlers.push(sync);
@@ -1103,21 +1305,26 @@
     timers.clear();
     document.querySelectorAll("[data-cd-instant-loading]").forEach((el) => el.remove());
     document.querySelectorAll(".cd-shimmer-clone").forEach((el) => el.remove());
+    document.querySelectorAll("[data-cd-shimmer-ready]").forEach((el) => el.removeAttribute("data-cd-shimmer-ready"));
+    document.querySelectorAll("[data-cd-loading-superseded]").forEach((el) => el.removeAttribute("data-cd-loading-superseded"));
     document.querySelectorAll(".cd-dot-ind").forEach((el) => el.remove());
     document.querySelectorAll(".cd-dot-host").forEach((el) => el.classList.remove("cd-dot-host"));
     document.querySelectorAll("[data-cd-stage]").forEach((el) => {
       el.removeAttribute("data-cd-stage");
       el.classList.remove("cd-status-label-enter");
     });
-    document.querySelectorAll('[data-cd-noanim="1"]').forEach((el) => {
+    document.querySelectorAll('[data-cd-noanim="1"], [data-cd-view-noanim="1"]').forEach((el) => {
       el.classList.remove("no-animations");
       el.removeAttribute("data-cd-noanim");
+      el.removeAttribute("data-cd-view-noanim");
     });
     document.querySelectorAll('[data-cd-active-step="1"]').forEach((el) => el.removeAttribute("data-cd-active-step"));
+    document.querySelectorAll('[data-cd-status-row="1"]').forEach((el) => el.removeAttribute("data-cd-status-row"));
     document.querySelectorAll('[data-cd-wait-row="1"]').forEach((el) => el.removeAttribute("data-cd-wait-row"));
     tracked.clear();
     streamTrack.clear();
     lastLeftByCid.clear();
+    shimmerClockByCid.clear();
     gapHoldByCid.clear();
     decodedKeys.clear();
     predecoded.length = 0;

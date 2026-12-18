@@ -4,6 +4,23 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.13] - 2026-12-18
+
+通过**单层光栅化纯 GPU 扫光架构 + Claude Desktop 1:1 换字克隆节点重建与跨阶段连续相位交接**彻底消除双层叠绘笔画毛刺与遮罩旧位图残影，并将**任务步骤卡（`step-plan`）、交互选择卡（`ask_question` 与 `<agent-embed>`）、提交后只读回执卡及回车/点击发送交互体感**全面对齐 Claude Desktop `19.28495.1.0` 原版阻尼质感。
+
+### 修复
+- **单层光栅化零重影 GPU 扫光、换字节点重建与跨阶段连续相位（`src/css/30-motion-and-indicators.css`、`src/js/60-status-stages.js`、`tests/theme-invariants.test.mjs`）**：
+  - 根除双层文字叠绘导致的 DirectWrite/Skia 亚像素毛刺与多 `<span>` 字距错位：当 `[data-cd-shimmer-ready="1"]` 激活时，原 `.shimmer-text-content` 仅以 `opacity: 0` 保留几何占位，由 `.cd-shimmer-clone::after` 在单一 `-webkit-mask-clip: text` 层内**同时**绘制底墨与 `120°` 高光带（深色 `#9A9A9A → #EDEDED → #9A9A9A`、浅色 `#6E6B64 → #B8B3A8 → #6E6B64`），在历史回合、静默态、窗口失焦或 `prefers-reduced-motion` 下无缝回退静态字色。
+  - 1:1 对齐 Claude Desktop `ShimmerText` 生命周期：每当 `data-cd-shimmer-text` 文本变更（`Thinking` → `Thinking for 1s` → `2s`）时，自动读取运行中 `::after` 动画的 `startTime`（`readCloneStartTime`），销毁旧 `.cd-shimmer-clone` 并挂载全新节点后原样写回 `startTime`（`restoreCloneStartTime`）与会话级连续相位时钟 `--cd-shimmer-delay`（`shimmerClockByCid`），彻底清零 Chromium/Skia 遮罩位图残影且光带推进零跳变。
+  - 新增同步 `ensureViewNoAnim` 在 `[data-testid="conversation-view"]` 挂载瞬间锁定 `.no-animations`（`data-cd-view-noanim="1"`），从源头阻止上游 `TextTransition` 拆出 `[data-slot]` 模糊滚字；将 `lockShimmerNoAnim` 升级为优先 `finish()` 落定终态；当步骤行接管状态时自动静默尾部重复 `[data-testid="agent-loading"]`（`[data-cd-loading-superseded="1"]`）并统一 `30px`（`4px 6px`）紧凑状态行高。
+
+### 变更
+- **全面对齐 Claude Desktop `19.28495.1.0` 任务卡、选择卡、提交回执与发送阻尼体感（`src/css/60-timeline-and-step-plan.css`、`src/css/40-typography-and-markdown.css`、`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`src/js/10-graphite-core.js`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`）**：
+  - **任务步骤卡（`[data-testid="step-plan"]`）**：新增活动回合首次挂载 `200ms cubic-bezier(0.165, 0.84, 0.44, 1)` `cd-step-card-in` 柔顺浮现（`data-cd-sp-enter="1"`）、步骤实时切换为 `done` 时的 `180ms` 从左至右对勾描边动画 `cd-epitaxy-check-draw`（`data-cd-check-draw="1"`，复用 `rootObserver` 监听 `"data-status"`）、`140ms` 文字颜色落定及暂停待执行行 `scale(0.995)` 按压回弹。
+  - **交互选择卡（`[data-cd-ask-card="1"]` 与 `<agent-embed>` `EMBED_ALIGN_REV = "11"`）**：新增 `200ms` `cd-dock-card-reveal`（`opacity: 0.32, translateY(4px) → none`）与 `.cd-turn-tail-embed[data-cd-tail-enter="1"]` 实时入场（切换会话与水合期自动静默零跳动），选项行统一 `100%` 全宽、`60ms` 悬停 + `scale(0.995)` `:active` 微压阻尼、选中项与聚焦自定义输入行 `1px` 内描边环、反色高对比选中序号键帽（`#EFEFEF` / `#191919`）、单色 `推荐` 胶囊（`.cd-ask-rec-pill`）、`180ms` 对勾绘制以及 `Submit` / `Skip` / 内嵌按钮 `scale(0.965)` 按压反馈。
+  - **提交后只读回执卡（`[data-cd-ask-receipt="1"]`）**：将 `[data-testid="ask-question-entry-readonly"]` 统一升级为 `#202020` / `#F4F3EE` Graphite 卡片表面（`12px` 圆角、细线标题/选项分隔、`10px 14px` 内边距、同款 `推荐` 胶囊与 `200ms` `data-cd-receipt-enter="1"` 原位定格过渡）。
+  - **发送键回弹、停止键变形与用户气泡入场**：新增 `pulseComposerSend`（`data-cd-sending="1"`，键盘 `Enter` 与鼠标点击同步触发发送键 `scale(0.92)` 物理按压脉冲）、`[data-testid="input-cancel-button"]` `130ms` `cd-stop-btn-in` 形态接力，以及右锚点 `380ms cubic-bezier(0.34, 1.3, 0.64, 1)` `cd-bubble-enter`（前 `38%` 透明度快显 + `scale(0.92) translateY(6px)` 弹性落位）。自动化回归测试扩充至 **59** 项全绿。
+
 ## [1.7.12] - 2026-12-17
 
 彻底根治**首次思考、逐秒读秒切换与长文本截断时的双重轨道/重影扫光**：将 `.cd-shimmer-clone` 的文本与防动画同步前移至 `MutationObserver` 微任务（浏览器绘制前 0 帧直达），从扫光读取链路彻底剔除隐藏 `[data-slot-out]` 文本并取消残留 WAAPI 槽位位移，将占位行 `cd-instant-loading` 交接与移除提前至原生思考节点挂载瞬间，并对齐长状态行截断省略号像素重合度。
@@ -684,6 +701,11 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.12...v1.7.13
+[1.7.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.11...v1.7.12
+[1.7.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.10...v1.7.11
+[1.7.10]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.9...v1.7.10
+[1.7.9]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.8...v1.7.9
 [1.7.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.7...v1.7.8
 [1.7.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.5...v1.7.6

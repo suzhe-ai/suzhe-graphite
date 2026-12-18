@@ -1,4 +1,4 @@
-# 设计规范（v1.7.12）
+# 设计规范（v1.7.13）
 
 ## 色彩系统（深 / 浅双色实色层级）
 
@@ -26,7 +26,7 @@ Graphite 不使用半透明玻璃叠层与 `backdrop-filter: blur()`，所有视
 
 ### 浅色适配（Warm-Paper Light）
 
-`src/css/50-light-theme.css` 提供 `298` 组 `body:not(.dark)` 规则，以暖纸白 **`#FAF9F6`**（`--cd-surface-0`）为主画布，侧栏 `#F2F0EA`（悬停 `#E9E5DC`、选中 `#E4E0D6`、分屏次要 `#EBE7DE`），陶土状态点 `#C6613F`，覆盖顶栏、侧栏、右侧用量栏、胶囊输入框、引用块与步骤清单卡片。
+`src/css/50-light-theme.css` 提供 `299` 组 `body:not(.dark)` 规则，以暖纸白 **`#FAF9F6`**（`--cd-surface-0`）为主画布，侧栏 `#F2F0EA`（悬停 `#E9E5DC`、选中 `#E4E0D6`、分屏次要 `#EBE7DE`），陶土状态点 `#C6613F`，覆盖顶栏、侧栏、右侧用量栏、胶囊输入框、引用块与步骤清单卡片。
 
 规则：悬停、选中等状态色同时写入背景与 `--row-bg` / `--cd-row-fill`，确保右侧悬停操作按钮的渐隐垫底与行背景完全一致，无接缝色块。
 
@@ -61,12 +61,12 @@ Graphite 不使用半透明玻璃叠层与 `backdrop-filter: blur()`，所有视
 
 | 组件 / 场景 | 规范参数 |
 |---|---|
-| **纯 GPU 思考扫光（`cd-shimmer-band`）** | 静态底字 + 精确重叠 `.cd-shimmer-clone`（`-webkit-mask-clip: text`、`overflow: hidden; text-overflow: ellipsis` 与微任务 0 帧同步，跳过 `[data-slot-out]`）+ `::after` `120°` 高光带纯 GPU `translate3d(-62.5%,0,0) → translate3d(-12.5%,0,0)` 平移，扫光边际主线程重算开销直降 `94%` |
+| **单层光栅化纯 GPU 思考扫光（`cd-shimmer-band`）** | 原字 `opacity: 0` 几何占位 + 单层 `.cd-shimmer-clone::after`（`-webkit-mask-clip: text` 同层合一绘制底墨与 `120°` 高光带，换字时销毁重建节点并继承 `startTime` 与连续相位 `--cd-shimmer-delay`）+ 纯 GPU `translate3d(-62.5%,0,0) → translate3d(-12.5%,0,0)` 平移，零双层毛刺重影，扫光主线程开销直降 `94%` |
 | **多态状态指示标** | 暖陶土纯 CSS 合成器关键帧循环，覆盖 `thinking / running / reading / editing`，零常驻 WAAPI 泄漏，切后台与静默态自动暂停 |
 | **彗星加载环** | `28×28px` 锥形渐变 2× 超采样 `scale(0.5)` 至 `14×14px`，`1.45s linear` 旋转 |
-| **三态步骤清单卡片** | `#191919` 实底 + `1px solid #262626` 外框：`done` 实心圆勾 / `in_progress` 彗星环 + `#ECECEC` / `pending` 虚线空心圆 + `#8E8E8E` |
+| **三态步骤清单与交互选择卡** | `#202020` / `#F4F3EE` 卡片实底 + `200ms` 柔顺浮现：`step-plan` 支持 `180ms` 对勾左至右描边（`cd-epitaxy-check-draw`）；`ask_question` 选择卡与只读提交回执支持 `1px` 选中内描边、反色序号键帽、单色 `推荐` 胶囊与 `scale(0.995)` 微压阻尼 |
 | **波浪 `New` 未读分隔线** | `12×6` 静态 SVG 正弦瓦片（零动画开销），切离防抖 `300ms` + 隐藏 `≥ 1s` 才触发，下次发送自动收起 |
 | **离线模型图标回退** | 原创内联 `14×14` 几何四角星 SVG（`data:image/svg+xml`），仅当远端 `gstatic.com` 图标加载失败时显示 |
-| **消息气泡 / 回复入场** | 气泡位移 `16px`、缩放 `0.965 → 1`（`460ms` 弹簧）；回复位移 `6px`（`380ms`，`cubic-bezier(0.22, 1, 0.36, 1)`） |
+| **消息气泡 / 发送回弹入场** | 发送键 `Enter`/点击触发 `scale(0.92)` 脉冲并接力 `130ms` 停止键变形；用户气泡右锚点 `scale(0.92) translateY(6px) → none`（`380ms`，`cubic-bezier(0.34, 1.3, 0.64, 1)`，前 `38%` 快显） |
 | **菜单 / 设置弹窗** | 菜单缩放 `0.97 → 1`（`150 / 180ms`，原点跟随触发器）；弹窗位移 `8px`、缩放 `0.985 → 1`（`220–260ms`） |
 | **悬停 / 按下反馈** | 悬停 `110–140ms`；按下即时（`0ms`） |

@@ -360,6 +360,7 @@
           tid === "battle-winner-survey" ||
           tid === "ask-question-header-text" ||
           tid === "ask-question-option" ||
+          tid === "ask-question-entry-readonly" ||
           tid === "ask-question-writein" ||
           tid === "interaction-continue-button"
         ) {
@@ -367,7 +368,7 @@
         } else if (
           node.firstElementChild &&
           node.querySelector(
-            '[data-hover-card-popup], [data-testid="sidebar-agent-hover-card"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-option-hover-card"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-writein"]'
+            '[data-hover-card-popup], [data-testid="sidebar-agent-hover-card"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-option-hover-card"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-entry-readonly"], [data-testid="ask-question-writein"]'
           )
         ) {
           _bus.tagPortalCards && _bus.tagPortalCards(node);
@@ -504,7 +505,7 @@
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby", "aria-expanded", "srcdoc"]
+    attributeFilter: ["data-selected", "data-pane-unfocused", "data-cascade-id", "data-ag-lang", "lang", "class", "aria-describedby", "aria-expanded", "srcdoc", "data-status"]
   });
 
   _bus.observeShimmerText = (el) => {

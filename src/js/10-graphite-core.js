@@ -154,7 +154,7 @@
       frame.classList.remove("cd-bubble-enter");
     };
     frame.addEventListener("animationend", clearEnter);
-    scheduleLaunchTimer(() => clearEnter(), 490);
+    scheduleLaunchTimer(() => clearEnter(), 420);
     if (view) {
       view.classList.add("cd-turn-launched");
       scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 240);
@@ -472,6 +472,16 @@
     if (editor && typeof editor.focus === "function") editor.focus();
   };
 
+  const pulseComposerSend = (el) => {
+    if (reduceMotion.matches || document.hidden || !el || !el.closest) return;
+    const card = el.closest(".surface-composer-card");
+    if (!card) return;
+    card.setAttribute("data-cd-sending", "1");
+    scheduleLaunchTimer(() => {
+      if (card.isConnected) card.removeAttribute("data-cd-sending");
+    }, 130);
+  };
+
   const onSendKeyDown = (event) => {
     if (event.key !== "Enter" || event.shiftKey || event.altKey || event.isComposing) return;
     const tgt = event.target;
@@ -479,6 +489,7 @@
     if (!ed || !(ed.textContent || "").trim()) return;
     if (document.querySelector('[role="listbox"]:not(:empty):not([data-base-ui-inert]), [role="menu"]')) return;
     lastSendIntentAt = performance.now();
+    pulseComposerSend(ed);
     const hostView = ed.closest('[data-testid="conversation-view"]');
     if (hostView) {
       hostView._cdNavDetached = false;
@@ -492,6 +503,7 @@
     const btn = tgt && tgt.closest && tgt.closest('[data-testid="send-button"]:not(:disabled):not([aria-disabled="true"])');
     if (!btn) return;
     lastSendIntentAt = performance.now();
+    pulseComposerSend(btn);
     const hostView = btn.closest('[data-testid="conversation-view"]');
     if (hostView) {
       hostView._cdNavDetached = false;
@@ -865,6 +877,7 @@
     delete styleProto.appendChild;
     delete styleProto.insertBefore;
     document.querySelectorAll(".cd-bubble-enter").forEach((el) => el.classList.remove("cd-bubble-enter"));
+    document.querySelectorAll("[data-cd-sending]").forEach((el) => el.removeAttribute("data-cd-sending"));
     document.querySelectorAll(".cd-turn-launched").forEach((el) => el.classList.remove("cd-turn-launched"));
     document.querySelectorAll("[data-cd-split-secondary]").forEach((row) => row.removeAttribute("data-cd-split-secondary"));
     document.querySelectorAll("[data-cd-code-host]").forEach((el) => el.removeAttribute("data-cd-code-host"));

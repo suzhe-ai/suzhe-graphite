@@ -556,9 +556,10 @@ html:is(#cd#cd#cd, *) body:not(.dark) button.agy-send-button:hover:not(:disabled
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:active:not(:disabled):not([aria-disabled="true"]),
-html:is(#cd#cd#cd, *) body:not(.dark) button.agy-send-button:active:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #BA5B3C !important;
-  transform: scale(0.97) !important;
+html:is(#cd#cd#cd, *) body:not(.dark) button.agy-send-button:active:not(:disabled):not([aria-disabled="true"]),
+html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card[data-cd-sending="1"] [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) {
+  background-color: #B45638 !important;
+  transform: scale(0.92) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]),

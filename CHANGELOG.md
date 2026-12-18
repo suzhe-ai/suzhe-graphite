@@ -5,6 +5,23 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.13] - 2026-12-18
+
+Eliminates **double-rasterization stem ghosting and stale mask-cache shimmer flicker** via a **single-layer GPU shimmer architecture with Claude Desktop 1:1 clone remounting and continuous phase handover**, and upgrades **task cards (`step-plan`), selection cards (`ask_question` & `<agent-embed>`), submitted read-only receipts, and message-send feedback** to match Claude Desktop `19.28495.1.0` tactile craft.
+
+### Fixed
+- **Zero-ghosting single-rasterization GPU shimmer, clone remount on text mutation, and continuous phase handover (`src/css/30-motion-and-indicators.css`, `src/js/60-status-stages.js`, `tests/theme-invariants.test.mjs`)**:
+  - Eliminated dual-layer DirectWrite/Skia stem fringes and split-span kerning offsets by keeping `.shimmer-text-content` at `opacity: 0` purely for layout geometry whenever `[data-cd-shimmer-ready="1"]` is active, while `.cd-shimmer-clone::after` paints **both** resting ink and the moving `120deg` highlight band inside a single `-webkit-mask-clip: text` layer (Dark `#9A9A9A → #EDEDED → #9A9A9A`, Light `#6E6B64 → #B8B3A8 → #6E6B64`), falling back seamlessly when muted, historical, unfocused, or under `prefers-reduced-motion`.
+  - Matched Claude Desktop `ShimmerText` by remounting `.cd-shimmer-clone` whenever `data-cd-shimmer-text` mutates (`Thinking` → `Thinking for 1s` → `2s`) while preserving running `::after` WAAPI `startTime` (`readCloneStartTime` / `restoreCloneStartTime`) and per-conversation `--cd-shimmer-delay` (`shimmerClockByCid`), clearing Chromium/Skia's cached text-mask bitmap without sweep-phase jumps.
+  - Added synchronous `ensureViewNoAnim` (`data-cd-view-noanim="1"` on `[data-testid="conversation-view"]`) so upstream `TextTransition` never splits status strings into `[data-slot]` blur-rolls, switched `lockShimmerNoAnim` to `finish()` before `cancel()`, and superseded trailing `[data-testid="agent-loading"]` rows (`[data-cd-loading-superseded="1"]`) whenever step-row shimmers take over while unifying compact `30px` (`4px 6px`) status-row geometry.
+
+### Changed
+- **Claude Desktop `19.28495.1.0` tactile craft for task cards, selection cards, submitted receipts, and message send (`src/css/60-timeline-and-step-plan.css`, `src/css/40-typography-and-markdown.css`, `src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `src/js/10-graphite-core.js`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`)**:
+  - **Task / Step-Plan Card (`[data-testid="step-plan"]`)**: Added `200ms cubic-bezier(0.165, 0.84, 0.44, 1)` `cd-step-card-in` entrance on live active-turn mount (`data-cd-sp-enter="1"`), `180ms` left-to-right `cd-epitaxy-check-draw` checkmark wipe when a step transitions live to `done` (`data-cd-check-draw="1"`, tracked via `"data-status"` on `rootObserver`), `140ms` label color settle, and `scale(0.995)` `:active` press on clickable paused/pending rows.
+  - **Selection Cards (`[data-cd-ask-card="1"]` & `<agent-embed>` `EMBED_ALIGN_REV = "11"`)**: Added `200ms` `cd-dock-card-reveal` (`opacity: 0.32, translateY(4px) → none`) and `.cd-turn-tail-embed[data-cd-tail-enter="1"]` live entrance (suppressed during conversation switch/hydration), `100%` full-width option rows with `60ms` hover + `scale(0.995)` `:active` press, `1px` inset hairline ring on selected options and focused write-in input, inverted high-contrast selected keycaps (`#EFEFEF` / `#191919`), monochrome `推荐` badge (`.cd-ask-rec-pill`), `180ms` checkmark draw, and `scale(0.965)` `:active` press on `Submit` / `Skip` / embed action chips.
+  - **Submitted Read-Only Receipt (`[data-cd-ask-receipt="1"]`)**: Styled `[data-testid="ask-question-entry-readonly"]` with a unified `#202020` / `#F4F3EE` Graphite card surface (`12px` radius, hairline header/row dividers, `10px 14px` padding, upgraded `推荐` badge, and `200ms` `data-cd-receipt-enter="1"` promotion settle).
+  - **Send Button, Stop Morph & User Bubble Entrance**: Added `pulseComposerSend` (`data-cd-sending="1"`, `scale(0.92)` tactile pulse on both `Enter` and pointer click), `130ms` `cd-stop-btn-in` morph onto `[data-testid="input-cancel-button"]`, and right-anchored `380ms cubic-bezier(0.34, 1.3, 0.64, 1)` `cd-bubble-enter` (`0% → 38%` opacity ramp + `scale(0.92) translateY(6px)`). Expanded automated regression coverage to **59** `node:test` cases.
+
 ## [1.7.12] - 2026-12-17
 
 Eliminates **double-track / ghosted thinking shimmer** during the first thinking tick, per-second timer updates, and truncated status rows: synchronizes `.cd-shimmer-clone` in the `MutationObserver` microtask before browser paint (0-frame lag), excludes hidden `[data-slot-out]` text and cancels native WAAPI slot animations on mount/reconciliation, hands over `cd-instant-loading` before mounting the native indicator, and aligns `.cd-shimmer-clone` ellipsis truncation pixel-for-pixel with `.shimmer-text-content`.
@@ -687,6 +704,11 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.12...v1.7.13
+[1.7.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.11...v1.7.12
+[1.7.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.10...v1.7.11
+[1.7.10]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.9...v1.7.10
+[1.7.9]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.8...v1.7.9
 [1.7.8]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.7...v1.7.8
 [1.7.7]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.6...v1.7.7
 [1.7.6]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.5...v1.7.6
