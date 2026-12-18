@@ -191,8 +191,14 @@
     let railChanged = false;
     let tipChanged = false;
     let sbSpinChanged = false;
+    let dirtyShimmers = null;
     let prevTgt = null;
     let prevZone = 0;
+    const markDirtyShimmer = (el) => {
+      if (!el) return;
+      if (!dirtyShimmers) dirtyShimmers = new Set();
+      dirtyShimmers.add(el);
+    };
 
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
@@ -202,10 +208,13 @@
         if (
           cp &&
           cp.closest &&
-          cp.closest('[data-cd-shimmer-host="1"]') &&
           !(cp.classList && cp.classList.contains("cd-shimmer-clone"))
         ) {
-          statusChanged = true;
+          const shHost = cp.closest('[data-cd-shimmer-host="1"], .animate-shimmer-text');
+          if (shHost) {
+            statusChanged = true;
+            markDirtyShimmer(shHost);
+          }
         }
         continue;
       }
@@ -256,8 +265,9 @@
         } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
           layoutChanged = true;
         } else if (attr === "class" && tgt && tgt.nodeType === 1) {
-          if (!statusChanged && (tgt.classList.contains("animate-shimmer-text") || tgt.hasAttribute("data-cd-shimmer-host"))) {
+          if (tgt.classList.contains("animate-shimmer-text") || tgt.hasAttribute("data-cd-shimmer-host")) {
             statusChanged = true;
+            markDirtyShimmer(tgt);
           }
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
@@ -275,13 +285,14 @@
         if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!tipChanged && (zone & 32)) tipChanged = true;
         if (
-          !statusChanged &&
-          tgt.classList &&
-          (tgt.classList.contains("shimmer-text-content") ||
-            tgt.classList.contains("shimmer-text-mask") ||
-            tgt.classList.contains("animate-shimmer-text"))
+          tgt.tagName === "SPAN" &&
+          (zone & (8 | 16 | 32)) === 0
         ) {
-          statusChanged = true;
+          const shHost = tgt.closest('[data-cd-shimmer-host="1"], .animate-shimmer-text');
+          if (shHost) {
+            statusChanged = true;
+            markDirtyShimmer(shHost);
+          }
         }
       }
 
@@ -326,7 +337,10 @@
         if (node.classList) {
           if (!settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
           if (!layoutChanged && (node.classList.contains("surface-composer") || node.classList.contains("surface-composer-card") || node.classList.contains("agy-composer-footer"))) layoutChanged = true;
-          if (!statusChanged && node.classList.contains("animate-shimmer-text")) statusChanged = true;
+          if (node.classList.contains("animate-shimmer-text")) {
+            statusChanged = true;
+            markDirtyShimmer(node);
+          }
           if (!tipChanged && node.classList.contains("compact-tooltip")) tipChanged = true;
         }
         const role = node.getAttribute("role") || "";
@@ -419,6 +433,11 @@
           }
           if (!railChanged && node.querySelector('[data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"], [data-testid="input-cancel-button"]')) railChanged = true;
           if (!statusChanged && node.querySelector(STATUS_HIT_SEL)) statusChanged = true;
+          if ((zone & (8 | 16 | 32)) === 0 && node.getElementsByClassName("animate-shimmer-text").length > 0) {
+            const addedShimmers = node.getElementsByClassName("animate-shimmer-text");
+            for (let s = 0; s < addedShimmers.length; s++) markDirtyShimmer(addedShimmers[s]);
+            statusChanged = true;
+          }
         }
         if (node.firstElementChild || tid) {
           _bus.checkPendingResponse && _bus.checkPendingResponse(node);
@@ -465,6 +484,9 @@
       }
     }
 
+    if (dirtyShimmers && _bus.syncShimmerImmediate) {
+      dirtyShimmers.forEach((sh) => _bus.syncShimmerImmediate(sh));
+    }
     if (tipChanged) syncModelTooltip();
     if (sbSpinChanged && _bus.syncSbSpin) _bus.syncSbSpin();
     if (langChanged) for (let i = 0; i < _bus.langHandlers.length; i++) _bus.langHandlers[i]();

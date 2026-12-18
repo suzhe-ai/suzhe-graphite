@@ -3001,8 +3001,14 @@ body.dark [data-testid="conversation-view"] [data-testid="status-loading-spinner
 }
 
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) .cd-shimmer-clone,
-[data-testid="conversation-view"] [data-cd-shimmer-muted="1"] .cd-shimmer-clone {
+[data-testid="conversation-view"] [data-cd-shimmer-muted="1"] .cd-shimmer-clone,
+[data-testid="conversation-view"] :not(.animate-shimmer-text) > .cd-shimmer-clone {
   display: none !important;
+}
+
+[data-testid="conversation-view"] :not(.animate-shimmer-text) > .cd-shimmer-clone::after {
+  animation: none !important;
+  will-change: auto !important;
 }
 
 [data-testid="conversation-view"] [data-turn-content]:not([data-turn-content="latest"]) :is(.animate-shimmer-text, [data-cd-shimmer-host="1"]) .shimmer-text-content,
@@ -3512,6 +3518,11 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"][data-cd-odd-w=
 
 [data-testid="conversation-view"] [data-slot],
 [data-testid="conversation-view"] [data-slot-in] {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  opacity: 1 !important;
+  overflow: visible !important;
   transform: none !important;
   filter: none !important;
   animation: none !important;
@@ -3610,7 +3621,7 @@ body.dark [data-testid="conversation-view"] :is([data-testid="worked-for-collaps
   display: block !important;
   box-sizing: border-box !important;
   padding: inherit !important;
-  overflow: clip !important;
+  overflow: hidden !important;
   white-space: nowrap !important;
   text-overflow: ellipsis !important;
   pointer-events: none !important;

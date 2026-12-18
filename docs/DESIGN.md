@@ -1,4 +1,4 @@
-# 设计规范（v1.7.11）
+# 设计规范（v1.7.12）
 
 ## 色彩系统（深 / 浅双色实色层级）
 
@@ -61,7 +61,7 @@ Graphite 不使用半透明玻璃叠层与 `backdrop-filter: blur()`，所有视
 
 | 组件 / 场景 | 规范参数 |
 |---|---|
-| **纯 GPU 思考扫光（`cd-shimmer-band`）** | 静态底字 + 精确重叠 `.cd-shimmer-clone`（`-webkit-mask-clip: text`）+ `::after` `120°` 高光带纯 GPU `translate3d(-62.5%,0,0) → translate3d(-12.5%,0,0)` 平移，扫光边际主线程重算开销直降 `94%` |
+| **纯 GPU 思考扫光（`cd-shimmer-band`）** | 静态底字 + 精确重叠 `.cd-shimmer-clone`（`-webkit-mask-clip: text`、`overflow: hidden; text-overflow: ellipsis` 与微任务 0 帧同步，跳过 `[data-slot-out]`）+ `::after` `120°` 高光带纯 GPU `translate3d(-62.5%,0,0) → translate3d(-12.5%,0,0)` 平移，扫光边际主线程重算开销直降 `94%` |
 | **多态状态指示标** | 暖陶土纯 CSS 合成器关键帧循环，覆盖 `thinking / running / reading / editing`，零常驻 WAAPI 泄漏，切后台与静默态自动暂停 |
 | **彗星加载环** | `28×28px` 锥形渐变 2× 超采样 `scale(0.5)` 至 `14×14px`，`1.45s linear` 旋转 |
 | **三态步骤清单卡片** | `#191919` 实底 + `1px solid #262626` 外框：`done` 实心圆勾 / `in_progress` 彗星环 + `#ECECEC` / `pending` 虚线空心圆 + `#8E8E8E` |

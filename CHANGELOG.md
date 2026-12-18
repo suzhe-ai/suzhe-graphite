@@ -5,6 +5,17 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.12] - 2026-12-17
+
+Eliminates **double-track / ghosted thinking shimmer** during the first thinking tick, per-second timer updates, and truncated status rows: synchronizes `.cd-shimmer-clone` in the `MutationObserver` microtask before browser paint (0-frame lag), excludes hidden `[data-slot-out]` text and cancels native WAAPI slot animations on mount/reconciliation, hands over `cd-instant-loading` before mounting the native indicator, and aligns `.cd-shimmer-clone` ellipsis truncation pixel-for-pixel with `.shimmer-text-content`.
+
+### Fixed
+- **First-thinking & per-second double-track shimmer ghosting (`src/js/60-status-stages.js`, `src/js/70-tooltip-and-observer.js`, `src/css/30-motion-and-indicators.css`, `tests/theme-invariants.test.mjs`)**:
+  - Added `readVisibleNodeText` to exclude `[data-slot-out]`, `[aria-hidden="true"]`, and `.cd-shimmer-clone` subtrees when syncing `.cd-shimmer-clone`, preventing concatenated dual-track text (e.g., `"Thinking for 12s"` sweeping over `"Thinking for 2s"`) whenever native slot transitions fire on the first tick or after React `className` reconciliation.
+  - Added `lockShimmerNoAnim` and `_bus.syncShimmerImmediate` invoked synchronously inside `rootObserver` (before browser paint) on `characterData`, `class`, inner `<span>` `childList` mutations, and newly mounted `.animate-shimmer-text` nodes — locking `.no-animations` before `useEffect` ticks, cancelling any residual `[data-slot]` WAAPI animations (`slotAnims === 0`), and eliminating both 1-frame tick lag and up to 280ms stale clone drift while keeping `mutationObservers === 1` and `setIntervals === 1`.
+  - Moved `retireInstantLoading` (dot handover snapshot + removal) ahead of native indicator tracking and into the synchronous microtask path so `cd-instant-loading` and native thinking rows never overlap for even a single frame; hardened duplicate-host muting and stray `.cd-shimmer-clone` pruning.
+  - Switched `.cd-shimmer-clone` from `overflow: clip` to `overflow: hidden; text-overflow: ellipsis` so truncated long status rows match `.shimmer-text-content` with zero trailing-character ghosting over `…`, and added immediate CSS hiding for `:not(.animate-shimmer-text) > .cd-shimmer-clone` plus static width/opacity locks on `[data-slot]` / `[data-slot-in]`. Expanded automated regression coverage to **57** `node:test` cases.
+
 ## [1.7.11] - 2026-12-17
 
 Delivers full **Google Antigravity `v2.42.0` compatibility**: updates the `media-modal` image lightbox bridge to synchronize with `v2.42.0`'s internal `useRef` zoom mirror (`NH`/`DAb` screen-pixel pan math) while passing through native trackpad pinch-to-zoom and zoomed two-finger panning cleanly, refines the **new partitioned Settings modal** (`Preferences` / `Agent` / `System`, un-squishing `Account` and hardening Appearance row pruning), and unifies Graphite Dark & Warm-Paper Light surfaces across `v2.42.0`'s **interactive chat automation cards, side-panel media preview toolbar, voice dictation error tip, and multi-file upload approval list**.

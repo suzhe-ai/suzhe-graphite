@@ -649,7 +649,7 @@
       '<span class="cd-dot-ind" data-cd-dot-mode="wm-v18" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
       MARK_INNER +
       "</span>" +
-      '<span class="animate-shimmer-text"><span class="shimmer-text-mask"><span class="shimmer-text-track"><span class="shimmer-text-content cd-instant-text">' +
+      '<span class="animate-shimmer-text no-animations"><span class="shimmer-text-mask"><span class="shimmer-text-track"><span class="shimmer-text-content cd-instant-text">' +
       readWorkingLabel() +
       '</span></span></span><span class="cd-shimmer-clone" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
       readWorkingLabel() +
@@ -759,19 +759,74 @@
     return false;
   };
 
+  const readVisibleNodeText = (root) => {
+    let out = "";
+    const stack = [root];
+    while (stack.length) {
+      const n = stack.pop();
+      if (!n) continue;
+      if (n.nodeType === 3) {
+        out += n.nodeValue || "";
+        continue;
+      }
+      if (n.nodeType !== 1) continue;
+      if (
+        n.hasAttribute("data-slot-out") ||
+        n.getAttribute("aria-hidden") === "true" ||
+        (n.classList && n.classList.contains("cd-shimmer-clone"))
+      ) {
+        continue;
+      }
+      for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
+    }
+    return out;
+  };
+
+  const lockShimmerNoAnim = (el) => {
+    if (!el || el.nodeType !== 1) return;
+    if (!el.classList.contains("no-animations")) {
+      el.classList.add("no-animations");
+      el.setAttribute("data-cd-noanim", "1");
+    }
+    const slots = el.querySelectorAll("[data-slot]");
+    for (let i = 0; i < slots.length; i++) {
+      if (typeof slots[i].getAnimations === "function") {
+        const anims = slots[i].getAnimations({ subtree: true });
+        for (let j = 0; j < anims.length; j++) {
+          try {
+            anims[j].cancel();
+          } catch {}
+        }
+      }
+    }
+  };
+
+  const retireInstantLoading = (view, now) => {
+    const existing = view && view.querySelector("[data-cd-instant-loading]");
+    if (!existing) return;
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const prevDot = existing.querySelector(".cd-dot-ind");
+    const prevMeta = prevDot ? markMeta.get(prevDot) : null;
+    const snap = snapshotMetaForHandover(prevMeta, now);
+    if (snap && UUID_RE.test(cid)) lastLeftByCid.set(cid, snap);
+    existing.remove();
+  };
+
   const readShimmerText = (el) => {
     const content = el.querySelector(".shimmer-text-content");
-    if (content) return (content.textContent || "").trim();
+    if (content) return readVisibleNodeText(content).trim();
     let out = "";
     for (let n = el.firstChild; n; n = n.nextSibling) {
       if (n.nodeType === 1 && n.classList && n.classList.contains("cd-shimmer-clone")) continue;
-      out += n.textContent || "";
+      out += readVisibleNodeText(n);
     }
     return (out || el.getAttribute("title") || "").trim();
   };
 
   const syncShimmerClone = (el, txt) => {
-    let clone = el.querySelector(":scope > .cd-shimmer-clone");
+    const clones = el.querySelectorAll(":scope > .cd-shimmer-clone");
+    let clone = clones[0] || null;
+    for (let i = 1; i < clones.length; i++) clones[i].remove();
     if (!txt) {
       if (clone) clone.remove();
       return;
@@ -786,6 +841,25 @@
     }
     if (clone.textContent !== txt) clone.textContent = txt;
     if (_bus.observeShimmerText) _bus.observeShimmerText(el);
+  };
+
+  const syncShimmerImmediate = (el) => {
+    if (!el || el.nodeType !== 1 || !el.isConnected) return;
+    if (el.closest("[data-cd-instant-loading], .agc-comp-pill")) return;
+    const view = el.closest('[data-testid="conversation-view"]');
+    if (!view) return;
+    if (el.closest('[data-turn-content]:not([data-turn-content="latest"])')) return;
+    if (!el.classList.contains("animate-shimmer-text")) {
+      const stale = el.querySelectorAll(":scope > .cd-shimmer-clone");
+      for (let i = 0; i < stale.length; i++) stale[i].remove();
+      return;
+    }
+    lockShimmerNoAnim(el);
+    retireInstantLoading(view, performance.now());
+    if (el.hasAttribute("data-cd-shimmer-muted")) return;
+    if (el.getAttribute("data-cd-shimmer-host") === "1" || el.querySelector(":scope > .cd-shimmer-clone")) {
+      syncShimmerClone(el, readShimmerText(el));
+    }
   };
 
   const sync = () => {
@@ -816,13 +890,23 @@
           if (el.closest("[data-cd-instant-loading], .agc-comp-pill")) return;
           if (el.closest('[data-turn-content]:not([data-turn-content="latest"])')) return;
           const host = el.parentElement;
-          if (!host || seenHosts.has(host)) return;
+          if (!host) return;
+          if (seenHosts.has(host)) {
+            mutedShimmerEls.add(el);
+            if (el.getAttribute("data-cd-shimmer-muted") !== "1") el.setAttribute("data-cd-shimmer-muted", "1");
+            const extraClones = el.querySelectorAll(":scope > .cd-shimmer-clone");
+            for (let j = 0; j < extraClones.length; j++) extraClones[j].remove();
+            return;
+          }
           seenHosts.add(host);
           foundShimmers.push(el);
         });
         const waitRow = hasApprovalInView ? findWaitingInputRow(view) : null;
         const primaryShimmer = !waitRow && foundShimmers.length > 0 ? foundShimmers[foundShimmers.length - 1] : null;
         const liveShimmers = primaryShimmer ? [primaryShimmer] : [];
+        if (foundShimmers.length > 0 || waitRow || hasApprovalInView || turnDone || hasLiveNativeStatusNode(view)) {
+          retireInstantLoading(view, now);
+        }
         for (let i = 0; i < foundShimmers.length; i++) {
           if (foundShimmers[i] !== primaryShimmer) {
             mutedShimmerEls.add(foundShimmers[i]);
@@ -852,10 +936,7 @@
           departDot(retiringDots[i], willHaveLiveDot);
         }
         for (let i = 0; i < foundShimmers.length; i++) {
-          if (!foundShimmers[i].classList.contains("no-animations")) {
-            foundShimmers[i].classList.add("no-animations");
-            foundShimmers[i].setAttribute("data-cd-noanim", "1");
-          }
+          lockShimmerNoAnim(foundShimmers[i]);
         }
         liveShimmers.forEach((el) => {
           activeShimmerEls.add(el);
@@ -902,8 +983,8 @@
             el.removeAttribute("data-cd-stage");
             el.removeAttribute("data-cd-morph");
             el._cdMorphKey = "";
-            const staleClone = el.querySelector(":scope > .cd-shimmer-clone");
-            if (staleClone) staleClone.remove();
+            const staleClones = el.querySelectorAll(":scope > .cd-shimmer-clone");
+            for (let j = 0; j < staleClones.length; j++) staleClones[j].remove();
           }
           if (!mutedShimmerEls.has(el) && el.hasAttribute("data-cd-shimmer-muted")) {
             el.removeAttribute("data-cd-shimmer-muted");
@@ -1001,6 +1082,7 @@
   };
 
   _bus.statusKick = schedule;
+  _bus.syncShimmerImmediate = syncShimmerImmediate;
   _bus.cascadeHandlers.push(schedule);
   _bus.splitHandlers.push(schedule);
   _bus.classHandlers.push((el) => {

@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.42+" src="https://img.shields.io/badge/Antigravity-2.34--2.42%2B-1d1d1f">
-  <img alt="Version 1.7.11" src="https://img.shields.io/badge/version-1.7.11-6e6e73">
+  <img alt="Version 1.7.12" src="https://img.shields.io/badge/version-1.7.12-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -59,14 +59,14 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 | **Status &amp; shimmer fluidity** | **`0%` still frames · `-94%` shimmer CPU** | Pure GPU `-webkit-mask-clip: text` + `translate3d` shimmer (`~190ms → ~11ms` / `2.5s` at 240Hz) + compositor `@keyframes` + 240Hz spatial FLIP bubble spring (`430ms`) |
 | **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `11,539` lines (`681.4 KB`, 10 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); pauses when hidden |
 | **Localization parity (Graphite UI)** | **5 locales · `62` keys each** | Auto-detects `en`, `zh-CN`, `zh-TW`, `ja`, `ko` across usage &amp; model-quota rail, `/compact` receipt, unread divider, `.txt` cards, status placeholders, tooltip suppression &amp; settings filter — parity checked by CI |
-| **Automated verification** | **56 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), 36 theme-invariant &amp; 20 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
+| **Automated verification** | **57 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), 37 theme-invariant &amp; 20 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
 | **Injection tradeoff (transparent)** | **`4,135` `!important` · `8` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `1,805` 3-tier &amp; `643` 4-tier `#cd` specificity prefixes and `8` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
 
 Typical theme snippets only swap colours and corner radii — often degrading font clarity, triggering style-recalculation spikes, or breaking virtualized scroll containers. `suzhe-graphite` addresses **8 recurring practical issues**:
 
-| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.11` |
+| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.12` |
 |---|---|---|
 | **"Double-forehead" header &amp; macOS bar** | Stacked menu bar + title bar; naïve collapse causes a top black strip on macOS | **Platform-aware `44px` header**: Win/Linux unified 5-track drag row (`cy = 22.0px`, `±0.0px`) with docked `min / max / close`; macOS keeps native safe-area, blends `var(--cd-surface-0)`, and drops the `104px` right reserve when no custom controls exist |
 | **Missing model icon offline / blocked network** | Remote `gstatic.com` icon silently unmounts on React `onError`, leaving blank text | **Offline geometric SVG fallback**: original inline 4-point star (`data:image/svg+xml`) activates only when the native `<img>` fails to load or is missing (`naturalWidth === 0`) |
@@ -361,7 +361,7 @@ suzhe-graphite/
 │   └── uninstall.mjs            Manifest-driven byte-exact restore & live unload
 ├── tests/
 │   ├── installer.test.mjs       20 automated node:test tests (incl. standalone daemon & offline mock updater)
-│   └── theme-invariants.test.mjs 36 automated CSS/JS design, motion, GPU shimmer & selector invariant tests
+│   └── theme-invariants.test.mjs 37 automated CSS/JS design, motion, GPU shimmer & selector invariant tests
 ├── tools/perf/
 │   └── bench.mjs                CDP performance-budget & invalidator checker
 ├── docs/

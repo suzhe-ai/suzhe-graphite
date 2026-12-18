@@ -1,4 +1,4 @@
-# 架构说明（v1.7.11）
+# 架构说明（v1.7.12）
 
 ## 运行时分层
 
@@ -71,7 +71,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
 由于 Graphite 属于**零源码改动的外部运行时注入层**，必须稳定压过上游带 ID 加权的内联/补丁样式与 Tailwind 工具类，因此样式表中存在：
 
 - 统一使用 `html:is(#cd#cd#cd, *)`（3 级，`1,805` 处）与少量 `html:is(#cd#cd#cd#cd, *)`（4 级，`643` 处）优先级前缀；
-- 组件覆写声明带 `!important`（`4,135` 处）；
+- 组件覆写声明带 `!important`（`4,142` 处）；
 - 边框、轮廓与遮罩中保留 `8` 处非字号 `.5px` / `1.5px` 细线值（**字号 `font-size` 中严格为 `0` 处 `.5px`**）。
 
 这些是无源码注入架构的明确权衡，全部由 `scripts/lint.mjs` 持续计数公开，避免静默膨胀；同时在运行时由 `initSelectorOptimizer` 自动展开顶层 `:is(...)` 并验证匹配集合一致，不牺牲 Blink 匹配性能。
@@ -93,7 +93,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
    - 全仓库 Markdown 相对链接有效；
    - LF 换行规范（`*.bat` 为 CRLF，配合 `.gitattributes`）；
    - 通用密钥 / 私钥头 / 本机路径隐私扫描。
-3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：56 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 36 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测）。
+3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：57 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 37 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测）。
 
 运行时性能约束：
 - 防抖使用 `queueMicrotask`，避免 `requestAnimationFrame` 在后台暂停导致状态位卡死；

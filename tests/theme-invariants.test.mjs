@@ -836,6 +836,18 @@ test("Antigravity 2.42.0 media-modal ref sync & pinch passthrough, partitioned s
   assert.match(css, /ul\[data-scroll-overflow\]\s*\{[^}]*mask-image:\s*none\s*!important;/);
 });
 
+test("single-track thinking shimmer: slot-out exclusion, synchronous microtask clone sync, early instant-row handover, and ellipsis parity", () => {
+  assert.match(js, /readVisibleNodeText/);
+  assert.match(js, /n\.hasAttribute\("data-slot-out"\)/);
+  assert.match(js, /lockShimmerNoAnim/);
+  assert.match(js, /retireInstantLoading/);
+  assert.match(js, /_bus\.syncShimmerImmediate = syncShimmerImmediate/);
+  assert.match(js, /dirtyShimmers\.forEach\(\(sh\) => _bus\.syncShimmerImmediate\(sh\)\)/);
+  assert.match(css, /\[data-testid="conversation-view"\] :not\(\.animate-shimmer-text\) > \.cd-shimmer-clone\s*\{\s*display:\s*none\s*!important/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-slot\],\s*\[data-testid="conversation-view"\] \[data-slot-in\]\s*\{[^}]*width:\s*auto\s*!important;[^}]*opacity:\s*1\s*!important;/);
+  assert.match(css, /\[data-testid="conversation-view"\] \.cd-shimmer-clone\s*\{[^}]*overflow:\s*hidden\s*!important;[^}]*text-overflow:\s*ellipsis\s*!important;/);
+});
+
 
 
 

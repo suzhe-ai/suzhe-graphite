@@ -4,6 +4,17 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.12] - 2026-12-17
+
+彻底根治**首次思考、逐秒读秒切换与长文本截断时的双重轨道/重影扫光**：将 `.cd-shimmer-clone` 的文本与防动画同步前移至 `MutationObserver` 微任务（浏览器绘制前 0 帧直达），从扫光读取链路彻底剔除隐藏 `[data-slot-out]` 文本并取消残留 WAAPI 槽位位移，将占位行 `cd-instant-loading` 交接与移除提前至原生思考节点挂载瞬间，并对齐长状态行截断省略号像素重合度。
+
+### 修复
+- **首次思考与逐秒跳秒双重轨道重影扫光（`src/js/60-status-stages.js`、`src/js/70-tooltip-and-observer.js`、`src/css/30-motion-and-indicators.css`、`tests/theme-invariants.test.mjs`）**：
+  - 新增 `readVisibleNodeText` 节点遍历，严格跳过 `[data-slot-out]`、`[aria-hidden="true"]` 与 `.cd-shimmer-clone` 子树，彻底杜绝首次跳秒或 React 重算 `className` 触发原生槽位翻转时将旧字与新字拼接扫光（如把 `Thinking for 2s` 扫成 `Thinking for 12s`）的双轨叠字重影。
+  - 新增 `lockShimmerNoAnim` 与 `_bus.syncShimmerImmediate`，在 `rootObserver` 微任务（浏览器首帧绘制前）同步处理 `characterData`、`class`、内层 `<span>` `childList` 变更及新挂载 `.animate-shimmer-text`：抢在 `useEffect` 跳秒前锁死 `no-animations`、立即取消残留 `[data-slot]` WAAPI 动画（`slotAnims === 0`），彻底消除换字/跳秒期的 1 帧错位与长达 `280ms` 的旧字滞留，同时严格维持 `mutationObservers === 1` 与 `setIntervals === 1`。
+  - 新增 `retireInstantLoading` 并将占位行快照交接与移除提前至微任务及 `trackDot` 之前，实现首次思考占位行到原生思考行的 `0` 帧同屏双行无缝交接；加固同宿主多扫光节点静默与多余 `.cd-shimmer-clone` 清理。
+  - 将 `.cd-shimmer-clone` 由 `overflow: clip` 改为 `overflow: hidden; text-overflow: ellipsis`，消除长状态行截断末尾汉字与底层 `…` 省略号重影，并补齐 `:not(.animate-shimmer-text) > .cd-shimmer-clone` 的 `0ms` 即时隐藏与 `[data-slot]`/`[data-slot-in]` 静态宽高锁死规则。自动化回归测试扩充至 **57** 项全绿。
+
 ## [1.7.11] - 2026-12-17
 
 全面完成 **Google Antigravity `v2.42.0` 适配**：重构全屏图片灯箱（`media-modal`）缩放桥接以同步 `v2.42.0` 内部 `useRef` 镜像与屏幕像素锚点算法并原生放行触控板捏合缩放与放大态双指平移，修复新版**分区设置弹窗**（`Preferences` / `Agent` / `System`）账号项被挤压与季节开关缺席时外观净化早退问题，并统一对话内**交互式自动化卡片、侧栏图片预览工具条、语音报错浮层与多文件上传审批列表**的深浅哑光质感。
