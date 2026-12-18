@@ -5685,29 +5685,104 @@
     }
   };
 
+  const isModalZoomState = (v) =>
+    !!(v && typeof v === "object" && typeof v.zoom === "number" && v.pan && typeof v.pan.x === "number" && typeof v.pan.y === "number");
+
   const findMediaModalZoomHook = (img) => {
     if (!img) return null;
     const fk = Object.keys(img).find((k) => k.startsWith("__reactFiber$"));
     let cur = fk ? img[fk] : null;
     for (let i = 0; cur && i < 14; i++, cur = cur.return) {
       let h = cur.memoizedState;
-      for (let j = 0; h && j < 6; j++, h = h.next) {
+      let found = null;
+      const refs = [];
+      for (let j = 0; h && j < 18; j++, h = h.next) {
         const ms = h.memoizedState;
-        if (
-          ms &&
-          typeof ms === "object" &&
-          typeof ms.zoom === "number" &&
-          ms.pan &&
-          typeof ms.pan.x === "number" &&
-          typeof ms.pan.y === "number" &&
-          h.queue &&
-          typeof h.queue.dispatch === "function"
-        ) {
-          return { state: ms, dispatch: h.queue.dispatch };
+        if (!found && isModalZoomState(ms) && h.queue && typeof h.queue.dispatch === "function") {
+          found = { state: ms, dispatch: h.queue.dispatch, isV242: typeof ms.animated === "boolean", refs };
+        } else if (ms && typeof ms === "object" && Object.prototype.hasOwnProperty.call(ms, "current") && isModalZoomState(ms.current)) {
+          refs.push(ms);
         }
       }
+      if (found) return found;
     }
     return null;
+  };
+
+  const readModalLiveState = (hook, img) => {
+    if (hook && hook.refs && hook.refs.length) {
+      const live = hook.refs[hook.refs.length - 1].current;
+      if (isModalZoomState(live)) return live;
+    }
+    if (hook && isModalZoomState(hook.state)) return hook.state;
+    return parseModalTransform(img);
+  };
+
+  const applyModalZoomState = (hook, nextState) => {
+    if (!hook || !nextState) return;
+    if (hook.refs && hook.refs.length) {
+      for (let i = 0; i < hook.refs.length; i++) {
+        hook.refs[i].current = nextState;
+      }
+    }
+    hook.dispatch(nextState);
+  };
+
+  const clampModalPanAxis = (panVal, scaledDim, centerCoord, boundMin, boundMax) => {
+    const viewSpan = boundMax - boundMin;
+    if (!Number.isFinite(scaledDim) || !Number.isFinite(viewSpan) || scaledDim <= 0 || viewSpan <= 0) {
+      return panVal === 0 ? 0 : panVal;
+    }
+    const margin = Math.min(64, scaledDim / 2, viewSpan / 2);
+    const half = scaledDim / 2;
+    return Math.min(boundMax - margin - centerCoord + half, Math.max(boundMin + margin - centerCoord - half, panVal)) || 0;
+  };
+
+  const computeV242ModalGeom = (img, prev) => {
+    const rect = img.getBoundingClientRect();
+    const stage = img.closest && img.closest('[data-testid="media-modal-stage"]');
+    const stageRect = stage ? stage.getBoundingClientRect() : null;
+    let liveZoom = Math.max(0.1, Number(prev.zoom) || 1);
+    let livePanX = liveZoom > 1 && prev.pan ? Number(prev.pan.x) || 0 : 0;
+    let livePanY = liveZoom > 1 && prev.pan ? Number(prev.pan.y) || 0 : 0;
+    if (prev.animated && typeof DOMMatrixReadOnly === "function") {
+      try {
+        const tf = getComputedStyle(img).transform;
+        if (tf && tf !== "none") {
+          const mat = new DOMMatrixReadOnly(tf);
+          if (Number.isFinite(mat.a) && mat.a > 0 && Number.isFinite(mat.e) && Number.isFinite(mat.f)) {
+            liveZoom = mat.a;
+            livePanX = mat.e;
+            livePanY = mat.f;
+          }
+        }
+      } catch {}
+    }
+    const baseW = rect.width > 0 ? rect.width / liveZoom : 0;
+    const baseH = rect.height > 0 ? rect.height / liveZoom : 0;
+    const cx = rect.left + rect.width / 2 - livePanX;
+    const cy = rect.top + rect.height / 2 - livePanY;
+    return { rect, stageRect, baseW, baseH, cx, cy, liveZoom, livePanX, livePanY };
+  };
+
+  const computeV242NextState = (img, prev, r2, clientX, clientY, animated) => {
+    const g = computeV242ModalGeom(img, prev);
+    const r1 = prev.animated ? g.liveZoom : Math.max(0.1, Number(prev.zoom) || 1);
+    const tx1 = prev.animated ? g.livePanX : r1 > 1 && prev.pan ? Number(prev.pan.x) || 0 : 0;
+    const ty1 = prev.animated ? g.livePanY : r1 > 1 && prev.pan ? Number(prev.pan.y) || 0 : 0;
+    if (r2 <= 1) {
+      return { zoom: r2, pan: { x: 0, y: 0 }, animated: !!animated };
+    }
+    const ratio = r2 / r1;
+    const offX = clientX - g.cx;
+    const offY = clientY - g.cy;
+    let nx = offX - (offX - tx1) * ratio || 0;
+    let ny = offY - (offY - ty1) * ratio || 0;
+    if (g.stageRect && g.baseW > 0 && g.baseH > 0) {
+      nx = clampModalPanAxis(nx, g.baseW * r2, g.cx, g.stageRect.left, g.stageRect.right);
+      ny = clampModalPanAxis(ny, g.baseH * r2, g.cy, g.stageRect.top, g.stageRect.bottom);
+    }
+    return { zoom: r2, pan: { x: nx, y: ny }, animated: !!animated };
   };
 
   const parseModalTransform = (img) => {
@@ -5731,6 +5806,24 @@
   const stepModalImageZoom = (img, clientX, clientY) => {
     if (!img || !img.isConnected) return;
     const hook = findMediaModalZoomHook(img);
+    if (hook && hook.isV242) {
+      const prev = readModalLiveState(hook, img);
+      const g = computeV242ModalGeom(img, prev);
+      const r1 = Math.max(0.1, Number(prev.zoom) || 1);
+      const natRatioW = img.naturalWidth > 0 && g.baseW > 0 ? img.naturalWidth / g.baseW : 0;
+      const natRatioH = img.naturalHeight > 0 && g.baseH > 0 ? img.naturalHeight / g.baseH : 0;
+      const natRatio = Math.max(natRatioW, natRatioH, 2);
+      let r2 = 1;
+      if (r1 < 1.85) {
+        r2 = 2;
+      } else if (natRatio > 2.35 && r1 < Math.min(4, natRatio) - 0.25) {
+        r2 = Math.min(4, Math.max(3, Math.round(natRatio * 2) / 2));
+      } else {
+        r2 = 1;
+      }
+      applyModalZoomState(hook, computeV242NextState(img, prev, r2, clientX, clientY, true));
+      return;
+    }
     const rect = img.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -5833,12 +5926,29 @@
     if (!stage) return;
     const img = stage.querySelector('[data-testid="media-modal-image"]');
     if (!img) return;
+    const hook = findMediaModalZoomHook(img);
+    if (hook && hook.isV242) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+      if (Math.abs(ev.deltaX) > 0) return;
+      const prev = readModalLiveState(hook, img);
+      const r1 = Math.max(0.1, Number(prev.zoom) || 1);
+      if (r1 > 1 && ev.deltaMode === 0 && (!Number.isInteger(ev.deltaY) || Math.abs(ev.deltaY) < 48)) return;
+      const rawDelta = ev.deltaMode === 1 ? ev.deltaY * 32 : ev.deltaMode === 2 ? ev.deltaY * 320 : ev.deltaY;
+      if (!rawDelta) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const clamped = Math.max(-64, Math.min(64, rawDelta));
+      let r2 = Math.min(6, Math.max(0.5, r1 * Math.exp(-clamped * 0.0045)));
+      if (((r1 > 1 && r2 < 1) || (r1 < 1 && r2 > 1)) && Math.abs(r2 - 1) < 0.03) r2 = 1;
+      if (Math.abs(r2 - r1) < 1e-4) return;
+      applyModalZoomState(hook, computeV242NextState(img, prev, r2, ev.clientX, ev.clientY, false));
+      return;
+    }
     ev.preventDefault();
     ev.stopImmediatePropagation();
     const rawDelta = ev.deltaMode === 1 ? ev.deltaY * 32 : ev.deltaMode === 2 ? ev.deltaY * 320 : ev.deltaY;
     if (!rawDelta) return;
     const clamped = Math.max(-64, Math.min(64, rawDelta));
-    const hook = findMediaModalZoomHook(img);
     if (hook) {
       const rect = img.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;

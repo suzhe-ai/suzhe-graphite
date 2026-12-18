@@ -9,8 +9,8 @@
 <p align="center">
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
-  <img alt="Google Antigravity 2.34–2.41+" src="https://img.shields.io/badge/Antigravity-2.34--2.41%2B-1d1d1f">
-  <img alt="Version 1.7.10" src="https://img.shields.io/badge/version-1.7.10-6e6e73">
+  <img alt="Google Antigravity 2.34–2.42+" src="https://img.shields.io/badge/Antigravity-2.34--2.42%2B-1d1d1f">
+  <img alt="Version 1.7.11" src="https://img.shields.io/badge/version-1.7.11-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -48,25 +48,25 @@
 
 ## 一眼看懂：关键实测指标
 
-运行时指标采集自 Windows 11（`1920×1080` / 96 DPI / 1× 缩放，Antigravity 2.41.2，240Hz 显示器）；静态计数每次推送由 `node scripts/lint.mjs` 自动核验：
+运行时指标采集自 Windows 11（`1920×1080` / 96 DPI / 1× 缩放，Antigravity 2.42.0，240Hz 显示器）；静态计数每次推送由 `node scripts/lint.mjs` 自动核验：
 
 | 维度 | 实测结果 | 说明 |
 |---|---|---|
 | **顶栏高度与对齐** | **单行 `44px` · `cy = 22.0px`** | 平台自适应（`data-cd-os` / `data-cd-win-controls`）：Win/Linux 统一 5 轨折叠原生菜单行（全部 15 个控件 `±0.0px`）；macOS 保留原生红绿灯安全区与画布底色 |
 | **Windows ClearType 覆盖** | **`76.3% – 91.4%` 全五区命中** | 输入框从 `14.1%` 提升至 `90.6%`（占位符 `91.4%`、输入文字 `80.5%`、模型栏 `87.4%–91.8%`） |
-| **静态 CSS 硬门禁** | **`0` `:has()` · `0` `blur()` · `0` `.5px` 字号** | `9,904` 行（`375.4 KB`，拆自 `src/css/` 9 个模块），零 `font-weight: 450`，启动后 `0` 条未展开 `:is()` 规则 |
-| **DOM 节点插入延迟** | **全 7 区 `0.0 – 0.6 ms`** | `body 0.0ms`、`sidebar 0.1ms`、`mainContent 0.1ms`、`conversation 0.1ms`、`turnList 0.3ms`、`markdown 0.4ms`、`composer 0.6ms`（远低于 `4ms` 预算） |
+| **静态 CSS 硬门禁** | **`0` `:has()` · `0` `blur()` · `0` `.5px` 字号** | `10,088` 行（`381.8 KB`，拆自 `src/css/` 9 个模块），零 `font-weight: 450`，启动后 `0` 条未展开 `:is()` 规则 |
+| **DOM 节点插入延迟** | **全 7 区 `0.0 – 0.3 ms`** | `body 0.0ms`、`sidebar 0.1ms`、`mainContent 0.0ms`、`conversation 0.1ms`、`turnList 0.2ms`、`markdown 0.2ms`、`composer 0.2ms`（远低于 `4ms` 预算） |
 | **状态与扫光流畅度** | **`0%` 静止帧 · 扫光 CPU `-94%`** | 纯 GPU `-webkit-mask-clip: text` + `translate3d` 扫光（240Hz 下 `~190ms → ~11ms` / `2.5s`）+ 纯 CSS 合成层微动效 + 240Hz 右锚点气泡入场 |
-| **运行时调度开销** | **`1` Observer + `1` 定时任务** | `11,418` 行（`675.4 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`（含 `__cdPatchGen` 代际防重互斥），切后台自动暂停 |
+| **运行时调度开销** | **`1` Observer + `1` 定时任务** | `11,539` 行（`681.4 KB`，拆自 `src/js/` 10 个模块），**7 个子系统**统一挂在单总线 `_bus`（含 `__cdPatchGen` 代际防重互斥），切后台自动暂停 |
 | **自有 UI 多语言覆盖** | **5 语种 · 每语种 `62` 键** | 自动跟随 `en` / `zh-CN` / `zh-TW` / `ja` / `ko`（用量与模型额度栏、`/compact` 压缩回执、未读分隔线、`.txt` 文档卡、状态占位、Tooltip 抑制、设置净化），CI 自动校验零漏翻 |
-| **自动化质量保障** | **55 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、35 项主题不变量与 20 项裸机安装/热注入/离线升级回归测试在 `ubuntu-latest`、`macos-15-intel`、`windows-latest`（Node 22）并行验证 |
-| **无源码注入透明计数** | **`4,041` `!important` · `8` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `1,773` 处 3 级 / `643` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `8` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
+| **自动化质量保障** | **56 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性）、36 项主题不变量与 20 项裸机安装/热注入/离线升级回归测试在 `ubuntu-latest`、`macos-15-intel`、`windows-latest`（Node 22）并行验证 |
+| **无源码注入透明计数** | **`4,135` `!important` · `8` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `1,805` 处 3 级 / `643` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `8` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
 
 ## 为什么选择 suzhe-graphite？
 
 常见桌面端皮肤往往只改背景色与圆角，容易带来字体发糊、样式重算飙升或滚动异常。`suzhe-graphite` 聚焦日常高频使用中的 **8 个具体工程问题**：
 
-| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.7.10` |
+| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.7.11` |
 |---|---|---|
 | **顶部“双额头”与 macOS 黑条** | 菜单行 + 标题栏叠两层；粗暴折叠会导致 macOS 顶部出现黑条 | **平台自适应 `44px` 顶栏**：Win/Linux 统一 5 轨合并为单行拖动区（`cy = 22.0px`，`±0.0px`）并停靠三键；macOS 保留原生安全区、衔接 `var(--cd-surface-0)`，无自定义三键时不留 `104px` 右侧空位 |
 | **离线 / 网络受限时模型图标消失** | 远端 `gstatic.com` 图标失败时 React `onError` 静默卸载 `<img>` 变空白 | **离线几何 SVG 回退**：仅当原生 `<img>` 缺失或 `naturalWidth === 0` 时渲染原创内联四角星（`data:image/svg+xml`），正常加载时零干预 |
@@ -82,7 +82,7 @@
 ### 01 · 视觉系统与深浅双色校准
 
 - **中性石墨深色主调**：画布 `#191919`、侧栏 `#1F1F1F`、无框用户气泡 `#262626`、任务/审批卡 `#202020`、输入舱 `#2C2C2C` + `#C6613F` 陶土发送键、高对比 `#ECECEC` / `#FFFFFF` 正文（`14.88:1 – 17.58:1` WCAG AAA）；层级仅靠不透明实色明度区分，不使用半透明叠层与 `backdrop-filter: blur()`。
-- **暖纸白浅色全组件适配**：全仓内置 `282` 组 `body:not(.dark)` 覆写规则，主画布 `#FAF9F6`，顶栏、侧栏、右侧用量栏、输入框、引用块、语法高亮、告警块与步骤卡片保持一致风格。
+- **暖纸白浅色全组件适配**：全仓内置 `298` 组 `body:not(.dark)` 覆写规则，主画布 `#FAF9F6`，顶栏、侧栏、右侧用量栏、输入框、引用块、语法高亮、告警块与步骤卡片保持一致风格。
 - **组件细节**：关键深色表面 `1px` 顶部内高光；代码块去“框套框”合并为单一表面；引用块微卡片（`#1F1F1F` + `2px` 左侧竖条）；中文斜体转正弱化（`#B8B8B8`）避免黑体机械倾倒；行内组件 `Open in tab` 按钮移入外侧留白槽；设置弹窗隐藏不生效项。
 - **零跳动长消息气泡**：超长用户消息气泡锁定 `max-height: 360px` 内部滚动，点击/失焦零高度跳变，单行稳定 `42px`。
 
@@ -136,7 +136,7 @@
 
 ### 06 · Blink 样式失效优化与 7 大运行时子系统
 
-`theme/custom.js`（`11,418` 行）由 `src/js/` 下 **10 个源码模块**构建而成，将 **7 个子系统**统一挂在 `_bus` 调度总线上（全页仅 **`1` 个根 `MutationObserver`** + **`1` 个后台自动暂停的兜底 `setInterval`**），热重载时通过 `ctx.onCleanup` 完整释放所有监听、包装与 DOM 属性：
+`theme/custom.js`（`11,539` 行）由 `src/js/` 下 **10 个源码模块**构建而成，将 **7 个子系统**统一挂在 `_bus` 调度总线上（全页仅 **`1` 个根 `MutationObserver`** + **`1` 个后台自动暂停的兜底 `setInterval`**），热重载时通过 `ctx.onCleanup` 完整释放所有监听、包装与 DOM 属性：
 
 | 子系统 | 解决的问题 | 机制与实测效果 |
 |---|---|---|
@@ -183,7 +183,7 @@
 
 ## 环境要求
 
-- **Google Antigravity**：`2.34` 或更高版本（已在 `2.41.2` 上完整实测）
+- **Google Antigravity**：`2.34` 或更高版本（已在 `2.42.0` 上完整实测）
 - **Node.js**：`22` 或更高版本（**裸机直装，零第三方补丁依赖、零 `npm install`**）
 
 ## 安装
@@ -322,7 +322,7 @@ Google Antigravity (Electron · React · Tailwind · 零改动 app.asar)
 ```
 
 - **运行时 100% 本地离线**：无任何外发网络请求、无遥测上报、无远端脚本拉取、无第三方字体外链（`googleFonts: false`）；离线模型图标回退同样为纯内联 `data:image/svg+xml` 几何图形（`scripts/update.mjs` 仅在用户主动手动执行时连接 GitHub）。
-- **隐私扫描与 CI 门禁**：每次推送自动在 Linux / macOS / Windows 上运行 `scripts/lint.mjs` 与 55 项 `node:test` 用例，覆盖隐私敏感词扫描、静态性能约束、Markdown 链接、LF 换行及 `src/` 与 `theme/` 逐字节一致性。
+- **隐私扫描与 CI 门禁**：每次推送自动在 Linux / macOS / Windows 上运行 `scripts/lint.mjs` 与 56 项 `node:test` 用例，覆盖隐私敏感词扫描、静态性能约束、Markdown 链接、LF 换行及 `src/` 与 `theme/` 逐字节一致性。
 
 ## 兼容性与微调说明
 
@@ -362,7 +362,7 @@ suzhe-graphite/
 │   └── uninstall.mjs            基于 manifest.json 的字节级无损还原与实时卸载
 ├── tests/
 │   ├── installer.test.mjs       20 项 node:test 自动化测试（含独立守护进程与离线 Mock 更新器）
-│   └── theme-invariants.test.mjs 35 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测
+│   └── theme-invariants.test.mjs 36 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测
 ├── tools/perf/
 │   └── bench.mjs                CDP 性能预算与失效规则检查工具
 ├── docs/

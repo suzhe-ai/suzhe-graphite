@@ -4,6 +4,21 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.11] - 2026-12-17
+
+全面完成 **Google Antigravity `v2.42.0` 适配**：重构全屏图片灯箱（`media-modal`）缩放桥接以同步 `v2.42.0` 内部 `useRef` 镜像与屏幕像素锚点算法并原生放行触控板捏合缩放与放大态双指平移，修复新版**分区设置弹窗**（`Preferences` / `Agent` / `System`）账号项被挤压与季节开关缺席时外观净化早退问题，并统一对话内**交互式自动化卡片、侧栏图片预览工具条、语音报错浮层与多文件上传审批列表**的深浅哑光质感。
+
+### 修复
+- **Antigravity `v2.42.0` 全屏灯箱 `useRef` 失步、屏幕像素锚点计算与触控板手势共存（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 升级 `findMediaModalZoomHook` 自动识别 `v2.42.0` 状态结构（`typeof ms.animated === "boolean"`）并捕获同 Fiber 的 `useRef` 镜像（`applyModalZoomState` / `readModalLiveState`），彻底解决单击或滚轮放大后左键拖拽平移、双击复位与键盘缩放失效的问题（同时向下兼容 `v2.41.x`）。
+  - 对齐 `v2.42.0` 屏幕像素锚点数学（`computeV242NextState`）与视口边界裁切（`clampModalPanAxis`），实测单击放大锚点偏移 **`0.0px`**；升级 `onModalWheelCapture` 在 `v2.42.0` 下直接放行 `ctrlKey`/`metaKey` 触控板捏合缩放与放大态双指平移（`deltaX !== 0` 或细腻触控板滚动），同时保留桌面鼠标免 `Ctrl` 滚轮缩放与多级单击二次放大。
+- **新版分区设置弹窗账号项压扁、深浅侧栏层级与外观净化兜底（`src/js/10-graphite-core.js`、`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`）**：
+  - 将 `[data-testid="settings-nav-item-Account"]` 移出固定 `32px` 导航高度约束（改为 `min-height: 44px; height: auto`，完整显示头像与两行邮箱），其余导航项切为 `0ms` 瞬时悬停，并补齐深浅双色下的分区 `h2` 标题与侧栏配色；加固 `tagSettingsRows` 在 `v2.42.0` 未挂载季节特效开关行时仍精准隐藏「外观」页无效字体/对比度/预览项，绝不误伤「通用 / 语音 / 权限」。
+
+### 变更
+- **`v2.42.0` 新增组件深浅双色哑光统一与去离屏遮罩（`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`tests/theme-invariants.test.mjs`）**：
+  - 统一对话内交互式自动化卡片 `[data-testid="chat-automation-card"]`（含单色 `[data-testid="chat-automation-card-enable"]` 按钮）、`[data-testid="remote-automation-chat-card"]`、侧栏图片预览工具条 `[data-testid="media-viewport-toolbar"]` 及语音报错浮层 `[data-testid="voice-error-tip"]` 的深色（`#191919`/`#202020`/`#242424`）与暖纸浅色（`#FAF9F6`/`#FFFFFF`）哑光外观（零毛玻璃），并清除多文件上传审批列表 `ul[data-scroll-overflow]` 的离屏 `mask-image`。自动化回归测试扩充至 **56** 项全绿。
+
 ## [1.7.10] - 2026-12-17
 
 全面完成 **Google Antigravity `v2.41.1` / `v2.41.2` 顶部 5 轨单轴 `44px` 对齐适配**（全部 15 个窗口与工具栏控件严格居中于 `cy = 22.0px`，误差 `0.0px`，并保留长选项悬停卡片滚动能力），将**思考状态流光升级为纯 GPU 合成器架构**（`-webkit-mask-clip: text` + `translate3d`，240Hz 下扫光边际主线程样式重算开销直降 **94%** 且零新增观察器），并按 `v1.7.10` 实装形态**全面翻新首页对比图（`docs/compare.png`）、纯黑旗舰横幅（`docs/banner.png`）及双语文档与实测指标**。

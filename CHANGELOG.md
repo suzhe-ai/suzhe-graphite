@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.11] - 2026-12-17
+
+Delivers full **Google Antigravity `v2.42.0` compatibility**: updates the `media-modal` image lightbox bridge to synchronize with `v2.42.0`'s internal `useRef` zoom mirror (`NH`/`DAb` screen-pixel pan math) while passing through native trackpad pinch-to-zoom and zoomed two-finger panning cleanly, refines the **new partitioned Settings modal** (`Preferences` / `Agent` / `System`, un-squishing `Account` and hardening Appearance row pruning), and unifies Graphite Dark & Warm-Paper Light surfaces across `v2.42.0`'s **interactive chat automation cards, side-panel media preview toolbar, voice dictation error tip, and multi-file upload approval list**.
+
+### Fixed
+- **Antigravity `v2.42.0` `media-modal` lightbox ref desync, screen-pixel pan math, and native trackpad gesture coexistence (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Updated `findMediaModalZoomHook` to detect `v2.42.0` zoom state (`typeof ms.animated === "boolean"`) and capture sibling `useRef` state mirrors (`applyModalZoomState` / `readModalLiveState`), fixing broken drag-to-pan, double-click reset, and keyboard zoom after click or mouse-wheel magnification while staying backwards-compatible with `v2.41.x`.
+  - Implemented `v2.42.0`'s screen-pixel focal-point math (`computeV242NextState`) and viewport clamping (`clampModalPanAxis`) for `0.0px` click-anchor drift, and updated `onModalWheelCapture` to pass through `ctrlKey`/`metaKey` trackpad pinch-to-zoom and zoomed two-finger panning (`deltaX !== 0` or fine trackpad scroll) directly to `v2.42.0` while preserving modifier-free desktop mouse-wheel zoom and multi-stage single-click zoom.
+- **Partitioned `v2.42.0` Settings modal layout, `Account` item height, and Appearance row pruning (`src/js/10-graphite-core.js`, `src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`)**:
+  - Excluded `[data-testid="settings-nav-item-Account"]` from the `32px` nav-item height lock (`min-height: 44px; height: auto`), switched nav items to `0ms` transitions, styled the new `Preferences` / `Agent` / `System` sidebar `h2` headers in both Dark and Warm-Paper Light themes, and added an active-Appearance fallback in `tagSettingsRows` so non-effective font/contrast/preview rows still hide cleanly even when the seasonal-touches anchor is absent (without touching `General`, `Voice`, or `Permissions`).
+
+### Changed
+- **Graphite Dark & Light surface unification for `v2.42.0` components (`src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `tests/theme-invariants.test.mjs`)**:
+  - Styled `[data-testid="chat-automation-card"]` (with monochrome `[data-testid="chat-automation-card-enable"]` CTA), `[data-testid="remote-automation-chat-card"]`, `[data-testid="media-viewport-toolbar"]`, and `[data-testid="voice-error-tip"]` with opaque matte Dark (`#191919`/`#202020`/`#242424`) and Warm-Paper Light (`#FAF9F6`/`#FFFFFF`) surfaces and zero backdrop blur; stripped offscreen `mask-image` from scrollable `ul[data-scroll-overflow]` multi-file upload approval lists. Expanded automated test coverage to **56** `node:test` cases.
+
 ## [1.7.10] - 2026-12-17
 
 Delivers full **Google Antigravity `v2.41.1` / `v2.41.2` shell alignment** (locking all 5 top-bar tracks and 15 window/toolbar controls onto a single `44px` axis at `cy = 22.0px` with `0.0px` variance while preserving scrollable long-option hover cards), upgrades **thinking-status text shimmer to a pure GPU compositor architecture** (`-webkit-mask-clip: text` + `translate3d`, cutting marginal shimmer main-thread cost by **94%** at 240Hz with zero extra observers), and **refreshes the flagship README showcase (`docs/compare.png`, `docs/banner.png`) and engineering docs** to match `v1.7.10`.

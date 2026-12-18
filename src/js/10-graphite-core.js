@@ -238,27 +238,38 @@
       const row = slot.closest(".justify-between");
       if (row && !row.hasAttribute("data-cd-hide")) row.setAttribute("data-cd-hide", "");
     });
-    const anchor = modal.querySelector('[data-testid^="seasonal-touches-setting"]');
-    const card = anchor && anchor.closest(".agy-card");
-    if (!card) return;
-    const rows = [];
-    card.querySelectorAll(".justify-between span.min-w-0").forEach((label) => {
-      if (!HIDDEN_SETTING_LABELS.has(label.textContent.trim())) return;
-      const row = label.closest(".justify-between");
-      if (row) rows.push(row);
-    });
-    card.querySelectorAll("[data-ag-native-theme-slot]").forEach((slot) => {
-      const row = slot.closest(".justify-between");
-      if (row) rows.push(row);
-    });
-    for (const row of rows) {
-      if (!row.hasAttribute("data-cd-hide")) row.setAttribute("data-cd-hide", "");
-      let parent = row.parentElement;
-      while (parent && parent !== card) {
-        const visible = [...parent.children].some((child) => !child.hasAttribute("data-cd-hide"));
-        if (visible) break;
-        parent.setAttribute("data-cd-hide", "");
-        parent = parent.parentElement;
+    const anchor = modal.querySelector('[data-testid^="seasonal-touches-setting"], #appearance-seasonal-touches');
+    const isAppearanceActive =
+      !!anchor ||
+      !!modal.querySelector('[data-testid="settings-nav-item-Appearance"].bg-sidebar-secondary') ||
+      !!modal.querySelector('[data-testid^="theme-code-preview"]');
+    if (!isAppearanceActive) return;
+    const anchorCard = anchor && anchor.closest(".agy-card");
+    const scroller = modal.querySelector('[data-testid="settings-main-scroller"]');
+    const scope = anchorCard || scroller;
+    if (!scope) return;
+    const cards = anchorCard ? [anchorCard] : [...scope.querySelectorAll(".agy-card")];
+    if (!cards.length && scope) cards.push(scope);
+    for (const card of cards) {
+      const rows = [];
+      card.querySelectorAll(".justify-between span.min-w-0").forEach((label) => {
+        if (!HIDDEN_SETTING_LABELS.has(label.textContent.trim())) return;
+        const row = label.closest(".justify-between");
+        if (row) rows.push(row);
+      });
+      card.querySelectorAll("[data-ag-native-theme-slot]").forEach((slot) => {
+        const row = slot.closest(".justify-between");
+        if (row) rows.push(row);
+      });
+      for (const row of rows) {
+        if (!row.hasAttribute("data-cd-hide")) row.setAttribute("data-cd-hide", "");
+        let parent = row.parentElement;
+        while (parent && parent !== card) {
+          const visible = [...parent.children].some((child) => !child.hasAttribute("data-cd-hide"));
+          if (visible) break;
+          parent.setAttribute("data-cd-hide", "");
+          parent = parent.parentElement;
+        }
       }
     }
   };

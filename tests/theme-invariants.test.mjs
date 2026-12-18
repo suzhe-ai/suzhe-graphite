@@ -815,6 +815,27 @@ test("Antigravity 2.41.1/2.41.2 44px single-axis titlebar zero-padding-top align
   assert.match(css, /\[data-hover-card-popup\]\.overflow-y-auto\s*\{[^}]*overflow-y:\s*auto\s*!important;/);
 });
 
+test("Antigravity 2.42.0 media-modal ref sync & pinch passthrough, partitioned settings, and new card surfaces", () => {
+  assert.match(js, /isV242:\s*typeof ms\.animated === "boolean"/);
+  assert.match(js, /applyModalZoomState/);
+  assert.match(js, /computeV242NextState/);
+  assert.match(js, /clampModalPanAxis/);
+  assert.match(js, /if \(ev\.ctrlKey \|\| ev\.metaKey \|\| ev\.altKey \|\| ev\.shiftKey\) return;/);
+  assert.match(js, /if \(Math\.abs\(ev\.deltaX\) > 0\) return;/);
+  assert.match(js, /settings-nav-item-Appearance"\)\.bg-sidebar-secondary|\[data-testid="settings-nav-item-Appearance"\]\.bg-sidebar-secondary/);
+  assert.match(css, /\[data-testid\^="settings-nav-item"\]:not\(\[data-testid="settings-nav-item-Account"\]\)\s*\{[^}]*height:\s*32px\s*!important;/);
+  assert.match(css, /\[data-testid="settings-nav-item-Account"\]\s*\{[^}]*min-height:\s*44px\s*!important;/);
+  assert.match(css, /body\.dark \.settings-modal-container \[data-testid="settings-sidebar"\] h2\s*\{/);
+  assert.match(css, /body:not\(\.dark\) \.settings-modal-container \[data-testid="settings-sidebar"\] h2\s*\{/);
+  assert.match(css, /body\.dark \[data-testid="chat-automation-card"\]/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="chat-automation-card"\]/);
+  assert.match(css, /body\.dark \[data-testid="media-viewport-toolbar"\]/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="media-viewport-toolbar"\]/);
+  assert.match(css, /body\.dark \[data-testid="voice-error-tip"\]/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="voice-error-tip"\]/);
+  assert.match(css, /ul\[data-scroll-overflow\]\s*\{[^}]*mask-image:\s*none\s*!important;/);
+});
+
 
 
 
