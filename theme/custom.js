@@ -1933,6 +1933,8 @@
   let _hostQuotaFn = null;
   let _localQuotaGroups = null;
   let _localQuotaAt = 0;
+  let _lastQueriesRef = null;
+  let _lastStoreQuotaAt = 0;
   let _quotaInFlight = false;
   let _quotaSig = "";
 
@@ -1942,16 +1944,15 @@
       const queries = store.getState()?.modelQuotaApi?.queries;
       if (!queries || typeof queries !== "object") return null;
       let best = null;
-      let bestAt = -1;
-      const entries = queries.all ? [queries.all, ...Object.values(queries)] : Object.values(queries);
+      let bestAt = 0;
+      const entries = Object.values(queries);
       for (let i = 0; i < entries.length; i++) {
         const q = entries[i];
-        if (q && Array.isArray(q.data?.groups) && q.data.groups.length) {
-          const at = Number(q.fulfilledTimeStamp) || 0;
-          if (at >= bestAt) {
-            best = q.data.groups;
-            bestAt = at;
-          }
+        if (!q || q.data?.readFailed || !Array.isArray(q.data?.groups) || !q.data.groups.length) continue;
+        const at = Number(q.fulfilledTimeStamp) || 0;
+        if (at > bestAt || (!best && at === 0)) {
+          best = q.data.groups;
+          bestAt = at;
         }
       }
       return best ? { groups: best, at: bestAt } : null;
@@ -1963,13 +1964,23 @@
   const subscribeHostStore = (store) => {
     if (!store || _hostStoreUnsub || typeof store.subscribe !== "function") return;
     try {
+      _lastQueriesRef = store.getState()?.modelQuotaApi?.queries || null;
       _hostStoreUnsub = store.subscribe(() => {
+        let queries = null;
+        try {
+          queries = store.getState()?.modelQuotaApi?.queries || null;
+        } catch {
+          return;
+        }
+        if (!queries || queries === _lastQueriesRef) return;
+        _lastQueriesRef = queries;
         const entry = readStoreQuotaEntry(store);
-        if (!entry) return;
+        if (!entry || entry.at <= 0 || entry.at <= _localQuotaAt || entry.at <= _lastStoreQuotaAt) return;
+        _lastStoreQuotaAt = entry.at;
+        _localQuotaGroups = entry.groups;
+        _localQuotaAt = entry.at;
         const nextSig = computeQuotaSig(entry.groups);
         if (nextSig && nextSig !== _quotaSig) {
-          _localQuotaGroups = entry.groups;
-          _localQuotaAt = entry.at || Date.now();
           _quotaSig = nextSig;
           kick();
         }
@@ -2018,8 +2029,11 @@
         const bs = (g.buckets || [])
           .map((b) => {
             const frac = b.remaining && b.remaining.case === "remainingFraction" ? Number(b.remaining.value || 0).toFixed(3) : "na";
-            const sec = b.resetTime && b.resetTime.seconds != null ? String(b.resetTime.seconds) : "";
-            return `${b.bucketId || b.window || ""}:${frac}:${b.disabled ? 1 : 0}:${sec}`;
+            const resetMin =
+              b.resetTime && b.resetTime.seconds != null && Number.isFinite(Number(b.resetTime.seconds))
+                ? String(Math.floor(Number(b.resetTime.seconds) / 60))
+                : "";
+            return `${b.bucketId || b.window || ""}:${frac}:${b.disabled ? 1 : 0}:${resetMin}`;
           })
           .join(",");
         return `${g.displayName || ""}[${bs}]`;
@@ -2035,9 +2049,10 @@
     }
     ensureHostBridges();
     const storeEntry = readStoreQuotaEntry(_hostStore);
-    if (storeEntry && storeEntry.at >= _localQuotaAt) {
+    if (storeEntry && ((storeEntry.at > 0 && storeEntry.at > _localQuotaAt) || !_localQuotaGroups)) {
       _localQuotaGroups = storeEntry.groups;
-      _localQuotaAt = storeEntry.at || Date.now();
+      if (storeEntry.at > _localQuotaAt) _localQuotaAt = storeEntry.at;
+      if (storeEntry.at > _lastStoreQuotaAt) _lastStoreQuotaAt = storeEntry.at;
       _quotaSig = computeQuotaSig(_localQuotaGroups);
     }
     const now = Date.now();
@@ -2308,7 +2323,9 @@
     document.querySelectorAll(`.cd-rail [data-cd-sec="${key}"]`).forEach((sec) => {
       if (collapsed[key]) sec.setAttribute("data-collapsed", "");
       else sec.removeAttribute("data-collapsed");
+      delete sec._cdPartHtml;
     });
+    for (const [, state] of rails) state.html = "";
   };
 
   const resizeObserver = new ResizeObserver((entries) => {
@@ -2368,6 +2385,82 @@
     return m ? parseInt(m[1], 10) : NaN;
   };
 
+  const railScratchTpl = document.createElement("template");
+  const railChildKey = (el) => {
+    if (!el || el.nodeType !== 1) return "";
+    const sec = el.getAttribute("data-cd-sec");
+    return sec ? "sec:" + sec : "cls:" + (el.className || el.tagName);
+  };
+  const morphRailElement = (live, next) => {
+    if (live.tagName !== next.tagName) {
+      live.replaceWith(next.cloneNode(true));
+      return;
+    }
+    const prevAttrs = live.attributes;
+    for (let i = prevAttrs.length - 1; i >= 0; i--) {
+      const name = prevAttrs[i].name;
+      if (!next.hasAttribute(name)) live.removeAttribute(name);
+    }
+    const nextAttrs = next.attributes;
+    for (let i = 0; i < nextAttrs.length; i++) {
+      const a = nextAttrs[i];
+      if (live.getAttribute(a.name) !== a.value) live.setAttribute(a.name, a.value);
+    }
+    const lNodes = live.childNodes;
+    const nNodes = next.childNodes;
+    if (lNodes.length !== nNodes.length) {
+      live.replaceChildren(...Array.from(nNodes, (n) => n.cloneNode(true)));
+      return;
+    }
+    for (let i = 0; i < nNodes.length; i++) {
+      const ln = lNodes[i];
+      const nn = nNodes[i];
+      if (ln.nodeType !== nn.nodeType) {
+        live.replaceChild(nn.cloneNode(true), ln);
+      } else if (ln.nodeType === 3) {
+        if (ln.nodeValue !== nn.nodeValue) ln.nodeValue = nn.nodeValue;
+      } else if (ln.nodeType === 1) {
+        if (ln.tagName !== nn.tagName) live.replaceChild(nn.cloneNode(true), ln);
+        else morphRailElement(ln, nn);
+      }
+    }
+  };
+  const patchRailInner = (inner, html) => {
+    if (!inner.firstElementChild) {
+      inner.innerHTML = html;
+      Array.from(inner.children).forEach((el) => {
+        el._cdPartHtml = el.outerHTML;
+      });
+      return;
+    }
+    railScratchTpl.innerHTML = html;
+    const nextKids = Array.from(railScratchTpl.content.children);
+    const liveKids = Array.from(inner.children);
+    let sameOrder = liveKids.length === nextKids.length;
+    if (sameOrder) {
+      for (let i = 0; i < nextKids.length; i++) {
+        if (railChildKey(liveKids[i]) !== railChildKey(nextKids[i])) {
+          sameOrder = false;
+          break;
+        }
+      }
+    }
+    if (!sameOrder) {
+      inner.replaceChildren(...nextKids);
+      Array.from(inner.children).forEach((el) => {
+        el._cdPartHtml = el.outerHTML;
+      });
+      return;
+    }
+    for (let i = 0; i < nextKids.length; i++) {
+      const nextHtml = nextKids[i].outerHTML;
+      if (liveKids[i]._cdPartHtml !== nextHtml) {
+        morphRailElement(liveKids[i], nextKids[i]);
+        liveKids[i]._cdPartHtml = nextHtml;
+      }
+    }
+  };
+
   const renderRail = (host, state) => {
     if (window.__cdPatchGen && _bus.gen && window.__cdPatchGen !== _bus.gen) {
       state.rail.remove();
@@ -2411,7 +2504,7 @@
     const html = buildHtml({ res, model, live, officialCtxPct: ctxPct, quotaGroups });
     if (html !== state.html) {
       state.html = html;
-      state.inner.innerHTML = html;
+      patchRailInner(state.inner, html);
     }
   };
 
@@ -2500,13 +2593,18 @@
   };
   window.addEventListener("keydown", onRailShortcut, true);
 
-  const toolbarCircleHtml = (pct) => {
+  const toolbarCircleOffset = (pct) => {
     const r = 6;
     const circ = 2 * Math.PI * r;
     const clamped = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
     const visFrac = clamped > 0 ? Math.max(0.06, clamped / 100) : 0;
-    const offset = (circ * (1 - visFrac)).toFixed(2);
-    return `<span class="cd-rail-ring-wrap"><svg class="cd-rail-ring-svg" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="cd-rail-ring-trk" cx="8" cy="8" r="${r}"/><circle class="cd-rail-ring-arc" cx="8" cy="8" r="${r}" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset}"/></svg></span>`;
+    return (circ * (1 - visFrac)).toFixed(2);
+  };
+  const toolbarCircleHtml = (pct) => {
+    const r = 6;
+    const circ = (2 * Math.PI * r).toFixed(2);
+    const offset = toolbarCircleOffset(pct);
+    return `<span class="cd-rail-ring-wrap"><svg class="cd-rail-ring-svg" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle class="cd-rail-ring-trk" cx="8" cy="8" r="${r}"/><circle class="cd-rail-ring-arc" cx="8" cy="8" r="${r}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/></svg></span>`;
   };
   const readActiveCtxPct = (bar) => {
     const pane = (bar && bar.closest && bar.closest('[data-testid="overview-panel-host"]')) || document;
@@ -2537,7 +2635,9 @@
       const pctKey = Number.isFinite(pct) ? String(pct) : "na";
       if (btn.getAttribute("data-cd-ctx-pct") !== pctKey) {
         btn.setAttribute("data-cd-ctx-pct", pctKey);
-        btn.innerHTML = toolbarCircleHtml(pct);
+        const arc = btn.querySelector(".cd-rail-ring-arc");
+        if (arc) arc.setAttribute("stroke-dashoffset", toolbarCircleOffset(pct));
+        else btn.innerHTML = toolbarCircleHtml(pct);
       }
       const tip = Number.isFinite(pct) ? `${T.context} ${pct}% · ${T.toggle}` : T.toggle;
       if (btn.getAttribute("aria-label") !== tip) {

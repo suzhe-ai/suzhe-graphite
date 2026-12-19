@@ -1,4 +1,4 @@
-# 架构说明（v1.7.14）
+# 架构说明（v1.7.15）
 
 ## 运行时分层
 
@@ -93,7 +93,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
    - 全仓库 Markdown 相对链接有效；
    - LF 换行规范（`*.bat` 为 CRLF，配合 `.gitattributes`）；
    - 通用密钥 / 私钥头 / 本机路径隐私扫描。
-3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：61 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 41 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测）。
+3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：62 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 42 项 CSS/JS 设计、动效、纯 GPU 扫光与选择器不变量单测）。
 
 运行时性能约束：
 - 防抖使用 `queueMicrotask`，避免 `requestAnimationFrame` 在后台暂停导致状态位卡死；

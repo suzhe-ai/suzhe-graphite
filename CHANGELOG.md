@@ -5,6 +5,16 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.15] - 2026-12-18
+
+Eliminates **Usage quota bar flickering in the right Usage Rail during active streaming (`Status: Generating`)** by enforcing **strictly monotonic RTK Query `fulfilledTimeStamp` guards with O(1) `queries` reference short-circuiting** and upgrading `.cd-rail-inner` + top-bar ring buttons from full `innerHTML` replacement to **section-cached in-place DOM morphing**.
+
+### Fixed
+- **Right Usage Rail `Usage` quota bar streaming flicker & stale Redux ping-pong (`src/js/20-usage-rail.js`, `tests/theme-invariants.test.mjs`)**:
+  - Fixed a stale-cache ping-pong loop where Redux `store.subscribe` fired on unrelated streaming actions during `Status: Generating` and applied older `modelQuotaApi.queries` entries (`entry.at <= _localQuotaAt`) over fresher direct `retrieveUserQuotaSummary` RPC snapshots, causing `Usage` quota bars to oscillate between stale and live percentages while repeatedly triggering background quota fetches.
+  - Added an O(1) `queries === _lastQueriesRef` reference guard inside `subscribeHostStore` so non-quota Redux dispatches exit in nanoseconds with zero object traversal, enforced strict `fulfilledTimeStamp > _localQuotaAt` monotonicity in both `subscribeHostStore` and `refreshQuotaIfNeeded`, excluded `readFailed` query entries, and bucketed `resetTime.seconds` signatures to minute resolution to ignore `±1s` server clock jitter.
+  - Replaced full-container `state.inner.innerHTML = html` rebuilds with `patchRailInner` / `morphRailElement` section-cached in-place DOM morphing (and in-place `stroke-dashoffset` updates on `.cd-rail-ring-arc`), keeping `<section data-cd-sec="quota">`, `.cd-q-bar > i`, `.cd-stack > span`, and the `1.6s` pulsing `.cd-dot.cd-live` mounted across streaming token ticks with zero DOM tear-down or `:hover` loss. Expanded automated verification to **62** `node:test` cases.
+
 ## [1.7.14] - 2026-12-18
 
 Restores **live Context, Turns/Calls, and Speed telemetry in the right Usage Rail under Antigravity `v2.42.0`** after conversation-switch memory eviction, fixes **Voice Mode / Voice Dictation proxy routing (`language_server` gRPC env inheritance)** and **active red live-pill UI**, preserves **native Windows 11 Taskbar & Start Menu `Antigravity.exe` icons (`electron.app.Antigravity` AUMID)** across shortcut auto-healing, and completes **full Antigravity `v2.42.0` component & RTL adaptation**.

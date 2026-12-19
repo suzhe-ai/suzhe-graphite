@@ -4,6 +4,16 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.15] - 2026-12-18
+
+根治**模型流式生成（`Status: Generating`）期间右侧栏 `Usage` 额度条高频闪烁跳变**：为 Redux `modelQuotaApi` 订阅补齐 **`O(1)` `queries` 引用短路与严格单调 `fulfilledTimeStamp` 时间戳守卫**，并将右侧栏与顶栏圆环按钮从整块 `innerHTML` 重写升级为**按区块缓存的原位 DOM 差量更新**。
+
+### 修复
+- **右侧栏 `Usage` 额度条流式生成期跳闪与旧缓存乒乓互顶（`src/js/20-usage-rail.js`、`tests/theme-invariants.test.mjs`）**：
+  - 修复长时间生成会话中，流式输出派发任意 Redux action 触发 `store.subscribe` 时，未拦截旧时间戳的 `modelQuotaApi.queries` 缓存（`entry.at <= _localQuotaAt`）反向覆盖了实时 `retrieveUserQuotaSummary` RPC 新额度、进而再次触发 RPC 拉回导致的毫秒级来回跳闪问题。
+  - 在 `subscribeHostStore` 首行加入 `queries === _lastQueriesRef` `O(1)` 引用短路（无关流式 action 零遍历瞬时跳过），在订阅与 `refreshQuotaIfNeeded` 双路径强制要求 `fulfilledTimeStamp > _localQuotaAt` 单调递增并过滤 `readFailed` 项，同时将 `resetTime` 签名按分钟取整以消除服务端 `±1s` 时钟抖动。
+  - 将 `.cd-rail-inner` 由整块 `innerHTML` 全量重建升级为 `patchRailInner` / `morphRailElement` 按区块缓存 + 原位节点差量更新（顶栏 `.cd-rail-ring-arc` 同步改为原位更新 `stroke-dashoffset`）：未变更的 `Usage` 额度区块在流式吐字期间 `0` 次 DOM 写入，所有进度条节点与 `1.6s` 呼吸状态圆点 `.cd-dot.cd-live` 常驻不卸载、悬停态零丢失。自动化回归测试扩充至 **62** 项全绿。
+
 ## [1.7.14] - 2026-12-18
 
 修复 **Antigravity `v2.42.0` 切换会话内存回收后右侧栏 `Context`、`轮次 / 调用` 与 `输出速度` 消失的问题**，打通**语音对话与语音听写子进程（`language_server` gRPC）代理环境变量透传**及录音态红底胶囊样式，确保 **Windows 11 任务栏与开始菜单始终保持原生 `Antigravity.exe` 图标与 `electron.app.Antigravity` 应用标识**，并完成 **`v2.42.0` 新增组件与 RTL 提问卡全量深浅双色适配**。

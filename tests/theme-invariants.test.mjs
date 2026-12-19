@@ -920,6 +920,17 @@ test("v2.42.0 live-first Fiber context provider resolution, zero cd-ctx-undefine
   assert.match(css, /body:not\(\.dark\) \[data-testid="settings-account-refresh-button"\]/);
 });
 
+test("monotonic quota store timestamp guard and in-place usage rail DOM patching prevent streaming quota flicker", () => {
+  assert.match(js, /_lastQueriesRef/);
+  assert.match(js, /_lastStoreQuotaAt/);
+  assert.match(js, /entry\.at <= _localQuotaAt/);
+  assert.match(js, /storeEntry\.at > _localQuotaAt/);
+  assert.match(js, /morphRailElement/);
+  assert.match(js, /patchRailInner/);
+  assert.doesNotMatch(js, /state\.inner\.innerHTML = html/);
+});
+
+
 
 
 
