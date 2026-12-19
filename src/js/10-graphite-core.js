@@ -802,6 +802,7 @@
       optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
 
       const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+      if (_bus.warmCascade) _bus.warmCascade(targetCid);
       _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
       if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
 
@@ -830,6 +831,7 @@
       const m = (histLink.getAttribute("href") || "").match(/^\/c\/([0-9a-f-]{36})/i);
       const targetCid = m ? m[1].toLowerCase() : "";
       if (targetCid) {
+        if (_bus.warmCascade) _bus.warmCascade(targetCid);
         _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
         if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
       }
@@ -869,16 +871,47 @@
     }
   };
 
+  let hoverWarmTimer = 0;
+  let lastHoverWarmCid = "";
+  const onSidebarHoverPrewarm = (event) => {
+    const tgt = event && event.target;
+    if (!tgt || !tgt.closest || !_bus.warmCascade) return;
+    let cid = "";
+    const row = tgt.closest('[data-testid="conversation-row-sidebar"]');
+    if (row) {
+      if (row.getAttribute("data-selected") === "true") return;
+      cid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    } else {
+      const link = tgt.closest('[data-testid="conversation-row-history"] a[href^="/c/"]');
+      if (link) {
+        const m = (link.getAttribute("href") || "").match(/^\/c\/([0-9a-f-]{36})/i);
+        if (m) cid = m[1].toLowerCase();
+      }
+    }
+    if (!cid || cid === lastHoverWarmCid) return;
+    lastHoverWarmCid = cid;
+    if (hoverWarmTimer) window.clearTimeout(hoverWarmTimer);
+    hoverWarmTimer = window.setTimeout(() => {
+      hoverWarmTimer = 0;
+      if (!document.hidden && _bus.warmCascade) _bus.warmCascade(cid);
+    }, 40);
+  };
+
   document.addEventListener("pointerdown", onInstantPointerDown, true);
+  document.addEventListener("pointerover", onSidebarHoverPrewarm, { capture: true, passive: true });
   document.addEventListener("click", onSuppressDuplicateInstantClick, true);
 
   onClean(() => {
+    if (hoverWarmTimer) window.clearTimeout(hoverWarmTimer);
+    hoverWarmTimer = 0;
+    lastHoverWarmCid = "";
     if (sbSpinRaf) cancelAnimationFrame(sbSpinRaf);
     sbSpinRaf = 0;
     if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
     sbNudgeTimer = 0;
     clearOptimisticSidebarSel();
     document.removeEventListener("pointerdown", onInstantPointerDown, true);
+    document.removeEventListener("pointerover", onSidebarHoverPrewarm, true);
     document.removeEventListener("click", onSuppressDuplicateInstantClick, true);
     for (const tid of launchTimers) clearTimeout(tid);
     launchTimers.clear();

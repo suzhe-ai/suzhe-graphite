@@ -620,7 +620,7 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /const EMBED_ALIGN_REV = "12";/);
+  assert.match(js, /const EMBED_ALIGN_REV = "13";/);
   assert.doesNotMatch(js, /data-cd-align-rev="\d+"/);
   assert.match(js, /"srcdoc"/);
   assert.match(js, /EMBED_ACTION_TYPE_RE/);
@@ -1022,6 +1022,40 @@ test("instant 0ms warm thread switch, 100ms-gated 120ms opacity cold enter, 280m
   assert.match(js, /syncViewComposerReserve/);
   assert.match(js, /const kickMicrotask =/);
   assert.match(js, /_bus\.railSyncOverview = syncOverviewImmediate/);
+});
+
+test("hover & pinned UEb trajectory pre-warm, cached artifact image aspect-ratio reservation, zero-bounce explained-shift scroll guard, and viewport-scoped settle pins", () => {
+  assert.match(js, /findTrajectoriesPool/);
+  assert.match(js, /warmCascade/);
+  assert.match(js, /MAX_WARM_SUBS/);
+  assert.match(js, /onSidebarHoverPrewarm/);
+  assert.match(js, /imgDimCacheBySrc/);
+  assert.match(js, /applyImgDimFromCache/);
+  assert.match(js, /\[data-overlay-scrollbar-track\]/);
+  assert.match(js, /ev\.deltaY < 0/);
+  assert.match(js, /explainedDomShift/);
+  assert.match(js, /tid === "autoscroll-viewport"\)\s*flags \|= 64/);
+});
+
+test("Turn Wrap-Up primary white chip upgrade guard, localStorage bottom-card room-hold, 1:1 RowLabel status morph, and synchronous approval-card handover", () => {
+  assert.match(js, /data-cd-tw-upgraded/);
+  assert.match(js, /\[data-cd-turn-chip="1"\]\.chip-primary/);
+  assert.match(js, /graphite\.embedHeights\.v1/);
+  assert.match(js, /tailHeightByCid/);
+  assert.match(js, /holdEmbedRoom/);
+  assert.match(js, /syncPendingTailRoomHold/);
+  assert.match(css, /\.cd-turn-tail-slot\[data-cd-room-hold="1"\]/);
+  assert.match(css, /\[data-cd-embed-holding="1"\]:not\(\[data-cd-embed-ready="1"\]\)/);
+  assert.match(css, /@keyframes cd-morph-face-in-a/);
+  assert.match(css, /@keyframes cd-morph-face-out/);
+  assert.match(css, /\.cd-morph-ghost/);
+  assert.match(css, /animation:\s*cd-mark-depart 260ms cubic-bezier\(0\.32, 0\.72, 0, 1\) forwards !important/);
+  assert.match(js, /const DEPART_MS = 260;/);
+  assert.match(js, /lastStatusByCid/);
+  assert.match(js, /triggerStatusMorph/);
+  assert.match(js, /const willHaveLiveDot = !!primaryShimmer \|\| !!waitRow;/);
+  assert.match(js, /_bus\.onApprovalCardMount = onApprovalCardMount;/);
+  assert.match(js, /_bus\.onApprovalCardMount && _bus\.onApprovalCardMount\(node\)/);
 });
 
 

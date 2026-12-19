@@ -4,6 +4,25 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.18] - 2026-12-19
+
+新增**左侧置顶与悬停会话 `UEb` 轨迹预热池**、**零回弹 `explainedDomShift` 滚动锁与持久化底部卡片透明占位**，修复**收尾卡片首选推荐按钮变灰（恢复纯白 `#EFEFEF` / 浅色 `#191919`）**，并将**执行期状态切换（`Working` → `Thinking` → 工具步骤 → 选择卡浮现）1:1 对齐至本地 Claude Desktop `19.39161.1.0` `RowLabel` 与 `closeMark` 物理动效**。
+
+### 新增
+- **左侧置顶与悬停会话 `UEb` 轨迹预热池与图片比例缓存（`src/js/10-graphite-core.js`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 接入 Antigravity 原生 `UEb` 轨迹订阅池（`findTrajectoriesPool`、`warmCascade`、`MAX_WARM_SUBS = 10`），自动预热前 6 条置顶会话与鼠标悬停侧边栏项（`onSidebarHoverPrewarm`），保持内存 `holds: 1`，点击切换首帧直接命中切片、无需重新拉取。
+  - 新增 `imgDimCacheBySrc` / `applyImgDimFromCache`，缓存对话内已加载图片的自然宽高比并在切回时提前占位，消除媒体图异步解码引发的正文跳动。
+
+### 修复
+- **上拉下拉零回弹与带底部卡片会话切换零弹跳（`src/css/00-base-and-settings.css`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 参照 Claude Desktop `pP` 滚动守卫，用 `explainedDomShift` 替代 `onVpScroll` 定型期内的盲目拉回，将向上滚轮脱锁阈值收紧至 `ev.deltaY < 0`，补齐 `[data-overlay-scrollbar-track]` 拖动、中键滚动与 `Shift+Space` 即时脱锁，并将 `settlePinChanged` 严格限定在 `autoscroll-viewport`（`zone & 64`）内，避免非视口变动与 `w6d` 分页收缩误触回弹。
+  - 将 `<agent-embed>` 实测高度与各会话最新尾卡高度（`embedHeightCacheBySig` + `tailHeightByCid`）持久化至 `localStorage["graphite.embedHeights.v1"]`，跨热重载与重启生效；切会话遇到异步 `200px` 加载占位符或未就绪卡片时，在 Frame 0 通过透明容器（`data-cd-room-hold` / `data-cd-embed-holding`）精准预留垂直高度（内层 `iframe` 保持 `height: 0; opacity: 0` 杜绝黑条），并校准首次未缓存收尾卡预估高度（实测 `0px` 误差），切会话期间跳过冗余 `flushViewportAfterCollapse`。
+- **尾卡首选推荐按钮变灰修复（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 修复 `upgradeTurnWrapUp()` 误用 `data-cd-turn-wrapup="1"` 作幂等守卫，导致自带该属性的收尾卡片提前返回、漏打 `data-cd-chip-primary="1"` 并使首项按钮落回深灰底色的问题；改为独立守卫 `data-cd-tw-upgraded="1"`，扩充 `buildEmbedAlignStyle` 主按钮选择器（`.chip-primary` / `.chip-pri` / `.primary` / `[data-primary="1"]` / `[data-cd-chip-primary="1"]` 统一深色 `#EFEFEF`/`#191919`、浅色 `#191919`/`#FFFFFF`），并将 `EMBED_ALIGN_REV` 升至 `"13"`。
+- **1:1 对齐 Claude Desktop 状态切换、圆点退场与选择卡同步交接（`src/css/30-motion-and-indicators.css`、`src/js/60-status-stages.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 复刻 Claude Desktop `19.39161.1.0` `RowLabel`（`jK`/`tC`/`J7`）跨节点交接机制（`lastStatusByCid` + 同步微任务 `triggerStatusMorph`）：当 `Working` → `Thinking` → `Reading...` 等状态动词切换时，旧文案通过 `.cd-morph-ghost` 在 `60ms cubic-bezier(0.2, 0, 0, 1)` 内向上 `-3px` 淡出，新文案 `.cd-shimmer-clone[data-cd-morph-in="1"]` 延迟 `30ms` 后在 `150ms` 内自 `+3px` 顺滑上浮显现；严格忽略 `1s → 2s` 跳秒零误触，并同步落标 `data-cd-active-step="1"` 消除首帧字号/色差跳变。
+  - 修复 `willHaveLiveDot`（`!!primaryShimmer || !!waitRow`）不再因 `turnHasBody` 跳过退场动画，将 `cd-mark-depart` 对齐为原版 `closeMark` 的 `260ms cubic-bezier(0.32, 0.72, 0, 1)` 缩放淡出（`DEPART_MS = 260`），并在 `rootObserver` 中同步接入 `_bus.onApprovalCardMount`，使选择卡挂载当帧（绘制前）即静默收起 `Thinking` 扫光并触发圆点柔和退场。自动化回归测试扩充至 **69** 项全绿。
+
 ## [1.7.17] - 2026-12-19
 
 根治**长回合运行结束收起 `Worked for …` 后正文区大面积空白**，并将**左侧边栏与项目会话切换渲染 1:1 对齐 Claude Desktop `19.39161.1.0`**：`< 100ms` 热切换彻底告别黑屏等待实现首帧 `0ms` 瞬切、`>= 100ms` 冷加载执行 `120ms ease-out` 纯透明度淡入、`280ms` 加载转圈延迟显现、纯 CSS 零帧归零 `48px` 尾垫与 `200px` 占位块、微任务栏位预留同步以及 HiDPI `+8px` 绘制前贴底锁与 `0ms` 人工滚动脱锁。

@@ -167,6 +167,7 @@
       if (cur.hasAttribute("data-ag-plugin-ui") || cur.getAttribute("data-lexical-editor") === "true") return 1;
       const tid = cur.getAttribute("data-testid");
       if (tid === "conversation-list-sidebar") flags |= 2;
+      if (tid === "autoscroll-viewport") flags |= 64;
       if (cur.hasAttribute("data-markdown-root")) flags |= 4;
       const cl = cur.classList;
       if (cl) {
@@ -267,7 +268,7 @@
             });
           }
         } else if (attr === "srcdoc" && tgt && tgt.nodeType === 1 && tgt.tagName === "IFRAME") {
-          settlePinChanged = true;
+          if ((zone & 64) !== 0) settlePinChanged = true;
           if (_bus.evalEmbed) _bus.evalEmbed((tgt.closest && tgt.closest('[data-testid="agent-embed"]')) || tgt.parentElement || tgt);
         } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
           layoutChanged = true;
@@ -287,7 +288,7 @@
       }
       const inMd = (zone & 4) !== 0;
       if (!inMd && tgt && tgt.nodeType === 1) {
-        if (!settlePinChanged && (zone & (8 | 16 | 32)) === 0 && (r.addedNodes.length > 0 || r.removedNodes.length > 0)) {
+        if (!settlePinChanged && (zone & 64) !== 0 && (zone & (8 | 16 | 32)) === 0 && (r.addedNodes.length > 0 || r.removedNodes.length > 0)) {
           settlePinChanged = true;
         }
         if (!settingsChanged && (zone & 8)) settingsChanged = true;
@@ -336,6 +337,15 @@
             }
           }
         }
+        if (_bus.syncPendingTailRoomHold) {
+          if (
+            (node.classList && node.classList.contains("md-block-card") && !node.hasAttribute("data-testid")) ||
+            (node.firstElementChild && node.querySelector('div.md-block-card[style*="height: 200px"]:not([data-testid])'))
+          ) {
+            const phView = node.closest && node.closest('[data-testid="conversation-view"]');
+            if (phView) _bus.syncPendingTailRoomHold(phView);
+          }
+        }
         if (_bus.syncInvalidEmbeds) {
           if (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) {
             _bus.syncInvalidEmbeds(node);
@@ -375,6 +385,9 @@
           tid === "interaction-continue-button"
         ) {
           _bus.tagPortalCards && _bus.tagPortalCards(node);
+          if (tid === "interaction-takeover-card" || tid === "ask-question-option" || tid === "ask-question-header-text") {
+            _bus.onApprovalCardMount && _bus.onApprovalCardMount(node);
+          }
         } else if (
           node.firstElementChild &&
           node.querySelector(
@@ -382,6 +395,9 @@
           )
         ) {
           _bus.tagPortalCards && _bus.tagPortalCards(node);
+          if (node.querySelector('[data-testid="interaction-takeover-card"], [data-testid="ask-question-option"]')) {
+            _bus.onApprovalCardMount && _bus.onApprovalCardMount(node);
+          }
         }
         if (node.tagName === "FIELDSET" && (zone & (8 | 16 | 32)) === 0) {
           statusChanged = true;
