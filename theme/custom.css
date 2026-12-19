@@ -259,6 +259,11 @@ html:is(#cd#cd#cd, *) body [data-testid="overview-panel-host"] {
   transition-timing-function: var(--cd-ease) !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] > .relative.self-stretch {
+  transition: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] {
   transition: none !important;
   scroll-behavior: auto !important;
@@ -286,6 +291,7 @@ html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="age
   box-sizing: border-box !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-response"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-response"][data-cd-has-tail-slot="1"] {
   display: flex !important;
   flex-direction: column !important;
@@ -366,7 +372,8 @@ html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-slot[data-cd-slot-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-slot:empty,
 html:is(#cd#cd#cd#cd, *) body [data-cd-invalid-embed-hidden="1"],
-html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"] {
+html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.md-block-card.flex.items-center.justify-center[style*="height: 200px"]:not([data-testid]) {
   display: none !important;
   height: 0 !important;
   min-height: 0 !important;
@@ -2909,13 +2916,15 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink
   z-index: 20;
   box-sizing: border-box !important;
   padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem) !important;
-  transition: padding-left 140ms var(--cd-ease), padding-right 140ms var(--cd-ease) !important;
+  transition: none !important;
   pointer-events: none;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 > .w-full {
   pointer-events: auto;
   will-change: auto !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
@@ -2943,7 +2952,6 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div {
-  min-height: 0 !important;
   box-sizing: border-box !important;
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
 }
@@ -2953,6 +2961,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable
   min-height: 0 !important;
 }
 
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .h-px ~ div[style*="height: 48px"]:not([data-testid]),
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > div[data-cd-tail-spacer="1"] {
   height: 0 !important;
   min-height: 0 !important;
@@ -3309,10 +3318,36 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-hydratin
   overflow-anchor: none !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"] > .relative.self-stretch,
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"] > .flex-shrink-0.pb-4.gap-2,
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-hydrating="1"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-hydrating="1"] > .relative.self-stretch,
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-hydrating="1"] > .flex-shrink-0.pb-4.gap-2 {
+  transition: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switching="1"] [data-testid="autoscroll-viewport"] {
   overflow-anchor: none !important;
   scroll-behavior: auto !important;
   transition: none !important;
+}
+
+@keyframes cd-rows-fade-in {
+  0% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-rows-enter="1"] [data-quotable-root="true"] > .gap-y-3 {
+    animation: 120ms ease-out cd-rows-fade-in !important;
+  }
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] > .relative.self-stretch > .flex.flex-col.items-center.justify-center.h-full:not([data-testid]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="hidden-slice-loading"] {
+  animation: 150ms ease-out 280ms backwards cd-rows-fade-in !important;
 }
 
 .cd-instant-wrap {
@@ -4498,7 +4533,6 @@ html:is(#cd#cd#cd, *) body [data-testid="overlay-scrollbar"][data-visible="false
 /* Opaque solid backgrounds on scroll containers (dark + light) — let turns paint straight into viewport backing layer without per-turn opaque cover boxes */
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"],
 html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"],
-html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] > .mx-auto,
 html:is(#cd#cd#cd, *) body .cd-rail,
 html:is(#cd#cd#cd, *) body .cd-rail .cd-rail-inner {
   background-color: var(--cd-surface-0) !important;

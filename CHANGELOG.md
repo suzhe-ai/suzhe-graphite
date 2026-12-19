@@ -5,6 +5,20 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.17] - 2026-12-19
+
+Eliminates **blank viewport paint misses when long turns collapse `Worked for …`**, and upgrades **sidebar & project conversation switching to match Claude Desktop `19.39161.1.0` 1:1** — zero artificial black-screen hold on `< 100ms` warm switches (`0ms` instant cut), pure-opacity `120ms ease-out` fade on `>= 100ms` cold loads, `280ms` delayed spinner suppression, Frame-0 tail-spacer & placeholder collapse, microtask overview-reserve sync, and HiDPI `+8px` pre-paint bottom-pin lock with instant `0ms` user-scroll detach.
+
+### Fixed
+- **Long-turn `worked-for-collapsible` collapse blank-viewport paint miss (`src/css/00-base-and-settings.css`, `src/css/20-composer-and-scroll.css`, `src/css/40-typography-and-markdown.css`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Fixed a Chromium `container-type: size; isolation: isolate` tile-paint omission where collapsing a `~10,000px` `Worked for …` block simultaneously with `.cd-turn-tail-slot` docking flipped `[data-testid="agent-response"]` from `display: block` to `display: flex`, leaving only the trailing action bar (`just now`) visible until manual scroll. `[data-testid="agent-response"]` is now unconditionally `display: flex !important; flex-direction: column !important;` from initial mount.
+  - Removed the `min-height: 0 !important` override on `[data-testid="autoscroll-viewport"] > .mx-auto > div` so Antigravity's native `w5d` `keepScrollOnShrink` floor works undisturbed, stripped redundant opaque `#191919` backing from inner `.mx-auto` (preserving outer `conversation-view` & `autoscroll-viewport` solid ClearType surfaces), and added `flushViewportAfterCollapse` / `flushPendingViewports` + `_bus.onCollapsibleShrink` hooks on `worked-for-collapsible`, `<fieldset>`, and large negative `ResizeObserver` height drops (`<= -120px`) with automatic unfocused-window wake flushing.
+- **1:1 instant zero-jump sidebar & project conversation switching (`src/css/00-base-and-settings.css`, `src/css/20-composer-and-scroll.css`, `src/css/30-motion-and-indicators.css`, `src/js/10-graphite-core.js`, `src/js/20-usage-rail.js`, `src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Removed the artificial `pointerdown` black-screen blank (`data-cd-hydrating`) and `48ms–260ms` post-mount settle hold: old content remains calmly painted until the target conversation commits, then `checkSwitchProgress` -> `pinAndRevealSwitch` synchronously updates overview reserve (`_bus.railSyncOverview`), `--cd-composer-h` (`syncViewComposerReserve`), aux tags, large-message folds, cached embed heights (`embedHeightCacheBySig`), and bottom scroll position inside the `rootObserver` microtask **before Frame 1 paints**.
+  - Matched Claude Desktop `19.39161.1.0` reveal timing: `< 100ms` cached switches render in `0ms` with zero animation (`data-cd-rows-enter` omitted); `>= 100ms` cold loads play pure-opacity `120ms ease-out cd-rows-fade-in` (`0% { opacity: 0 }`); cold-load spinners (`> .relative.self-stretch > .flex.flex-col.items-center.justify-center.h-full:not([data-testid])` and `[data-testid="hidden-slice-loading"]`) delay reveal by `280ms` (`backwards`) so sub-280ms fetches never flash a spinner.
+  - Eliminated residual post-mount reflow shifts: collapsed `Eke`'s `48px` tail spacer (`[data-quotable-root="true"] > .h-px ~ div[style*="height: 48px"]:not([data-testid])`) and `200px` `<agent-embed>` loading placeholders on Frame 0 in pure CSS, permanently disabled `500ms`/`140ms` lateral transitions on `[data-testid="conversation-view"]`, `> .relative.self-stretch`, and `> .flex-shrink-0.pb-4.gap-2` (plus composer `.w-full` `animate-fade-in`), moved `20-usage-rail.js` cascade updates to `kickMicrotask`, and caught remounted `pke` / `conversation-view` switches via `_bus.pendingSwitchTarget`.
+  - Added `pinBottomExact` with Claude Desktop's HiDPI `+8px` bottom overshoot (`devicePixelRatio !== 1 ? 8 : 0`) and a per-frame resnap budget cap (max `3` actual corrections per rAF), guarded `onVpScroll` against non-user layout displacement during `settlingViews` (`1400ms`, decoupled from `260ms` `data-cd-switching`), pinned on async `img` load (`onVpMediaLoad`), and guaranteed `0ms` instant detach (`detachViewAutoFollow`) on upward wheel, overlay-scrollbar drag, touch swipe, or `PageUp`/`Home`/`ArrowUp`. Expanded automated verification to **67** `node:test` cases.
+
 ## [1.7.16] - 2026-12-19
 
 Refines **Live Voice Mode teleprompter dock alignment & ambient WebGL glow suppression**, upgrades the right Usage Rail with **high-contrast zero-overhead `Usage` quota progress bars**, and hardens **inline `<agent-embed>` decision cards against background-throttled `0px` deadlock** during scheduled patrols and window switches.
@@ -753,6 +767,7 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.17]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.16...v1.7.17
 [1.7.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.15...v1.7.16
 [1.7.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.14...v1.7.15
 [1.7.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.13...v1.7.14

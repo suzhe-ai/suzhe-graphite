@@ -461,7 +461,6 @@ html:is(#cd#cd#cd, *) body [data-testid="overlay-scrollbar"][data-visible="false
 /* Opaque solid backgrounds on scroll containers (dark + light) — let turns paint straight into viewport backing layer without per-turn opaque cover boxes */
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"],
 html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"],
-html:is(#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] > .mx-auto,
 html:is(#cd#cd#cd, *) body .cd-rail,
 html:is(#cd#cd#cd, *) body .cd-rail .cd-rail-inner {
   background-color: var(--cd-surface-0) !important;

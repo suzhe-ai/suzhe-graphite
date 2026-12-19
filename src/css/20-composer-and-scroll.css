@@ -6,13 +6,15 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink
   z-index: 20;
   box-sizing: border-box !important;
   padding-right: calc(var(--overview-panel-reserve, 0px) + 1rem) !important;
-  transition: padding-left 140ms var(--cd-ease), padding-right 140ms var(--cd-ease) !important;
+  transition: none !important;
   pointer-events: none;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 > .w-full {
   pointer-events: auto;
   will-change: auto !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
@@ -40,7 +42,6 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div {
-  min-height: 0 !important;
   box-sizing: border-box !important;
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
 }
@@ -50,6 +51,7 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable
   min-height: 0 !important;
 }
 
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .h-px ~ div[style*="height: 48px"]:not([data-testid]),
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > div[data-cd-tail-spacer="1"] {
   height: 0 !important;
   min-height: 0 !important;

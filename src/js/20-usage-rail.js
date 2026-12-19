@@ -1620,6 +1620,24 @@
       tick();
     });
   };
+  let microQueued = false;
+  const kickMicrotask = () => {
+    if (microQueued || document.hidden) return;
+    microQueued = true;
+    queueMicrotask(() => {
+      microQueued = false;
+      tick();
+    });
+  };
+  const syncOverviewImmediate = () => {
+    if (document.hidden) return;
+    try {
+      document.querySelectorAll('[data-testid="overview-panel-host"]').forEach((host) => {
+        const state = rails.get(host);
+        if (state) syncOverviewState(host, state);
+      });
+    } catch {}
+  };
   const syncUiLang = () => {
     const nextLocale = readHostLocale();
     if (nextLocale === lastHostLocale) return;
@@ -1658,7 +1676,8 @@
   queueMicrotask(() => tick(true));
   wrapRender();
   _bus.railKick = kick;
-  _bus.cascadeHandlers.push(kick);
+  _bus.railSyncOverview = syncOverviewImmediate;
+  _bus.cascadeHandlers.push(kickMicrotask);
   _bus.splitHandlers.push(kick);
   _bus.langHandlers.push(syncUiLang);
   _bus.visHandlers.push(tick);

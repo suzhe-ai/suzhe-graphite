@@ -954,6 +954,78 @@ test("high-contrast Usage quota progress bars and zero-deadlock inline decision 
   assert.doesNotMatch(js, /TRANSIENT_EMBED_SRC_RE\s*=[\s\S]{0,160}decision\|patrol/);
 });
 
+test("long-turn worked-for collapse blank viewport prevention: unconditional flex agent-response, native keepScrollOnShrink floor, non-opaque mx-auto, and 2-frame paint flush", () => {
+  assert.match(
+    css,
+    /body \[data-testid="agent-response"\],\s*html:is\(#cd#cd#cd#cd, \*\) body \[data-testid="agent-response"\]\[data-cd-has-tail-slot="1"\]\s*\{[^}]*display:\s*flex\s*!important;[^}]*flex-direction:\s*column\s*!important/
+  );
+  assert.doesNotMatch(
+    css,
+    /\[data-testid="autoscroll-viewport"\] > \.mx-auto > div\s*\{[^}]*min-height:\s*0\s*!important/
+  );
+  assert.doesNotMatch(
+    css,
+    /body \[data-testid="autoscroll-viewport"\],\s*html:is\(#cd#cd#cd, \*\) body \[data-testid="autoscroll-viewport"\] > \.mx-auto/
+  );
+  assert.match(js, /function flushViewportAfterCollapse\(vp, snapBottom\)/);
+  assert.match(js, /flushPendingViewports/);
+  assert.match(js, /_bus\.onCollapsibleShrink/);
+  assert.match(js, /etid === "worked-for-collapsible"/);
+  assert.match(js, /node\.tagName === "FIELDSET"/);
+});
+
+test("zero-jump sidebar thread switch: collapse 200px embed placeholders, cache embed heights, catch remounted pke cid changes, and pre-paint pin settling views", () => {
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\] div\.md-block-card\.flex\.items-center\.justify-center\[style\*="height: 200px"\]:not\(\[data-testid\]\)/
+  );
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\]\[data-cd-switching="1"\] > \.relative\.self-stretch/
+  );
+  assert.match(js, /embedHeightCacheBySig/);
+  assert.match(js, /EMBED_LOADING_PLACEHOLDER_SEL/);
+  assert.match(js, /function pinSettlingViews\(\)/);
+  assert.match(js, /_bus\.pinSettlingViews = pinSettlingViews/);
+  assert.match(js, /onVpMediaLoad/);
+  assert.match(js, /detachViewAutoFollow/);
+  assert.match(js, /freshMountedSwitch/);
+  assert.match(js, /_bus\.pendingSwitchTarget/);
+});
+
+test("instant 0ms warm thread switch, 100ms-gated 120ms opacity cold enter, 280ms delayed spinner, Frame-0 tail spacer collapse, HiDPI +8px bottom pin, and microtask rail sync", () => {
+  assert.match(
+    css,
+    /body \[data-testid="conversation-view"\],\s*html:is\(#cd#cd#cd#cd, \*\) body \[data-testid="conversation-view"\] > \.relative\.self-stretch\s*\{[^}]*transition:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\] > \.flex-shrink-0\.pb-4\.gap-2\s*\{[^}]*transition:\s*none\s*!important/
+  );
+  assert.match(
+    css,
+    /\[data-quotable-root="true"\] > \.h-px ~ div\[style\*="height: 48px"\]:not\(\[data-testid\]\)/
+  );
+  assert.match(css, /@keyframes cd-rows-fade-in\s*\{\s*0%\s*\{\s*opacity:\s*0;\s*\}\s*\}/);
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\]\[data-cd-rows-enter="1"\] \[data-quotable-root="true"\] > \.gap-y-3\s*\{\s*animation:\s*120ms ease-out cd-rows-fade-in !important;/
+  );
+  assert.match(
+    css,
+    /animation:\s*150ms ease-out 280ms backwards cd-rows-fade-in !important;/
+  );
+  assert.match(js, /const pinBottomExact =/);
+  assert.match(js, /dprPad = \(window\.devicePixelRatio \|\| 1\) !== 1 \? 8 : 0/);
+  assert.match(js, /waitMs >= 100/);
+  assert.match(js, /data-cd-rows-enter/);
+  assert.match(js, /syncViewComposerReserve/);
+  assert.match(js, /const kickMicrotask =/);
+  assert.match(js, /_bus\.railSyncOverview = syncOverviewImmediate/);
+});
+
+
+
 
 
 

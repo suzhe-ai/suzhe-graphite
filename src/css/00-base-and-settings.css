@@ -259,6 +259,11 @@ html:is(#cd#cd#cd, *) body [data-testid="overview-panel-host"] {
   transition-timing-function: var(--cd-ease) !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] > .relative.self-stretch {
+  transition: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] {
   transition: none !important;
   scroll-behavior: auto !important;
@@ -286,6 +291,7 @@ html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="age
   box-sizing: border-box !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-response"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-response"][data-cd-has-tail-slot="1"] {
   display: flex !important;
   flex-direction: column !important;
@@ -366,7 +372,8 @@ html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-slot[data-cd-slot-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-slot:empty,
 html:is(#cd#cd#cd#cd, *) body [data-cd-invalid-embed-hidden="1"],
-html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"] {
+html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.md-block-card.flex.items-center.justify-center[style*="height: 200px"]:not([data-testid]) {
   display: none !important;
   height: 0 !important;
   min-height: 0 !important;

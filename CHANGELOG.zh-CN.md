@@ -4,6 +4,20 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.17] - 2026-12-19
+
+根治**长回合运行结束收起 `Worked for …` 后正文区大面积空白**，并将**左侧边栏与项目会话切换渲染 1:1 对齐 Claude Desktop `19.39161.1.0`**：`< 100ms` 热切换彻底告别黑屏等待实现首帧 `0ms` 瞬切、`>= 100ms` 冷加载执行 `120ms ease-out` 纯透明度淡入、`280ms` 加载转圈延迟显现、纯 CSS 零帧归零 `48px` 尾垫与 `200px` 占位块、微任务栏位预留同步以及 HiDPI `+8px` 绘制前贴底锁与 `0ms` 人工滚动脱锁。
+
+### 修复
+- **长回合收起 `worked-for-collapsible` 后正文区大面积空白漏绘（`src/css/00-base-and-settings.css`、`src/css/20-composer-and-scroll.css`、`src/css/40-typography-and-markdown.css`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 修复长耗时思考/工具链（近万像素）在回合完结收起瞬间叠加 `.cd-turn-tail-slot` 挂载，导致 `[data-testid="agent-response"]` 从 `display: block` 突变为 `display: flex` 触发 Chromium `container-type: size; isolation: isolate` 瓦片漏绘（仅底部 `just now` 可见）的根因；现已在挂载首帧即将 `[data-testid="agent-response"]` 固定为纵向 `flex`。
+  - 移除 `[data-testid="autoscroll-viewport"] > .mx-auto > div` 上压死官方 `w5d` `keepScrollOnShrink` 的 `min-height: 0 !important`，剥离内层 `.mx-auto` 冗余不透明 `#191919` 合成层（保留外层 `conversation-view` 与 `autoscroll-viewport` 实心底色以维持 ClearType 锐度），并在 `worked-for-collapsible`、`<fieldset>` 与大幅负向高度骤降（`<= -120px`）接入 `flushViewportAfterCollapse` / `flushPendingViewports`（含后台失焦切回自动补刷）。
+- **1:1 对齐 Claude Desktop `19.39161.1.0` 的会话瞬切与零跳动贴底锁定（`src/css/00-base-and-settings.css`、`src/css/20-composer-and-scroll.css`、`src/css/30-motion-and-indicators.css`、`src/js/10-graphite-core.js`、`src/js/20-usage-rail.js`、`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 移除 `pointerdown` 阶段人为加上的视口黑屏遮罩（`data-cd-hydrating`）及挂载后 `48ms–260ms` 延迟等待：旧会话保持清晰显示直至目标会话 DOM 提交，随后在 `rootObserver` 微任务中**抢在首帧绘制前**同步执行 `checkSwitchProgress` → `pinAndRevealSwitch`，一次性完成右侧栏预留同步（`_bus.railSyncOverview`）、`--cd-composer-h` 测量（`syncViewComposerReserve`）、大消息折叠、卡片高度缓存恢复（`embedHeightCacheBySig`）与精准贴底。
+  - 对齐原版 `100ms` 显隐分界：`< 100ms` 命中缓存零动画 `0ms` 瞬切；`>= 100ms` 冷加载仅对正文列表触发 `120ms ease-out cd-rows-fade-in`（纯透明度 `0% { opacity: 0 }`）；冷切换加载转圈（`rie` 与 `[data-testid="hidden-slice-loading"]`）延迟 `280ms`（`backwards`）显形，短时拉取绝不闪转圈。
+  - 清零全部残余首帧跳动源：纯 CSS 在 Frame 0 归零 `Eke` 尾部 `48px` 空垫（`[data-quotable-root="true"] > .h-px ~ div[style*="height: 48px"]:not([data-testid])`）与 `200px` `<agent-embed>` 加载占位块；永久关闭 `[data-testid="conversation-view"]`、`> .relative.self-stretch`、`> .flex-shrink-0.pb-4.gap-2` 原生 `500ms`/`140ms` 横向过渡及输入框 `.w-full` `animate-fade-in`；将 `20-usage-rail.js` 会话切换同步前移至 `kickMicrotask` 并通过 `_bus.pendingSwitchTarget` 完整捕获 `pke` / `conversation-view` 重挂载切换。
+  - 新增 `pinBottomExact`（引入 HiDPI 缩放 `+8px` 贴底过冲防 `1px` 亚像素漂移与每帧最多 `3` 次实际纠偏预算上限），在 `1400ms` 定型期（与 `260ms` `data-cd-switching` 解耦）拦截非用户滚动漂移与异步图片加载（`onVpMediaLoad`）偏移，同时在检测到向上滚轮、拖动滚动条、触摸下滑或 `PageUp`/`Home`/`ArrowUp` 时 `0ms` 立即脱锁（`detachViewAutoFollow`）。自动化回归测试扩充至 **67** 项全绿。
+
 ## [1.7.16] - 2026-12-19
 
 完成**实时语音模式字幕面板左右齐平与蓝色环境光晕净化**，升级右侧栏**高对比度零性能损耗 `Usage` 额度进度条**，并根治**后台定时巡检或切窗口期间行内 `<agent-embed>` 决策卡片被防黑条样式锁在 `0px` 不显示**的问题。
@@ -750,6 +764,7 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.17]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.16...v1.7.17
 [1.7.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.15...v1.7.16
 [1.7.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.14...v1.7.15
 [1.7.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.13...v1.7.14

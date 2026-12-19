@@ -402,8 +402,10 @@
     }
     hideEmptyEmbedWrapper(origEmbed);
     let tailEmbed = origEmbed._cdTailEmbed;
+    let isNewTailEmbed = false;
     if (!tailEmbed || !tailEmbed.isConnected || tailEmbed.parentElement !== slot) {
       if (tailEmbed && tailEmbed.isConnected) tailEmbed.remove();
+      isNewTailEmbed = true;
       tailEmbed = document.createElement("div");
       tailEmbed.className = "cd-turn-tail-embed";
       tailEmbed.setAttribute("data-cd-tail-embed", "1");
@@ -427,6 +429,10 @@
       if (tf) registerEmbedFrame(tf, origEmbed);
     }
     syncTailSlotState(slot);
+    if (isNewTailEmbed) {
+      const vp = agentResp.closest && agentResp.closest('[data-testid="autoscroll-viewport"]');
+      if (vp) flushViewportAfterCollapse(vp, false);
+    }
     return { slot, tailEmbed, frame: tailEmbed.querySelector("iframe") };
   };
 
@@ -1687,6 +1693,8 @@
     return 148;
   };
 
+  const embedHeightCacheBySig = new Map();
+
   const applyEmbedMeasuredHeight = (embed, tailHost, frame, rawHeight, sigHint, isProvisional) => {
     const clamped = Math.min(2400, Math.max(24, Math.ceil(rawHeight)));
     const px = clamped + "px";
@@ -1700,6 +1708,10 @@
       (activeCheck._cdMeasuredH || 0) >= 24
     ) {
       return;
+    }
+    if (!isProvisional && effSig && clamped >= 24) {
+      if (embedHeightCacheBySig.size > 200) embedHeightCacheBySig.clear();
+      embedHeightCacheBySig.set(effSig, clamped);
     }
     if (embed && embed.nodeType === 1) {
       if (!isProvisional) {
@@ -1767,6 +1779,19 @@
       if (p && p !== embed && p !== tailHost && !p.hasAttribute("data-testid") && p.style && p.style.minHeight) {
         p.style.height = px;
         p.style.minHeight = "0px";
+      }
+    }
+    const anchorHost = tailHost || embed;
+    const vp = anchorHost && anchorHost.closest && anchorHost.closest('[data-testid="autoscroll-viewport"]');
+    if (vp && vp.isConnected) {
+      const view = vp.closest && vp.closest('[data-testid="conversation-view"]');
+      const now = performance.now();
+      const navLocked = !!(view && (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)));
+      const content = vp.querySelector(":scope > .mx-auto > div");
+      const meta = content ? contentState.get(content) : null;
+      const inSettle = !!(view && (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating") || settlingViews.has(view)));
+      if (!navLocked && (inSettle || (meta && meta.atBottom))) {
+        pinBottomExact(vp, content, meta, false);
       }
     }
   };
@@ -2012,6 +2037,10 @@
     const embedSig = getEmbedSigHash(cidScope, baseRaw);
     if (embedSig) frame._cdStableId = embedSig;
     if (ownerEmbed) resetEmbedReadyIfUnsized(ownerEmbed, embedSig);
+    const cachedPassiveH = embedSig ? embedHeightCacheBySig.get(embedSig) : 0;
+    if (cachedPassiveH >= 24) {
+      applyEmbedMeasuredHeight(ownerEmbed, null, frame, cachedPassiveH, embedSig, true);
+    }
     const styleBlock =
       '<style id="cd-embed-scheme-v1" data-cd-scheme-rev="3" data-cd-embed-theme="' +
       themeMode +
@@ -2075,6 +2104,10 @@
     if (embedSig) frame._cdStableId = embedSig;
     if (ownerEmbed) resetEmbedReadyIfUnsized(ownerEmbed, embedSig);
     if (tailHost) resetEmbedReadyIfUnsized(tailHost, embedSig);
+    const cachedCardH = embedSig ? embedHeightCacheBySig.get(embedSig) : 0;
+    if (cachedCardH >= 24) {
+      applyEmbedMeasuredHeight(ownerEmbed, tailHost, frame, cachedCardH, embedSig, true);
+    }
     const styleBlock = buildEmbedAlignStyle(themeMode);
     const scriptBlock = buildEmbedLifecycleScript(themeMode, cidScope, embedSig, !!afterAnswer);
     const closeHead = sanitizedRaw.indexOf("</head>");
@@ -2201,6 +2234,41 @@
   });
   const contentState = new WeakMap();
   const vpCleanups = new WeakMap();
+  const settlingViews = new Set();
+  const pinBottomExact = (vp, content, meta, respectBudget) => {
+    if (!vp || !vp.isConnected) return false;
+    const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    const needSnap = Math.abs(vp.scrollTop - maxTop) > 0.5;
+    if (needSnap) {
+      if (respectBudget) {
+        const cnt = vp._cdResnapCount || 0;
+        if (cnt >= 3) return false;
+        vp._cdResnapCount = cnt + 1;
+        if (!vp._cdResnapResetRaf) {
+          vp._cdResnapResetRaf = requestAnimationFrame(() => {
+            vp._cdResnapResetRaf = 0;
+            vp._cdResnapCount = 0;
+          });
+        }
+      }
+      const dprPad = (window.devicePixelRatio || 1) !== 1 ? 8 : 0;
+      vp.scrollTop = maxTop + dprPad;
+    }
+    if (meta) {
+      meta.h = Math.round(content ? content.offsetHeight : meta.h);
+      meta.atBottom = true;
+    }
+    return needSnap;
+  };
+  const detachViewAutoFollow = (view, vp, meta) => {
+    if (!view) return;
+    view._cdNavDetached = true;
+    settlingViews.delete(view);
+    if (meta) meta.atBottom = false;
+    if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
+      finishViewSwitch(view);
+    }
+  };
   const bindViewportTracker = (vp, view, meta) => {
     const prev = vpCleanups.get(vp);
     if (prev) prev();
@@ -2211,12 +2279,20 @@
         meta.atBottom = false;
         return;
       }
+      if (settlingViews.has(view) && now <= (view._cdSettleGuardUntil || 0)) {
+        if (dist > 1.5) {
+          const content = vp.querySelector(":scope > .mx-auto > div");
+          pinBottomExact(vp, content, meta, true);
+        } else {
+          meta.atBottom = true;
+        }
+        return;
+      }
       meta.atBottom = dist <= 32;
     };
     const onVpWheel = (ev) => {
-      if (ev.deltaY < -2) {
-        view._cdNavDetached = true;
-        meta.atBottom = false;
+      if (ev.deltaY < -0.5) {
+        detachViewAutoFollow(view, vp, meta);
       } else if (ev.deltaY > 0) {
         requestAnimationFrame(() => {
           if (!vp.isConnected) return;
@@ -2228,11 +2304,56 @@
         });
       }
     };
+    const onVpMediaLoad = (ev) => {
+      const t = ev && ev.target;
+      if (!t || t.tagName !== "IMG") return;
+      const now = performance.now();
+      if (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)) return;
+      const inSettle = view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating") || settlingViews.has(view);
+      if (!meta.atBottom && !inSettle) return;
+      const content = vp.querySelector(":scope > .mx-auto > div");
+      pinBottomExact(vp, content, meta, false);
+    };
+    let touchY = null;
+    const onVpTouchStart = (ev) => {
+      touchY = ev.touches && ev.touches.length === 1 ? ev.touches[0].clientY : null;
+    };
+    const onVpTouchMove = (ev) => {
+      if (touchY === null || !ev.touches || ev.touches.length !== 1) return;
+      if (ev.touches[0].clientY - touchY > 6) {
+        touchY = null;
+        detachViewAutoFollow(view, vp, meta);
+      }
+    };
     vp.addEventListener("scroll", onVpScroll, { passive: true });
     vp.addEventListener("wheel", onVpWheel, { passive: true });
+    vp.addEventListener("load", onVpMediaLoad, true);
+    vp.addEventListener("touchstart", onVpTouchStart, { passive: true });
+    vp.addEventListener("touchmove", onVpTouchMove, { passive: true });
     const clean = () => {
       vp.removeEventListener("scroll", onVpScroll);
       vp.removeEventListener("wheel", onVpWheel);
+      vp.removeEventListener("load", onVpMediaLoad, true);
+      vp.removeEventListener("touchstart", onVpTouchStart);
+      vp.removeEventListener("touchmove", onVpTouchMove);
+      if (vp._cdResnapResetRaf) {
+        cancelAnimationFrame(vp._cdResnapResetRaf);
+        vp._cdResnapResetRaf = 0;
+      }
+      vp._cdResnapCount = 0;
+      if (vp._cdCollapseFlushRaf) {
+        cancelAnimationFrame(vp._cdCollapseFlushRaf);
+        vp._cdCollapseFlushRaf = 0;
+      }
+      if (vp._cdCollapsePaintRaf) {
+        cancelAnimationFrame(vp._cdCollapsePaintRaf);
+        vp._cdCollapsePaintRaf = 0;
+      }
+      if (vp.style && vp.style.outline) vp.style.outline = "";
+      if (vp._cdPaintedResp && vp._cdPaintedResp.style && vp._cdPaintedResp.style.outline) {
+        vp._cdPaintedResp.style.outline = "";
+      }
+      vp._cdPaintedResp = null;
       vpCleanups.delete(vp);
     };
     vpCleanups.set(vp, clean);
@@ -2259,6 +2380,19 @@
       if (vp && vp.scrollTop > 2 && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 84) {
         vp.scrollTop = Math.max(0, vp.scrollTop - 4);
         vp.dispatchEvent(new Event("scroll"));
+      }
+      return;
+    }
+    const sbHit = tgt.closest('[data-testid="overlay-scrollbar"]');
+    if (sbHit) {
+      const view =
+        sbHit.closest('[data-testid="conversation-view"]') ||
+        document.querySelector('[data-testid="conversation-view"]');
+      if (view) {
+        const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
+        const meta = content ? contentState.get(content) : null;
+        detachViewAutoFollow(view, vp, meta);
       }
       return;
     }
@@ -2308,11 +2442,10 @@
       document.querySelector('[data-testid="conversation-view"]');
     if (!view) return;
     if (k === "PageUp" || k === "Home" || k === "ArrowUp") {
-      view._cdNavDetached = true;
       const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
       const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
       const meta = content ? contentState.get(content) : null;
-      if (meta) meta.atBottom = false;
+      detachViewAutoFollow(view, vp, meta);
     } else {
       requestAnimationFrame(() => {
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
@@ -2331,6 +2464,87 @@
   document.addEventListener("click", onNavClickCapture, true);
   document.addEventListener("keydown", onNavKeyDownCapture, true);
 
+  function flushViewportAfterCollapse(vp, snapBottom) {
+    if (!vp || !vp.isConnected) return;
+    if (snapBottom) vp._cdFlushSnapBottom = true;
+    if (document.hidden) {
+      vp._cdNeedsWakeFlush = true;
+      return;
+    }
+    if (vp._cdCollapseFlushRaf) return;
+    if (vp._cdCollapsePaintRaf) {
+      cancelAnimationFrame(vp._cdCollapsePaintRaf);
+      vp._cdCollapsePaintRaf = 0;
+    }
+    vp._cdCollapseFlushRaf = requestAnimationFrame(() => {
+      vp._cdCollapseFlushRaf = 0;
+      const doSnap = !!vp._cdFlushSnapBottom;
+      vp._cdFlushSnapBottom = false;
+      if (!vp.isConnected) {
+        vp._cdNeedsWakeFlush = false;
+        return;
+      }
+      if (document.hidden) {
+        if (doSnap) vp._cdFlushSnapBottom = true;
+        vp._cdNeedsWakeFlush = true;
+        return;
+      }
+      vp._cdNeedsWakeFlush = false;
+      const view = vp.closest && vp.closest('[data-testid="conversation-view"]');
+      const content = vp.querySelector(":scope > .mx-auto > div");
+      const meta = content ? contentState.get(content) : null;
+      const now = performance.now();
+      const navLocked = !!(view && (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)));
+      if (doSnap && !navLocked) {
+        const maxBottom = Math.max(0, vp.scrollHeight - vp.clientHeight);
+        if (Math.abs(vp.scrollTop - maxBottom) > 0.5) {
+          vp.scrollTop = maxBottom;
+        }
+        if (meta) {
+          meta.h = Math.round(content ? content.offsetHeight : meta.h);
+          meta.atBottom = true;
+        }
+      }
+      const allResps = vp.querySelectorAll('[data-testid="agent-response"]');
+      const latestResp =
+        vp.querySelector('[data-turn-content="latest"] [data-testid="agent-response"]') ||
+        (allResps.length ? allResps[allResps.length - 1] : null);
+      vp.style.outline = "1px solid rgba(0, 0, 0, 0)";
+      if (latestResp) latestResp.style.outline = "1px solid rgba(0, 0, 0, 0)";
+      vp._cdPaintedResp = latestResp || null;
+      vp.dispatchEvent(new Event("scroll"));
+      vp._cdCollapsePaintRaf = requestAnimationFrame(() => {
+        vp._cdCollapsePaintRaf = 0;
+        if (vp.style && vp.style.outline) vp.style.outline = "";
+        const paintedResp = vp._cdPaintedResp;
+        vp._cdPaintedResp = null;
+        if (paintedResp && paintedResp.style && paintedResp.style.outline) {
+          paintedResp.style.outline = "";
+        }
+      });
+    });
+  }
+
+  function pinSettlingViews() {
+    if (!settlingViews.size) return;
+    const now = performance.now();
+    for (const view of settlingViews) {
+      if (!view || !view.isConnected || view._cdNavDetached || now > (view._cdSettleGuardUntil || 0)) {
+        settlingViews.delete(view);
+        continue;
+      }
+      const target = view._cdSwitchTargetCid || "";
+      if (target && (view.getAttribute("data-cascade-id") || "").trim().toLowerCase() !== target) continue;
+      const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+      if (!vp || !vp.isConnected) continue;
+      syncViewAuxTags(view);
+      upgradeLargeUserMessages(view);
+      const content = vp.querySelector(":scope > .mx-auto > div");
+      const meta = content ? contentState.get(content) : null;
+      pinBottomExact(vp, content, meta, true);
+    }
+  }
+
   const contentObserver = new ResizeObserver((entries) => {
     for (const entry of entries) {
       const content = entry.target;
@@ -2344,21 +2558,37 @@
       meta.h = newH;
       if (prevH <= 0 || newH === prevH) continue;
       const now = performance.now();
-      if (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)) {
+      const navLocked = !!(view._cdNavDetached || now < (view._cdNavGuardUntil || 0));
+      const dh = newH - prevH;
+      const isSettling = !navLocked && (view.hasAttribute("data-cd-switching") || settlingViews.has(view) || now - meta.enteredAt < 1400);
+      if (dh <= 0) {
+        if (navLocked) meta.atBottom = false;
+        if (dh < 0) {
+          const maxTopAfter = Math.max(0, vp.scrollHeight - vp.clientHeight);
+          const clampedAtBottom = !navLocked && (isSettling || meta.atBottom || maxTopAfter - vp.scrollTop <= 40);
+          if (clampedAtBottom) {
+            if (isSettling) pinBottomExact(vp, content, meta, false);
+            else meta.atBottom = true;
+          }
+          if (dh <= -120 && !view.hasAttribute("data-cd-hydrating")) {
+            if (!document.hasFocus()) vp._cdCollapsedUnfocused = true;
+            flushViewportAfterCollapse(vp, clampedAtBottom);
+          }
+        }
+        continue;
+      }
+      if (navLocked) {
         meta.atBottom = false;
         continue;
       }
-      const dh = newH - prevH;
-      if (dh <= 0) continue;
       const prevScrollH = vp.scrollHeight - dh;
       const prevDist = prevScrollH - vp.scrollTop - vp.clientHeight;
-      const freshSwitch = now - meta.enteredAt < 950 || view.hasAttribute("data-cd-switching");
-      if (view.hasAttribute("data-cd-switching") || (meta.atBottom && prevDist >= -24 && prevDist <= 36) || (freshSwitch && prevDist >= -24 && prevDist <= Math.max(96, dh + 48))) {
+      const freshSwitch = isSettling;
+      if (isSettling || (meta.atBottom && prevDist >= -24 && prevDist <= 36) || (freshSwitch && prevDist >= -24 && prevDist <= Math.max(96, dh + 48))) {
         const targetTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
         const oldTop = vp.scrollTop;
         if (Math.abs(oldTop - targetTop) > 0.5) {
-          vp.scrollTop = targetTop;
-          meta.atBottom = true;
+          pinBottomExact(vp, content, meta, false);
           if (targetTop > oldTop) {
             view._cdAutoScrollDelta = Math.round(targetTop - oldTop);
             view._cdAutoScrollAt = now;
@@ -5657,6 +5887,36 @@
     } catch {}
   };
 
+  const clearRowsEnter = (view) => {
+    if (!view) return;
+    if (view._cdRowsEnterTimer) {
+      window.clearTimeout(view._cdRowsEnterTimer);
+      view._cdRowsEnterTimer = 0;
+    }
+    if (view._cdRowsEnterEl && view._cdRowsEnterEnd) {
+      view._cdRowsEnterEl.removeEventListener("animationend", view._cdRowsEnterEnd);
+    }
+    view._cdRowsEnterEl = null;
+    view._cdRowsEnterEnd = null;
+    if (view.hasAttribute("data-cd-rows-enter")) view.removeAttribute("data-cd-rows-enter");
+  };
+
+  const syncViewComposerReserve = (view) => {
+    if (!view || !view.isConnected) return;
+    const lastCh = view.lastElementChild;
+    const region =
+      lastCh && lastCh.classList && lastCh.classList.contains("flex-shrink-0")
+        ? lastCh
+        : view.querySelector(":scope > .flex-shrink-0");
+    if (!region) return;
+    const h = Math.round(region.getBoundingClientRect().height);
+    if (h > 0) {
+      view.style.setProperty("--cd-composer-h", h + "px");
+      const st = viewState.get(view);
+      if (st && st.region === region) st.h = h;
+    }
+  };
+
   const finishViewSwitch = (view) => {
     if (!view) return;
     if (view._cdHydrateTimer) {
@@ -5671,11 +5931,16 @@
       window.cancelAnimationFrame(view._cdSettleRaf);
       view._cdSettleRaf = 0;
     }
+    clearRowsEnter(view);
     view._cdSwitchingUntil = 0;
+    view._cdSettleGuardUntil = 0;
     view._cdSwitchTargetCid = "";
+    view._cdSwitchPressAt = 0;
+    view._cdSwitchSettled = false;
     view._cdBodySeenAt = 0;
     view._cdStableSince = 0;
     view._cdLastSettleH = -1;
+    settlingViews.delete(view);
     if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
     if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
     if (view.isConnected) syncEmbedLifecycleForView(view);
@@ -5691,90 +5956,103 @@
       window.cancelAnimationFrame(view._cdSettleRaf);
       view._cdSettleRaf = 0;
     }
+    const now = performance.now();
+    const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const pendingSw = _bus.pendingSwitchTarget;
+    if (pendingSw && (!pendingSw.cid || pendingSw.cid === curCid)) {
+      _bus.pendingSwitchTarget = null;
+    }
+    const waitMs = view._cdSwitchPressAt ? now - view._cdSwitchPressAt : 0;
+    view._cdSwitchSettled = true;
+    view._cdSwitchPressAt = 0;
+    if (_bus.railSyncOverview) _bus.railSyncOverview();
+    syncViewComposerReserve(view);
+    syncViewAuxTags(view);
     cancelSwitchBounceAnims(view);
     upgradeLargeUserMessages(view);
     const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    const isHome = !!view.querySelector('[data-testid="home-greeting"]');
     if (vp) {
       evalEmbeds(vp);
+      syncEmbedLifecycleForView(view);
       sanitizeEscapedCurrencyCodes(vp);
       if (!view._cdNavDetached) {
-        const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
-        if (Math.abs(vp.scrollTop - maxTop) > 0.5) vp.scrollTop = maxTop;
         const content = vp.querySelector(":scope > .mx-auto > div");
         const meta = content ? contentState.get(content) : null;
-        if (meta) {
-          meta.h = content.offsetHeight;
-          meta.atBottom = true;
-          meta.enteredAt = performance.now();
-        }
+        pinBottomExact(vp, content, meta, false);
+        if (meta) meta.enteredAt = now;
       }
+    } else {
+      syncEmbedLifecycleForView(view);
     }
-    syncEmbedLifecycleForView(view);
     if (_bus.railKick) _bus.railKick();
     if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+    clearRowsEnter(view);
+    if (!isHome && !view._cdNavDetached && waitMs >= 100) {
+      const rowsEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+      if (rowsEl) {
+        view.setAttribute("data-cd-rows-enter", "1");
+        const onEnd = (ev) => {
+          if (ev && ev.target !== rowsEl) return;
+          clearRowsEnter(view);
+        };
+        view._cdRowsEnterEl = rowsEl;
+        view._cdRowsEnterEnd = onEnd;
+        rowsEl.addEventListener("animationend", onEnd);
+        view._cdRowsEnterTimer = window.setTimeout(() => clearRowsEnter(view), 180);
+      }
+    }
     if (view._cdSwitchEndTimer) window.clearTimeout(view._cdSwitchEndTimer);
-    view._cdSwitchingUntil = performance.now() + 260;
-    view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 260);
+    if (view._cdNavDetached) {
+      finishViewSwitch(view);
+      return;
+    }
+    view._cdSwitchingUntil = now + 260;
+    view._cdSettleGuardUntil = now + 1400;
+    settlingViews.add(view);
+    view._cdSwitchEndTimer = window.setTimeout(() => {
+      view._cdSwitchEndTimer = 0;
+      if (!view.isConnected) return;
+      if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
+      if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+      view._cdSwitchingUntil = 0;
+      view._cdSwitchSettled = false;
+      syncEmbedLifecycleForView(view);
+    }, 260);
   };
 
-  const stepSwitchSettle = (view) => {
-    view._cdSettleRaf = 0;
-    if (!view || !view.isConnected || !view.hasAttribute("data-cd-hydrating")) return;
+  const EMBED_LOADING_PLACEHOLDER_SEL =
+    '[data-turn-content="latest"] div.md-block-card.flex.items-center.justify-center[style*="height: 200px"]:not([data-testid])';
+
+  const stepSwitchSettle = (view, fromMicrotask) => {
+    if (!fromMicrotask) view._cdSettleRaf = 0;
+    if (!view || !view.isConnected || view._cdSwitchSettled || !view.hasAttribute("data-cd-switching")) return;
     if (view._cdNavDetached) {
       pinAndRevealSwitch(view);
       return;
     }
-    const now = performance.now();
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const target = view._cdSwitchTargetCid || "";
+    const targetMatched = !target || curCid === target;
     const isHome = !!view.querySelector('[data-testid="home-greeting"]');
     const hasSteps = !!view.querySelector('[data-quotable-root="true"] > .gap-y-3 > *');
-    if ((!target || curCid === target) && (isHome || hasSteps)) {
-      if (isHome) {
-        pinAndRevealSwitch(view);
-        return;
-      }
-      if (!view._cdBodySeenAt) {
-        view._cdBodySeenAt = now;
-        cancelSwitchBounceAnims(view);
-        upgradeLargeUserMessages(view);
-      }
-      const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
-      if (!vp) {
-        pinAndRevealSwitch(view);
-        return;
-      }
-      evalEmbeds(vp);
-      const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
-      if (Math.abs(vp.scrollTop - maxTop) > 0.5) vp.scrollTop = maxTop;
-      const h = vp.scrollHeight;
-      if (view._cdLastSettleH < 0 || Math.abs(h - view._cdLastSettleH) > 1) {
-        view._cdLastSettleH = h;
-        view._cdStableSince = now;
-      }
-      let pendingEmbedSize = false;
-      if (now - view._cdBodySeenAt < 170) {
-        const embs = vp.querySelectorAll(
-          '[data-testid="agent-embed"]:not([data-cd-embed-hidden="1"]):not([data-cd-embed-docked="1"]), .cd-turn-tail-embed:not([data-cd-embed-hidden="1"])'
-        );
-        for (let e = 0; e < embs.length; e++) {
-          if (embs[e].offsetHeight < 40) {
-            pendingEmbedSize = true;
-            break;
-          }
-        }
-      }
-      if ((!pendingEmbedSize && now - view._cdStableSince >= 16) || now - view._cdBodySeenAt >= 180) {
-        pinAndRevealSwitch(view);
-        return;
+    if (targetMatched && (isHome || hasSteps)) {
+      pinAndRevealSwitch(view);
+      return;
+    }
+    if (targetMatched && !isHome && !hasSteps) {
+      if (view.querySelector('[data-testid="autoscroll-viewport"]') && view.getAttribute("data-cd-hydrating") !== "1") {
+        view.setAttribute("data-cd-hydrating", "1");
       }
     }
-    view._cdSettleRaf = window.requestAnimationFrame(() => stepSwitchSettle(view));
+    if (!fromMicrotask && !view._cdSettleRaf) {
+      view._cdSettleRaf = window.requestAnimationFrame(() => stepSwitchSettle(view, false));
+    }
   };
 
   const scheduleSwitchSettle = (view) => {
     if (!view || view._cdSettleRaf) return;
-    view._cdSettleRaf = window.requestAnimationFrame(() => stepSwitchSettle(view));
+    view._cdSettleRaf = window.requestAnimationFrame(() => stepSwitchSettle(view, false));
   };
 
   const armViewSwitch = (view, targetCid) => {
@@ -5785,26 +6063,45 @@
       window.cancelAnimationFrame(view._cdSettleRaf);
       view._cdSettleRaf = 0;
     }
+    clearRowsEnter(view);
     const now = performance.now();
     const normTarget = (targetCid || "").trim().toLowerCase();
+    const pendingSw = _bus.pendingSwitchTarget;
+    const pressAt =
+      pendingSw && now - pendingSw.at < 1500 && (!pendingSw.cid || !normTarget || pendingSw.cid === normTarget)
+        ? pendingSw.at
+        : now;
     view._cdNavDetached = false;
     view._cdNavGuardUntil = 0;
-    view._cdSwitchingUntil = now + 720;
+    view._cdSwitchedAt = now;
+    view._cdSwitchPressAt = pressAt;
+    view._cdSwitchSettled = false;
+    view._cdSwitchingUntil = now + 900;
+    view._cdSettleGuardUntil = now + 1400;
     view._cdSwitchTargetCid = normTarget;
     view._cdBodySeenAt = 0;
     view._cdStableSince = 0;
     view._cdLastSettleH = -1;
+    settlingViews.add(view);
     if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const targetMatched = !normTarget || curCid === normTarget;
     const isHome = !!view.querySelector('[data-testid="home-greeting"]');
-    if ((!normTarget || curCid === normTarget) && isHome) {
+    const hasSteps = !!view.querySelector('[data-quotable-root="true"] > .gap-y-3 > *');
+    if (targetMatched && (isHome || hasSteps)) {
       pinAndRevealSwitch(view);
       return;
     }
-    if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
+    if (targetMatched && !isHome && !hasSteps && view.querySelector('[data-testid="autoscroll-viewport"]')) {
+      if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
+    } else if (view.hasAttribute("data-cd-hydrating")) {
+      view.removeAttribute("data-cd-hydrating");
+    }
     scheduleSwitchSettle(view);
-    view._cdHydrateTimer = window.setTimeout(() => pinAndRevealSwitch(view), 420);
-    view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 720);
+    view._cdHydrateTimer = window.setTimeout(() => {
+      if (!view._cdSwitchSettled) pinAndRevealSwitch(view);
+    }, 420);
+    view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 900);
   };
 
   const beginCascadeSwitch = (targetCid) => {
@@ -5817,16 +6114,33 @@
   };
 
   const checkSwitchProgress = () => {
-    const views = document.querySelectorAll('[data-testid="conversation-view"][data-cd-switching="1"]');
     const now = performance.now();
+    const pendingSw = _bus.pendingSwitchTarget;
+    if (pendingSw && now - pendingSw.at < 1500) {
+      const allViews = document.querySelectorAll('[data-testid="conversation-view"]');
+      for (let i = 0; i < allViews.length; i++) {
+        const v = allViews[i];
+        const vCid = (v.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+        if (
+          vCid &&
+          vCid !== "conversation" &&
+          (!pendingSw.cid || vCid === pendingSw.cid) &&
+          !v.hasAttribute("data-cd-switching") &&
+          !v._cdSwitchSettled
+        ) {
+          armViewSwitch(v, vCid);
+        }
+      }
+    }
+    const views = document.querySelectorAll('[data-testid="conversation-view"][data-cd-switching="1"]');
     for (let i = 0; i < views.length; i++) {
       const view = views[i];
       if (view._cdNavDetached || now > (view._cdSwitchingUntil || 0)) {
         finishViewSwitch(view);
         continue;
       }
-      if (view.hasAttribute("data-cd-hydrating")) {
-        scheduleSwitchSettle(view);
+      if (!view._cdSwitchSettled) {
+        stepSwitchSettle(view, true);
       }
     }
   };
@@ -6376,22 +6690,38 @@
         const content = vp ? vp.querySelector(":scope > .mx-auto > div") : null;
         const cid = view.getAttribute("data-cascade-id") || "";
         let st = viewState.get(view);
+        const prevCid = st ? st.cid : "";
+        const normCid = cid.trim().toLowerCase();
+        const pendingSw = _bus.pendingSwitchTarget;
+        const freshMountedSwitch =
+          !st &&
+          !!normCid &&
+          normCid !== "conversation" &&
+          !!(pendingSw && performance.now() - pendingSw.at < 1500 && (!pendingSw.cid || pendingSw.cid === normCid));
+        if ((st && prevCid !== cid) || freshMountedSwitch) {
+          const hadPrevCid = !!(st && prevCid);
+          view._cdNavDetached = false;
+          view._cdNavGuardUntil = 0;
+          if ((hadPrevCid || freshMountedSwitch) && !view.hasAttribute("data-cd-switching")) {
+            armViewSwitch(view, cid);
+          } else if (view.hasAttribute("data-cd-switching")) {
+            checkSwitchProgress();
+          }
+          if (freshMountedSwitch && _bus.pendingSwitchTarget === pendingSw) _bus.pendingSwitchTarget = null;
+        }
         if (st && st.region === region && st.vp === vp && st.content === content) {
           if (st.cid !== cid) {
-            const hadPrevCid = !!st.cid;
             st.cid = cid;
-            view._cdNavDetached = false;
-            view._cdNavGuardUntil = 0;
-            if (hadPrevCid && !view.hasAttribute("data-cd-switching")) {
-              armViewSwitch(view, cid);
-            } else if (view.hasAttribute("data-cd-switching")) {
-              checkSwitchProgress();
-            }
             const meta = content ? contentState.get(content) : null;
             if (meta) {
               meta.enteredAt = performance.now();
               meta.h = content.offsetHeight;
-              meta.atBottom = vp ? vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36 : true;
+              meta.atBottom =
+                !view._cdNavDetached &&
+                (view.hasAttribute("data-cd-switching") ||
+                  view.hasAttribute("data-cd-hydrating") ||
+                  !vp ||
+                  vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36);
             }
           }
           const embedScope = vp || view;
@@ -6436,11 +6766,18 @@
         regionObserver.observe(region);
         if (vp) viewportObserver.observe(vp);
         if (content && vp) {
-          const initAtBottom = !view._cdNavDetached && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36;
+          const initAtBottom =
+            !view._cdNavDetached &&
+            (view.hasAttribute("data-cd-switching") ||
+              view.hasAttribute("data-cd-hydrating") ||
+              vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36);
           const meta = { vp, view, h: content.offsetHeight, enteredAt: performance.now(), atBottom: initAtBottom };
           contentState.set(content, meta);
           bindViewportTracker(vp, view, meta);
           contentObserver.observe(content);
+          if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
+            checkSwitchProgress();
+          }
         }
       });
       for (const [view, st] of viewState) {
@@ -6470,9 +6807,23 @@
       scan();
     });
   };
+  const flushPendingViewports = () => {
+    if (document.hidden) return;
+    const vps = document.querySelectorAll('[data-testid="autoscroll-viewport"]');
+    for (let i = 0; i < vps.length; i++) {
+      const vp = vps[i];
+      if (vp._cdNeedsWakeFlush || vp._cdCollapsedUnfocused) {
+        vp._cdCollapsedUnfocused = false;
+        flushViewportAfterCollapse(vp, !!vp._cdFlushSnapBottom);
+      }
+    }
+  };
   const onWinFocusWakeEmbeds = () => {
-    if (!document.hidden && document.querySelector(UNREADY_ACTIVE_EMBED_SEL)) {
-      queueScan();
+    if (!document.hidden) {
+      flushPendingViewports();
+      if (document.querySelector(UNREADY_ACTIVE_EMBED_SEL)) {
+        queueScan();
+      }
     }
   };
   window.addEventListener("focus", onWinFocusWakeEmbeds, { passive: true });
@@ -6517,6 +6868,20 @@
   queueMicrotask(() => scan(true));
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
+  _bus.pinSettlingViews = pinSettlingViews;
+  _bus.onCollapsibleShrink = (el, snapHint) => {
+    const vp = el && el.closest && el.closest('[data-testid="autoscroll-viewport"]');
+    if (!vp) return;
+    const view = vp.closest && vp.closest('[data-testid="conversation-view"]');
+    if (view && view.hasAttribute("data-cd-hydrating")) return;
+    if (!document.hasFocus()) vp._cdCollapsedUnfocused = true;
+    const navLocked = !!(view && (view._cdNavDetached || performance.now() < (view._cdNavGuardUntil || 0)));
+    const content = vp.querySelector(":scope > .mx-auto > div");
+    const meta = content ? contentState.get(content) : null;
+    const maxT = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    const shouldSnap = !!(snapHint && !navLocked && ((meta && meta.atBottom) || maxT - vp.scrollTop <= 40));
+    flushViewportAfterCollapse(vp, shouldSnap);
+  };
   _bus.cascadeHandlers.push(queueScan);
   _bus.langHandlers.push(syncTxtDocLabels);
   _bus.langHandlers.push(() => syncInvalidEmbeds(document));
@@ -6525,7 +6890,10 @@
   });
   _bus.visHandlers.push(() => {
     if (document.hidden) flushAllPatchedEditors();
-    else scan();
+    else {
+      scan();
+      flushPendingViewports();
+    }
   });
   _bus.slowTicks.push(pruneViews);
 
@@ -6663,17 +7031,26 @@
       delete view._cdNavDetached;
       delete view._cdNavGuardUntil;
       delete view._cdSwitchingUntil;
+      delete view._cdSettleGuardUntil;
+      delete view._cdSwitchedAt;
+      delete view._cdSwitchPressAt;
+      delete view._cdSwitchSettled;
       delete view._cdSwitchTargetCid;
       delete view._cdHydrateTimer;
       delete view._cdSwitchEndTimer;
       delete view._cdSettleRaf;
+      delete view._cdRowsEnterTimer;
+      delete view._cdRowsEnterEl;
+      delete view._cdRowsEnterEnd;
       delete view._cdBodySeenAt;
       delete view._cdStableSince;
       delete view._cdLastSettleH;
     }
+    settlingViews.clear();
+    embedHeightCacheBySig.clear();
     viewState.clear();
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating","data-cd-rows-enter","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

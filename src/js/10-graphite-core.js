@@ -802,6 +802,7 @@
       optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
 
       const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+      _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
       if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
 
       pressingRow = row;
@@ -820,6 +821,17 @@
         anchor.click();
       } finally {
         inInstantPress = false;
+      }
+      return;
+    }
+
+    const histLink = tgt.closest('[data-testid="conversation-row-history"] a[href^="/c/"], a[href^="/c/"]');
+    if (histLink && !tgt.closest('[data-testid="conversation-view"]')) {
+      const m = (histLink.getAttribute("href") || "").match(/^\/c\/([0-9a-f-]{36})/i);
+      const targetCid = m ? m[1].toLowerCase() : "";
+      if (targetCid) {
+        _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
+        if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
       }
       return;
     }

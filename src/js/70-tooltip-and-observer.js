@@ -191,6 +191,7 @@
     let railChanged = false;
     let tipChanged = false;
     let sbSpinChanged = false;
+    let settlePinChanged = false;
     let dirtyShimmers = null;
     let prevTgt = null;
     let prevZone = 0;
@@ -251,6 +252,7 @@
         } else if (attr === "aria-expanded" && tgt && tgt.nodeType === 1) {
           const etid = tgt.getAttribute("data-testid") || "";
           if (
+            etid === "worked-for-collapsible" ||
             etid === "tool-group-collapsible" ||
             etid === "thought-collapsible" ||
             etid === "thinking-collapsible-trigger" ||
@@ -258,9 +260,14 @@
             etid === "progress-updates-collapsible"
           ) {
             const btnRef = tgt;
-            queueMicrotask(() => _bus.syncExpRailBtn && _bus.syncExpRailBtn(btnRef));
+            const collapsedNow = btnRef.getAttribute("aria-expanded") === "false";
+            queueMicrotask(() => {
+              if (_bus.syncExpRailBtn) _bus.syncExpRailBtn(btnRef);
+              if (collapsedNow && _bus.onCollapsibleShrink) _bus.onCollapsibleShrink(btnRef, false);
+            });
           }
         } else if (attr === "srcdoc" && tgt && tgt.nodeType === 1 && tgt.tagName === "IFRAME") {
+          settlePinChanged = true;
           if (_bus.evalEmbed) _bus.evalEmbed((tgt.closest && tgt.closest('[data-testid="agent-embed"]')) || tgt.parentElement || tgt);
         } else if (attr === "data-status" && tgt && tgt.nodeType === 1 && tgt.getAttribute("data-testid") === "step-plan-item") {
           layoutChanged = true;
@@ -280,6 +287,9 @@
       }
       const inMd = (zone & 4) !== 0;
       if (!inMd && tgt && tgt.nodeType === 1) {
+        if (!settlePinChanged && (zone & (8 | 16 | 32)) === 0 && (r.addedNodes.length > 0 || r.removedNodes.length > 0)) {
+          settlePinChanged = true;
+        }
         if (!settingsChanged && (zone & 8)) settingsChanged = true;
         if (!layoutChanged && (zone & 16)) layoutChanged = true;
         if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
@@ -373,6 +383,19 @@
         ) {
           _bus.tagPortalCards && _bus.tagPortalCards(node);
         }
+        if (node.tagName === "FIELDSET" && (zone & (8 | 16 | 32)) === 0) {
+          statusChanged = true;
+          railChanged = true;
+          if (_bus.onCollapsibleShrink) _bus.onCollapsibleShrink(node, true);
+        } else if (
+          node.firstElementChild &&
+          (zone & (8 | 16 | 32)) === 0 &&
+          node.getElementsByTagName("fieldset").length > 0
+        ) {
+          statusChanged = true;
+          railChanged = true;
+          if (_bus.onCollapsibleShrink) _bus.onCollapsibleShrink(node, true);
+        }
         if (tid) {
           if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble") {
             layoutChanged = true;
@@ -407,6 +430,9 @@
             statusChanged = true;
             railChanged = true;
             if (tid === "input-cancel-button" || tid === "agent-loading") layoutChanged = true;
+            if (tid === "cascade-system-message-toolbar" && _bus.onCollapsibleShrink) {
+              _bus.onCollapsibleShrink(node, true);
+            }
           }
         }
         if (node.firstElementChild) {
@@ -498,6 +524,7 @@
     if (railChanged && _bus.railKick) _bus.railKick();
     if (statusChanged && _bus.statusKick) { if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); _bus.statusKick(); }
     if ((statusChanged || layoutChanged || cascadeChanged) && _bus.dividerKick) _bus.dividerKick();
+    if (settlePinChanged) { if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); if (_bus.pinSettlingViews) _bus.pinSettlingViews(); }
     if (stylesChanged) for (let i = 0; i < _bus.styleHandlers.length; i++) _bus.styleHandlers[i]();
   });
 
