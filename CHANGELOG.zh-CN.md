@@ -4,6 +4,24 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.16] - 2026-12-19
+
+完成**实时语音模式字幕面板左右齐平与蓝色环境光晕净化**，升级右侧栏**高对比度零性能损耗 `Usage` 额度进度条**，并根治**后台定时巡检或切窗口期间行内 `<agent-embed>` 决策卡片被防黑条样式锁在 `0px` 不显示**的问题。
+
+### 修复
+- **行内 `<agent-embed>` 决策卡片防 `0px` 锁死与自愈显形链路（`src/js/30-layout-fixes.js`、`src/css/00-base-and-settings.css`、`tests/theme-invariants.test.mjs`）**：
+  - 根治常驻 `schedule` 定时巡检或后台窗口运行时，保留在正文原位的行内多题决策卡（`isDecisionOrPatrolCardHtml === true`）因 Chromium 节流跨源沙箱 `about:srcdoc` 定时器超过原 `900ms` 探测窗口且空闲轮询未做二次唤醒，导致卡片一直停在防黑条初始态 `height: 0 !important; opacity: 0 !important` 的锁死漏洞。
+  - 新增后台安全的 `280ms` 非空交互卡片预显形兜底（`data-cd-embed-provisional="1"` + `estimateEmbedFallbackHeight` / `_cdNativeResizeH`），确保卡片在沙箱进程冷启动期即刻可见并在收到 `cd-embed-size` 后平滑落定精确像素高度；沙箱内升级 `measureDocHeight` 多维测量、`0px` 指数退避自愈（`armZeroHeightRetry`）及 `focus`/`pageshow`/`resize` 唤醒，并在宿主窗口 `focus`（`onWinFocusWakeEmbeds`）与 `4s` 空闲巡检中加入 `O(1)` 未就绪卡片扫描唤醒。
+  - 将 `decision` / `patrol` / `prompt_card` / `action_card` 移出最新回合 `TRANSIENT_EMBED_SRC_RE` 免打扰静默隐藏名单（避免路径异常在当前回合被吞成空白），并扩充工单/纠纷号（`D-` / `GBP-` / `VET-` / `WD-` / `MB-` / `MKT-` 等）与 `1A`–`9F` 选项号识别。
+- **实时语音模式面板对齐、蓝色光晕净化与暖纸白浅色控件适配（`src/css/20-composer-and-scroll.css`、`src/css/50-light-theme.css`、`src/css/70-composer-pill-and-home.css`、`src/js/30-layout-fixes.js`）**：
+  - 去除原生 `.agy-live-dock-slot` 与 `[data-testid="voice-teleprompter-slot"]` 的 `25px` 左右内缩与半截渐变顶盖，改为与下方输入胶囊 **100% 同宽左右严丝合缝对齐**、完整四角 `14px` 圆角 + `1px` 细描边的 `#202020` / `#FFFFFF` 实色卡片（与输入框保持 `8px` 干净呼吸间距，`backdrop-filter: none`）。
+  - 隐藏 `[data-testid="voice-speaking-glow"]` / `.voice-glow-ring` 蓝色 WebGL 光晕层并清除 `.surface-composer-card` 语音态内联 `backdrop-filter: blur(24px)`，使底部模型与权限栏恢复纯净 `#191919` / `#FAF9F6` 画布底色；将字幕区 `[data-testid="live-docked-scroll"]` 从写死空高的黑框改为随字数自适应（`min-height: 48px; max-height: min(220px, 32vh)`），统一 `15px / 23px` `400` 常规字重、补齐浅色模式 `[data-testid="voice-call-controls"]` 配色，并加固语音态右侧动作簇置空时的 `actionsWrap` 识别。
+
+### 变更
+- **右侧栏高对比度、零性能损耗 `Usage` 额度进度条（`src/css/10-usage-rail.css`、`src/js/20-usage-rail.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将 `.cd-q-bar` 高度由 `3px` 升级至 `5px`（标题栏 `.cd-minibar` 同步升至 `28×4px`），提升胶囊轨道对比度（深色 `--cdr-q-track: rgba(255, 255, 255, 0.14)` / 浅色 `rgba(20, 20, 19, 0.11)`）并叠加 `1px` 内描边结构线（`--cdr-q-ring`），纯静态 CSS 零额外 DOM 节点、零 `:has()`、零模糊滤镜，`0.00ms` 运行时与 GPU 额外开销。
+  - 提亮三档语义色与数字层级（健康态深色 `#3ECF8E` / 浅色 `#168A4E`，预警态 `#F5A524` / `#C47608`，告急态 `#F25555` / `#CC2E30`），去除内层填充条 `border-radius: 999px` 在低百分比 `scaleX()` 缩放下的椭圆挤压变形，并将项目名升为 `500` 主色、剩余百分比升为 `600` 等宽数字高亮主色（预警/告急自动联动琥珀色与珊瑚红）。自动化回归测试扩充至 **64** 项全绿（`322` 组浅色规则）。
+
 ## [1.7.15] - 2026-12-18
 
 根治**模型流式生成（`Status: Generating`）期间右侧栏 `Usage` 额度条高频闪烁跳变**：为 Redux `modelQuotaApi` 订阅补齐 **`O(1)` `queries` 引用短路与严格单调 `fulfilledTimeStamp` 时间戳守卫**，并将右侧栏与顶栏圆环按钮从整块 `innerHTML` 重写升级为**按区块缓存的原位 DOM 差量更新**。
@@ -732,6 +750,9 @@
 ### 新增
 - 首个公开版本：中性石墨深色设计系统、排版、尊重「减少动态效果」的动效、Blink 样式失效规则清理、Markdown 样式去重、事务备份安装/卸载器与 CDP 性能检查工具 `tools/perf/bench.mjs`。
 
+[1.7.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.15...v1.7.16
+[1.7.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.14...v1.7.15
+[1.7.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.13...v1.7.14
 [1.7.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.12...v1.7.13
 [1.7.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.11...v1.7.12
 [1.7.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.10...v1.7.11

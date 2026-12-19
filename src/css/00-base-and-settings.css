@@ -351,7 +351,11 @@ html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed:not([data-cd-embed-ready="1"])
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe[data-testid="agent-embed-iframe"]:not([src]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe[data-testid="artifact-dynamic-ui-iframe"]:not([src]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe:not([src]),
-html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-sized="1"][data-cd-embed-ready="1"] .cd-turn-tail-iframe:not([src]) {
+html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-sized="1"][data-cd-embed-ready="1"] .cd-turn-tail-iframe:not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-provisional="1"][data-cd-embed-ready="1"] iframe[data-testid="agent-embed-iframe"]:not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-provisional="1"][data-cd-embed-ready="1"] iframe[data-testid="artifact-dynamic-ui-iframe"]:not([src]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-provisional="1"][data-cd-embed-ready="1"] iframe:not([src]),
+html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-provisional="1"][data-cd-embed-ready="1"] .cd-turn-tail-iframe:not([src]) {
   height: var(--cd-embed-h) !important;
   min-height: var(--cd-embed-h) !important;
 }

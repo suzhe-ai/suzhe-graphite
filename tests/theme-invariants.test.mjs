@@ -620,7 +620,7 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /const EMBED_ALIGN_REV = "11";/);
+  assert.match(js, /const EMBED_ALIGN_REV = "12";/);
   assert.doesNotMatch(js, /data-cd-align-rev="\d+"/);
   assert.match(js, /"srcdoc"/);
   assert.match(js, /EMBED_ACTION_TYPE_RE/);
@@ -929,6 +929,31 @@ test("monotonic quota store timestamp guard and in-place usage rail DOM patching
   assert.match(js, /patchRailInner/);
   assert.doesNotMatch(js, /state\.inner\.innerHTML = html/);
 });
+
+test("live voice mode teleprompter dock aligns flush with composer pill, suppresses ambient WebGL glow bleed, and hugs spoken transcript height", () => {
+  assert.match(css, /\[data-testid="voice-speaking-glow"\][\s\S]{0,160}display:\s*none\s*!important;/);
+  assert.match(css, /\[data-testid="voice-teleprompter-slot"\][\s\S]{0,180}padding-inline:\s*0\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="live-docked"\][\s\S]{0,160}background-color:\s*#202020\s*!important;/);
+  assert.match(css, /\[data-testid="live-docked"\][\s\S]{0,120}border-radius:\s*14px\s*!important;[\s\S]{0,420}backdrop-filter:\s*none\s*!important;/);
+  assert.match(css, /\[data-testid="live-docked-scroll"\][\s\S]{0,160}height:\s*auto\s*!important;[\s\S]{0,120}max-height:\s*min\(220px,\s*32vh\)\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="voice-call-controls"\]/);
+  assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\][\s\S]{0,420}backdrop-filter:\s*none\s*!important;/);
+});
+
+test("high-contrast Usage quota progress bars and zero-deadlock inline decision card reveal pipeline", () => {
+  assert.match(css, /--cdr-q-track:\s*rgba\(255,\s*255,\s*255,\s*0\.14\);/);
+  assert.match(css, /--cdr-good:\s*#3ECF8E;/);
+  assert.match(css, /html body:not\(\.dark\) \.cd-rail\s*\{[\s\S]{0,260}--cdr-good:\s*#168A4E;/);
+  assert.match(css, /html body \.cd-rail \.cd-q-bar\s*\{[\s\S]{0,180}height:\s*5px;[\s\S]{0,180}background-color:\s*var\(--cdr-q-track\);/);
+  assert.match(css, /html body \.cd-rail \.cd-q-pct\.cd-q-warn\s*\{\s*color:\s*var\(--cdr-warn\);/);
+  assert.match(css, /data-cd-embed-provisional="1"/);
+  assert.match(js, /estimateEmbedFallbackHeight/);
+  assert.match(js, /UNREADY_ACTIVE_EMBED_SEL/);
+  assert.match(js, /onWinFocusWakeEmbeds/);
+  assert.match(js, /armZeroHeightRetry/);
+  assert.doesNotMatch(js, /TRANSIENT_EMBED_SRC_RE\s*=[\s\S]{0,160}decision\|patrol/);
+});
+
 
 
 

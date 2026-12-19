@@ -928,4 +928,46 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="settings-account-refresh-but
   color: #191919 !important;
 }
 
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-call-controls"] :is([data-testid="voice-mute-button"]:not(.bg-red-600), [data-testid="voice-call-agent-mute"]:not([aria-pressed="true"]), [data-testid="voice-call-speed"]) {
+  background-color: #F3F1EB !important;
+  border: 1px solid rgba(20, 20, 19, 0.08) !important;
+  color: #2E2C29 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-call-controls"] :is([data-testid="voice-mute-button"]:not(.bg-red-600), [data-testid="voice-call-agent-mute"]:not([aria-pressed="true"]), [data-testid="voice-call-speed"]):hover {
+  background-color: #E8E4DC !important;
+  color: #141413 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-call-controls"] [data-testid="voice-call-agent-mute"][aria-pressed="true"] {
+  background-color: #191919 !important;
+  border: 1px solid transparent !important;
+  color: #FAF9F6 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-call-collapse"] {
+  background-color: transparent !important;
+  color: #6B6760 !important;
+  box-shadow: none !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-call-collapse"]:hover {
+  background-color: #F2EFE9 !important;
+  color: #191919 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-call-controls"] span.w-px {
+  background-color: rgba(20, 20, 19, 0.10) !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="voice-call-end"]:hover {
+  background-color: #B53128 !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="live-docked-replies"] > div > div.border-t {
+  border-top: 1px solid rgba(20, 20, 19, 0.08) !important;
+}
+
+
 

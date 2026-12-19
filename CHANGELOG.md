@@ -5,6 +5,24 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.16] - 2026-12-19
+
+Refines **Live Voice Mode teleprompter dock alignment & ambient WebGL glow suppression**, upgrades the right Usage Rail with **high-contrast zero-overhead `Usage` quota progress bars**, and hardens **inline `<agent-embed>` decision cards against background-throttled `0px` deadlock** during scheduled patrols and window switches.
+
+### Fixed
+- **Zero-deadlock inline `<agent-embed>` decision card reveal pipeline (`src/js/30-layout-fixes.js`, `src/css/00-base-and-settings.css`, `tests/theme-invariants.test.mjs`)**:
+  - Eliminated a background-throttling deadlock where inline patrol/multi-question decision cards (`isDecisionOrPatrolCardHtml === true`, mounted in-place inside `[data-testid="agent-embed"]` rather than `.cd-turn-tail-slot`) could remain stranded at `height: 0 !important; opacity: 0 !important` when Chromium throttled cold OOP sandboxed `about:srcdoc` timers past the initial `900ms` handshake window during scheduled background turns.
+  - Added a background-safe `280ms` provisional reveal (`data-cd-embed-provisional="1"` + `estimateEmbedFallbackHeight` / `_cdNativeResizeH`) that renders non-empty interactive cards immediately while seamlessly snapping to exact pixel height upon `cd-embed-size` arrival, expanded in-sandbox `measureDocHeight` with zero-height exponential backoff (`armZeroHeightRetry`) plus `focus`/`pageshow`/`resize` wakeups, and added O(1) `UNREADY_ACTIVE_EMBED_SEL` checks on `window` `focus` (`onWinFocusWakeEmbeds`) and `4s` idle ticks.
+  - Removed `decision` / `patrol` / `prompt_card` / `action_card` filenames from latest-turn `TRANSIENT_EMBED_SRC_RE` silent hiding so broken card paths on the active turn surface a compact neutral fallback badge instead of a blank void, and expanded `extractCardIdentityTokens` / `replyTargetsSpecificId` to cover generic hyphenated dispute, order, and withdrawal codes plus `1A`–`9F` option prefixes.
+- **Live Voice Mode teleprompter dock alignment, WebGL glow bleed suppression, and Warm-Paper Light controls (`src/css/20-composer-and-scroll.css`, `src/css/50-light-theme.css`, `src/css/70-composer-pill-and-home.css`, `src/js/30-layout-fixes.js`)**:
+  - Aligned `.agy-live-dock-slot` and `[data-testid="voice-teleprompter-slot"]` `100%` flush (`padding-inline: 0`) with the composer pill below (`8px` vertical gap), replacing the recessed top-only gradient dock with a full 4-corner `14px` opaque `#202020` / `#FFFFFF` card (`1px` subtle hairline border, `backdrop-filter: none`).
+  - Hid `[data-testid="voice-speaking-glow"]` / `.voice-glow-ring` WebGL blue ambient halos and cleared inline `backdrop-filter: blur(24px)` on `.surface-composer-card` so the model & permission bar underneath maintains a clean `#191919` / `#FAF9F6` canvas background; switched `[data-testid="live-docked-scroll"]` from a fixed `168px+` empty box to content-hugging auto height (`min-height: 48px; max-height: min(220px, 32vh)`), unified `15px / 23px` `400` transcript typography, added Warm-Paper Light parity for `[data-testid="voice-call-controls"]`, and guarded composer `actionsWrap` detection when Voice Mode empties the right action cluster.
+
+### Changed
+- **High-contrast, zero-overhead `Usage` quota progress bars in the right Usage Rail (`src/css/10-usage-rail.css`, `src/js/20-usage-rail.js`, `tests/theme-invariants.test.mjs`)**:
+  - Upgraded `.cd-q-bar` height from `3px` to `5px` (and header `.cd-minibar` to `28×4px`) with higher-contrast capsule tracks (`--cdr-q-track: rgba(255, 255, 255, 0.14)` Dark / `rgba(20, 20, 19, 0.11)` Light) and a crisp `1px` inset track ring (`--cdr-q-ring`), making full-capacity boundaries effortlessly legible at a glance with `0.00ms` extra CPU/GPU cost (`0` `:has()`, `0` `blur()`, `0` extra DOM nodes).
+  - Refined semantic fill & readout contrast (`--cdr-good: #3ECF8E` Dark / `#168A4E` Light, `--cdr-warn: #F5A524` / `#C47608`, `--cdr-bad: #F25555` / `#CC2E30`), removed inner `border-radius: 999px` distortion under low-percentage `scaleX()` transforms for a razor-sharp vertical fill edge inside the rounded pill track, and elevated `.cd-q-lbl` (`500`) and `.cd-q-pct` / `.cd-q-hd-pct` (`600` `tabular-nums`, tinted amber/coral on `warn`/`bad`). Expanded automated verification to **64** `node:test` cases (`322` light-mode rules).
+
 ## [1.7.15] - 2026-12-18
 
 Eliminates **Usage quota bar flickering in the right Usage Rail during active streaming (`Status: Generating`)** by enforcing **strictly monotonic RTK Query `fulfilledTimeStamp` guards with O(1) `queries` reference short-circuiting** and upgrading `.cd-rail-inner` + top-bar ring buttons from full `innerHTML` replacement to **section-cached in-place DOM morphing**.
@@ -735,6 +753,9 @@ Major visual, DirectWrite ClearType, compositor-thread motion, and reliability u
 ### Added
 - Initial public release: neutral graphite dark theme, typography, motion with `prefers-reduced-motion`, Blink global invalidator stripping, Markdown style deduplication, manifest-backed installer/uninstaller, and CDP `tools/perf/bench.mjs`.
 
+[1.7.16]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.15...v1.7.16
+[1.7.15]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.14...v1.7.15
+[1.7.14]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.13...v1.7.14
 [1.7.13]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.12...v1.7.13
 [1.7.12]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.11...v1.7.12
 [1.7.11]: https://github.com/suzhe-ai/suzhe-graphite/compare/v1.7.10...v1.7.11

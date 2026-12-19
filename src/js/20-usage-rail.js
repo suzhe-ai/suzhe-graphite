@@ -1042,17 +1042,26 @@
         const pctTxt = pct == null ? "—" : T.pctLeft.replace("{p}", String(pct));
         const tier = disabled ? "dis" : frac == null ? "good" : frac < 0.1 ? "bad" : frac < 0.25 ? "warn" : "good";
         const barPct = disabled ? 0 : pct == null ? 0 : pct > 0 ? Math.max(4, pct) : 0;
-        const valCls = disabled ? "cd-q-pct cd-q-dis" : pct === 0 ? "cd-q-pct cd-q-zero" : "cd-q-pct";
+        const valCls = disabled
+          ? "cd-q-pct cd-q-dis"
+          : pct === 0
+            ? "cd-q-pct cd-q-zero"
+            : tier === "bad"
+              ? "cd-q-pct cd-q-bad"
+              : tier === "warn"
+                ? "cd-q-pct cd-q-warn"
+                : "cd-q-pct";
         const barHtml = frac == null ? "" : `<div class="cd-q-bar cd-q-bar-${tier}"><i style="transform:scaleX(${sx(barPct)})"></i></div>`;
         body += `<div class="cd-q-row${disabled ? " cd-q-row-dis" : ""}"><div class="cd-q-main"><span class="cd-q-lbl">${esc(title)}</span><span class="cd-q-right"><span class="${valCls}">${esc(pctTxt)}</span></span></div>${barHtml}${resetTxt ? `<div class="cd-q-sub">${esc(resetTxt)}</div>` : ""}</div>`;
       });
     });
     const hPct = headlineFrac == null ? null : Math.round(headlineFrac * 100);
     const hTier = headlineFrac == null ? "good" : headlineFrac < 0.1 ? "bad" : headlineFrac < 0.25 ? "warn" : "good";
+    const hTxtCls = hTier === "good" ? "cd-q-hd-pct" : `cd-q-hd-pct cd-tier-txt-${hTier}`;
     const meta =
       hPct == null
         ? ""
-        : `<span>${hPct}%</span><span class="cd-minibar cd-tier-${hTier}"><i style="transform:scaleX(${sx(hPct > 0 ? Math.max(4, hPct) : 0)})"></i></span>`;
+        : `<span class="${hTxtCls}">${hPct}%</span><span class="cd-minibar cd-tier-${hTier}"><i style="transform:scaleX(${sx(hPct > 0 ? Math.max(4, hPct) : 0)})"></i></span>`;
     return { meta, body };
   };
 
