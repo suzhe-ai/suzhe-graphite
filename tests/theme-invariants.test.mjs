@@ -1127,6 +1127,29 @@ test("zero-oscillation markdown table inline-pill-wrap icon spacing and native d
   );
 });
 
+test("media-modal fullscreen header clears 44px Win/Linux window controls and unifies floating pill toolbar in dark & light modes", () => {
+  assert.match(
+    css,
+    /html\[data-cd-win-controls="1"\]:is\(#cd#cd#cd#cd, \*\) body \[data-testid="media-modal"\]\[data-media-side-panel-open="false"\] \[data-testid="media-modal-header"\][\s\S]{0,220}margin-top:\s*44px\s*!important;/
+  );
+  assert.match(
+    css,
+    /html\[data-cd-win-controls="native"\]:is\(#cd#cd#cd#cd, \*\) body \[data-testid="media-modal"\]\[data-media-side-panel-open="false"\] \[data-testid="media-modal-header"\][\s\S]{0,120}margin-top:\s*44px\s*!important;/
+  );
+  assert.match(
+    css,
+    /body\.dark \[data-testid="media-modal"\]\[data-media-side-panel-open="false"\]\s*\{\s*background-color:\s*rgba\(12,\s*12,\s*12,\s*0\.86\)\s*!important;/
+  );
+  assert.match(
+    css,
+    /body:not\(\.dark\) \[data-testid="media-modal"\]\[data-media-side-panel-open="false"\]\s*\{\s*background-color:\s*rgba\(250,\s*249,\s*246,\s*0\.90\)\s*!important;/
+  );
+  assert.match(
+    css,
+    /\[data-testid="media-modal"\]\[data-media-side-panel-open="false"\] \[data-testid="media-modal-header"\] > div > button\[data-testid="media-modal-close"\]:not\(:first-child\)::before/
+  );
+});
+
 
 
 

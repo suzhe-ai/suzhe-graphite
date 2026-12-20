@@ -4,6 +4,16 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.22] - 2026-12-20
+
+重新设计**全屏图片灯箱（`media-modal`）顶栏避让与操作栏视觉**：彻底消除 Windows/Linux 下点击灯箱关闭 `×` 与顶栏最小化/窗口三键重叠误触的问题，并将顶部操作按钮统一收拢为与底部缩放栏一致的深浅双色浮岛胶囊。
+
+### 优化
+- **全屏图片灯箱 44px 顶栏安全避让与统一浮岛胶囊（`src/css/00-base-and-settings.css`、`tests/theme-invariants.test.mjs`）**：
+  - 在 `data-cd-win-controls` 为 `"1"` 或 `"native"` 的 Windows/Linux 环境下，将全屏灯箱操作栏 `[data-testid="media-modal"][data-media-side-panel-open="false"] [data-testid="media-modal-header"]` 自动下移至 `margin-top: 44px`（`height: 48px`、`padding: 0 24px`），使灯箱关闭按钮（`y: 52–84px`）与顶部 `44px` 窗口三键（`z-index: 100000`）完全垂直分层、零重叠误点；macOS 保留右上角原位，侧边详情卡片模式不受影响。
+  - 将复制、下载与关闭 `×` 合并为与底部 `[ − 100% + ]` 缩放栏（及左右切换钮）同高（`42px`）、同圆角、同材质与阴影的统一浮岛胶囊（深色 `#242424` / 浅色 `#FFFFFF`），在 `[data-testid="media-modal-close"]:not(:first-child)` 左侧加入 `1px × 16px` 细分割线，全程零 `backdrop-filter: blur()`。
+  - 深色模式提供 `rgba(12, 12, 12, 0.86)` 影院暗幕、浅色模式提供 `rgba(250, 249, 246, 0.90)` 暖纸白画廊幕及 `1px` 细边图像阴影，彻底压掉背后 `Open IDE` 与标题栏穿透杂讯。自动化回归测试扩充至 **73** 项全绿。
+
 ## [1.7.21] - 2026-12-20
 
 根治**Markdown 表格内 `.inline-pill-wrap` 胶囊链接在临界宽度下 75Hz/120Hz 无限上下抖动**、恢复**原生 `[data-md-table-measuring]` 自然列宽测算与宽表滚动框体一致**，并修复**首次冷切与超过 Antigravity 原生 30 秒回收周期后再次切回仍跳动**的问题。

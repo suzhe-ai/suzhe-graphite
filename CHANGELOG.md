@@ -5,6 +5,16 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.22] - 2026-12-20
+
+Redesigns the **fullscreen image lightbox (`media-modal`) header and scrim** so Windows/Linux window caption controls (`— □ ×`) and lightbox close/copy/download actions never overlap or mis-trigger window minimization, unified into a cohesive floating pill toolbar matching the bottom zoom dock across Dark and Light modes.
+
+### Improved
+- **Fullscreen `media-modal` 44px Win/Linux titlebar clearance & unified floating pill toolbar (`src/css/00-base-and-settings.css`, `tests/theme-invariants.test.mjs`)**:
+  - Automatically offsets `[data-testid="media-modal"][data-media-side-panel-open="false"] [data-testid="media-modal-header"]` below the `44px` caption bar (`margin-top: 44px; height: 48px; padding: 0 24px`) whenever `data-cd-win-controls` is `"1"` or `"native"`, placing the lightbox close button (`y: 52–84px`) cleanly below Windows minimize/restore/close controls (`y: 0–44px`, `z-index: 100000`) with zero misclicks while preserving native top-right placement on macOS and leaving side-panel card mode untouched.
+  - Consolidates the three scattered circular action buttons (`copy`, `download`, `close`) into a single `42px`-tall floating pill matching `[data-testid="media-modal-zoom-controls"]` (and carousel prev/next buttons) in surface (`#242424` Dark / `#FFFFFF` Light), border, shadow, and `32×32` circular tap targets, separated by a subtle `1px × 16px` hairline divider before `[data-testid="media-modal-close"]:not(:first-child)` with zero `backdrop-filter: blur()`.
+  - Applies a deep cinema matte veil (`rgba(12, 12, 12, 0.86)` Dark) and warm-paper gallery veil (`rgba(250, 249, 246, 0.90)` Light) with `1px` framed image shadows to suppress underlying titlebar clutter (`Open IDE`, thread title) while keeping window controls crisp. Expanded automated verification to **73** `node:test` cases.
+
 ## [1.7.21] - 2026-12-20
 
 Eliminates **75Hz/120Hz vertical table oscillation caused by `.inline-pill-wrap` split/unsplit icon-gap hysteresis mismatch**, restores **native `[data-md-table-measuring]` intrinsic width measurement & wide-table frame parity**, and fixes **post-30s `UEb` cache eviction "fake warm" jumps & premature skeleton reveals** on cold sidebar task switches.
