@@ -620,7 +620,7 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /const EMBED_ALIGN_REV = "13";/);
+  assert.match(js, /const EMBED_ALIGN_REV = "14";/);
   assert.doesNotMatch(js, /data-cd-align-rev="\d+"/);
   assert.match(js, /"srcdoc"/);
   assert.match(js, /EMBED_ACTION_TYPE_RE/);
@@ -1056,6 +1056,33 @@ test("Turn Wrap-Up primary white chip upgrade guard, localStorage bottom-card ro
   assert.match(js, /const willHaveLiveDot = !!primaryShimmer \|\| !!waitRow;/);
   assert.match(js, /_bus\.onApprovalCardMount = onApprovalCardMount;/);
   assert.match(js, /_bus\.onApprovalCardMount && _bus\.onApprovalCardMount\(node\)/);
+});
+
+test("zero-oscillation scroll floor alignment, circuit-breaker, non-latching iframe sizing, virtualized embed retention, and wrap-up card guard", () => {
+  assert.match(
+    css,
+    /\[data-testid="autoscroll-viewport"\] > \.mx-auto > div\s*\{[^}]*padding-bottom:\s*0\s*!important/
+  );
+  assert.match(
+    css,
+    /\[data-testid="autoscroll-viewport"\] > \.mx-auto > div > div\s*\{[^}]*padding-bottom:\s*calc\(var\(--cd-composer-h,\s*82px\) \+ 64px\)\s*!important/
+  );
+  assert.match(js, /const getScrollContentEl = \(vp\) =>/);
+  assert.match(js, /const isVpScrollCooling = \(vp, now\)/);
+  assert.match(js, /const recordVpScrollWrite = \(vp, view, now\)/);
+  assert.match(js, /const recordVpResizeOsc = \(vp, view, dh, now\)/);
+  assert.match(js, /dh <= -400/);
+  assert.doesNotMatch(
+    js,
+    /function flushViewportAfterCollapse[\s\S]{0,1200}dispatchEvent\(new Event\("scroll"\)\)/
+  );
+  assert.match(js, /function measureDocHeight\(\)\{[\s\S]{0,600}getBoundingClientRect/);
+  assert.doesNotMatch(js, /function measureDocHeight\(\)\{[\s\S]{0,400}de\.scrollHeight/);
+  assert.match(js, /data-markdown-block-index/);
+  assert.match(js, /_cdFromVirt/);
+  assert.match(js, /upgradeTurnWrapUp\(\);getSubCards\(\);upgradeDecisionCustomInputs\(\);/);
+  assert.match(js, /\.chip-primary,\.chip-pri,\.chips/);
+  assert.match(js, /cached\.natH > 640 \|\| cached\.natH \/ Math\.max\(1, cached\.natW\) > 1\.8/);
 });
 
 

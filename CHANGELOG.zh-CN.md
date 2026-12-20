@@ -4,6 +4,21 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.19] - 2026-12-19
+
+根治**长多图/虚拟化对话中无限上下抖动弹跳与界面卡死**、消除**沙箱 iframe 高度只增不减锁死导致的底部大片空白断层**，并修复**回合收尾卡（Turn Wrap-Up）被误识别为工单决策卡并多出「其他」自定义输入行**的问题。
+
+### 修复
+- **滚动留白容器与原生防跳地板对齐及震荡熔断器（`src/css/20-composer-and-scroll.css`、`src/js/30-layout-fixes.js`、`src/js/60-status-stages.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将底部输入框留白 `padding-bottom: calc(var(--cd-composer-h, 82px) + 64px)` 与全部 14 处 `ResizeObserver` / 滚动内容容器查询（`getScrollContentEl`）从 `autoscroll-viewport > .mx-auto > div`（Antigravity 原生 `w5d` `keepScrollOnShrink` 的 `min-height` 地板壳 `ref=g`）迁至 `autoscroll-viewport > .mx-auto > div > div`（`nO` `AutoScroll` 的真实内容容器 `ref=E`），保持 `ref=g` `padding-bottom: 0` 并将 `instantHost` 挂入 `ref=E` 内，彻底消除 `146px` 恒定高度差导致的地板滞留与双向拉扯。
+  - 移除 `flushViewportAfterCollapse` 内反复唤醒原生分页（`w6d`）与虚拟化重算（`W8b`）的合成 `vp.dispatchEvent(new Event("scroll"))` 事件以及尾卡挂载时的强制刷新；将负向坍缩刷新阈值由 `-120px` 提至 `-400px`、`pinBottomExact` 贴底死区由 `0.5px` 放宽至 `1.5px`，并加入 `2500ms` 震荡熔断器（`recordVpResizeOsc` / `recordVpScrollWrite` / `isVpScrollCooling`，`700ms` 内正负翻转 `≥ 3` 次或 `500ms` 内写 `scrollTop ≥ 6` 次即刻停止抢滚）。
+  - 在 `applyImgDimFromCache` 中跳过 `media-card-frame` / `image-strip` / `media-link-preview-strip`、`max-h-` / `object-contain` / `w-full` 以及长竖屏截图（`natH > 640 || natH / natW > 1.8`），防止强写 HTML `width`/`height` 与原生限高样式冲突。
+- **虚拟化 Markdown 区块保护与 iframe 非锁死真实测高（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - `hideEmptyEmbedWrapper` 不再隐藏 `[data-markdown-block-index]` / `[data-index]` 虚拟化区块；源于 `[data-markdown-virtualized]` 的挂尾卡标记 `_cdFromVirt`，原块滚动出视口卸载后保持 `.cd-turn-tail-embed` 存活并在重新滚入时按签名哈希原位复用，杜绝卸载↔重建循环。
+  - 重写 `measureDocHeight()` 与被动测量 `mh()`（`EMBED_ALIGN_REV` 升至 `"14"`，被动协议升至 `"4"`），改为基于 `body` 可见子元素边界框测高并声明 `html,body{height:auto;min-height:0}`，去除受 `window.innerHeight` 下限锁死的 `documentElement.scrollHeight`，使 iframe 撑高后可即时回缩，消除卡片下方大片空隙。
+- **尾卡误加「其他」自定义输入行修复（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 调整 `boot()` 启动顺序为先执行 `upgradeTurnWrapUp()` 再执行 `upgradeDecisionCustomInputs()`，扩充 `upgradeTurnWrapUp()` 对 `.chip-primary` / `.chip-pri` 的识别，并在 `isDecisionCardDom()` 中直接排除收尾卡与建议任务卡（`.chip-primary` / `.chip-pri` / `.chips` / `[data-cd-turn-wrapup="1"]` 或含 `<kbd>Ctrl</kbd><kbd>↵</kbd>` 快捷键），同时保持真工单决策卡正常附带「其他」自定义输入行。自动化回归测试扩充至 **70** 项全绿。
+
 ## [1.7.18] - 2026-12-19
 
 新增**左侧置顶与悬停会话 `UEb` 轨迹预热池**、**零回弹 `explainedDomShift` 滚动锁与持久化底部卡片透明占位**，修复**收尾卡片首选推荐按钮变灰（恢复纯白 `#EFEFEF` / 浅色 `#191919`）**，并将**执行期状态切换（`Working` → `Thinking` → 工具步骤 → 选择卡浮现）1:1 对齐至本地 Claude Desktop `19.39161.1.0` `RowLabel` 与 `closeMark` 物理动效**。

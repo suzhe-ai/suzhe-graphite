@@ -1278,7 +1278,7 @@
 
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
         if (!vp) return;
-        const instantHost = vp.querySelector(":scope > .mx-auto > div") || vp;
+        const instantHost = vp.querySelector(":scope > .mx-auto > div > div") || vp.querySelector(":scope > .mx-auto > div") || vp;
         const staleDirect = instantHost !== vp ? vp.querySelector(":scope > [data-cd-instant-loading]") : null;
         if (staleDirect) staleDirect.remove();
         const existing = instantHost.querySelector(":scope > [data-cd-instant-loading]");

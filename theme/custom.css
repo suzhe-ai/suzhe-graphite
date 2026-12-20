@@ -2960,8 +2960,6 @@ body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([da
   background: linear-gradient(to bottom, #191919 0%, rgba(25, 25, 25, 0) 100%);
 }
 
-/* P0 fix: Keep bottom composer reserve INSIDE AutoScroll contentRef (.mx-auto > div) instead of viewport ::after
-   so vp.scrollHeight === contentRef.offsetHeight for native WN/ykd observers, and clear stale ykd min-height floors. */
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"]::after {
   content: none !important;
   display: none !important;
@@ -2969,6 +2967,11 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div {
+  box-sizing: border-box !important;
+  padding-bottom: 0 !important;
+}
+
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div {
   box-sizing: border-box !important;
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
 }

@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.19] - 2026-12-19
+
+Eliminates **infinite vertical bounce/oscillation and UI freeze in long multi-image/virtualized conversations**, removes **stale bottom blank gaps caused by monotonic iframe height latching**, and fixes **Turn Wrap-Up cards erroneously receiving a Decision-Card `[Other]` custom input row**.
+
+### Fixed
+- **Zero-oscillation scroll floor alignment & self-healing oscillation circuit-breaker (`src/css/20-composer-and-scroll.css`, `src/js/30-layout-fixes.js`, `src/js/60-status-stages.js`, `tests/theme-invariants.test.mjs`)**:
+  - Moved bottom composer reserve `padding-bottom: calc(var(--cd-composer-h, 82px) + 64px)` and all 14 `ResizeObserver` / scroll content queries (`getScrollContentEl`) from `autoscroll-viewport > .mx-auto > div` (Antigravity's native `w5d` `keepScrollOnShrink` `min-height` floor wrapper `ref=g`) to `autoscroll-viewport > .mx-auto > div > div` (`nO` `AutoScroll`'s real `contentRef` `ref=E`), while keeping `padding-bottom: 0` on `ref=g` and mounting `instantHost` inside `ref=E`. Eliminates the permanent `146px` offset that prevented `w5d` from releasing stale `min-height` floors and caused floor-vs-observer ping-pong.
+  - Removed the synthetic `vp.dispatchEvent(new Event("scroll"))` call from `flushViewportAfterCollapse` (which repeatedly re-triggered `nO`, `w5d`, `w6d` pagination, and `W8b` markdown virtualization), removed forced viewport flushing during embed docking, raised negative collapse-flush threshold from `-120px` to `-400px` and `pinBottomExact` snap tolerance from `0.5px` to `1.5px`, and added a `2500ms` oscillation circuit-breaker (`recordVpResizeOsc` / `recordVpScrollWrite` / `isVpScrollCooling`) that trips after `>= 3` sign flips within `700ms` or `>= 6` scroll writes within `500ms`.
+  - Skipped stamping HTML `width` / `height` / `aspectRatio` in `applyImgDimFromCache` for `media-card-frame` / `image-strip` / `media-link-preview-strip` images, `max-h-` / `object-contain` / `w-full` styled images, and tall vertical mobile screenshots (`natH > 640 || natH / natW > 1.8`).
+- **Virtualized markdown (`W8b`) embed protection & non-latching iframe height measurement (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Guarded `hideEmptyEmbedWrapper` against hiding `[data-markdown-block-index]` / `[data-index]` virtualization blocks, tagged tail embeds originating inside `[data-markdown-virtualized]` with `_cdFromVirt` so off-screen virtualization unmounts keep the docked `.cd-turn-tail-embed` alive and reuse it in-place by signature hash upon remount (`0` unmount/remount oscillation).
+  - Rewrote `measureDocHeight()` and passive `mh()` (bumping `EMBED_ALIGN_REV` to `"14"` and passive scheme rev to `"4"`) to measure visible `body` children bounding boxes with `html,body{height:auto;min-height:0}` instead of `documentElement.scrollHeight`, preventing monotonic iframe height latching that left multi-hundred-pixel blank gaps below Turn Wrap-Up cards.
+- **Turn Wrap-Up card false-positive `[Other]` custom input row removal (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Reordered `boot()` to run `upgradeTurnWrapUp()` before `upgradeDecisionCustomInputs()`, expanded `upgradeTurnWrapUp()` chip detection to include `.chip-primary` / `.chip-pri`, and hardened `isDecisionCardDom()` to exclude Turn Wrap-Up / Suggested Tasks cards (`.chip-primary`, `.chip-pri`, `.chips`, `[data-cd-turn-wrapup="1"]`, or `<kbd>` `Ctrl`/`↵` shortcuts) while preserving custom `[Other]` rows on genuine Decision Cards. Expanded automated verification to **70** `node:test` cases.
+
 ## [1.7.18] - 2026-12-19
 
 Adds **hover & top-6 pinned conversation `UEb` trajectory pre-warming**, **zero-bounce `explainedDomShift` scroll locking & persistent bottom-card room reservation**, restores **high-contrast pure-white primary action chips on Turn Wrap-Up cards**, and upgrades **live status transitions (`Working` → `Thinking` → tool steps → choice card arrival) to 1:1 Claude Desktop `19.39161.1.0` `RowLabel` & `closeMark` physics**.
