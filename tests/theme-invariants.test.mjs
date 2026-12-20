@@ -1096,14 +1096,35 @@ test("1:1 Claude Desktop first-visit cold-switch parity: pinned overflow-anchor 
   assert.match(js, /releaseImgHold/);
   assert.match(js, /data-cd-img-hold/);
   assert.match(js, /const visitedCids = new Set\(\);/);
-  assert.match(js, /const MAX_WARM_SUBS = 16;/);
+  assert.match(js, /const MAX_WARM_SUBS = 28;/);
+  assert.match(js, /isCascadeWarmInPool/);
+  assert.match(js, /hasRealTurnSteps/);
   assert.match(js, /bindSidebarPrewarmScroll/);
-  assert.match(js, /const COLD_SETTLE_STABLE_MS = 28;/);
-  assert.match(js, /const COLD_SETTLE_CAP_MS = 180;/);
-  assert.match(js, /const COLD_EMBED_CAP_MS = 320;/);
+  assert.match(js, /const COLD_SETTLE_STABLE_MS = 48;/);
+  assert.match(js, /const COLD_SETTLE_CAP_MS = 220;/);
+  assert.match(js, /const COLD_EMBED_CAP_MS = 480;/);
   assert.match(js, /hasPendingColdAssets/);
   assert.match(js, /prepareSwitchSilent/);
   assert.match(js, /waitMs >= 100 \|\| hadColdGate/);
+});
+
+test("zero-oscillation markdown table inline-pill-wrap icon spacing and native data-md-table-measuring parity", () => {
+  assert.match(
+    css,
+    /\[data-markdown-root\] \.inline-pill\.inline-pill-wrap\[data-quotable-inline="true"\] > span:first-child > span\.inline-block\.shrink-0:first-child/
+  );
+  assert.doesNotMatch(
+    css,
+    /\[data-markdown-root\] \.inline-pill\[data-quotable-inline="true"\] > span:first-child:not\(\.whitespace-nowrap\)/
+  );
+  assert.match(
+    css,
+    /\[data-markdown-root\] \[data-md-table\]\[data-md-table-measuring\] > table\.md-table-el\s*\{\s*width:\s*auto\s*!important;\s*min-width:\s*0\s*!important;/
+  );
+  assert.match(
+    css,
+    /\[data-markdown-root\] \.md-table-frame,\s*html:is\(#cd#cd#cd, \*\) body \[data-markdown-root\] \[data-md-table\]\s*\{\s*width:\s*fit-content\s*!important;\s*min-width:\s*100%\s*!important;/
+  );
 });
 
 

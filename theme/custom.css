@@ -5468,7 +5468,7 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :is(.md-table-action-btn, [
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-frame,
 html:is(#cd#cd#cd, *) body [data-markdown-root] [data-md-table] {
-  width: 100% !important;
+  width: fit-content !important;
   min-width: 100% !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -5477,14 +5477,29 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] [data-md-table] {
   overflow: visible !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] table.md-table-el,
-html:is(#cd#cd#cd, *) body [data-markdown-root] table {
+html:is(#cd#cd#cd, *) body [data-markdown-root] table.md-table-el {
+  width: auto !important;
+  min-width: 100% !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] table:not(.md-table-el):not(.md-table-modal-el) {
   width: 100% !important;
   border-collapse: collapse !important;
   border-spacing: 0 !important;
   border: 0 !important;
   background-color: transparent !important;
   font-variant-numeric: tabular-nums !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] [data-md-table][data-md-table-measuring],
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] [data-md-table][data-md-table-measuring] > table.md-table-el {
+  width: auto !important;
+  min-width: 0 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] table th {
@@ -5842,8 +5857,8 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .inline-pill[data-quotable-
   background-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inline="true"] > span.whitespace-nowrap > span:first-child,
-html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inline="true"] > span:first-child:not(.whitespace-nowrap):not(.select-text) {
+html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill.inline-pill-wrap[data-quotable-inline="true"] > span:first-child > span.inline-block.shrink-0:first-child,
+html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill:not(.inline-pill-wrap)[data-quotable-inline="true"] > span.inline-flex.shrink-0:first-child {
   vertical-align: -2px !important;
   margin-right: 3px !important;
 }

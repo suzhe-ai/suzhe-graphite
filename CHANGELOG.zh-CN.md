@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.21] - 2026-12-20
+
+根治**Markdown 表格内 `.inline-pill-wrap` 胶囊链接在临界宽度下 75Hz/120Hz 无限上下抖动**、恢复**原生 `[data-md-table-measuring]` 自然列宽测算与宽表滚动框体一致**，并修复**首次冷切与超过 Antigravity 原生 30 秒回收周期后再次切回仍跳动**的问题。
+
+### 修复
+- **根治表格胶囊 75Hz 无限拆行震荡与测宽保护（`src/css/40-typography-and-markdown.css`、`tests/theme-invariants.test.mjs`）**：
+  - 修复临界宽度表格内带图标链接胶囊（`.inline-pill-wrap`）每帧 `453px ↔ 435px` 无限来回跳变的根因：原 `.inline-pill[data-quotable-inline="true"] > span:first-child:not(.whitespace-nowrap)` 在未拆行时把 `margin-right: 3px` 错叠在外层 `<span>` 上（叠加内层原生 `mr-0.5` 共 `5px`），触发 Antigravity `jJb`/`wJb` 拆行后切回内层图标（总间距缩为 `3px`），`2px` 收缩使折行胶囊立刻缩回单行并反向触发还原，形成死循环。现精确锁定 `.inline-pill.inline-pill-wrap[data-quotable-inline="true"] > span:first-child > span.inline-block.shrink-0:first-child`（及非换行胶囊 `> span.inline-flex.shrink-0:first-child`），拆行与未拆行间距恒为 `3px`（2,088 组宽度×状态实测 `0` 冲突，无图标纯文字胶囊零干扰）。
+  - 将 `.md-table-frame` / `[data-md-table]` 从硬锁 `width: 100%` 恢复为对齐原生的 `width: fit-content; min-width: 100%`，`table.md-table-el` 调整为 `width: auto; min-width: 100%`（普通非 `md-table-el` 表格保持 `100%`），并新增 `[data-md-table][data-md-table-measuring] > table.md-table-el { width: auto !important; min-width: 0 !important; }` 保护规则，使官方 `c9b` 测宽准确回缩、宽表横向滚动框体与表格等宽。
+- **挡住 30 秒 `UEb` 缓存回收、消除假热切与真正文门控升级（`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将轨迹预热池上限由 `16` 扩充至 `28`（`MAX_WARM_SUBS = 28`），首屏可见侧栏预热由 `12` 行扩充至 `24` 行，并在 `pinAndRevealSwitch` 与 `syncViews` 中主动对已打开与首屏会话调用 `warmCascade()` 持锁（`holds: 1`），挡住 Antigravity 原生 `30 秒` `ZEb` 回收定时器（实测可见侧栏 `25/25` 全部常驻池内）。
+  - 新增 `isCascadeWarmInPool(cid)` 实时核对 `UEb` 池中会话活度与 `turns` 存在性，确保超过容量被回收的会话不再误走 `visitedCids` 的 `0ms` 假热切而绕过冷切稳态门控。
+  - 新增 `hasRealTurnSteps(view)` 过滤 `hidden-slice-loading`、`.animate-pulse` 与 `[role="status"]` 骨架占位，将 `_cdHydrateTimer` 兜底放宽至 `1200ms`（切换保护窗 `1800ms`），并把冷切稳定窗口（`COLD_SETTLE_STABLE_MS = 48`、`COLD_SETTLE_CAP_MS = 220`、`COLD_EMBED_CAP_MS = 480`）改为自真实正文落地时刻 `_cdBodySeenAt` 起算。自动化回归测试扩充至 **72** 项全绿。
+
 ## [1.7.20] - 2026-12-19
 
 完成 **1:1 对齐 Claude Desktop `19.39161.1.0` 首次冷切稳态机制**——消除首次点进未访问项目任务时的那一下冷渲染弹跳，同时保持二次及以后来回切换 `0ms` 瞬切零延迟。

@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.21] - 2026-12-20
+
+Eliminates **75Hz/120Hz vertical table oscillation caused by `.inline-pill-wrap` split/unsplit icon-gap hysteresis mismatch**, restores **native `[data-md-table-measuring]` intrinsic width measurement & wide-table frame parity**, and fixes **post-30s `UEb` cache eviction "fake warm" jumps & premature skeleton reveals** on cold sidebar task switches.
+
+### Fixed
+- **Zero-oscillation markdown table `.inline-pill-wrap` icon spacing & native `[data-md-table-measuring]` parity (`src/css/40-typography-and-markdown.css`, `tests/theme-invariants.test.mjs`)**:
+  - Fixed a 75Hz/120Hz infinite row-height oscillation (`453px ↔ 435px` every frame) when a boundary inline link pill inside a Markdown table toggled Antigravity's `jJb`/`wJb` split state: previously, `.inline-pill[data-quotable-inline="true"] > span:first-child:not(.whitespace-nowrap)` applied `margin-right: 3px` onto the **outer** icon wrapper while unsplit (stacking on inner `mr-0.5` `2px` = `5px` total), then shifted it to the **inner** icon span when split (`3px` total). That `2px` contraction let a wrapped boundary pill snap back to 1 line and immediately unsplit in an endless loop. Targeted `.inline-pill.inline-pill-wrap[data-quotable-inline="true"] > span:first-child > span.inline-block.shrink-0:first-child` (and `.inline-pill:not(.inline-pill-wrap) > span.inline-flex.shrink-0:first-child`) so both states keep an identical `3px` icon gap (`0px` delta across 2,088 width×pill test pairs; iconless pills untouched).
+  - Changed `.md-table-frame` / `[data-md-table]` from forced `width: 100%` to native `width: fit-content; min-width: 100%`, changed `table.md-table-el` to `width: auto; min-width: 100%` (preserving `width: 100%` on plain non-`md-table-el` tables), and added a dedicated `[data-md-table][data-md-table-measuring] > table.md-table-el { width: auto !important; min-width: 0 !important; }` guard so Antigravity's `c9b` column measurement computes true natural widths and wide horizontal-scroll tables no longer clip their frame.
+- **Anti-30s `UEb` cache eviction, live pool liveness verification, and real-turn cold-switch gating (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Raised `MAX_WARM_SUBS` from `16` to `28` and `schedulePinnedPrewarm` visible sidebar coverage from `12` to `24` rows, and pinned every active/visited conversation via `warmCascade()` (`holds: 1`) inside `pinAndRevealSwitch` and `syncViews` to prevent Antigravity's hardcoded `30s` `ZEb` eviction timer from disposing recently opened conversations (`25/25` visible sidebar rows confirmed resident in live `UEb`).
+  - Added `isCascadeWarmInPool(cid)` to verify live `UEb` trajectory presence with loaded `turns` before taking the `0ms` warm-switch path — preventing post-30s evicted threads from bypassing the cold stability gate as "fake warm" switches.
+  - Added `hasRealTurnSteps(view)` to ignore loading placeholders (`hidden-slice-loading`, `.animate-pulse`, `[role="status"]`), raised the `_cdHydrateTimer` failsafe from `420ms` to `1200ms` (switching guard `1800ms`), and anchored cold stability timers (`COLD_SETTLE_STABLE_MS = 48`, `COLD_SETTLE_CAP_MS = 220`, `COLD_EMBED_CAP_MS = 480`) to `_cdBodySeenAt` rather than `pointerdown`. Expanded automated verification to **72** `node:test` cases.
+
 ## [1.7.20] - 2026-12-19
 
 Completes **1:1 Claude Desktop `19.39161.1.0` first-visit cold-switch stability parity** — eliminating the single bounce previously visible on the very first click into an unvisited project conversation while preserving `0ms` instant warm switches.

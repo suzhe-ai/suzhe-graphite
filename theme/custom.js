@@ -9268,7 +9268,7 @@
   let cachedTrajPool = null;
   const warmSubs = new Map();
   const visitedCids = new Set();
-  const MAX_WARM_SUBS = 16;
+  const MAX_WARM_SUBS = 28;
   const idleWarmTimers = [];
   let prewarmSbEl = null;
   let prewarmSbScrollTimer = 0;
@@ -9334,6 +9334,32 @@
     }
     return true;
   };
+  const isCascadeWarmInPool = (rawCid) => {
+    const cid = String(rawCid || "").trim().toLowerCase();
+    if (!cid || cid === "conversation") return false;
+    const pool = findTrajectoriesPool();
+    if (!pool || typeof pool.peek !== "function") return true;
+    let prov = null;
+    try {
+      prov = pool.peek(cid);
+    } catch {}
+    if (!prov && typeof pool.getAgentStates === "function") {
+      try {
+        const states = pool.getAgentStates();
+        if (states && typeof states.get === "function") {
+          const rec = states.get(cid);
+          prov = rec && rec.provider;
+        }
+      } catch {}
+    }
+    if (!prov || typeof prov.getState !== "function") return false;
+    try {
+      const st = prov.getState();
+      return !!(st && Array.isArray(st.turns) && st.turns.length > 0);
+    } catch {
+      return false;
+    }
+  };
   const schedulePinnedPrewarm = (initialDelayMs) => {
     if (document.hidden) return;
     const sb = document.querySelector('[data-testid="conversation-list-sidebar"]');
@@ -9341,7 +9367,7 @@
     const rows = (sb || document).querySelectorAll('[data-testid="conversation-row-sidebar"][data-cascade-id]');
     const targets = [];
     const seen = new Set();
-    for (let i = 0; i < rows.length && targets.length < 12; i++) {
+    for (let i = 0; i < rows.length && targets.length < 24; i++) {
       const r = rows[i];
       if (r.getAttribute("data-selected") === "true") continue;
       const c = (r.getAttribute("data-cascade-id") || "").trim();
@@ -9349,17 +9375,17 @@
       if (!lc || seen.has(lc) || warmSubs.has(lc)) continue;
       if (sbRect && sbRect.height > 80) {
         const rr = r.getBoundingClientRect();
-        if (rr.height > 0 && (rr.bottom < sbRect.top - 120 || rr.top > sbRect.bottom + 240)) continue;
+        if (rr.height > 0 && (rr.bottom < sbRect.top - 160 || rr.top > sbRect.bottom + 360)) continue;
       }
       seen.add(lc);
       targets.push(c);
     }
-    const baseDelay = typeof initialDelayMs === "number" ? initialDelayMs : 700;
+    const baseDelay = typeof initialDelayMs === "number" ? initialDelayMs : 600;
     for (let i = 0; i < targets.length; i++) {
       const tCid = targets[i];
       const tid = window.setTimeout(() => {
         if (!document.hidden) warmCascade(tCid);
-      }, baseDelay + i * 160);
+      }, baseDelay + i * 140);
       idleWarmTimers.push(tid);
     }
   };
@@ -9426,9 +9452,26 @@
     if (view.isConnected) syncEmbedLifecycleForView(view);
   };
 
-  const COLD_SETTLE_STABLE_MS = 28;
-  const COLD_SETTLE_CAP_MS = 180;
-  const COLD_EMBED_CAP_MS = 320;
+  const COLD_SETTLE_STABLE_MS = 48;
+  const COLD_SETTLE_CAP_MS = 220;
+  const COLD_EMBED_CAP_MS = 480;
+  const hasRealTurnSteps = (view) => {
+    if (!view) return false;
+    if (
+      view.querySelector(
+        '[data-quotable-root="true"] [data-testid="user-message"], [data-quotable-root="true"] [data-testid="agent-response"], [data-quotable-root="true"] [data-turn-content]'
+      )
+    ) {
+      return true;
+    }
+    const rows = view.querySelectorAll(
+      '[data-quotable-root="true"] > .gap-y-3 > :not([data-testid="hidden-slice-loading"]):not(.animate-pulse):not([role="status"])'
+    );
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].offsetHeight >= 16) return true;
+    }
+    return false;
+  };
   const hasPendingColdAssets = (view, vp) => {
     let pendingEmbed = false;
     let pendingImg = false;
@@ -9528,6 +9571,7 @@
     }
     if (!isHome && curCid && curCid !== "conversation") {
       visitedCids.add(curCid);
+      warmCascade(curCid);
     }
     if (_bus.railKick) _bus.railKick();
     if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
@@ -9576,14 +9620,14 @@
     const target = view._cdSwitchTargetCid || "";
     const targetMatched = !target || curCid === target;
     const isHome = !!view.querySelector('[data-testid="home-greeting"]');
-    const hasSteps = !!view.querySelector('[data-quotable-root="true"] > .gap-y-3 > *');
+    const hasSteps = hasRealTurnSteps(view);
     if (targetMatched && isHome) {
       pinAndRevealSwitch(view);
       return;
     }
     if (targetMatched && hasSteps) {
       const now = performance.now();
-      const isWarmKnown = !!(curCid && visitedCids.has(curCid) && !view.hasAttribute("data-cd-hydrating"));
+      const isWarmKnown = !!(curCid && visitedCids.has(curCid) && isCascadeWarmInPool(curCid) && !view.hasAttribute("data-cd-hydrating"));
       if (isWarmKnown) {
         pinAndRevealSwitch(view);
         return;
@@ -9662,8 +9706,8 @@
     view._cdSwitchedAt = now;
     view._cdSwitchPressAt = pressAt;
     view._cdSwitchSettled = false;
-    view._cdSwitchingUntil = now + 900;
-    view._cdSettleGuardUntil = now + 1400;
+    view._cdSwitchingUntil = now + 1800;
+    view._cdSettleGuardUntil = now + 1800;
     view._cdSwitchTargetCid = normTarget;
     view._cdBodySeenAt = 0;
     view._cdStableSince = 0;
@@ -9674,8 +9718,8 @@
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const targetMatched = !normTarget || curCid === normTarget;
     const isHome = !!view.querySelector('[data-testid="home-greeting"]');
-    const hasSteps = !!view.querySelector('[data-quotable-root="true"] > .gap-y-3 > *');
-    if (targetMatched && (isHome || (hasSteps && curCid && visitedCids.has(curCid)))) {
+    const hasSteps = hasRealTurnSteps(view);
+    if (targetMatched && (isHome || (hasSteps && curCid && visitedCids.has(curCid) && isCascadeWarmInPool(curCid)))) {
       pinAndRevealSwitch(view);
       return;
     }
@@ -9690,8 +9734,8 @@
       scheduleSwitchSettle(view);
       view._cdHydrateTimer = window.setTimeout(() => {
         if (!view._cdSwitchSettled) pinAndRevealSwitch(view);
-      }, 420);
-      view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 900);
+      }, 1200);
+      view._cdSwitchEndTimer = window.setTimeout(() => finishViewSwitch(view), 1800);
     }
   };
 
@@ -10318,6 +10362,7 @@
           }
           if (normCid && normCid !== "conversation" && !view.hasAttribute("data-cd-switching") && !view.hasAttribute("data-cd-hydrating")) {
             visitedCids.add(normCid);
+            warmCascade(normCid);
           }
           bindSidebarPrewarmScroll();
           const embedScope = vp || view;
@@ -10374,6 +10419,7 @@
           contentObserver.observe(content);
           if (normCid && normCid !== "conversation" && !view.hasAttribute("data-cd-switching") && !view.hasAttribute("data-cd-hydrating")) {
             visitedCids.add(normCid);
+            warmCascade(normCid);
           }
           bindSidebarPrewarmScroll();
           if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
