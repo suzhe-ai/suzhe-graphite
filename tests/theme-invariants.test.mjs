@@ -1085,6 +1085,27 @@ test("zero-oscillation scroll floor alignment, circuit-breaker, non-latching ifr
   assert.match(js, /cached\.natH > 640 \|\| cached\.natH \/ Math\.max\(1, cached\.natW\) > 1\.8/);
 });
 
+test("1:1 Claude Desktop first-visit cold-switch parity: pinned overflow-anchor lock, cold stability gate, persisted image box heights, and expanded visible sidebar pre-warming", () => {
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\] \[data-testid="autoscroll-viewport"\]\[data-cd-pinned="1"\]\s*\{\s*overflow-anchor:\s*none\s*!important;/
+  );
+  assert.match(js, /const syncVpPinned = \(vp, pinned\)/);
+  assert.match(js, /const IMG_DIM_STORE_KEY = "graphite\.imgDims\.v1";/);
+  assert.match(js, /holdImgRenderedHeight/);
+  assert.match(js, /releaseImgHold/);
+  assert.match(js, /data-cd-img-hold/);
+  assert.match(js, /const visitedCids = new Set\(\);/);
+  assert.match(js, /const MAX_WARM_SUBS = 16;/);
+  assert.match(js, /bindSidebarPrewarmScroll/);
+  assert.match(js, /const COLD_SETTLE_STABLE_MS = 28;/);
+  assert.match(js, /const COLD_SETTLE_CAP_MS = 180;/);
+  assert.match(js, /const COLD_EMBED_CAP_MS = 320;/);
+  assert.match(js, /hasPendingColdAssets/);
+  assert.match(js, /prepareSwitchSilent/);
+  assert.match(js, /waitMs >= 100 \|\| hadColdGate/);
+});
+
 
 
 

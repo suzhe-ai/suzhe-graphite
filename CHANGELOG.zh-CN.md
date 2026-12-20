@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.20] - 2026-12-19
+
+完成 **1:1 对齐 Claude Desktop `19.39161.1.0` 首次冷切稳态机制**——消除首次点进未访问项目任务时的那一下冷渲染弹跳，同时保持二次及以后来回切换 `0ms` 瞬切零延迟。
+
+### 新增
+- **贴底态独占关闭 `overflow-anchor`（1:1 对齐 Claude Desktop `mc`，`src/css/30-motion-and-indicators.css`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 新增 `syncVpPinned(vp, pinned)`（`data-cd-pinned="1"`），只要视口处于贴底状态即持续保持 `overflow-anchor: none !important`，用户上滑/拖条脱锁后即刻释放恢复浏览器原生 `auto` 滚动锚点，彻底杜绝异步图片或沙箱卡片在切换 `260ms` 后落盘时与贴底逻辑抢滚。
+- **冷切短稳态门控揭幕（对齐 Claude Desktop `ZO` `pending -> rows`，`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 新增 `visitedCids`、`hasPendingColdAssets` 与 `prepareSwitchSilent`：首次冷点入未访问会话时，`stepSwitchSettle` 在首帧绘制前保持 `data-cd-hydrating="1"`（`opacity: 0`），后台静默同步输入框高度、图片占位、尾卡占位并贴底，待内容高度连续稳住 `28ms`（`COLD_SETTLE_STABLE_MS`）且可视区未缓存图片/未就绪尾卡落位（普通冷切上限 `180ms`、未缓存沙箱尾卡上限 `320ms`，且 `applyEmbedMeasuredHeight` 与 `onVpMediaLoad` 一到位即刻零等待唤醒）后再以 Claude 原版 `120ms ease-out` 纯透明度淡入一次性呈现；二次及以上热切直接命中 `visitedCids`，保持 `0ms` 瞬切零淡入。
+- **扩大可见侧栏静默预热与图片渲染框高持久化（对齐 Claude Desktop `SessionDataWarmer` / `Fg`，`src/js/10-graphite-core.js`、`src/js/30-layout-fixes.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将轨迹预热池上限由 `10` 提升至 `16`（`MAX_WARM_SUBS = 16`），`schedulePinnedPrewarm` 自动预热侧栏视口内前 `12` 条置顶与最近项目任务，新增侧栏被动防抖滚动增量预热（`bindSidebarPrewarmScroll` / `onSidebarPrewarmScroll`，`320ms`），并将悬停预热延迟从 `40ms` 压缩至 `16ms`。
+  - 将图片自然尺寸与实际渲染框高（`{ natW, natH, renW, renH }`，上限 240 条）持久化至 `localStorage["graphite.imgDims.v1"]`；对 `max-h-` / 媒体条 / 移动端长竖屏截图（`natH > 640 || natH / natW > 1.8`）采用临时 `min-height`（`holdImgRenderedHeight` / `data-cd-img-hold="1"`）精准占位并在 `load` 瞬间自动释放（`releaseImgHold`），重启后首次冷加载实测 `0px` 跳差且不与限高样式冲突。自动化回归测试扩充至 **71** 项全绿。
+
 ## [1.7.19] - 2026-12-19
 
 根治**长多图/虚拟化对话中无限上下抖动弹跳与界面卡死**、消除**沙箱 iframe 高度只增不减锁死导致的底部大片空白断层**，并修复**回合收尾卡（Turn Wrap-Up）被误识别为工单决策卡并多出「其他」自定义输入行**的问题。

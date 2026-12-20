@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.20] - 2026-12-19
+
+Completes **1:1 Claude Desktop `19.39161.1.0` first-visit cold-switch stability parity** — eliminating the single bounce previously visible on the very first click into an unvisited project conversation while preserving `0ms` instant warm switches.
+
+### Added
+- **Pinned-state `overflow-anchor: none` lock mirroring Claude Desktop `mc` (`src/css/30-motion-and-indicators.css`, `src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added `syncVpPinned(vp, pinned)` (`data-cd-pinned="1"`) to keep `overflow-anchor: none !important` active for the entire duration a viewport is pinned to the bottom (and immediately release it back to `auto` when the user scrolls up or detaches), preventing Chromium's native Scroll Anchoring from fighting bottom-pin logic when async images or sandboxed cards land after the initial `260ms` switch window.
+- **Claude Desktop `ZO`-aligned cold-switch short stability gate (`src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added `visitedCids`, `hasPendingColdAssets`, and `prepareSwitchSilent`: on the **first cold click** into an unvisited conversation, `stepSwitchSettle` keeps `data-cd-hydrating="1"` (`opacity: 0`) before Frame 1 paints while silently syncing composer height, image holds, tail-card reservations, and bottom scroll position until layout height stays stable for `28ms` (`COLD_SETTLE_STABLE_MS`) and pending bottom images/uncached embeds resolve (capped at `180ms` for standard cold threads / `320ms` for uncached sandbox tail embeds, with instant wakeup from `applyEmbedMeasuredHeight` and `onVpMediaLoad`), then reveals once with Claude's `120ms ease-out` opacity fade. Subsequent warm switches hit `visitedCids` for a `0ms` instant cut with zero delay and zero fade.
+- **Expanded visible sidebar pre-warming & persisted rendered image box heights (`src/js/10-graphite-core.js`, `src/js/30-layout-fixes.js`, `tests/theme-invariants.test.mjs`)**:
+  - Raised `MAX_WARM_SUBS` from `10` to `16`, expanded `schedulePinnedPrewarm` to warm up to `12` visible pinned and recent project rows within the sidebar viewport, added passive debounced (`320ms`) sidebar-scroll incremental pre-warming (`bindSidebarPrewarmScroll` / `onSidebarPrewarmScroll`), and reduced hover pre-warm delay from `40ms` to `16ms`.
+  - Persisted natural dimensions and actual rendered box heights (`{ natW, natH, renW, renH }`, capped at 240 entries) to `localStorage["graphite.imgDims.v1"]`; for `max-h-` / media-strip / tall vertical screenshots (`natH > 640 || natH / natW > 1.8`), safely reserves exact rendered height via temporary `min-height` (`holdImgRenderedHeight` / `data-cd-img-hold="1"`) and automatically clears it on `load` (`releaseImgHold`), achieving `0px` post-reload jump without conflicting with responsive `max-h-` rules. Expanded automated verification to **71** `node:test` cases.
+
 ## [1.7.19] - 2026-12-19
 
 Eliminates **infinite vertical bounce/oscillation and UI freeze in long multi-image/virtualized conversations**, removes **stale bottom blank gaps caused by monotonic iframe height latching**, and fixes **Turn Wrap-Up cards erroneously receiving a Decision-Card `[Other]` custom input row**.

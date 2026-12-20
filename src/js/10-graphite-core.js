@@ -894,7 +894,7 @@
     hoverWarmTimer = window.setTimeout(() => {
       hoverWarmTimer = 0;
       if (!document.hidden && _bus.warmCascade) _bus.warmCascade(cid);
-    }, 40);
+    }, 16);
   };
 
   document.addEventListener("pointerdown", onInstantPointerDown, true);

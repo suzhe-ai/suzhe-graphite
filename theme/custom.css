@@ -3353,6 +3353,10 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"][data-cd-switchin
   transition: none !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="autoscroll-viewport"][data-cd-pinned="1"] {
+  overflow-anchor: none !important;
+}
+
 @keyframes cd-rows-fade-in {
   0% {
     opacity: 0;
