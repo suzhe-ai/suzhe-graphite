@@ -40,7 +40,7 @@
 
 <p align="center">
   <img src="docs/compare.png" alt="同一个应用、同一段对话。左：Antigravity 默认；右：装了苏哲 Graphite。" width="100%">
-  <br><sub>同一个应用、同一段对话（左：Antigravity 默认；右：苏哲 Graphite v1.7.10 Windows 1080p 深色实装——单行 44px 顶栏、<code>/compact</code> 压缩回执、纯 GPU 思考扫光、悬浮胶囊输入框、波浪 <code>New</code> 分隔线、三态步骤清单与右侧实时用量配额栏）。</sub>
+  <br><sub>同一个应用、同一段对话（左：Antigravity 默认；右：苏哲 Graphite v1.7.27 Windows 深色实装——单行 44px 顶栏、左下角账户套餐与额度圆环、纯白高定排印与零外框发丝表格、<code>1px</code> <code>New</code> 分隔线、三态步骤清单、纯 GPU 思考扫光、工作区环境输入底栏与高对比度单行 Usage 用量栏）。</sub>
 </p>
 
 > [!NOTE]

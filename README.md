@@ -40,7 +40,7 @@
 
 <p align="center">
   <img src="docs/compare.png" alt="Same app, same conversation. Left: Antigravity default. Right: with suzhe-graphite." width="100%">
-  <br><sub>Same app, same conversation (left: Antigravity default; right: suzhe-graphite v1.7.10 Windows 1080p dark showcase — single-row 44px title bar, <code>/compact</code> inline receipt, pure GPU thinking shimmer, floating pill composer, wave <code>New</code> divider, 3-state step plan, and right-side usage &amp; quota rail).</sub>
+  <br><sub>Same app, same conversation (left: Antigravity default; right: suzhe-graphite v1.7.27 Windows dark showcase — single-row 44px title bar, bottom-left account &amp; circular quota ring, pure-white editorial typography &amp; hairline Markdown table, <code>1px</code> <code>New</code> divider, 3-state step plan, pure GPU thinking shimmer, workspace composer bar, and high-contrast single-row Usage &amp; Context rail).</sub>
 </p>
 
 > [!NOTE]
