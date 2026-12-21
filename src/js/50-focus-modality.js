@@ -1,8 +1,4 @@
 (function initFocusHasModality() {
-  // Antigravity ships ~40 `:has(:focus-visible)` rules (keyboard-only focus styling). Each focus change
-  // makes Blink restyle the whole window (2,600+ elements, 13-60 ms) because of them. Mouse users never
-  // see their effect, so while the pointer is in use they are parked as inert placeholders, and they are
-  // restored the moment Tab is pressed, keeping keyboard focus visuals intact.
   const hasFocusVisibleHas = (sel) => {
     let from = 0;
     for (;;) {

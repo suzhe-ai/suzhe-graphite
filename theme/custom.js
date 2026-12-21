@@ -1466,7 +1466,6 @@
     return m ? m[1] : null;
   };
   const tierOf = (pct) => (pct >= 95 ? "good" : pct >= 90 ? "fair" : pct >= 50 ? "low" : "bad");
-
   const parseCache = new Map();
   const fastPctCache = new Map();
   const nativeParseCache = new Map();
@@ -2054,7 +2053,6 @@
     if (parseCache.size > 24) parseCache.delete(parseCache.keys().next().value);
     return res;
   };
-
   const DEFAULT_COLLAPSED = { speed: true, cache: true, tokens: true };
   let collapsed = { ...DEFAULT_COLLAPSED };
   try {
@@ -2470,7 +2468,6 @@
   };
 
   const shortModel = (label) => (label || "").replace(/^Claude\s+/i, "").replace(/^Gemini\s+/i, "Gemini ").trim() || "—";
-
   const buildHtml = (info) => {
     const { res, model, live } = info;
     const d = res.state === "data" ? res.data : null;
@@ -2844,7 +2841,6 @@
     }
     return clicked;
   };
-
   const toggleRailOpen = (sourceBtn) => {
     if (open && anyOverviewOpen()) {
       dismissOverview(sourceBtn);
@@ -4753,7 +4749,6 @@
     "})();" +
     "<" +
     "/script>";
-
   let internalCardFilling = false;
 
   const countViewUserTurns = (view) => {
@@ -5651,7 +5646,6 @@
       seenEmbeds.add(embed);
     });
   };
-
   const regionObserver = new ResizeObserver((entries) => {
     for (const entry of entries) {
       const region = entry.target;
@@ -6345,7 +6339,6 @@
       }
     }
   });
-
   let compTaggedThisTurn = false;
   const markCompTagged = () => {
     if (compTaggedThisTurn) return;
@@ -6811,7 +6804,6 @@
       }
     }
   };
-
   const TXT_CHAR_THRESHOLD = 1200;
   const TXT_LINE_THRESHOLD = 28;
   const TXT_DOC_LABELS = {
@@ -7076,7 +7068,6 @@
       }
     }
   };
-
   const escHtml = (v) =>
     String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -8056,7 +8047,6 @@
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
   };
-
   const placeCaretAtLexicalEnd = (lexEl) => {
     try {
       lexEl.focus({ preventScroll: true });
@@ -9244,7 +9234,6 @@
   document.addEventListener("click", onStepPlanItemClick, false);
   window.addEventListener("message", onEmbedFillMessage, true);
   window.addEventListener("pagehide", onPageHideFlush, { passive: true });
-
   const watchedIcons = new WeakSet();
   const syncModelIconFallback = (trigger) => {
     if (!trigger) return;
@@ -9703,7 +9692,6 @@
       if (card) scheduleAskCardSync(card);
     }
   });
-
   const getActiveSwitchView = () => {
     const views = document.querySelectorAll('[data-testid="conversation-view"]');
     if (views.length === 1) return views[0];
@@ -10356,7 +10344,6 @@
     );
     for (let i = 0; i < codes.length; i++) sanitizeSingleCurrencyCode(codes[i]);
   };
-
   const markAsyncImages = (root) => {
     const scope = root && root.nodeType === 1 ? root : document;
     if (scope.tagName === "IMG") {
@@ -11650,10 +11637,6 @@
 
 
 (function initFocusHasModality() {
-  // Antigravity ships ~40 `:has(:focus-visible)` rules (keyboard-only focus styling). Each focus change
-  // makes Blink restyle the whole window (2,600+ elements, 13-60 ms) because of them. Mouse users never
-  // see their effect, so while the pointer is in use they are parked as inert placeholders, and they are
-  // restored the moment Tab is pressed, keeping keyboard focus visuals intact.
   const hasFocusVisibleHas = (sel) => {
     let from = 0;
     for (;;) {
@@ -13178,9 +13161,6 @@
     delete window.__cdDots;
   });
 })();
-  // ---------- Suppress hover/focus tooltip ONLY for the model selector + sidebar Settings button ----------
-  // Preserves click dropdown ([role="menu"]/[role="listbox"]), Ctrl+/, and all other buttons' tooltips
-  // even when BaseUI reuses a single global [role="tooltip"] portal node.
   const MODEL_TIP_RE = /^\s*(?:[Ss]elect [Mm]odel(?=$|[^a-z])|选择模型|切换模型|選擇模型|切換模型|モデルを選択|モデルを切り替え|모델 선택|모델 전환|Settings(?=$|\s*Ctrl)|设置(?=$|\s*Ctrl)|設定(?=$|\s*Ctrl)|설정(?=$|\s*Ctrl))/;
   const TIP_OFF_SEL = '[data-testid="model-selector-trigger"], [data-testid="settings-button"]';
   const ROOT_EL = document.documentElement;
@@ -13331,7 +13311,6 @@
     document.querySelectorAll("[data-cd-suppress-tip]").forEach((el) => el.removeAttribute("data-cd-suppress-tip"));
   });
 
-  // ---------- Unified Root DOM Dispatcher (single root observer + single hidden-paused timer) ----------
   const isStyleAdded = (node) =>
     node.tagName === "STYLE" ||
     node.tagName === "LINK" ||
@@ -13755,10 +13734,6 @@
     }
   }, 4000);
 
-  // ---------- Smart ------- New ------- unread divider (in-memory per data-cascade-id) ----------
-  // Shown ONLY after the user really left a conversation (switched to another one for >=300ms, or the
-  // document was hidden >=1s) and that conversation produced new Agent blocks meanwhile. Never fires
-  // inside the conversation the user is actively viewing / sending in. Max 1 divider; removed on send.
   (function initNewDivider() {
     const MAX_TRACKED = 60;
     const SWITCH_DEBOUNCE = 300;

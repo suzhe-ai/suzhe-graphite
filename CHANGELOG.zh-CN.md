@@ -4,6 +4,32 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.26] - 2026-12-21
+
+完成一次**全仓 CSS/JS 模块化瘦身与死代码清零**、**浅色模式纯中性白灰升级**、**中英高定排印与对称列宽精校**，并根治**输入框点击聚焦外圈亮条**与 **`@layer base` 下 `<hr>` 0px 贴压标题**问题。
+
+### 新增
+- **静态 CSS 死覆写检测门禁（`scripts/css-parse.mjs`、`scripts/lint.mjs`）**：
+  - 新增零依赖 CSS 解析器（含完整 `/* ... */` 注释剥离），自动检测被后续同/高优先级声明完全覆盖的死声明，在 CI 中强锁 `overriddenDeclarations === 0`。
+  - 跨全部 `9` 个 CSS 模块清理 `85` 条死覆写声明与 `72` 条不可达选择器（`11,885 → 11,570` 行），零视觉回归。
+- **JS 单体文件按职责拆分为 23 个模块（`src/js/20-usage-rail-*.js` ×5、`src/js/30-layout-*.js` ×10、`src/manifest.json`、`docs/ARCHITECTURE.md`）**：
+  - 将 `20-usage-rail.js`（`2,028` 行）拆分为 `5` 个独立职责文件（文案与格式化、数据读取、配额与账号、渲染、工具栏与刷新循环），将 `30-layout-fixes.js`（`8,062` 行）拆分为 `10` 个独立职责文件（卡片识别、生命周期、视口与图片、输入框、文案与无效嵌入、粘贴文档、卡片动作、悬停与提问卡、会话切换、灯箱与扫描），源码模块扩充至 `23` 个且运行时行为零变动。
+
+### 优化
+- **浅色模式升级为纯中性白灰体系（`src/css/40-typography-and-markdown.css`、`50-light-theme.css`、`00-base-and-settings.css`、`60-timeline-and-step-plan.css`、`70-composer-pill-and-home.css`、`80-titlebar-and-calibration.css`）**：
+  - 全量去暖米（`#FAF9F6` / `#F2F0EA` / `#E2DDD3`），统一为纯中性白灰阶（画布与右侧栏 `#FFFFFF`、侧栏 `#FAFAFA`、选中态 `#E8E8E8`、用户气泡 `#F2F2F2`、代码底色 `#F7F7F7`/`#F4F4F4`、边框 `#EBEBEB`），覆盖 `339` 组浅色规则，全仓零暖米底色残留。
+- **中英均衡排印字阶与低噪质感（`src/css/40-typography-and-markdown.css`、`src/css/80-titlebar-and-calibration.css`、`tests/theme-invariants.test.mjs`）**：
+  - 深色正文、列表、用户气泡与输入框可变字重由 `"wght" 360` 调正至 `"wght" 400`，消除 Windows 拉丁/数字比静态 400 中文细一截的割裂感；等宽栈优先 `"Cascadia Mono"` 再回退 `Consolas`。
+  - 标题收敛为克制建筑字阶 `18 / 17 / 15 / 15px`（顶部留白 `26 / 24 / 22 / 18px`、底部 `8px`），行内 `code` 与 `.inline-pill` 收敛为低噪 `13px / 17px`（深色 `rgba(255,255,255,0.055)` / 浅色 `rgba(0,0,0,0.05)`、`5px` 圆角），列表缩进对齐 `24px` + 纯白 `currentColor` 标点（嵌套子项 `rgba(239,239,239,0.72)`），正文 `22px` 行高 + `5px` 条目距 + 嵌套子列表 `6px / 4px` 分组呼吸距，会话列宽统一 `736px`（正文/分隔线/表格对称齐平 `728px`），`New` 分隔线细化为 `1px` + `#D97757` 标字，表格横线升级 4 级 `#cd#cd#cd#cd` 优先级。
+
+### 修复
+- **修复 `<hr>` 0px 贴压标题（`src/css/40-typography-and-markdown.css`、`src/css/80-titlebar-and-calibration.css`、`tests/theme-invariants.test.mjs`）**：
+  - 移除 `@layer base` 内把 `[data-markdown-root] hr + h1/h2/h3/h4` 强锁为 `margin-top: 0 !important` 的遗留规则（在 CSS Cascade Layers 规则下会压过未分层的 `22px` 间距，导致 `<hr>` 直接紧压在标题字顶），并补齐 `hr + h4` 与 `ul/ol/table + h4` 的 `22px` 顶距；修复后 `<hr>` 上下对称留出 `22px / 22–26px` 呼吸距。
+- **消除输入框点击聚焦时的外圈亮条（`src/css/70-composer-pill-and-home.css`、`src/css/60-timeline-and-step-plan.css`、`tests/theme-invariants.test.mjs`）**：
+  - 将输入框 `:focus-within` 边框锁回静息态（深色 `1px solid rgba(255, 255, 255, 0.08)` / 浅色 `rgba(20, 20, 20, 0.13)`），并清除旧版兜底 `#4E4E4E` 亮框与顶部 `inset 0 1px 0` 内发光条，点击输入框不再出现刺眼白边。
+- **修复正文右缩歪斜并恢复顶栏 28px 滚动渐隐（`src/css/80-titlebar-and-calibration.css`、`src/css/20-composer-and-scroll.css`、`tests/theme-invariants.test.mjs`）**：
+  - 移除叠在 `728px` 正文容器上的非对称 `56px` 右内边距，使正文、`<hr>`、表格与代码块相对 `768px` 输入框左右对称齐平；恢复深色 `#191919` / 浅色 `#FFFFFF` 的 `28px` 顶部滚动渐隐遮罩，彻底消除正文在标题栏下沿被硬切半行的现象。
+
 ## [1.7.25] - 2026-12-20
 
 完成覆盖深浅双色的 **6 处桌面端精细质感打磨**：输入框底栏右侧对称齐平、执行中步骤字阶统一、侧栏柔和选中色阶与 `12px` 旋转环、同心圆角 `28×28px` 停止键、纯中性行内代码与 `4px` 引用竖条，以及更轻盈的右侧栏发丝分隔线。

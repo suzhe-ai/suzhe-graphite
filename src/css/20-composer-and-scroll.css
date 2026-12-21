@@ -26,7 +26,7 @@ body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-ha
   height: 28px;
   z-index: 12;
   pointer-events: none;
-  background: linear-gradient(to bottom, #FAF9F6 0%, rgba(250, 249, 246, 0) 100%);
+  background: linear-gradient(to bottom, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%);
 }
 
 body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
@@ -49,7 +49,6 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
 }
 
-/* Remove native 75cqh (~670px) last-turn push spacer & duplicate 48px tail spacer while leaving .h-px pagination sentinel untouched */
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .gap-y-3 > div[style*="cqh"] {
   min-height: 0 !important;
 }
@@ -63,7 +62,6 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable
   overflow: hidden !important;
 }
 
-/* Suppress only the model-selector hover/focus tooltip (pre-emptive html flag + dynamic per-node tag so shared BaseUI portal still works for other buttons with zero 1-frame fade ghost) */
 html:is(#cd#cd#cd#cd, *) body [data-cd-suppress-tip="1"],
 html:is(#cd#cd#cd#cd, *)[data-cd-model-tip-off="1"] body [role="tooltip"]:not(#ag-theme-btn-tooltip),
 html:is(#cd#cd#cd#cd, *)[data-cd-model-tip-off="1"] body .compact-tooltip:not(#ag-theme-btn-tooltip) {
@@ -75,7 +73,6 @@ html:is(#cd#cd#cd#cd, *)[data-cd-model-tip-off="1"] body .compact-tooltip:not(#a
   pointer-events: none !important;
 }
 
-/* Suppress duplicate 48px native bottom fade (veiled the running status line); compHost::before provides the clean 22px fade skirt */
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
   display: none !important;
   bottom: var(--cd-composer-h, 98px) !important;
@@ -85,7 +82,6 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-autoscro
   margin-bottom: var(--cd-composer-h, 98px) !important;
 }
 
-/* ---------- Code blocks: one surface instead of a box inside a box ---------- */
 html:is(#cd#cd#cd, *) body [data-markdown-root] pre[data-cd-code-host] {
   background: transparent !important;
   border: 0 !important;
@@ -95,7 +91,6 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] pre[data-cd-code-host] {
   overflow: visible !important;
 }
 
-/* ---------- Inline widget "Open in tab": sit in the gutter instead of on top of the widget's own controls ---------- */
 [data-testid="agent-embed"][data-cd-gutter] > [data-testid="agent-embed-open-button"] {
   top: 0 !important;
   right: -38px !important;
@@ -185,11 +180,11 @@ html:is(#cd#cd#cd, *) body [data-testid="voice-call-controls"] [role="timer"] {
   font-variant-numeric: tabular-nums !important;
   text-box: normal !important;
   text-box-trim: none !important;
-  color: #6B6760 !important;
+  color: #676767 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="voice-call-controls"] [role="timer"] {
-  color: #959595 !important;
+  color: #9F9F9F !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="voice-call-controls"] :is([data-testid="voice-mute-button"]:not(.bg-red-600), [data-testid="voice-call-agent-mute"]:not([aria-pressed="true"]), [data-testid="voice-call-speed"]) {
@@ -284,5 +279,4 @@ html:is(#cd#cd#cd, *) body [data-testid="live-docked-scroll"] :is([data-testid="
 html:is(#cd#cd#cd, *) body [data-testid="live-docked-scroll"] :is([data-testid="live-lead"], [data-testid="live-body"]) + :is([data-testid="live-lead"], [data-testid="live-body"]) {
   margin-top: 8px !important;
 }
-
 

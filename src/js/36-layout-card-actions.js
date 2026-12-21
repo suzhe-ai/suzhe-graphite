@@ -1,0 +1,1187 @@
+  const placeCaretAtLexicalEnd = (lexEl) => {
+    try {
+      lexEl.focus({ preventScroll: true });
+      const sel = window.getSelection && window.getSelection();
+      if (sel) {
+        sel.selectAllChildren(lexEl);
+        sel.collapseToEnd();
+      }
+    } catch {}
+  };
+
+  const mutateLexicalViaUpdate = (ed, rawText) => {
+    if (!ed || typeof ed.update !== "function" || !ed._nodes || typeof ed._nodes.get !== "function") {
+      return false;
+    }
+    const pEntry = ed._nodes.get("paragraph");
+    const tEntry = ed._nodes.get("text");
+    if (!pEntry || !pEntry.klass || !tEntry || !tEntry.klass) return false;
+    let ok = false;
+    try {
+      ed.update(
+        () => {
+          const st = ed._pendingEditorState || ed._editorState;
+          const root = st && st._nodeMap && st._nodeMap.get("root");
+          const wRoot = root && typeof root.getWritable === "function" ? root.getWritable() : root;
+          if (!wRoot || typeof wRoot.clear !== "function") return;
+          wRoot.clear();
+          const lines = rawText ? String(rawText).split("\n") : [""];
+          for (let i = 0; i < lines.length; i++) {
+            const pNode = new pEntry.klass();
+            if (lines[i]) pNode.append(new tEntry.klass(lines[i]));
+            wRoot.append(pNode);
+          }
+          if (typeof wRoot.selectEnd === "function") {
+            try {
+              wRoot.selectEnd();
+            } catch {}
+          }
+          ok = true;
+        },
+        { discrete: true }
+      );
+    } catch {}
+    if (ok) flushAllPatchedEditors();
+    return ok;
+  };
+
+  const fillPlainTextIntoLexical = (lexEl, textToFill, replaceExisting) => {
+    const cleanText = String(textToFill == null ? "" : textToFill).replace(/\r\n/g, "\n").trim();
+    if (!cleanText || !lexEl) return false;
+    if (!replaceExisting) {
+      const okAppend = insertPlainTextIntoLexical(lexEl, cleanText, false);
+      if (okAppend) placeCaretAtLexicalEnd(lexEl);
+      return okAppend;
+    }
+    const ed = lexEl.__lexicalEditor;
+    if (mutateLexicalViaUpdate(ed, cleanText)) {
+      placeCaretAtLexicalEnd(lexEl);
+      return true;
+    }
+    if (applyTextViaLexicalState(ed, cleanText, "replace")) {
+      placeCaretAtLexicalEnd(lexEl);
+      return true;
+    }
+    try {
+      lexEl.focus({ preventScroll: true });
+      const sel = window.getSelection && window.getSelection();
+      if (sel) {
+        const rng = document.createRange();
+        rng.selectNodeContents(lexEl);
+        sel.removeAllRanges();
+        sel.addRange(rng);
+      }
+    } catch {}
+    if (ed && ed._commands instanceof Map) {
+      for (const [cmd] of ed._commands.entries()) {
+        if (cmd && cmd.type === "CONTROLLED_TEXT_INSERTION_COMMAND") {
+          try {
+            ed.dispatchCommand(cmd, cleanText);
+            placeCaretAtLexicalEnd(lexEl);
+            return true;
+          } catch {}
+        }
+      }
+    }
+    const headProbe = cleanText.split("\n")[0].slice(0, 24);
+    try {
+      if (
+        document.execCommand &&
+        document.execCommand("insertText", false, cleanText) &&
+        (lexEl.textContent || "").indexOf(headProbe) !== -1
+      ) {
+        placeCaretAtLexicalEnd(lexEl);
+        return true;
+      }
+    } catch {}
+    internalBypassPaste = true;
+    try {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", cleanText);
+      const pasted = !lexEl.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      if (!pasted || (lexEl.textContent || "").indexOf(headProbe) === -1) {
+        lexEl.textContent = cleanText;
+        lexEl.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste", data: cleanText }));
+      }
+      placeCaretAtLexicalEnd(lexEl);
+      return true;
+    } catch {} finally {
+      internalBypassPaste = false;
+    }
+    return false;
+  };
+
+  const findEmbedFrameBySig = (sig) => {
+    if (typeof sig !== "string" || !/^h[0-9a-f]{8}$/.test(sig)) return null;
+    const allFrames = document.querySelectorAll(
+      '.cd-turn-tail-iframe, [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], [data-testid="agent-embed"] iframe'
+    );
+    for (let i = 0; i < allFrames.length; i++) {
+      const cand = allFrames[i];
+      if (cand._cdStableId === sig) return cand;
+      let candRaw = "";
+      try {
+        candRaw = cand.srcdoc || cand.getAttribute("srcdoc") || "";
+      } catch {}
+      if (candRaw && getEmbedSigHash(getCascadeScopeId(cand), candRaw) === sig) {
+        return cand;
+      }
+    }
+    return null;
+  };
+
+  const resolveEmbedFrame = (srcWin, fallbackSig) => {
+    if (!srcWin || srcWin === window) return findEmbedFrameBySig(fallbackSig);
+    const cached = knownEmbedFramesByWin.get(srcWin);
+    if (cached) return cached;
+    let parentWin = null;
+    try {
+      parentWin = srcWin.parent;
+    } catch {}
+    if (parentWin && parentWin !== window) {
+      const cachedParent = knownEmbedFramesByWin.get(parentWin);
+      if (cachedParent) return cachedParent;
+    }
+    const frames = document.querySelectorAll(
+      '.cd-turn-tail-iframe, [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], [data-testid="agent-embed"] iframe, [data-testid="conversation-view"] iframe, [data-testid*="artifact"] iframe'
+    );
+    for (let i = 0; i < frames.length; i++) {
+      const cw = frames[i].contentWindow;
+      if (cw && (cw === srcWin || (parentWin && parentWin !== window && cw === parentWin))) {
+        registerEmbedFrame(frames[i], frames[i]._cdOrigEmbed || (frames[i].closest && frames[i].closest('[data-testid="agent-embed"]')));
+        return frames[i];
+      }
+    }
+    const bySig = findEmbedFrameBySig(fallbackSig);
+    if (bySig) {
+      registerEmbedFrame(bySig, bySig._cdOrigEmbed || (bySig.closest && bySig.closest('[data-testid="agent-embed"]')));
+      return bySig;
+    }
+    return null;
+  };
+
+  const resolveHostViewForEmbed = (frameEl) => {
+    if (!frameEl) return null;
+    return (
+      (frameEl.closest && frameEl.closest('[data-testid="conversation-view"]')) ||
+      (frameEl._cdOrigEmbed && frameEl._cdOrigEmbed.closest && frameEl._cdOrigEmbed.closest('[data-testid="conversation-view"]')) ||
+      (frameEl._cdHostView && frameEl._cdHostView.isConnected ? frameEl._cdHostView : null)
+    );
+  };
+
+  const resolveTargetLexicalForEmbed = (frameEl) => {
+    const view = resolveHostViewForEmbed(frameEl);
+    if (view) {
+      const localLex = view.querySelector('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
+      if (localLex) return localLex;
+    }
+    const allLex = document.querySelectorAll('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
+    for (let i = 0; i < allLex.length; i++) {
+      const r = allLex[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return allLex[i];
+    }
+    return allLex[0] || null;
+  };
+
+  const extractLexicalNodeText = (node) => {
+    if (!node || typeof node !== "object") return "";
+    if (node.type === "linebreak") return "\n";
+    if (node.type === "tab") return "\t";
+    if (typeof node.text === "string") return node.text;
+    if (Array.isArray(node.children)) {
+      let buf = "";
+      for (let i = 0; i < node.children.length; i++) {
+        buf += extractLexicalNodeText(node.children[i]);
+      }
+      return buf;
+    }
+    return "";
+  };
+
+  const readLexicalPlainText = (lexEl) => {
+    if (!lexEl) return "";
+    const ed = lexEl.__lexicalEditor;
+    if (ed) {
+      try {
+        const st = typeof ed.getEditorState === "function" ? ed.getEditorState() : ed._editorState;
+        const json = st && typeof st.toJSON === "function" ? st.toJSON() : null;
+        const rootCh = json && json.root && json.root.children;
+        if (Array.isArray(rootCh) && rootCh.length > 0) {
+          const lines = [];
+          for (let i = 0; i < rootCh.length; i++) {
+            lines.push(extractLexicalNodeText(rootCh[i]));
+          }
+          return lines
+            .join("\n")
+            .replace(/\u200B/g, "")
+            .replace(/\r\n/g, "\n")
+            .trim();
+        }
+      } catch {}
+    }
+    return String(extractBlockAwareText(lexEl) || lexEl.textContent || "")
+      .replace(/\u200B/g, "")
+      .replace(/\r\n/g, "\n")
+      .trim();
+  };
+
+  const clearLexicalComposer = (lexEl) => {
+    if (!lexEl) return false;
+    const ed = lexEl.__lexicalEditor;
+    if (mutateLexicalViaUpdate(ed, "")) {
+      const card = lexEl.closest && lexEl.closest(".surface-composer-card");
+      if (card) syncPasteDocStrip(card, lexEl);
+      return true;
+    }
+    if (ed && typeof ed.parseEditorState === "function" && typeof ed.setEditorState === "function") {
+      try {
+        const emptyParsed = ed.parseEditorState(JSON.stringify(buildLexicalRootObj([makeLexicalParagraphObj("")])));
+        ed.setEditorState(emptyParsed);
+        flushAllPatchedEditors();
+        const card = lexEl.closest && lexEl.closest(".surface-composer-card");
+        if (card) syncPasteDocStrip(card, lexEl);
+        return true;
+      } catch {}
+    }
+    try {
+      lexEl.textContent = "";
+      lexEl.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward", data: "" }));
+      const card = lexEl.closest && lexEl.closest(".surface-composer-card");
+      if (card) syncPasteDocStrip(card, lexEl);
+      return true;
+    } catch {}
+    return false;
+  };
+
+  const removeSubstringClean = (haystack, needle) => {
+    if (!haystack || !needle) return haystack || "";
+    const pos = haystack.indexOf(needle);
+    if (pos === -1) return haystack;
+    const before = haystack.slice(0, pos).replace(/\s+$/, "");
+    const after = haystack.slice(pos + needle.length).replace(/^\s+/, "");
+    return before && after ? before + "\n\n" + after : before || after;
+  };
+
+  const extractPromptSubjectLead = (text) => {
+    if (!text) return "";
+    let s = String(text).replace(/\r\n/g, "\n").trim();
+    const batchIntro = /^按以下(?:决定批量|决定|自定义决定|全部推荐方案)处理[:：]?\s*\n+/.exec(s);
+    if (batchIntro && s.slice(batchIntro[0].length).trim()) {
+      s = s.slice(batchIntro[0].length).trim();
+    }
+    const nl = s.indexOf("\n");
+    if (nl >= 6) {
+      const l0 = s.slice(0, nl).trim();
+      if (l0.length >= 6) return l0;
+    }
+    const customHdr = /^([^\n]{6,108}?(?:\s—\s自定义处理|\s-\sCustom)[:：])/.exec(s);
+    if (customHdr) return customHdr[1].trim();
+    return "";
+  };
+
+  const sharesSamePromptSubject = (a, b) => {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const leadA = extractPromptSubjectLead(a);
+    const leadB = extractPromptSubjectLead(b);
+    return !!(leadA && leadB && leadA === leadB);
+  };
+
+  const MULTI_DECISION_BOUNDARY_RE =
+    /按以下(?:决定批量|决定|自定义决定|全部推荐方案)处理|(?:\n|^)\d+\.\s+\S[^\n]{3,108}[:：]/g;
+
+  const locateSlotBlockInText = (haystack, prevVal, probePrompt, otherVals) => {
+    if (!haystack) return "";
+    if (prevVal && haystack.indexOf(prevVal) !== -1) return prevVal;
+    if (!prevVal && probePrompt && haystack.indexOf(probePrompt) !== -1) return probePrompt;
+    const leads = [];
+    const lPrev = extractPromptSubjectLead(prevVal);
+    if (lPrev) leads.push(lPrev);
+    const lProbe = extractPromptSubjectLead(probePrompt);
+    if (lProbe && leads.indexOf(lProbe) === -1) leads.push(lProbe);
+    for (let li = 0; li < leads.length; li++) {
+      const lead = leads[li];
+      const sIdx = haystack.indexOf(lead);
+      if (sIdx === -1) continue;
+      const afterLead = sIdx + lead.length;
+      let eIdx = haystack.length;
+      const blankRe = /\n[ \t]*\n/g;
+      blankRe.lastIndex = afterLead;
+      const bm = blankRe.exec(haystack);
+      if (bm && bm.index < eIdx) eIdx = bm.index;
+      MULTI_DECISION_BOUNDARY_RE.lastIndex = afterLead;
+      const dm = MULTI_DECISION_BOUNDARY_RE.exec(haystack);
+      if (dm && dm.index > sIdx && dm.index < eIdx) eIdx = dm.index;
+      if (Array.isArray(otherVals)) {
+        for (let oi = 0; oi < otherVals.length; oi++) {
+          const ov = otherVals[oi];
+          if (!ov) continue;
+          const oLead = extractPromptSubjectLead(ov) || String(ov).trim();
+          if (!oLead || oLead === lead) continue;
+          const oIdx = haystack.indexOf(oLead, afterLead);
+          if (oIdx !== -1 && oIdx < eIdx) eIdx = oIdx;
+        }
+      }
+      const span = haystack.slice(sIdx, eIdx).trim();
+      if (span) return span;
+    }
+    const blocks = haystack.split(/\n\s*\n/);
+    for (let i = 0; i < blocks.length; i++) {
+      const blk = blocks[i].trim();
+      if (!blk) continue;
+      if ((prevVal && sharesSamePromptSubject(blk, prevVal)) || (probePrompt && sharesSamePromptSubject(blk, probePrompt))) {
+        return blk;
+      }
+    }
+    return "";
+  };
+
+  const computeMultiCardComposerFill = (
+    lexEl,
+    cid,
+    embedId,
+    subGroup,
+    rawText,
+    candidates,
+    subCardCount,
+    isDirectSend,
+    forceToggleOff,
+    groupCandidates
+  ) => {
+    const nextPrompt = String(rawText == null ? "" : rawText).replace(/\r\n/g, "\n").trim();
+    const scopeCid = cid || "global";
+    const safeEmbedId = embedId || "f0";
+    const safeSubGroup = subGroup || "sc0";
+    const slotKey = safeEmbedId + ":" + safeSubGroup;
+    const embedPrefix = safeEmbedId + ":";
+    let slots = composerCardSlotsByCid.get(scopeCid);
+    if (!slots) {
+      slots = new Map();
+      composerCardSlotsByCid.set(scopeCid, slots);
+    }
+    const collectOtherSlotVals = (excludeKey) => {
+      const arr = [];
+      for (const [k, v] of slots.entries()) {
+        if (k !== excludeKey && v) arr.push(v);
+      }
+      return arr;
+    };
+    if (rawText === "__CLEAR__") {
+      let curClear = readLexicalPlainText(lexEl);
+      for (const [k, val] of Array.from(slots.entries())) {
+        if (k.startsWith(embedPrefix)) {
+          const hit = locateSlotBlockInText(curClear, val, null, collectOtherSlotVals(k));
+          if (hit) curClear = removeSubstringClean(curClear, hit);
+          slots.delete(k);
+        }
+      }
+      if (Array.isArray(candidates)) {
+        for (let ci = 0; ci < candidates.length && ci < 48; ci++) {
+          if (typeof candidates[ci] !== "string") continue;
+          const hitC = locateSlotBlockInText(curClear, candidates[ci].trim(), null);
+          if (hitC) curClear = removeSubstringClean(curClear, hitC);
+        }
+      }
+      return { text: curClear.trim(), action: "toggled-off", activeSubGroups: [], activeSlots: [] };
+    }
+    if (rawText === "__CLEAR_SUBGROUP__") {
+      let curSub = readLexicalPlainText(lexEl);
+      const prevSub = slots.get(slotKey);
+      if (prevSub) {
+        const hitSub = locateSlotBlockInText(curSub, prevSub, null, collectOtherSlotVals(slotKey));
+        if (hitSub) curSub = removeSubstringClean(curSub, hitSub);
+        slots.delete(slotKey);
+      }
+      const probeCands =
+        Array.isArray(groupCandidates) && groupCandidates.length
+          ? groupCandidates
+          : (subCardCount || 1) <= 1
+            ? candidates
+            : null;
+      if (Array.isArray(probeCands)) {
+        const otherVals = collectOtherSlotVals(slotKey);
+        for (let ci = 0; ci < probeCands.length && ci < 32; ci++) {
+          if (typeof probeCands[ci] !== "string") continue;
+          const hitC = locateSlotBlockInText(curSub, probeCands[ci].trim(), null, otherVals);
+          if (hitC) curSub = removeSubstringClean(curSub, hitC);
+        }
+      }
+      const trimmedSub = curSub.trim();
+      const selAfter = collectActiveEmbedSelection(scopeCid, safeEmbedId, trimmedSub);
+      return {
+        text: trimmedSub,
+        action: "toggled-off",
+        activeSubGroups: selAfter.activeSubGroups,
+        activeSlots: selAfter.activeSlots
+      };
+    }
+    if (!nextPrompt) return { text: "", action: "noop", activeSubGroups: [], activeSlots: [] };
+    if (isDirectSend) {
+      slots.clear();
+      cardComposerDraftsByCid.delete(scopeCid);
+      return { text: nextPrompt, action: "send", activeSubGroups: [], activeSlots: [] };
+    }
+    let cur = readLexicalPlainText(lexEl);
+    const snapshotEntries = Array.from(slots.entries());
+    for (let si = 0; si < snapshotEntries.length; si++) {
+      const [k, prevVal] = snapshotEntries[si];
+      const others = [];
+      for (let sj = 0; sj < snapshotEntries.length; sj++) {
+        if (sj !== si && snapshotEntries[sj][1]) others.push(snapshotEntries[sj][1]);
+      }
+      const liveBlk = locateSlotBlockInText(cur, prevVal, null, others);
+      if (!prevVal || !cur || !liveBlk) {
+        slots.delete(k);
+      } else if (liveBlk !== prevVal) {
+        slots.set(k, liveBlk);
+      }
+    }
+    const buildRet = (finalText, action) => {
+      const sel = collectActiveEmbedSelection(scopeCid, safeEmbedId, finalText);
+      return {
+        text: finalText,
+        action,
+        activeSubGroups: sel.activeSubGroups,
+        activeSlots: sel.activeSlots
+      };
+    };
+    if (safeSubGroup === "__ALL__") {
+      const prevAll = slots.get(slotKey);
+      const hitAll = locateSlotBlockInText(cur, prevAll, nextPrompt, collectOtherSlotVals(slotKey));
+      if (forceToggleOff || (hitAll && (prevAll || cur.indexOf(nextPrompt) !== -1))) {
+        const targetRm = hitAll || nextPrompt;
+        slots.delete(slotKey);
+        return buildRet(removeSubstringClean(cur, targetRm), "toggled-off");
+      }
+      for (const [k, val] of Array.from(slots.entries())) {
+        if (k.startsWith(embedPrefix) && k !== slotKey) {
+          const hit = locateSlotBlockInText(cur, val, null, collectOtherSlotVals(k));
+          if (hit) cur = removeSubstringClean(cur, hit);
+          slots.delete(k);
+        }
+      }
+      if (Array.isArray(candidates)) {
+        const foreignOwned = new Set();
+        for (const [k, val] of slots.entries()) {
+          if (!k.startsWith(embedPrefix) && val) foreignOwned.add(val);
+        }
+        for (let i = 0; i < candidates.length && i < 32; i++) {
+          if (typeof candidates[i] !== "string" || candidates[i].length > 65536) continue;
+          const item = candidates[i].replace(/\r\n/g, "\n").trim();
+          if (!item || item === nextPrompt || foreignOwned.has(item)) continue;
+          const hitItem = locateSlotBlockInText(cur, item, null, Array.from(foreignOwned));
+          if (hitItem) cur = removeSubstringClean(cur, hitItem);
+        }
+      }
+    } else if (slots.has(embedPrefix + "__ALL__")) {
+      const allVal = slots.get(embedPrefix + "__ALL__");
+      const hitAll = locateSlotBlockInText(cur, allVal, null, collectOtherSlotVals(embedPrefix + "__ALL__"));
+      if (hitAll) cur = removeSubstringClean(cur, hitAll);
+      slots.delete(embedPrefix + "__ALL__");
+    }
+    if (!cur) {
+      if (forceToggleOff) return buildRet("", "toggled-off");
+      slots.set(slotKey, nextPrompt);
+      return buildRet(nextPrompt, "added");
+    }
+    const otherValsForOwn = collectOtherSlotVals(slotKey);
+    let ownPrev = locateSlotBlockInText(cur, slots.get(slotKey) || null, nextPrompt, otherValsForOwn) || null;
+    if (!ownPrev && Array.isArray(groupCandidates) && groupCandidates.length > 0) {
+      const foreignSet = new Set(otherValsForOwn);
+      let bestGrp = "";
+      for (let gi = 0; gi < groupCandidates.length && gi < 24; gi++) {
+        if (typeof groupCandidates[gi] !== "string" || groupCandidates[gi].length > 65536) continue;
+        const gItem = groupCandidates[gi].replace(/\r\n/g, "\n").trim();
+        if (!gItem || foreignSet.has(gItem)) continue;
+        const gHit = locateSlotBlockInText(cur, gItem, null, otherValsForOwn);
+        if (gHit && !foreignSet.has(gHit) && gHit.length > bestGrp.length) {
+          bestGrp = gHit;
+        }
+      }
+      if (bestGrp) ownPrev = bestGrp;
+    }
+    if (!ownPrev && Array.isArray(candidates) && candidates.length > 0) {
+      const foreignOwned = new Set(otherValsForOwn);
+      let bestMatch = "";
+      for (let i = 0; i < candidates.length && i < 32; i++) {
+        if (typeof candidates[i] !== "string" || candidates[i].length > 65536) continue;
+        const item = candidates[i].replace(/\r\n/g, "\n").trim();
+        if (!item || foreignOwned.has(item)) continue;
+        if ((subCardCount || 1) > 1 && !sharesSamePromptSubject(item, nextPrompt)) continue;
+        const hitItem = cur.indexOf(item) !== -1 ? item : locateSlotBlockInText(cur, item, null, otherValsForOwn);
+        if (!hitItem || foreignOwned.has(hitItem)) continue;
+        if (hitItem.length > bestMatch.length) bestMatch = hitItem;
+      }
+      if (bestMatch) ownPrev = bestMatch;
+    }
+    if (ownPrev && cur.indexOf(ownPrev) !== -1) {
+      const pos = cur.indexOf(ownPrev);
+      if (forceToggleOff || ownPrev === nextPrompt) {
+        slots.delete(slotKey);
+        return buildRet(removeSubstringClean(cur, ownPrev), "toggled-off");
+      }
+      const updated = (cur.slice(0, pos) + nextPrompt + cur.slice(pos + ownPrev.length))
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      slots.set(slotKey, nextPrompt);
+      return buildRet(updated, "replaced");
+    }
+    if (forceToggleOff) {
+      slots.delete(slotKey);
+      return buildRet(removeSubstringClean(cur, nextPrompt), "toggled-off");
+    }
+    if (cur.indexOf(nextPrompt) !== -1) {
+      slots.set(slotKey, nextPrompt);
+      return buildRet(cur, "kept");
+    }
+    const combined = cur + "\n\n" + nextPrompt;
+    slots.set(slotKey, nextPrompt);
+    return buildRet(combined, "appended");
+  };
+
+  const ensureComposerSendReady = (lexEl, wantAutoSend, fallbackScope) => {
+    if (!lexEl) return;
+    flushAllPatchedEditors();
+    placeCaretAtLexicalEnd(lexEl);
+    const card = lexEl.closest && lexEl.closest(".surface-composer-card");
+    if (card) syncPasteDocStrip(card, lexEl);
+    let sent = false;
+    const checkStep = (attempt) => {
+      if (!lexEl.isConnected) return;
+      const curCard = (lexEl.closest && lexEl.closest(".surface-composer-card")) || card;
+      const curText = readLexicalPlainText(lexEl);
+      if (!curText) return;
+      const busy =
+        curCard &&
+        curCard.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]');
+      let liveSend =
+        curCard &&
+        curCard.querySelector('[data-testid="send-button"]:not([disabled]):not([aria-disabled="true"])');
+      if (!liveSend && !busy) {
+        if (applyTextViaLexicalState(lexEl.__lexicalEditor, curText, "replace")) {
+          flushAllPatchedEditors();
+          placeCaretAtLexicalEnd(lexEl);
+        }
+        if (curCard) syncPasteDocStrip(curCard, lexEl);
+        liveSend =
+          curCard &&
+          curCard.querySelector('[data-testid="send-button"]:not([disabled]):not([aria-disabled="true"])');
+      } else if (curCard) {
+        syncPasteDocStrip(curCard, lexEl);
+      }
+      if (wantAutoSend && !sent && !busy) {
+        const scope = curCard || fallbackScope || document;
+        const btn =
+          liveSend ||
+          scope.querySelector('[data-testid="send-button"]:not([disabled]):not([aria-disabled="true"])') ||
+          (attempt >= 2 && scope.querySelector(".cd-paste-queue-send-btn"));
+        if (btn) {
+          sent = true;
+          btn.click();
+          return;
+        }
+      }
+    };
+    window.requestAnimationFrame(() => checkStep(1));
+    window.setTimeout(() => checkStep(2), 55);
+    window.setTimeout(() => checkStep(3), 150);
+  };
+
+  const startInNewConversation = (cleanPrompt, autoSendNew, fallbackLex) => {
+    const newBtn = document.querySelector('[data-testid="new-conversation-button"]');
+    if (!newBtn) {
+      if (fallbackLex && fillPlainTextIntoLexical(fallbackLex, cleanPrompt, true)) {
+        fallbackLex.__cdLastCardFill = cleanPrompt;
+        ensureComposerSendReady(fallbackLex, autoSendNew);
+        return true;
+      }
+      return false;
+    }
+    try {
+      newBtn.click();
+    } catch {
+      return false;
+    }
+    let tries = 0;
+    const pollNewLex = () => {
+      tries++;
+      const allLex = document.querySelectorAll('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
+      let targetLex = null;
+      for (let i = 0; i < allLex.length; i++) {
+        const r = allLex[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          targetLex = allLex[i];
+          break;
+        }
+      }
+      const switched =
+        tries >= 2 &&
+        targetLex &&
+        (!!targetLex.__lexicalEditor || tries >= 10) &&
+        (targetLex !== fallbackLex ||
+          !!document.querySelector('[data-testid="home-greeting"]') ||
+          (tries >= 8 && readLexicalPlainText(targetLex) === ""));
+      if (switched || (tries >= 28 && targetLex)) {
+        if (fillPlainTextIntoLexical(targetLex, cleanPrompt, true)) {
+          targetLex.__cdLastCardFill = cleanPrompt;
+          const scope =
+            (targetLex.closest && targetLex.closest(".surface-composer-card")) ||
+            (targetLex.closest && targetLex.closest('[data-testid="conversation-view"]')) ||
+            document;
+          ensureComposerSendReady(targetLex, autoSendNew, scope);
+        }
+        return;
+      }
+      if (tries < 30) window.requestAnimationFrame(pollNewLex);
+    };
+    window.requestAnimationFrame(pollNewLex);
+    return true;
+  };
+
+  const syncStepPlans = (root) => {
+    const scope = root && root.nodeType === 1 ? root : document;
+    const plans =
+      scope.matches && scope.matches('[data-testid="step-plan"]')
+        ? [scope]
+        : scope.querySelectorAll
+          ? scope.querySelectorAll('[data-testid="step-plan"]')
+          : [];
+    if (!plans.length) return;
+    const spCopy = getStepPlanCopy();
+    for (let p = 0; p < plans.length; p++) {
+      const plan = plans[p];
+      const items = plan.querySelectorAll('[data-testid="step-plan-item"]');
+      const legacyHead = plan.querySelector(":scope > .cd-sp-head");
+      if (legacyHead) legacyHead.remove();
+      if (plan.hasAttribute("data-cd-sp-dismissed")) plan.removeAttribute("data-cd-sp-dismissed");
+      if (!items.length) continue;
+      const total = items.length;
+      let activeCount = 0;
+      let pendingCount = 0;
+      for (let i = 0; i < total; i++) {
+        const s0 = items[i].getAttribute("data-status") || "";
+        if (s0 === "in_progress") activeCount++;
+        else if (s0 === "pending") pendingCount++;
+      }
+      if (!plan._cdSpSeen) {
+        plan._cdSpSeen = 1;
+        const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
+        if (
+          pView &&
+          !pView.hasAttribute("data-cd-switching") &&
+          !pView.hasAttribute("data-cd-hydrating") &&
+          (activeCount > 0 || pendingCount > 0) &&
+          plan.closest('[data-turn-content="latest"]')
+        ) {
+          plan.setAttribute("data-cd-sp-enter", "1");
+          plan._cdSpEnterTimer = window.setTimeout(() => {
+            plan._cdSpEnterTimer = 0;
+            if (plan.isConnected) plan.removeAttribute("data-cd-sp-enter");
+          }, 240);
+        }
+      }
+      const runningVal = activeCount > 0 ? "1" : "0";
+      if (plan.getAttribute("data-cd-sp-running") !== runningVal) {
+        plan.setAttribute("data-cd-sp-running", runningVal);
+      }
+      for (let i = 0; i < total; i++) {
+        const it = items[i];
+        const st = it.getAttribute("data-status") || "";
+        const prevSt = it._cdPrevStatus;
+        if (prevSt !== undefined && prevSt !== "done" && st === "done") {
+          const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
+          if (!pView || (!pView.hasAttribute("data-cd-switching") && !pView.hasAttribute("data-cd-hydrating"))) {
+            it.setAttribute("data-cd-check-draw", "1");
+          }
+        } else if (st !== "done" && it.hasAttribute("data-cd-check-draw")) {
+          it.removeAttribute("data-cd-check-draw");
+        }
+        it._cdPrevStatus = st;
+        if (activeCount > 0 || st === "done" || st === "skipped" || st === "in_progress") {
+          if (it.hasAttribute("data-cd-sp-cta")) it.removeAttribute("data-cd-sp-cta");
+          if (it.hasAttribute("data-cd-sp-filled")) it.removeAttribute("data-cd-sp-filled");
+        } else if (it.getAttribute("data-cd-sp-filled") !== "1" && it.getAttribute("data-cd-sp-cta") !== spCopy.cta) {
+          it.setAttribute("data-cd-sp-cta", spCopy.cta);
+        }
+      }
+    }
+  };
+
+  const onStepPlanItemClick = (ev) => {
+    const item = ev.target && ev.target.closest && ev.target.closest('[data-testid="step-plan-item"]');
+    if (!item) return;
+    const hostPlan = item.closest('[data-testid="step-plan"]');
+    if (hostPlan && hostPlan.getAttribute("data-cd-sp-running") === "1") return;
+    const st = item.getAttribute("data-status") || "";
+    if (st !== "pending" && st !== "failed") return;
+    const labelSpan = item.children && item.children.length > 1 ? item.children[1] : item.querySelector("span:nth-child(2)");
+    const rawTitle = String((labelSpan ? labelSpan.textContent : item.textContent) || "").trim();
+    if (!rawTitle) return;
+    const lexEl = resolveTargetLexicalForEmbed(item);
+    if (!lexEl) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const spCopy = getStepPlanCopy();
+    const plan = item.closest('[data-testid="step-plan"]');
+    if (plan && !plan._cdPlanSlotId) plan._cdPlanSlotId = "sp" + nextEmbedSlotSeq++;
+    let itemIdx = 0;
+    if (plan) {
+      const sibs = plan.querySelectorAll('[data-testid="step-plan-item"]');
+      for (let i = 0; i < sibs.length; i++) {
+        if (sibs[i] === item) {
+          itemIdx = i;
+          break;
+        }
+      }
+    }
+    const spView = item.closest && item.closest('[data-testid="conversation-view"]');
+    const spCid = getCascadeScopeId(spView || item);
+    const planId = plan ? plan._cdPlanSlotId : "sp0";
+    const cleanPrompt = spCopy.promptPrefix + rawTitle;
+    const wantClickSend = ev.ctrlKey || ev.metaKey;
+    const fillPlan = computeMultiCardComposerFill(lexEl, spCid, planId, "item" + itemIdx, cleanPrompt, null, 2, wantClickSend, false);
+    const applied =
+      fillPlan.action === "toggled-off" && !fillPlan.text
+        ? clearLexicalComposer(lexEl)
+        : fillPlainTextIntoLexical(lexEl, fillPlan.text, true);
+    if (applied) {
+      if (fillPlan.action === "toggled-off") {
+        if (item._cdSpTimer) window.clearTimeout(item._cdSpTimer);
+        item.removeAttribute("data-cd-sp-filled");
+        item.setAttribute("data-cd-sp-cta", spCopy.cta);
+        return;
+      }
+      const scope =
+        (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
+        (item.closest && item.closest('[data-testid="conversation-view"]')) ||
+        document;
+      ensureComposerSendReady(lexEl, wantClickSend, scope);
+      item.setAttribute("data-cd-sp-filled", "1");
+      item.setAttribute("data-cd-sp-cta", spCopy.filled);
+      if (item._cdSpTimer) window.clearTimeout(item._cdSpTimer);
+      item._cdSpTimer = window.setTimeout(() => {
+        if (!item.isConnected) return;
+        item.removeAttribute("data-cd-sp-filled");
+        const curSt = item.getAttribute("data-status") || "";
+        if (curSt === "pending" || curSt === "failed") {
+          item.setAttribute("data-cd-sp-cta", getStepPlanCopy().cta);
+        } else {
+          item.removeAttribute("data-cd-sp-cta");
+        }
+      }, 1300);
+    }
+  };
+
+  const clearPendingEmbedFallback = (frameEl) => {
+    if (!frameEl || !frameEl._cdPendingFallback) return;
+    if (frameEl._cdPendingFallback.timer) window.clearTimeout(frameEl._cdPendingFallback.timer);
+    frameEl._cdPendingFallback = null;
+  };
+
+  const executeEmbedComposerAction = (frameEl, replyTargetWin, data, rawPayloadText) => {
+    const isBatchSlots = data && data.mode === "fill-batch-slots" && Array.isArray(data.batchSlots) && data.batchSlots.length > 0;
+    if (!frameEl || (!isBatchSlots && (typeof rawPayloadText !== "string" || !/\S/.test(rawPayloadText) || rawPayloadText.length > 65536))) return;
+    clearPendingEmbedFallback(frameEl);
+    if (!frameEl._cdSlotId) frameEl._cdSlotId = "f" + nextEmbedSlotSeq++;
+    const subGroup =
+      (typeof data.subGroup === "string" && data.subGroup ? data.subGroup : "") ||
+      frameEl._cdLastSubGroup ||
+      "sc0";
+    const subCount =
+      (typeof data.subCardCount === "number" && data.subCardCount > 0 ? data.subCardCount : 0) ||
+      frameEl._cdLastSubCount ||
+      1;
+    const hostEmbed =
+      frameEl._cdOrigEmbed ||
+      (frameEl.closest && frameEl.closest('[data-testid="agent-embed"]'));
+    const viewEl = resolveHostViewForEmbed(frameEl);
+    const cid = getCascadeScopeId(viewEl || hostEmbed || frameEl);
+    let rawDoc = hostEmbed ? getCanonicalEmbedRaw(hostEmbed) : "";
+    if (!rawDoc) {
+      try {
+        rawDoc = frameEl.srcdoc || frameEl.getAttribute("srcdoc") || "";
+      } catch {}
+    }
+    const embedSig = getEmbedSigHash(cid, rawDoc);
+    if (embedSig) frameEl._cdStableId = embedSig;
+    const embedId = frameEl._cdStableId || frameEl._cdSlotId;
+    const lexEl = resolveTargetLexicalForEmbed(frameEl);
+    let cleanPrompt = String(rawPayloadText || "").replace(/\r\n/g, "\n").trim();
+    const grpHeader =
+      (typeof data.groupHeader === "string" && data.groupHeader.trim()) ||
+      frameEl._cdLastGroupHeader ||
+      "";
+    const wasCustomInput = data.wasCustomInput === true || frameEl._cdLastWasCustom === true;
+    frameEl._cdLastGroupHeader = "";
+    frameEl._cdLastWasCustom = false;
+    if (
+      cleanPrompt &&
+      cleanPrompt !== "__CLEAR__" &&
+      cleanPrompt !== "__CLEAR_SUBGROUP__" &&
+      data.mode !== "send" &&
+      data.mode !== "new-conversation" &&
+      subGroup !== "__ALL__" &&
+      grpHeader &&
+      (subCount >= 2 || /^pfx\d+$/.test(subGroup))
+    ) {
+      const bareCustomRe = /^(?:其他(?:（自定义）|\(自定义\))?|自定义(?:处理|决定)?|Other(?:\s*\(Custom\))?|Custom)\s*[:：]\s*\S/i;
+      const isBareCustom = bareCustomRe.test(cleanPrompt);
+      const isUnmarkedCustom =
+        wasCustomInput &&
+        cleanPrompt.indexOf("\n") === -1 &&
+        !/^(?:第\s*)?\d+\s*[.、:：\-\u2014)\uff09A-Za-z]/.test(cleanPrompt);
+      if (isBareCustom || isUnmarkedCustom) {
+        const hdrCore = grpHeader.replace(/[:：]\s*$/, "").trim();
+        if (hdrCore && cleanPrompt.indexOf(hdrCore) === -1) {
+          const bodyLine = isBareCustom
+            ? cleanPrompt
+            : (/^Question\s+\d+/i.test(grpHeader) ? "Custom: " : "自定义: ") + cleanPrompt;
+          cleanPrompt = grpHeader + "\n" + bodyLine;
+        }
+      }
+    }
+    if (isBatchSlots) {
+      if (!lexEl) return;
+      bindCardDraftEditTracker(lexEl);
+      const scopeCid = cid || "global";
+      const embedPrefix = embedId + ":";
+      let slots = composerCardSlotsByCid.get(scopeCid);
+      if (!slots) {
+        slots = new Map();
+        composerCardSlotsByCid.set(scopeCid, slots);
+      }
+      let curBatch = readLexicalPlainText(lexEl);
+      for (const [k, val] of Array.from(slots.entries())) {
+        if (k.startsWith(embedPrefix)) {
+          const others = [];
+          for (const [okK, okV] of slots.entries()) {
+            if (okK !== k && okV) others.push(okV);
+          }
+          const hit = locateSlotBlockInText(curBatch, val, null, others);
+          if (hit) curBatch = removeSubstringClean(curBatch, hit);
+          slots.delete(k);
+        }
+      }
+      const batchBlocks = [];
+      for (let bi = 0; bi < data.batchSlots.length && bi < 24; bi++) {
+        const item = data.batchSlots[bi];
+        if (!item || typeof item.text !== "string") continue;
+        const bTxt = item.text.replace(/\r\n/g, "\n").trim();
+        if (!bTxt) continue;
+        const bSg = typeof item.subGroup === "string" && item.subGroup ? item.subGroup : "sc" + bi;
+        if (Array.isArray(item.groupCandidates)) {
+          for (let ci = 0; ci < item.groupCandidates.length && ci < 24; ci++) {
+            const cStr = typeof item.groupCandidates[ci] === "string" ? item.groupCandidates[ci].replace(/\r\n/g, "\n").trim() : "";
+            if (cStr) {
+              const hitC = locateSlotBlockInText(curBatch, cStr, null);
+              if (hitC) curBatch = removeSubstringClean(curBatch, hitC);
+            }
+          }
+        }
+        slots.set(embedPrefix + bSg, bTxt);
+        batchBlocks.push(bTxt);
+      }
+      const nextFull = (curBatch.trim() ? curBatch.trim() + "\n\n" : "") + batchBlocks.join("\n\n");
+      internalCardFilling = true;
+      let okBatch = false;
+      try {
+        okBatch = nextFull ? fillPlainTextIntoLexical(lexEl, nextFull, true) : clearLexicalComposer(lexEl);
+      } finally {
+        internalCardFilling = false;
+      }
+      if (okBatch) {
+        if (viewEl) viewEl._cdUserClearedDraftCid = "";
+        if (cid && cid !== "global") {
+          lexEl._cdRestoredForCid = cid;
+          if (nextFull) {
+            cardComposerDraftsByCid.set(cid, { text: nextFull, turnCount: countViewUserTurns(viewEl) });
+          } else {
+            cardComposerDraftsByCid.delete(cid);
+          }
+        }
+        const scope = (lexEl.closest && lexEl.closest(".surface-composer-card")) || viewEl || document;
+        if (nextFull) ensureComposerSendReady(lexEl, false, scope);
+        const selBatch = collectActiveEmbedSelection(scopeCid, embedId, nextFull);
+        if (replyTargetWin) {
+          try {
+            replyTargetWin.postMessage(
+              {
+                type: "cd-fill-composer-ack",
+                ok: true,
+                mode: "batch-prefill",
+                id: data.id || "",
+                subGroup: "__ALL__",
+                activeSubGroups: selBatch.activeSubGroups,
+                activeSlots: selBatch.activeSlots,
+                composerText: nextFull,
+                promptPrefix: ""
+              },
+              "*"
+            );
+          } catch {}
+        }
+      }
+      return;
+    }
+    const isExecAction = data.mode === "send" || data.mode === "new-conversation";
+    if (isExecAction) {
+      const pref = normPromptPrefix(cleanPrompt);
+      if (pref) {
+        executedEmbedPrompts.add(pref);
+        recordHandledKey(cid + "|row|" + pref);
+      }
+      if (hostEmbed && (isTurnWrapUpOnlyHtml(rawDoc) || data.id === "chip" || data.id === "start-all")) {
+        hostEmbed._cdForceHidden = true;
+        setEmbedHidden(hostEmbed, true);
+        if (embedSig) recordHandledKey(embedSig);
+      }
+    }
+    if (data.mode === "new-conversation") {
+      const okNew = startInNewConversation(cleanPrompt, data.autoSend !== false, lexEl);
+      if (okNew && replyTargetWin) {
+        try {
+          replyTargetWin.postMessage(
+            {
+              type: "cd-fill-composer-ack",
+              ok: true,
+              mode: "new-conversation",
+              id: data.id || "",
+              subGroup,
+              promptPrefix: normPromptPrefix(cleanPrompt)
+            },
+            "*"
+          );
+        } catch {}
+      }
+      return;
+    }
+    if (!lexEl) return;
+    bindCardDraftEditTracker(lexEl);
+    const isClearSub = cleanPrompt === "__CLEAR_SUBGROUP__";
+    const isClearCard = data.mode === "clear-card" || cleanPrompt === "__CLEAR__";
+    const wantSend = !isClearCard && !isClearSub && data.mode === "send";
+    const wantToggleOff = !wantSend && (isClearSub || data.toggleOff === true || frameEl._cdLastWasSelected === true);
+    const grpCandidates = Array.isArray(data.groupCandidates) ? data.groupCandidates : frameEl._cdLastGroupCandidates;
+    frameEl._cdLastWasSelected = false;
+    frameEl._cdLastGroupCandidates = null;
+    const replaceExisting = data.replace !== false;
+    const fillRes = replaceExisting
+      ? computeMultiCardComposerFill(
+          lexEl,
+          cid,
+          embedId,
+          subGroup,
+          isClearCard ? "__CLEAR__" : isClearSub ? "__CLEAR_SUBGROUP__" : cleanPrompt,
+          data.candidates,
+          subCount,
+          wantSend,
+          wantToggleOff,
+          grpCandidates
+        )
+      : { text: cleanPrompt, action: "append-raw", activeSubGroups: [subGroup], activeSlots: [{ subGroup, text: cleanPrompt }] };
+    internalCardFilling = true;
+    let ok = false;
+    try {
+      ok =
+        fillRes.action === "toggled-off" && !fillRes.text
+          ? clearLexicalComposer(lexEl)
+          : fillPlainTextIntoLexical(lexEl, fillRes.text, replaceExisting);
+    } finally {
+      internalCardFilling = false;
+    }
+    if (ok) {
+      if (viewEl) {
+        viewEl._cdUserClearedDraftCid = !wantSend && !fillRes.text ? cid || "" : "";
+      }
+      if (cid && cid !== "global") {
+        lexEl._cdRestoredForCid = cid;
+        if (wantSend || !fillRes.text) {
+          cardComposerDraftsByCid.delete(cid);
+        } else {
+          cardComposerDraftsByCid.set(cid, {
+            text: fillRes.text,
+            turnCount: countViewUserTurns(viewEl)
+          });
+        }
+      }
+      const scope =
+        (lexEl.closest && lexEl.closest(".surface-composer-card")) ||
+        viewEl ||
+        document;
+      if (fillRes.action !== "toggled-off" || fillRes.text) {
+        ensureComposerSendReady(lexEl, wantSend, scope);
+      }
+      const ackMode = wantSend ? "send" : fillRes.action === "toggled-off" ? "toggled-off" : "prefill";
+      if (replyTargetWin) {
+        try {
+          replyTargetWin.postMessage(
+            {
+              type: "cd-fill-composer-ack",
+              ok: true,
+              mode: ackMode,
+              id: data.id || "",
+              subGroup,
+              activeSubGroups: fillRes.activeSubGroups || [],
+              activeSlots: fillRes.activeSlots || [],
+              composerText: wantSend ? "" : fillRes.text || "",
+              promptPrefix: normPromptPrefix(cleanPrompt)
+            },
+            "*"
+          );
+        } catch {}
+      }
+    }
+  };
+
+  const onEmbedFillMessage = (ev) => {
+    const data = ev && ev.data;
+    if (!data || typeof data !== "object") return;
+    if (data.type === "PROMPT" && data._cdFallback === true) {
+      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+      return;
+    }
+    if (
+      (data.type === "cd-embed-size" || data.type === "RESIZE") &&
+      typeof data.height === "number" &&
+      Number.isFinite(data.height)
+    ) {
+      const rFrame = resolveEmbedFrame(ev.source, data.sig);
+      const rEmbed = (rFrame && rFrame._cdOrigEmbed) || (rFrame && rFrame.closest && rFrame.closest('[data-testid="agent-embed"]'));
+      const tailHost = rFrame && rFrame.closest && rFrame.closest(".cd-turn-tail-embed");
+      if (rEmbed && rEmbed.getAttribute("data-cd-embed-docked") === "1" && !tailHost) return;
+      if (
+        rFrame &&
+        rEmbed &&
+        !rEmbed.hasAttribute("data-cd-embed-hidden") &&
+        (!tailHost || !tailHost.hasAttribute("data-cd-embed-hidden"))
+      ) {
+        if (data.type === "cd-embed-size") {
+          if (data.height < 16) return;
+          rFrame._cdHasOwnSizer = true;
+          applyEmbedMeasuredHeight(rEmbed, tailHost, rFrame, data.height, typeof data.sig === "string" ? data.sig : "");
+          return;
+        }
+        if (data.height > 26) {
+          rEmbed._cdNativeResizeH = data.height;
+          if (tailHost) tailHost._cdNativeResizeH = data.height;
+        }
+        if (rFrame._cdHasOwnSizer) return;
+        if (data.height <= 26) {
+          pingFrameForSize(rFrame, tailHost || rEmbed);
+          return;
+        }
+        applyEmbedMeasuredHeight(rEmbed, tailHost, rFrame, data.height, typeof data.sig === "string" ? data.sig : "");
+      }
+      return;
+    }
+    if (data.type === "cd-embed-preclick") {
+      const preFrame = resolveEmbedFrame(ev.source, data.sig);
+      if (preFrame) {
+        preFrame._cdLastSubGroup = typeof data.subGroup === "string" && data.subGroup ? data.subGroup : "sc0";
+        preFrame._cdLastSubCount = typeof data.subCardCount === "number" && data.subCardCount > 0 ? data.subCardCount : 1;
+        preFrame._cdLastWasSelected = data.wasSelected === true;
+        preFrame._cdLastWasCustom = data.wasCustomInput === true;
+        preFrame._cdLastGroupCandidates = Array.isArray(data.groupCandidates) ? data.groupCandidates : null;
+        preFrame._cdLastGroupHeader = typeof data.groupHeader === "string" ? data.groupHeader.trim() : "";
+        clearPendingEmbedFallback(preFrame);
+        const fbTxt = typeof data.fallbackText === "string" ? data.fallbackText.trim() : "";
+        const fbMode = typeof data.fallbackMode === "string" ? data.fallbackMode : "";
+        if (fbTxt && (fbMode === "send" || fbMode === "prefill" || fbMode === "new-conversation")) {
+          const srcWin = ev.source;
+          preFrame._cdPendingFallback = {
+            text: fbTxt,
+            mode: fbMode,
+            srcWin,
+            timer: window.setTimeout(() => {
+              const pend = preFrame._cdPendingFallback;
+              preFrame._cdPendingFallback = null;
+              if (pend) {
+                executeEmbedComposerAction(
+                  preFrame,
+                  pend.srcWin,
+                  { type: "cd-fill-composer", mode: pend.mode, replace: true },
+                  pend.text
+                );
+              }
+            }, 65)
+          };
+        }
+      }
+      return;
+    }
+    if (data.type === "cd-embed-row-handled") {
+      const rowFrame = resolveEmbedFrame(ev.source, data.sig);
+      if (rowFrame && typeof data.rowSig === "string" && data.rowSig.trim()) {
+        const cid = getCascadeScopeId(resolveHostViewForEmbed(rowFrame) || rowFrame);
+        recordHandledKey(cid + "|row|" + normPromptPrefix(data.rowSig));
+      }
+      return;
+    }
+    if (data.type === "cd-embed-visibility") {
+      const visFrame = resolveEmbedFrame(ev.source, data.sig);
+      const visEmbed =
+        (visFrame && visFrame._cdOrigEmbed) ||
+        (visFrame && visFrame.closest && visFrame.closest('[data-testid="agent-embed"]'));
+      if (visEmbed && data.hidden === true) {
+        const rawVis = getCanonicalEmbedRaw(visEmbed);
+        if (isDecisionOrPatrolCardHtml(rawVis)) return;
+        visEmbed._cdForceHidden = true;
+        setEmbedHidden(visEmbed, true);
+        const sig =
+          (typeof data.sig === "string" && /^h[0-9a-f]{8}$/.test(data.sig) ? data.sig : "") ||
+          getEmbedSigHash(getCascadeScopeId(resolveHostViewForEmbed(visFrame) || visEmbed), rawVis);
+        if (sig) recordHandledKey(sig);
+      }
+      return;
+    }
+    const msgType = typeof data.type === "string" ? data.type : "";
+    if (EMBED_CONTROL_TYPES.has(msgType)) return;
+    const hasExplicitTextField =
+      typeof data.text === "string" ||
+      typeof data.prompt === "string" ||
+      typeof data.command === "string" ||
+      typeof data.value === "string";
+    const rawPayloadText =
+      typeof data.text === "string"
+        ? data.text
+        : typeof data.prompt === "string"
+          ? data.prompt
+          : typeof data.command === "string"
+            ? data.command
+            : typeof data.value === "string"
+              ? data.value
+              : "";
+    if (rawPayloadText.length > 65536) return;
+    const frameEl = resolveEmbedFrame(ev.source, data.sig);
+    if (!frameEl) return;
+    const isBatchSlotsMsg = data.mode === "fill-batch-slots" && Array.isArray(data.batchSlots) && data.batchSlots.length > 0;
+    const isEmptyClearSignal =
+      !isBatchSlotsMsg &&
+      hasExplicitTextField &&
+      !/\S/.test(rawPayloadText) &&
+      data.mode !== "send" &&
+      data.mode !== "new-conversation" &&
+      (EMBED_ACTION_TYPE_RE.test(msgType) || data.mode === "clear-card" || data.toggleOff === true || data.replace === true);
+    if (!isBatchSlotsMsg && !/\S/.test(rawPayloadText) && !isEmptyClearSignal) return;
+    const isRecognizedAction =
+      isBatchSlotsMsg ||
+      EMBED_ACTION_TYPE_RE.test(msgType) ||
+      data.mode === "send" ||
+      data.mode === "prefill" ||
+      data.mode === "new-conversation" ||
+      data.mode === "clear-card" ||
+      data.toggleOff === true ||
+      data.replace === true ||
+      Array.isArray(data.candidates);
+    if (!isRecognizedAction) return;
+    executeEmbedComposerAction(frameEl, ev.source, data, isEmptyClearSignal ? "__CLEAR_SUBGROUP__" : rawPayloadText);
+  };
+
+  const onPageHideFlush = () => flushAllPatchedEditors();
+  document.addEventListener("paste", onComposerPasteCapture, true);
+  document.addEventListener("keydown", onPasteDocKeyDownCapture, true);
+  document.addEventListener("click", onPasteDocClickCapture, true);
+  document.addEventListener("click", onTxtCardClick, false);
+  document.addEventListener("click", onStepPlanItemClick, false);
+  window.addEventListener("message", onEmbedFillMessage, true);
+  window.addEventListener("pagehide", onPageHideFlush, { passive: true });

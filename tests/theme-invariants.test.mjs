@@ -39,7 +39,7 @@ test("browser-hole transparency guards protect html, body, macOS shell, and side
   );
   assert.match(
     css,
-    /body:not\(\.dark\)\s+\.bg-sidebar:not\(\[data-has-browser-hole="true"\]\)[\s\S]*?:not\(\.browser-hole-ancestor\)\s*\{[^}]*background-color:\s*#F2F0EA\s*!important/
+    /body:not\(\.dark\)\s+\.bg-sidebar:not\(\[data-has-browser-hole="true"\]\)[\s\S]*?:not\(\.browser-hole-ancestor\)\s*\{[^}]*background-color:\s*#FAFAFA\s*!important/
   );
 });
 
@@ -50,11 +50,11 @@ test("floating composer host mirrors overview-panel-reserve and preserves conver
   );
   assert.match(
     css,
-    /\[data-testid="conversation-view"\]\[data-cd-odd-w="1"\]\s+\[data-testid="autoscroll-viewport"\]\s*\{[^}]*padding-left:\s*calc\(var\(--conversation-nav-reserve,\s*0px\)\s*\+\s*17px\)\s*!important/
+    /\[data-testid="conversation-view"\]\[data-cd-odd-w="1"\]\s+\[data-testid="autoscroll-viewport"\]\s*\{[^}]*padding-left:\s*calc\(var\(--conversation-nav-reserve,\s*0px\)\s*\+\s*15px\)\s*!important/
   );
   assert.match(
     css,
-    /\[data-testid="conversation-view"\]\[data-cd-odd-w="1"\]\s*>\s*\.flex-shrink-0\.pb-4\.gap-2\s*\{[^}]*padding-left:\s*calc\(var\(--conversation-nav-reserve,\s*0px\)\s*\+\s*17px\)\s*!important/
+    /\[data-testid="conversation-view"\]\[data-cd-odd-w="1"\]\s*>\s*\.flex-shrink-0\.pb-4\.gap-2\s*\{[^}]*padding-left:\s*calc\(var\(--conversation-nav-reserve,\s*0px\)\s*\+\s*15px\)\s*!important/
   );
 });
 
@@ -167,7 +167,6 @@ test("28-dimension Graphite desktop visual craft preserves colorful Gemini icon 
   assert.match(js, /agy-live-dock-slot:has\(\+ \.surface-composer\)/);
   assert.match(js, /div:has\(> \[data-lexical-editor="true"\]\)/);
   assert.match(css, /\.cd-rail:not\(\[data-cd-gen\]\)/);
-  assert.match(css, /body:not\(\.dark\) \[data-markdown-root\] \.hljs-keyword[\s\S]*?#9828A0\s*!important/);
 });
 
 test("narrow-viewport composer keeps 16px safe gutters and attachment strip spans full row flush-left", () => {
@@ -199,7 +198,6 @@ test("narrow-viewport composer keeps 16px safe gutters and attachment strip span
   assert.match(js, /setTitleBarOverlay/);
   assert.match(css, /body \[data-side-panel-strip\]\s*\{[^}]*height:\s*44px\s*!important/);
   assert.match(css, /\[data-testid="side-panel-drag-spacer"\]\s*\{[^}]*min-width:\s*0\s*!important/);
-  assert.match(css, /\[data-testid="right-cluster-fade"\]\s*\{[^}]*display:\s*none\s*!important/);
   assert.match(js, /data-cd-comp-lex/);
 });
 
@@ -230,7 +228,11 @@ test("companion global prompts enforce 4-section cadence, autonomous skill routi
 test("large composer text anti-jank guards and auto-collapsed .txt document card preserve 5-locale parity and hot-reload cleanup", () => {
   assert.match(
     css,
-    /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-lexical-editor="true"\]\s*\{[^}]*contain:\s*layout style\s*!important;[^}]*transition:\s*none\s*!important/
+    /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-lexical-editor="true"\]\s*\{[^}]*contain:\s*layout style\s*!important/
+  );
+  assert.match(
+    css,
+    /\[data-lexical-editor="true"\]:focus\s*\{[^}]*transition:\s*none\s*!important/
   );
   assert.match(
     css,
@@ -437,15 +439,15 @@ test("Graphite surface locks, hover preview card clipping fix, zero-jump thread 
 
   assert.match(
     css,
-    /\.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border-radius:\s*14px;[^}]*border:\s*1px solid rgba\(20,\s*20,\s*19,\s*0\.13\)/
+    /\.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border-radius:\s*14px;[^}]*border:\s*1px solid rgba\(20,\s*20,\s*20,\s*0\.13\)/
   );
   assert.match(
     css,
-    /body:not\(\.dark\) \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border:\s*1px solid rgba\(20,\s*20,\s*19,\s*0\.20\)/
+    /body:not\(\.dark\) \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*border:\s*1px solid rgba\(20,\s*20,\s*20,\s*0\.13\)/
   );
   assert.match(
     css,
-    /body\.dark \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*background-color:\s*#303030;[^}]*border:\s*1px solid rgba\(255,\s*255,\s*255,\s*0\.11\)/
+    /body\.dark \.surface-composer\[data-cd-comp-shell="1"\]:focus-within \.surface-composer-card\[data-cd-comp-card="1"\]::before\s*\{[^}]*background-color:\s*#303030;[^}]*border:\s*1px solid rgba\(255,\s*255,\s*255,\s*0\.08\)/
   );
   assert.match(css, /\[data-cd-hover-shell="1"\]\s*\{[^}]*background-color:\s*transparent\s*!important/);
   assert.match(css, /body\.dark \[data-cd-hover-card="1"\]\s*\{[^}]*background-color:\s*#303030\s*!important/);
@@ -596,7 +598,6 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   );
   assert.match(css, /body\.dark \[data-hover-card-popup\]\s*\{[^}]*background-color:\s*#303030\s*!important/);
   assert.match(css, /body \[data-hover-card-popup\]\s*\{[^}]*border-radius:\s*12px\s*!important/);
-  assert.match(css, /body\.dark \.react-tooltip\s*\{[^}]*background-color:\s*#303030\s*!important/);
   assert.match(js, /tagSingleHoverPopup/);
   assert.doesNotMatch(css, /\.cd-rail \.cd-kpi-grid/);
   assert.doesNotMatch(css, /\.cd-rail \.cd-q-card\b/);
@@ -726,22 +727,22 @@ test("Antigravity 2.41.0 update auto-heal daemon guards, multi-card Overview ove
 });
 
 test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px precision scale, dark optical weight thinning, and 0ms sidebar switch", () => {
-  assert.match(css, /--max-conversation-width:\s*734px\s*!important/);
+  assert.match(css, /--max-conversation-width:\s*736px\s*!important/);
   assert.match(css, /html\[data-ag-os="win32"\][\s\S]{0,600}-webkit-font-smoothing:\s*antialiased\s*!important/);
   assert.match(css, /"Segoe UI Variable",\s*"Segoe UI Variable Text",\s*"Inter",\s*"Segoe UI",\s*"PingFang SC",\s*"Microsoft YaHei"/);
   assert.doesNotMatch(css, /"Microsoft YaHei UI"/);
-  assert.match(css, /--cd-mono:\s*"JetBrains Mono",\s*"SFMono-Regular",\s*Consolas/);
-  assert.match(css, /font-variation-settings:\s*"wght" 360\s*!important/);
+  assert.match(css, /--cd-mono:\s*"JetBrains Mono",\s*"Cascadia Mono",\s*"SFMono-Regular",\s*Consolas/);
+  assert.match(css, /font-variation-settings:\s*"wght" 400\s*!important/);
   assert.match(css, /font-variation-settings:\s*"wght" 395\s*!important/);
   assert.match(css, /font-variation-settings:\s*"wght" 550\s*!important/);
-  assert.match(css, /body \[data-markdown-root\]\s*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*24px\s*!important/);
+  assert.match(css, /body \[data-markdown-root\],\s*\n[^{]*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important/);
   assert.match(css, /\[data-testid="conversation-row-sidebar"\]\s*\{[^}]*clip-path:\s*inset\(1px 0 round 8px\)\s*!important;[^}]*cursor:\s*default\s*!important/);
   assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important/);
   assert.doesNotMatch(js, /\[data-turn-content="latest"\] \.shimmer-text-mask/);
   assert.match(js, /primaryShimmer/);
   assert.match(js, /data-cd-shimmer-muted/);
   assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-lexical-editor="true"\]\s*\{[^}]*min-height:\s*36px\s*!important;[^}]*padding:\s*7px 6px\s*!important;[^}]*line-height:\s*22px\s*!important;[^}]*font-size:\s*15px\s*!important/);
-  assert.match(css, /html body \.cd-rail-btn\.cd-rail-btn-on\s*\{[^}]*background-color:\s*transparent\s*!important/);
+  assert.match(css, /html:is\(#cd#cd#cd#cd, \*\) body \.cd-rail-btn\.cd-rail-btn-on\s*\{[^}]*background-color:\s*transparent\s*!important/);
   assert.doesNotMatch(css, /html\[data-cd-win-unfocused="1"\]\)\s*\.cd-dot-ind/);
   assert.match(css, /\[data-project-card="true"\]\[data-project-icon="folder"\] \[data-testid="project-header-icon"\]\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\.scroll-mt-4:is\(:hover,\s*:focus-within\) :is\(\[data-testid="cascade-system-message-toolbar"\],\s*\[data-testid="message-actions"\]\)/);
@@ -1147,7 +1148,7 @@ test("media-modal fullscreen header clears 44px Win/Linux window controls and un
   );
   assert.match(
     css,
-    /body:not\(\.dark\) \[data-testid="media-modal"\]\[data-media-side-panel-open="false"\]\s*\{\s*background-color:\s*rgba\(250,\s*249,\s*246,\s*0\.90\)\s*!important;/
+    /body:not\(\.dark\) \[data-testid="media-modal"\]\[data-media-side-panel-open="false"\]\s*\{\s*background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.90\)\s*!important;/
   );
   assert.match(
     css,
@@ -1186,16 +1187,16 @@ test("native sidebar drag-to-mention/split/reorder preservation: zero pointerdow
 });
 
 test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395), desktop cursor & dual-layer press physics, quota ring + popover, and composer bottom-left workspace bar", () => {
-  assert.match(css, /body \[data-testid="user-message-content"\] p\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body \[data-testid="user-message-content"\] p\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*22px\s*!important;/);
   assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*24px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*26px\s*!important;\s*line-height:\s*33px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*21px\s*!important;\s*line-height:\s*27px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*23px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*18px\s*!important;\s*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*23px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*22px\s*!important;/);
   assert.match(css, /body \[data-testid="conversation-view"\] \[data-testid="worked-for-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,900}font-size:\s*14px\s*!important;\s*line-height:\s*20px\s*!important;/);
   assert.match(css, /body \[data-testid="open-editor-single"\]\s*\{\s*border-radius:\s*8px\s*!important;\s*font-size:\s*13px\s*!important;\s*line-height:\s*18px\s*!important;/);
   assert.match(css, /transition:\s*opacity 120ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
   assert.match(css, /\[data-testid="open-editor-single"\]\)\s*\{\s*cursor:\s*default\s*!important;\s*transition:\s*transform 60ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
-  assert.match(css, /body\.dark \.agy-user-bubble,[\s\S]{0,300}font-variation-settings:\s*"wght" 360\s*!important;/);
+  assert.match(css, /body\.dark \.agy-user-bubble,[\s\S]{0,300}font-variation-settings:\s*"wght" 400\s*!important;/);
   assert.match(css, /body\.dark \[data-testid="conversation-row-sidebar"\]:hover[\s\S]{0,120}background-color:\s*#2A2A2A\s*!important;/);
   assert.match(css, /body\.dark \[data-testid="sidebar-navigation-items"\] svg\s*\{\s*color:\s*inherit\s*!important;/);
   assert.match(css, /body\.dark \.bg-sidebar\[data-cd-sb-host="1"\] > \[data-cd-sb-foot="1"\] :is\(a, button:not\(\.cd-sb-usage-btn\)\) svg\s*\{\s*color:\s*inherit\s*!important;/);
@@ -1230,7 +1231,17 @@ test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395)
   assert.doesNotMatch(css, /permissions-selector-trigger"\]\s*\{\s*margin-right:\s*16px\s*!important;/);
   assert.match(css, /\.bg-sidebar \[data-testid="status-loading-spinner"\]\s*\{[^}]*width:\s*12px\s*!important;[^}]*height:\s*12px\s*!important;/);
   assert.match(css, /body\.dark :is\(\[data-testid="input-cancel-button"\], button\.agy-stop-button\)\s*\{[^}]*width:\s*28px\s*!important;[^}]*height:\s*28px\s*!important;[^}]*border-radius:\s*8px\s*!important;/);
-  assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,180}background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.075\)\s*!important;\s*color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,180}background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.055\)\s*!important;\s*color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] li::marker\s*\{\s*color:\s*currentColor\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] ul,\s*\n[^{]*\{[^}]*padding-inline-start:\s*24px\s*!important;/);
+  assert.doesNotMatch(css, /\[data-main-content-header\][^{]*\{[^}]*height:\s*45px\s*!important;/);
+  assert.doesNotMatch(css, /padding-left:\s*4\.5px\s*!important;/);
+  assert.doesNotMatch(css, /line-height:\s*19\.5px\s*!important;/);
+  assert.doesNotMatch(css, /150ms cubic-bezier\(0\.4, 0, 0\.2, 1\)/);
+  assert.doesNotMatch(css, /\[data-markdown-root\] hr \+ h3,\s*\n\s*\[data-markdown-root\] hr \+ h4,\s*\n\s*\[data-markdown-root\] blockquote > :first-child\s*\{\s*margin-top:\s*0\s*!important;/);
+  assert.doesNotMatch(css, /padding-right:\s*clamp\(0px,\s*\(100% - 384px\) \* 0\.175,\s*56px\)\s*!important;/);
+  assert.match(css, /\[data-testid="conversation-view"\] > \.relative\.self-stretch\.flex-grow::before\s*\{[^}]*background:\s*linear-gradient\(to bottom,\s*#FFFFFF 0%,\s*rgba\(255,\s*255,\s*255,\s*0\) 100%\)/);
+  assert.match(css, /body\.dark[^{]*\[data-testid="conversation-view"\] > \.relative\.self-stretch\.flex-grow::before\s*\{\s*background:\s*linear-gradient\(to bottom,\s*#191919 0%,\s*rgba\(25,\s*25,\s*25,\s*0\) 100%\)/);
   assert.match(css, /body\.dark \[data-markdown-root\] blockquote\s*\{[^}]*border-inline-start:\s*4px solid rgba\(255,\s*255,\s*255,\s*0\.16\)\s*!important;/);
   assert.match(js, /renderSidebarQuotaPopover/);
   assert.match(js, /fmtQuotaResetClock/);

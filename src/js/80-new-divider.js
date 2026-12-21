@@ -1,7 +1,3 @@
-  // ---------- Smart ------- New ------- unread divider (in-memory per data-cascade-id) ----------
-  // Shown ONLY after the user really left a conversation (switched to another one for >=300ms, or the
-  // document was hidden >=1s) and that conversation produced new Agent blocks meanwhile. Never fires
-  // inside the conversation the user is actively viewing / sending in. Max 1 divider; removed on send.
   (function initNewDivider() {
     const MAX_TRACKED = 60;
     const SWITCH_DEBOUNCE = 300;

@@ -5,6 +5,32 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.26] - 2026-12-21
+
+Delivers a **major CSS/JS maintainability & dead-code cleanup**, upgrades the Light theme to a **pure-neutral white/gray surface palette**, refines **editorial CJK + Latin Markdown typography & symmetric column geometry**, eliminates the **composer `:focus-within` bright outline ring**, and fixes **`@layer base` `<hr>` + heading spacing collisions**.
+
+### Added
+- **Static CSS overridden-declaration lint gate (`scripts/css-parse.mjs`, `scripts/lint.mjs`)**:
+  - Added a zero-dependency CSS parser (with full `/* ... */` comment stripping) that detects declarations unconditionally overridden by later equal/higher-specificity rules, enforcing `overriddenDeclarations === 0` in CI.
+  - Pruned `85` dead overridden declarations and `72` unreachable selectors across all `9` CSS modules (`11,885 → 11,570` lines) with zero visual regressions.
+- **Modular JS architecture split (`src/js/20-usage-rail-*.js` ×5, `src/js/30-layout-*.js` ×10, `src/manifest.json`, `docs/ARCHITECTURE.md`)**:
+  - Split monolithic `20-usage-rail.js` (`2,028` lines) into `5` focused modules (`locale-and-format`, `data`, `quota-and-account`, `render`, `toolbar-and-loop`) and `30-layout-fixes.js` (`8,062` lines) into `10` focused modules (`embed-cards`, `embed-lifecycle`, `viewport-and-images`, `composer`, `labels-and-invalid-embeds`, `paste-docs`, `card-actions`, `hover-and-ask-cards`, `view-switch`, `media-modal-and-scan`), expanding `src/js/` from `10` to `23` modules with zero runtime behavior changes.
+
+### Improved
+- **Pure-neutral Light theme (`src/css/40-typography-and-markdown.css`, `src/css/50-light-theme.css`, `src/css/00-base-and-settings.css`, `src/css/60-timeline-and-step-plan.css`, `src/css/70-composer-pill-and-home.css`, `src/css/80-titlebar-and-calibration.css`)**:
+  - Migrated Light surfaces and hairlines from warm paper (`#FAF9F6` / `#F2F0EA` / `#E2DDD3`) to pure-neutral white/gray (`#FFFFFF` canvas & right rail, `#FAFAFA` sidebar, `#E8E8E8` selection, `#F2F2F2` user bubble, `#F7F7F7` / `#F4F4F4` code surfaces, `#EBEBEB` borders), verified across `339` Light rules with zero warm surface leftovers.
+- **Balanced CJK + Latin editorial Markdown typography (`src/css/40-typography-and-markdown.css`, `src/css/80-titlebar-and-calibration.css`, `tests/theme-invariants.test.mjs`)**:
+  - Aligned Dark prose, lists, user bubbles, and composer variable weight from `"wght" 360` to `"wght" 400` so Latin/digits match static `400` CJK strokes cleanly; prioritized `"Cascadia Mono"` ahead of `Consolas` in the Windows monospace stack.
+  - Refined heading hierarchy (`18 / 17 / 15 / 15px` with `26 / 24 / 22 / 18px` top air and `8px` below), low-noise `13px/17px` inline `code` & `.inline-pill` (`rgba(255,255,255,0.055)` Dark / `rgba(0,0,0,0.05)` Light, `5px` radius), `24px` list indent with bright `currentColor` `li::marker` (`rgba(239,239,239,0.72)` nested), `22px` line-height + `5px` item rhythm + `6px/4px` nested sublist breathing space, `736px` conversation width (`728px` symmetric prose column aligned flush with `<hr>`, tables, and code blocks), `1px` `New` divider with `#D97757` label, and 4-tier `#cd#cd#cd#cd` table hairline rules.
+
+### Fixed
+- **`<hr>` 0px collision against headings (`src/css/40-typography-and-markdown.css`, `src/css/80-titlebar-and-calibration.css`, `tests/theme-invariants.test.mjs`)**:
+  - Removed `[data-markdown-root] hr + h1/h2/h3/h4` from the `@layer base` `margin-top: 0 !important` reset (which outranked unlayered `!important` rules under CSS Cascade Layers and pressed `<hr>` directly onto heading tops), and added explicit `22px` spacing for `hr + h4` and `ul/ol/table + h4` inside `@layer base`. Now `<hr>` maintains symmetric `22px` breathing room above and `22–26px` below across all heading levels and paragraphs.
+- **Composer `:focus-within` bright outline ring (`src/css/70-composer-pill-and-home.css`, `src/css/60-timeline-and-step-plan.css`, `tests/theme-invariants.test.mjs`)**:
+  - Locked focused composer pill borders to their calm resting values (`1px solid rgba(255, 255, 255, 0.08)` Dark / `rgba(20, 20, 20, 0.13)` Light) and removed the legacy fallback `#4E4E4E` border and `inset 0 1px 0` top inner highlight, eliminating the bright border flare on click.
+- **Symmetric prose column width & top scroll fade restoration (`src/css/80-titlebar-and-calibration.css`, `src/css/20-composer-and-scroll.css`, `tests/theme-invariants.test.mjs`)**:
+  - Removed asymmetric `padding-right` (`56px`) from prose blocks so text, `<hr>`, tables, and code blocks share the exact symmetric `728px` axis inside the `768px` composer; restored the `28px` top scroll fade skirt (`#191919` Dark / `#FFFFFF` Light) so scrolled lines dissolve smoothly beneath the `44px` title bar instead of clipping mid-character.
+
 ## [1.7.25] - 2026-12-20
 
 Applies a **6-point desktop micro-polish pass** across Dark and Light themes: flush right-aligned composer bottom bar, unified `14px/20px` active step typography, softer sidebar selection & `12px` running spinner, crisp concentric `28×28px` / `8px`-radius Stop button, pure neutral inline code & `4px` blockquotes, and finer right-rail hairline dividers.

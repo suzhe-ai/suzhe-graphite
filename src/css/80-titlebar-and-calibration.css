@@ -1,4 +1,3 @@
-/* ---------- P1: Slim, quiet top menu bar (Windows/Linux only; never alter macOS native safe-area row) ---------- */
 html:not([data-cd-os="mac"]):is(#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
   height: 24px !important;
   min-height: 24px !important;
@@ -16,21 +15,13 @@ html:is(#cd#cd#cd, *) body [data-testid="title-menu-bar"] {
   background-color: var(--cd-surface-0, #191919) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="custom-window-controls"] {
-  height: 24px !important;
-  min-height: 24px !important;
-  background-color: var(--cd-surface-0, #191919) !important;
-}
-
 html:is(#cd#cd#cd, *) body [data-testid="custom-window-controls"] button {
-  height: 24px !important;
-  min-height: 24px !important;
   color: #EFEFEF !important;
-  transition: color 50ms var(--cd-ease), background-color 50ms var(--cd-ease) !important;
+  transition: color 60ms cubic-bezier(0.32, 0.72, 0, 1), background-color 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="custom-window-controls"] button {
-  color: #1A1918 !important;
+  color: #191919 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="custom-window-controls"] button:hover {
@@ -55,7 +46,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar-item"] {
   color: #424242 !important;
   background-color: transparent !important;
   border-radius: 4px !important;
-  transition: color 50ms var(--cd-ease), background-color 50ms var(--cd-ease) !important;
+  transition: color 60ms cubic-bezier(0.32, 0.72, 0, 1), background-color 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar-item"] {
@@ -65,10 +56,10 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar-item"] {
   font-size: 12px !important;
   line-height: 16px !important;
   font-weight: 400 !important;
-  color: #BCB6AA !important;
+  color: #B6B6B6 !important;
   background-color: transparent !important;
   border-radius: 4px !important;
-  transition: color 50ms var(--cd-ease), background-color 50ms var(--cd-ease) !important;
+  transition: color 60ms cubic-bezier(0.32, 0.72, 0, 1), background-color 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"]:hover [data-testid="title-menu-bar-item"],
@@ -78,7 +69,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"]:focus-within [dat
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:hover [data-testid="title-menu-bar-item"],
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:focus-within [data-testid="title-menu-bar-item"] {
-  color: #4D4A44 !important;
+  color: #4A4A4A !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"]:hover,
@@ -95,7 +86,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:hover [data
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"]:focus-within [data-testid="title-menu-bar-item"]:hover,
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"][aria-expanded="true"],
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="title-menu-bar"] [data-testid="title-menu-bar-item"][data-popup-open] {
-  color: #1A1918 !important;
+  color: #191919 !important;
   background-color: rgba(0, 0, 0, 0.06) !important;
 }
 
@@ -128,7 +119,7 @@ html[data-ag-os="win32"] body .surface-composer-card {
 
 html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card [data-lexical-editor="true"] {
   background-color: #FFFFFF !important;
-  color: #141413 !important;
+  color: #141414 !important;
   caret-color: #191919 !important;
 }
 
@@ -168,10 +159,9 @@ html body .cd-rail .cd-lang-btn {
   line-height: 16px !important;
 }
 
-/* Disabled Turbo (while generating): crisp opaque dim colour instead of opacity 0.5 (keeps ClearType) */
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"][aria-disabled="true"] {
   opacity: 1 !important;
-  color: #A39E94 !important;
+  color: #9E9E9E !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"][aria-disabled="true"] {
@@ -179,8 +169,6 @@ html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [d
   color: #8A8A8A !important;
 }
 
-/* Typed text ClearType: a rounded editor background is not "known opaque" to Chromium's LCD-text
-   analysis, so square it off (it sits fully inside the rounded #303030 pill, corners are invisible). */
 html:is(#cd#cd#cd#cd, *) body .surface-composer-card [data-lexical-editor="true"] {
   border-radius: 0 !important;
 }
@@ -189,14 +177,14 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root],
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] p,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li {
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 22px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root],
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root] p,
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root] li,
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root] td {
-  color: #1A1918 !important;
+  color: #191919 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root],
@@ -216,29 +204,31 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scr
   margin-top: 12px !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(ul, ol) + :is(p, ul, ol, blockquote, pre, .md-table-host, .md-table-scroll),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > hr + :is(p, ul, ol, blockquote, pre, .md-table-host, .md-table-scroll),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(.md-table-host, .md-table-scroll) + :is(p, ul, ol, blockquote, pre) {
+  margin-top: 22px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4) + :is(p, ul, ol, blockquote, pre, .md-table-host, .md-table-scroll) {
+  margin-top: 0 !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li + li {
   margin-top: 5px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ul,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ol {
-  margin-top: 4px !important;
+  margin-top: 6px !important;
+  margin-bottom: 4px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] > div,
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] p {
   font-size: 15px !important;
-  line-height: 24px !important;
-}
-
-html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  box-sizing: border-box !important;
-  grid-template-rows: auto minmax(44px, auto) 30px !important;
+  line-height: 22px !important;
 }
 
 html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > [data-cd-comp-lex="1"],
@@ -270,12 +260,12 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="voice-live-pill"]:not(.bg-red-6
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600) {
   background-color: transparent !important;
   box-shadow: none !important;
-  color: #1A1918 !important;
+  color: #191919 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="voice-live-pill"]:not(.bg-red-600):hover {
-  background-color: #EFECE5 !important;
-  color: #141413 !important;
+  background-color: #F5F5F5 !important;
+  color: #141414 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="voice-live-pill"]:not(.bg-red-600) span,
@@ -309,24 +299,24 @@ html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[
   margin-right: 0 !important;
   box-sizing: border-box !important;
   grid-template-columns: 36px minmax(0, 1fr) auto auto !important;
-  grid-template-rows: auto minmax(44px, auto) 30px !important;
+  grid-template-rows: auto minmax(44px, auto) 32px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
-  padding-bottom: 12px !important;
+  padding-bottom: 8px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="autoscroll-viewport"] > .mx-auto {
   position: relative !important;
-  left: -4px !important;
+  left: 0 !important;
 }
 
-/* ============================================================================
-   Platform-aware single 43px title row:
-   - Windows / Linux: collapse native menu row & dock custom window controls
-   - macOS: preserve native traffic-light safe-area, blend surface bg (no black bar),
-     and skip the 104px right-hand reserve when no custom window controls exist
-   ============================================================================ */
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="planner-response-text"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="agent-response"] > div > .px-2.py-1 {
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+
 html:not([data-cd-os="mac"]):is(#cd#cd#cd#cd, *) body .agy-shell > .shrink-0.flex {
   height: 0 !important;
   min-height: 0 !important;
@@ -369,14 +359,14 @@ html:is(#cd#cd#cd#cd, *) body [data-side-panel-strip] {
   box-sizing: border-box !important;
   --strip-top-padding: 0px !important;
   --strip-row-height: 44px !important;
-  background-color: var(--cd-surface-0, #FAF9F6) !important;
-  border-bottom: 1px solid var(--cd-border-header, #E5E1D8) !important;
+  background-color: var(--cd-surface-0, #FFFFFF) !important;
+  border-bottom: 1px solid var(--cd-border-header, #E1E1E1) !important;
   -webkit-app-region: drag;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="pane-title-bar"] {
-  background-color: var(--cd-surface-0, #FAF9F6) !important;
-  border-bottom: 1px solid var(--cd-border-header, #E5E1D8) !important;
+  background-color: var(--cd-surface-0, #FFFFFF) !important;
+  border-bottom: 1px solid var(--cd-border-header, #E1E1E1) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="pane-title-bar"],
@@ -427,10 +417,6 @@ html:is(#cd#cd#cd#cd, *) body [data-bottom-sheet-popup] [data-side-panel-strip] 
 html[data-cd-win-controls="1"]:is(#cd#cd#cd#cd, *) body [data-testid="side-panel-drag-spacer"],
 html[data-cd-win-controls="native"]:is(#cd#cd#cd#cd, *) body [data-testid="side-panel-drag-spacer"] {
   min-width: 0 !important;
-}
-
-html:is(#cd#cd#cd#cd, *) body [data-testid="right-cluster-fade"] {
-  display: none !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-main-content-header] button,
@@ -547,7 +533,7 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="sidebar-toggle"]:not(:disabled)
 
 html:is(#cd#cd#cd#cd, *) body:not(.dark) :is(.agy-inset-shell > .absolute.left-0.top-0.z-50, [data-testid="pane-titlebar-toolbar"], .agy-inset-shell > .absolute.right-0.z-50) :is(button, a):not(:disabled):not([aria-disabled="true"]),
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-toggle"]:not(:disabled):not([aria-disabled="true"]) {
-  color: #1A1918 !important;
+  color: #191919 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not(.dark) :is(.agy-inset-shell > .absolute.left-0.top-0.z-50, [data-testid="pane-titlebar-toolbar"], .agy-inset-shell > .absolute.right-0.z-50) :is(button, a):not(:disabled):not([aria-disabled="true"]) svg,
@@ -577,7 +563,7 @@ html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-toggle"]:not(:dis
 
 html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="pane-titlebar-toolbar"], .agy-inset-shell > .absolute.right-0.z-50, .agy-inset-shell > .absolute.left-0.top-0.z-50) :is(button.agy-button-icon, button.agy-button-icon-lg, #ag-titlebar-quota-pill, [data-testid="open-editor-single"]):not(:disabled):not([aria-disabled="true"]):active,
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="sidebar-toggle"]:not(:disabled):not([aria-disabled="true"]):active {
-  background-color: rgba(26, 25, 24, 0.11) !important;
+  background-color: rgba(25, 25, 25, 0.11) !important;
   color: #000000 !important;
   transform: scale(0.95) !important;
   transition-duration: 30ms !important;
@@ -611,7 +597,6 @@ html:is(#cd#cd#cd#cd, *) body .agy-inset-shell > .absolute.right-0.z-50 > div {
   background-color: transparent !important;
 }
 
-/* Offline geometric 4-point star fallback when remote model-selector-icon (gstatic.com) fails to load */
 html:is(#cd#cd#cd#cd, *) body [data-testid="model-selector-trigger"][data-cd-model-fallback="gemini"]::before {
   content: "" !important;
   display: inline-block !important;
@@ -641,7 +626,7 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] [data-testid="pane-titl
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-pane-unfocused] [data-testid="pane-title-bar"] [data-testid="breadcrumb-segment"],
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-pane-unfocused] [data-testid="pane-title-bar"] nav span,
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-pane-unfocused] [data-testid="pane-title-bar"] .truncate {
-  color: #8A867D !important;
+  color: #868686 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-pane-unfocused] :is([data-testid="send-button"], button.agy-send-button):not(:disabled):not([aria-disabled="true"]) {
@@ -662,7 +647,7 @@ html:is(#cd#cd#cd#cd, *) body [data-pane-unfocused] [data-testid="model-selector
 html:is(#cd#cd#cd#cd, *) body [data-testid="tiling-splitter"]::after {
   box-shadow: none !important;
   width: 2px !important;
-  background-color: #B5AFA4 !important;
+  background-color: #AFAFAF !important;
   transition: opacity 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
@@ -673,7 +658,7 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="tiling-splitter"]::after {
 html:is(#cd#cd#cd#cd, *) body [data-testid="sidebar-sash"] > div > div {
   width: 2px !important;
   border-radius: 9999px !important;
-  background-color: #B5AFA4 !important;
+  background-color: #AFAFAF !important;
   transition: opacity 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 

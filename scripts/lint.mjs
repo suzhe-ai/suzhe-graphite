@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { findOverriddenDeclarations } from "./css-parse.mjs";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const errors = [];
@@ -125,12 +126,12 @@ const extractConstObj = (src, varName) => {
 let locales = [];
 let dictKeysPerLocale = 0;
 try {
-  const railSrc = readUtf8("src/js/20-usage-rail.js");
+  const railSrc = JSON.parse(readUtf8("src/manifest.json")).js.filter((p) => /^js\/2\d-usage-rail-/.test(p)).map((p) => readUtf8("src/" + p)).join("\n");
   const dict = extractConstObj(railSrc, "DICT");
   const subTerms = extractConstObj(railSrc, "SUB_TERMS");
   const expectedLocales = ["en", "zh-CN", "zh-TW", "ja", "ko"];
   if (!dict || !subTerms) {
-    fail("src/js/20-usage-rail.js: failed to extract DICT or SUB_TERMS for L10n parity check");
+    fail("src/js/2x-usage-rail-*.js: failed to extract DICT or SUB_TERMS for L10n parity check");
   } else {
     locales = Object.keys(dict);
     const baseKeys = Object.keys(dict.en || {}).sort();
@@ -138,7 +139,7 @@ try {
     const baseSubKeys = Object.keys(subTerms.en || {}).sort();
     for (const loc of expectedLocales) {
       if (!dict[loc]) {
-        fail(`src/js/20-usage-rail.js: DICT missing locale "${loc}"`);
+        fail(`src/js/2x-usage-rail-*.js: DICT missing locale "${loc}"`);
         continue;
       }
       const curKeys = Object.keys(dict[loc]).sort();
@@ -153,7 +154,7 @@ try {
       }
       if (!dict[loc].gen.includes("{n}")) fail(`DICT.${loc}.gen: must include "{n}" placeholder`);
       if (!subTerms[loc]) {
-        fail(`src/js/20-usage-rail.js: SUB_TERMS missing locale "${loc}"`);
+        fail(`src/js/2x-usage-rail-*.js: SUB_TERMS missing locale "${loc}"`);
       } else {
         const curSub = Object.keys(subTerms[loc]).sort();
         const ms = baseSubKeys.filter((k) => !curSub.includes(k));
@@ -165,7 +166,7 @@ try {
   const wk = extractConstObj(statusSrc, "WORKING_LABELS");
   const divSrc = readUtf8("src/js/80-new-divider.js");
   const dv = extractConstObj(divSrc, "DIVIDER_LABELS");
-  const layoutSrc = readUtf8("src/js/30-layout-fixes.js");
+  const layoutSrc = JSON.parse(readUtf8("src/manifest.json")).js.filter((p) => /^js\/3\d-layout-/.test(p)).map((p) => readUtf8("src/" + p)).join("\n");
   const txtLabels = extractConstObj(layoutSrc, "TXT_DOC_LABELS");
   const spLabels = extractConstObj(layoutSrc, "STEP_PLAN_LABELS");
   const invLabels = extractConstObj(layoutSrc, "INVALID_EMBED_LABELS");
@@ -263,6 +264,10 @@ for (const mdRel of mdFiles) {
   }
 }
 
+const overridden = findOverriddenDeclarations(manifest.css.map((rel) => ({ file: "src/" + rel, text: readUtf8("src/" + rel) })));
+for (const o of overridden.slice(0, 20)) fail(`${o.file}:${o.line}: "${o.prop}" is always overridden by ${o.by} (dead declaration, budget: 0)`);
+if (overridden.length > 20) fail(`...and ${overridden.length - 20} more overridden declaration(s)`);
+
 const nonFontHalfPx = (cssNoComments.match(/\b\d+\.5px\b/g) || []).length - halfPxFontCount;
 const importantCount = (cssNoComments.match(/!important\b/g) || []).length;
 const cdSpec3 = (cssNoComments.match(/#cd#cd#cd(?!#cd)/g) || []).length;
@@ -289,7 +294,8 @@ console.log(
         fontWeight450: fw450Count,
         braceDepth,
         mutationObservers: moCount,
-        setIntervals: ivCount
+        setIntervals: ivCount,
+        overriddenDeclarations: overridden.length
       },
       transparency: {
         nonFontHalfPxValues: nonFontHalfPx,
