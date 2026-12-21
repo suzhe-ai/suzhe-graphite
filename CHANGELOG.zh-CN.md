@@ -4,6 +4,31 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.29] - 2026-12-21
+
+实现**带尾卡会话零重载 `moveBefore` 池化切回**、**锁定版高定字体与 Markdown 排印体系（深浅双色统一）**、**仅追踪真实正文的精准 `New` 未读分隔线状态机与首帧原子落位**、**预渲染手感的侧栏即时切换**，以及**无卡顿的原生输入框图片附件栏**。
+
+### 新增
+- **带尾卡会话零重载 `Element.prototype.moveBefore` 池化复用（`src/js/00-bus.js`、`src/js/10-graphite-core.js`、`src/js/30-layout-embed-cards.js`、`src/js/31-layout-embed-lifecycle.js`、`src/js/36-layout-card-actions.js`、`src/js/38-layout-view-switch.js`、`src/js/39-layout-media-modal-and-scan.js`、`src/css/00-base-and-settings.css`）**：
+  - 离开会话前将已就绪的 `.cd-turn-tail-embed` 实卡无损停泊进隐藏离线池 `#cd-tail-embed-park`（LRU 上限 16，双索引 `tailPoolBySig` + `tailPoolByCid` + `respHead`）；切回时通过浏览器原生 `moveBefore` 在第 0 帧即刻回挂（即便官方 `200px` 异步加载占位符仍在挂载中），并在 `[data-testid="agent-embed"]` 就位后无缝认领，保证沙箱 `srcdoc` `<iframe>` 切回全程 `0` 次重载。
+  - 更新冷切就绪检测（`hasPendingColdAssets`），不再跳过 `data-cd-embed-holding` 未缓存卡片，且移除切回时重复触发的 `data-cd-tail-fade` 淡入动画。
+
+### 优化
+- **锁定版高定中英字体与 Markdown 排印体系（`src/css/40-typography-and-markdown.css`、`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`src/css/80-titlebar-and-calibration.css`、`src/js/30-layout-embed-cards.js`）**：
+  - Windows 无衬线栈（`--cd-sans`）升级为 `"Noto Sans SC", "Inter", "PingFang SC", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif`（零打包专有字体，macOS 保持 `"SF Pro Text"` 优先），内嵌卡片 iframe 正文字体栈同步对齐。
+  - 深浅双色正文、列表与用户气泡统一锁死 `15px / 21px`（深色正文 `"wght" 400`、标题与加粗 `"wght" 580`），标题字阶与留白在未分层与 `@layer base` 双处同步（`H1 17/24px` `28px 0 7px`、`H2 17/24px` `24px 0 7px`、`H3 15/21px` `22px 0 7px`、`H4–H6 15/21px` `18px 0 7px`）；块间节奏 `11px`、章节分隔 `22px`、回合间距 `18px`；列表一级 `30px` / 嵌套 `24px` 缩进、`li` `7px` 左内距与 `4px` 条目距（补齐嵌套符号 `circle` / `square` / `lower-alpha` / `lower-roman`）；行内 `code` 与 `.inline-pill` 统一 `13px` / `line-height: 1` / `4px` 圆角 / `1px 4px` / 深色 `rgba(255,255,255,0.06)`；裸 `<pre>` 补齐 `padding: 12px 14px`、`margin: 11px 0 0` 与 `21px` 行高；`blockquote` `11px 0 0 7px` / `0 0 0 15px`、`hr` `22px 6px 0`、无框表格统一 `14px / 20px` 与 `8px 22px 8px 0` 单元格留白。
+- **预渲染手感的侧栏即时切换与拖拽无损保护（`src/js/10-graphite-core.js`、`src/js/38-layout-view-switch.js`）**：
+  - 恢复 `pointerdown` `rAF + setTimeout(0)` 按下即时提交（`commitRowNav`），搭配 `>= 5px` 拖拽取消与 `restoreOriginAfterDrag()` 自动归位，兼顾「点击即已渲染」的手感与 100% 原生拖入引用、分屏和排序能力。
+  - 在 `prepareSwitchSilent` 内同步 `_bus.railSyncOverview()`，并将冷切图片就绪检测扩展至完整可见视口。
+- **恢复原生零卡顿图片附件栏（`src/css/70-composer-pill-and-home.css`、`tests/theme-invariants.test.mjs`）**：
+  - 移除输入框附件槽上的 `interpolate-size: allow-keywords`、`@starting-style` 弹入与 `height` 过渡动画，粘贴/上传图片即时落位不卡顿；自动化回归单测扩充至 `79 / 79` 全绿。
+
+### 修复
+- **精准 `New` 未读分隔线状态机与首帧原子落位（`src/js/80-new-divider.js`、`src/js/00-bus.js`、`src/js/10-graphite-core.js`、`src/js/38-layout-view-switch.js`、`src/css/30-motion-and-indicators.css`）**：
+  - 仅追踪包含 `[data-markdown-root]` 的真实助手正文块，彻底剔除 `Worked for Xs`、`tool-group-collapsible`、`thought-collapsible`、`step-plan`、`agent-loading` 与 `ephemeral-tool-status` 等噪声节点。
+  - 新增离开会话即标记已读（`_bus.snapshotNewDividerBeforeLeave`，停留 `≥ 800ms` 生效，杜绝切回反复出现 `New`）、底部已读护栏（屏蔽虚拟化上滑补载历史误触发）、原生 `[data-testid="status-unread-dot"]` 首访未读门控（`_bus.captureTargetUnread`），并将切窗返回触发阈值 `HIDDEN_RETURN_MS` 由 `1000ms` 抬升至 `15000ms`。
+  - 改由 `_bus.syncNewDividerImmediate` 在切会话显屏前第 0 帧原子插入 `New`（移除切回后单独弹出的描边/淡入动画与 `260ms` 延迟），并优化 `resolveDividerAnchor` 向上跨过前置 `Worked for` 与工具折叠块精准落位在整轮未读回复之前。
+
 ## [1.7.28] - 2026-12-21
 
 完成覆盖深浅双色的**桌面端精细质感、实时进度计数、动效衔接与热选择器提速全量升级**：新增**实时平滑递增的耗时与 token 计数（`61-run-meta.js`）**，统一 **15px / 21px 排印节奏、克制同明度加粗（`#EFEFEF` + `"wght" 580`）与三轴 0px 对齐的引用会话胶囊**，恢复**陶土波浪 `New` 曲线与冷切延时门控**，新增**三端系统自适应的输入框左下角目录菜单**，锁死 **320px Overview 贴边停靠（宽屏/中宽/浅色零缝隙）**，修复**状态切换入场误清与英文空格粘连**，实现**按下 0.4ms 即亮 + 松手 0ms 同步切且 100% 保留拖拽引用**，整页样式重算提速 **`-36%`**，并同步升级可选双语伴随提示词的克制排版规范。

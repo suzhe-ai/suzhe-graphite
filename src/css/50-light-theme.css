@@ -460,7 +460,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) .agy-user-bubble.agy-user-bubble-tinted {
   border-radius: 12px !important;
   padding: 12px 16px !important;
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 21px !important;
   gap: 6px !important;
   box-shadow: none !important;
 }
@@ -471,7 +471,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] {
   padding: 0 !important;
   margin: 0 !important;
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 21px !important;
   max-height: none !important;
   overflow: visible !important;
   scrollbar-width: none !important;
@@ -513,7 +513,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] p {
   padding: 0 !important;
   margin: 0 !important;
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 21px !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] p + p {

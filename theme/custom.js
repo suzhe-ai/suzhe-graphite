@@ -26,6 +26,10 @@
     tagHome: null,
     checkPendingResponse: null,
     tagCodeHosts: null,
+    syncNewDividerImmediate: null,
+    snapshotNewDividerBeforeLeave: null,
+    captureTargetUnread: null,
+    parkTailEmbeds: null,
     cleanups: []
   };
   const onClean = (fn) => _bus.cleanups.push(fn);
@@ -870,6 +874,83 @@
   let optSelTimer = 0;
   let pendingNavRaf = 0;
   let pendingNavTimer = 0;
+  let pressOriginCid = "";
+  let pressOriginWasHome = false;
+  let pressOriginAnchor = null;
+  let switchedDuringPress = false;
+  const cancelPendingRowNav = () => {
+    if (pendingNavRaf) {
+      cancelAnimationFrame(pendingNavRaf);
+      pendingNavRaf = 0;
+    }
+    if (pendingNavTimer) {
+      window.clearTimeout(pendingNavTimer);
+      pendingNavTimer = 0;
+    }
+  };
+  const capturePressOrigin = () => {
+    pressOriginWasHome = document.body.getAttribute("data-cd-page") === "home";
+    pressOriginCid = "";
+    pressOriginAnchor = null;
+    if (pressOriginWasHome) return;
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    let activeView = views.length === 1 ? views[0] : null;
+    if (!activeView) {
+      for (let i = 0; i < views.length; i++) {
+        if (!views[i].closest("[data-pane-unfocused]")) {
+          activeView = views[i];
+          break;
+        }
+      }
+      if (!activeView && views.length) activeView = views[0];
+    }
+    const cid = activeView ? (activeView.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
+    if (!cid || cid === "conversation") return;
+    pressOriginCid = cid;
+    const selRow = document.querySelector(
+      `[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}" i]`
+    );
+    pressOriginAnchor = selRow ? selRow.querySelector('a[href^="/c/"]') : null;
+  };
+  const restoreOriginAfterDrag = () => {
+    const cid = pressOriginCid;
+    const wasHome = pressOriginWasHome;
+    const savedAnchor = pressOriginAnchor;
+    pressOriginCid = "";
+    pressOriginWasHome = false;
+    pressOriginAnchor = null;
+    if (!switchedDuringPress) return;
+    switchedDuringPress = false;
+    if (wasHome) {
+      const homeBtn = document.querySelector('[data-testid="new-conversation-button"]');
+      if (homeBtn && homeBtn.isConnected) {
+        inInstantPress = true;
+        try {
+          homeBtn.click();
+        } finally {
+          inInstantPress = false;
+        }
+      }
+      return;
+    }
+    if (!cid) return;
+    const anchor =
+      (savedAnchor && savedAnchor.isConnected ? savedAnchor : null) ||
+      document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}" i] a[href^="/c/"]`);
+    if (!anchor || !anchor.isConnected) return;
+    if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
+    if (_bus.captureTargetUnread) _bus.captureTargetUnread(cid);
+    if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
+    if (_bus.warmCascade) _bus.warmCascade(cid);
+    _bus.pendingSwitchTarget = { cid, at: performance.now() };
+    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(cid);
+    inInstantPress = true;
+    try {
+      anchor.click();
+    } finally {
+      inInstantPress = false;
+    }
+  };
   const paintOptimisticRow = (row) => {
     clearOptimisticOnly();
     const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
@@ -881,28 +962,40 @@
     row.setAttribute("data-cd-opt-sel", "1");
   };
   const commitRowNav = (row, anchor, targetCid) => {
-    if (!row.isConnected || !anchor.isConnected) {
-      clearOptimisticOnly();
-      return;
-    }
     const activeEl = document.activeElement;
     if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
       activeEl.blur();
     }
-    if (row.getAttribute("data-cd-opt-sel") !== "1") paintOptimisticRow(row);
-    if (optSelTimer) window.clearTimeout(optSelTimer);
-    optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+    paintOptimisticRow(row);
     suppressClickTarget = anchor;
-    suppressClickUntil = performance.now() + 420;
-    if (_bus.warmCascade) _bus.warmCascade(targetCid);
-    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
-    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
-    inInstantPress = true;
-    try {
-      anchor.click();
-    } finally {
-      inInstantPress = false;
-    }
+    suppressClickUntil = performance.now() + 2400;
+    switchedDuringPress = false;
+    cancelPendingRowNav();
+    pendingNavRaf = requestAnimationFrame(() => {
+      pendingNavRaf = 0;
+      pendingNavTimer = window.setTimeout(() => {
+        pendingNavTimer = 0;
+        if (pressDragged || hasNativeDragShield() || !row.isConnected || !anchor.isConnected) {
+          clearOptimisticOnly();
+          return;
+        }
+        if (optSelTimer) window.clearTimeout(optSelTimer);
+        optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+        if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
+        if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
+        if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
+        if (_bus.warmCascade) _bus.warmCascade(targetCid);
+        _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
+        if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
+        switchedDuringPress = true;
+        inInstantPress = true;
+        try {
+          anchor.click();
+        } finally {
+          inInstantPress = false;
+        }
+      }, 0);
+    });
   };
   let pressingRow = null;
   let pressingAnchor = null;
@@ -969,14 +1062,11 @@
   };
 
   const clearOptimisticSidebarSel = () => {
-    if (pendingNavRaf) {
-      cancelAnimationFrame(pendingNavRaf);
-      pendingNavRaf = 0;
-    }
-    if (pendingNavTimer) {
-      window.clearTimeout(pendingNavTimer);
-      pendingNavTimer = 0;
-    }
+    cancelPendingRowNav();
+    switchedDuringPress = false;
+    pressOriginCid = "";
+    pressOriginWasHome = false;
+    pressOriginAnchor = null;
     clearSidebarPressState();
     clearOptimisticOnly();
   };
@@ -996,18 +1086,18 @@
     if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
     if (isDragThresholdExceeded(event, pressStartX, pressStartY) || hasNativeDragShield()) {
       pressDragged = true;
+      cancelPendingRowNav();
       clearSidebarPressState();
       clearOptimisticOnly();
+      restoreOriginAfterDrag();
       return;
     }
     if (pressingRow) {
       const inside = isPointerInsideRow(pressingRow, event);
       if (inside) {
         if (pressingRow.getAttribute("data-cd-pressing") !== "1") pressingRow.setAttribute("data-cd-pressing", "1");
-        if (pressingRow.getAttribute("data-cd-opt-sel") !== "1") paintOptimisticRow(pressingRow);
-      } else {
-        if (pressingRow.hasAttribute("data-cd-pressing")) pressingRow.removeAttribute("data-cd-pressing");
-        if (pressingRow.hasAttribute("data-cd-opt-sel")) clearOptimisticOnly();
+      } else if (pressingRow.hasAttribute("data-cd-pressing")) {
+        pressingRow.removeAttribute("data-cd-pressing");
       }
     }
   }
@@ -1022,8 +1112,17 @@
     ) {
       return;
     }
+    const isPtrCancel = !!(event && event.type === "pointercancel");
+    cancelPendingRowNav();
     clearSidebarPressState();
     clearOptimisticOnly();
+    if (isPtrCancel) restoreOriginAfterDrag();
+    else {
+      switchedDuringPress = false;
+      pressOriginCid = "";
+      pressOriginWasHome = false;
+      pressOriginAnchor = null;
+    }
   }
 
   function onSidebarPressUp(event) {
@@ -1032,35 +1131,27 @@
       return;
     }
     if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
+    if (pressingRow) swallowClickUntil = performance.now() + 120;
     if (event.button !== undefined && event.button !== 0) return;
     const row = pressingRow;
     const anchor = pressingAnchor;
-    const targetCid = pressingCid;
     const colBtn = pressingColBtn;
     const sx = pressStartX;
     const sy = pressStartY;
     const dragged = pressDragged || isDragThresholdExceeded(event, sx, sy) || hasNativeDragShield();
     clearSidebarPressState();
     if (dragged || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      cancelPendingRowNav();
       clearOptimisticOnly();
+      restoreOriginAfterDrag();
       return;
     }
 
     if (row && anchor) {
-      if (!row.isConnected || !anchor.isConnected) {
-        clearOptimisticOnly();
-        return;
-      }
-      if (!isPointerInsideRow(row, event)) {
-        clearOptimisticOnly();
-        return;
-      }
-      if (row.getAttribute("data-selected") === "true" && !row.hasAttribute("data-cd-split-secondary")) {
-        clearOptimisticOnly();
-        return;
-      }
-      swallowClickUntil = performance.now() + 120;
-      commitRowNav(row, anchor, targetCid);
+      switchedDuringPress = false;
+      pressOriginCid = "";
+      pressOriginWasHome = false;
+      pressOriginAnchor = null;
       return;
     }
 
@@ -1105,7 +1196,9 @@
       const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
       if (_bus.warmCascade) _bus.warmCascade(targetCid);
 
+      cancelPendingRowNav();
       clearSidebarPressState();
+      capturePressOrigin();
       pressingRow = row;
       pressingAnchor = anchor;
       pressingCid = targetCid;
@@ -1114,11 +1207,11 @@
       pressStartY = event.clientY;
       pressDragged = false;
       row.setAttribute("data-cd-pressing", "1");
-      paintOptimisticRow(row);
       window.addEventListener("pointermove", onSidebarPressMove, true);
       window.addEventListener("pointerup", onSidebarPressUp, true);
       window.addEventListener("pointercancel", onSidebarPressCancel, true);
       window.addEventListener("blur", onSidebarPressCancel);
+      commitRowNav(row, anchor, targetCid);
       return;
     }
 
@@ -1195,6 +1288,9 @@
       const m = (histLink.getAttribute("href") || "").match(/^\/c\/([0-9a-f-]{36})/i);
       const targetCid = m ? m[1].toLowerCase() : "";
       if (targetCid) {
+        if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
+        if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
+        if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
         if (_bus.warmCascade) _bus.warmCascade(targetCid);
         _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
         if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
@@ -3383,7 +3479,201 @@
   const composerCardSlotsByCid = new Map();
   const cardComposerDraftsByCid = new Map();
   const draftTrackerCleanups = [];
+  const HAS_MOVE_BEFORE = typeof Element !== "undefined" && typeof Element.prototype.moveBefore === "function";
+  const TAIL_POOL_MAX = 16;
+  const tailPoolBySig = new Map();
+  const tailPoolByCid = new Map();
+  const seenTailSigs = new Set();
+  let tailParkHost = null;
   let nextEmbedSlotSeq = 1;
+
+  const movePreserveNode = (parent, node) => {
+    if (!parent || !node) return;
+    if (HAS_MOVE_BEFORE && node.isConnected && parent.isConnected && node.ownerDocument === parent.ownerDocument) {
+      try {
+        parent.moveBefore(node, null);
+        return;
+      } catch {}
+    }
+    parent.appendChild(node);
+  };
+
+  const getTailParkHost = (widthPx) => {
+    if (tailParkHost && tailParkHost.isConnected) {
+      if (widthPx >= 240 && widthPx <= 1600) {
+        tailParkHost.style.width = Math.round(widthPx) + "px";
+      }
+      return tailParkHost;
+    }
+    if (!document.body) return null;
+    const host = document.createElement("div");
+    host.id = "cd-tail-embed-park";
+    host.setAttribute("data-ag-plugin-ui", "1");
+    host.setAttribute("data-ag-no-i18n", "1");
+    host.setAttribute("aria-hidden", "true");
+    const w = widthPx >= 240 && widthPx <= 1600 ? Math.round(widthPx) : 728;
+    host.style.cssText =
+      "position:fixed;left:-10000px;top:0;width:" +
+      w +
+      "px;visibility:hidden;pointer-events:none;opacity:0;z-index:-1;contain:style;";
+    document.body.appendChild(host);
+    tailParkHost = host;
+    return host;
+  };
+
+  const evictPooledTail = (sig, cid, node) => {
+    if (sig) {
+      const rec = tailPoolBySig.get(sig);
+      if (rec && (!node || rec.tailEmbed === node)) {
+        tailPoolBySig.delete(sig);
+        if (rec.cid && tailPoolByCid.get(rec.cid) === rec) tailPoolByCid.delete(rec.cid);
+        if (rec.tailEmbed && rec.tailEmbed.parentElement === tailParkHost) rec.tailEmbed.remove();
+      }
+    }
+    if (cid) {
+      const cRec = tailPoolByCid.get(cid);
+      if (cRec && (!node || cRec.tailEmbed === node)) {
+        tailPoolByCid.delete(cid);
+        if (cRec.sig && tailPoolBySig.get(cRec.sig) === cRec) tailPoolBySig.delete(cRec.sig);
+        if (cRec.tailEmbed && cRec.tailEmbed.parentElement === tailParkHost) cRec.tailEmbed.remove();
+      }
+    }
+    if (node) {
+      for (const [k, rec] of tailPoolBySig) {
+        if (rec.tailEmbed === node) {
+          tailPoolBySig.delete(k);
+          if (rec.cid && tailPoolByCid.get(rec.cid) === rec) tailPoolByCid.delete(rec.cid);
+        }
+      }
+    }
+  };
+
+  const pruneTailPool = () => {
+    while (tailPoolBySig.size > TAIL_POOL_MAX) {
+      const firstKey = tailPoolBySig.keys().next().value;
+      if (firstKey === undefined) break;
+      const old = tailPoolBySig.get(firstKey);
+      tailPoolBySig.delete(firstKey);
+      if (old && old.cid && tailPoolByCid.get(old.cid) === old) tailPoolByCid.delete(old.cid);
+      if (old && old.tailEmbed && old.tailEmbed.parentElement === tailParkHost) {
+        old.tailEmbed.remove();
+      }
+    }
+  };
+
+  const takePooledTailBySig = (sig, themeMode) => {
+    if (!HAS_MOVE_BEFORE || !sig || !tailParkHost) return null;
+    const rec = tailPoolBySig.get(sig);
+    if (!rec) return null;
+    const te = rec.tailEmbed;
+    if (
+      !te ||
+      !te.isConnected ||
+      te.parentElement !== tailParkHost ||
+      te.getAttribute("data-cd-embed-ready") !== "1" ||
+      te.getAttribute("data-cd-embed-hidden") === "1" ||
+      hasHandledKey(sig)
+    ) {
+      if (!te || !te.isConnected || te.getAttribute("data-cd-embed-hidden") === "1" || hasHandledKey(sig)) {
+        evictPooledTail(sig, rec.cid, te);
+      }
+      return null;
+    }
+    if (themeMode && rec.themeMode && rec.themeMode !== themeMode) {
+      evictPooledTail(sig, rec.cid, te);
+      return null;
+    }
+    if (te._cdParkRestoreTimer) {
+      window.clearTimeout(te._cdParkRestoreTimer);
+      te._cdParkRestoreTimer = 0;
+    }
+    rec.at = performance.now();
+    tailPoolBySig.delete(sig);
+    tailPoolBySig.set(sig, rec);
+    return rec;
+  };
+
+  const takePooledTailByCid = (cid, themeMode) => {
+    if (!HAS_MOVE_BEFORE || !cid || cid === "global" || !tailParkHost) return null;
+    const rec = tailPoolByCid.get(cid);
+    if (!rec) return null;
+    return takePooledTailBySig(rec.sig, themeMode);
+  };
+
+  const parkTailEmbeds = (scopeView) => {
+    if (!HAS_MOVE_BEFORE) return;
+    const view =
+      (scopeView && scopeView.nodeType === 1 ? scopeView : null) ||
+      document.querySelector('[data-testid="conversation-view"]:not([data-pane-unfocused])') ||
+      document.querySelector('[data-testid="conversation-view"]');
+    if (!view || !view.isConnected) return;
+    const tails = view.querySelectorAll('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
+    if (!tails.length) return;
+    const cid = getCascadeScopeId(view);
+    const themeMode = getEmbedThemeMode();
+    for (let i = 0; i < tails.length; i++) {
+      const te = tails[i];
+      const sig = te._cdEmbedSig || "";
+      if (!sig || hasHandledKey(sig) || !te.isConnected) continue;
+      const slot = te.parentElement;
+      if (!slot || !slot.classList || !slot.classList.contains("cd-turn-tail-slot")) continue;
+      const rect = te.getBoundingClientRect();
+      const h = Math.max(24, Math.ceil(te._cdMeasuredH || rect.height || 0));
+      const host = getTailParkHost(rect.width || slot.getBoundingClientRect().width || 728);
+      if (!host) continue;
+      const isLatest = !!(te.closest && te.closest('[data-turn-content="latest"]'));
+      const ownerResp = te.closest && te.closest('[data-testid="agent-response"]');
+      const respMd = ownerResp && ownerResp.querySelector("[data-markdown-root]");
+      const respHead = respMd ? String(respMd.textContent || "").replace(/\s+/g, " ").trim().slice(0, 48) : "";
+      if (te._cdEnterTimer) {
+        window.clearTimeout(te._cdEnterTimer);
+        te._cdEnterTimer = 0;
+      }
+      if (te.hasAttribute("data-cd-tail-fade")) te.removeAttribute("data-cd-tail-fade");
+      if (te.hasAttribute("data-cd-tail-enter")) te.removeAttribute("data-cd-tail-enter");
+      if (te.hasAttribute("data-cd-embed-holding")) te.removeAttribute("data-cd-embed-holding");
+      te._cdTailEntered = 1;
+      seenTailSigs.add(sig);
+      slot.style.setProperty("--cd-room-h", h + "px");
+      slot.setAttribute("data-cd-room-hold", "1");
+      movePreserveNode(host, te);
+      const prevRec = tailPoolBySig.get(sig);
+      if (prevRec && prevRec.tailEmbed !== te && prevRec.tailEmbed && prevRec.tailEmbed.parentElement === host) {
+        prevRec.tailEmbed.remove();
+      }
+      const rec = {
+        tailEmbed: te,
+        sig,
+        cid: isLatest && cid && cid !== "global" ? cid : "",
+        respHead,
+        themeMode,
+        height: h,
+        at: performance.now()
+      };
+      tailPoolBySig.delete(sig);
+      tailPoolBySig.set(sig, rec);
+      if (rec.cid) tailPoolByCid.set(rec.cid, rec);
+      if (te._cdParkRestoreTimer) window.clearTimeout(te._cdParkRestoreTimer);
+      te._cdParkRestoreTimer = window.setTimeout(() => {
+        te._cdParkRestoreTimer = 0;
+        if (
+          te.isConnected &&
+          te.parentElement === tailParkHost &&
+          slot.isConnected &&
+          view.isConnected &&
+          getCascadeScopeId(view) === cid &&
+          !view.hasAttribute("data-cd-switching") &&
+          !slot.querySelector('.cd-turn-tail-embed:not([data-cd-embed-hidden="1"])')
+        ) {
+          movePreserveNode(slot, te);
+          clearSlotRoomHold(slot);
+          syncTailSlotState(slot);
+        }
+      }, 220);
+      pruneTailPool();
+    }
+  };
+  _bus.parkTailEmbeds = parkTailEmbeds;
 
   try {
     if (window.localStorage) window.localStorage.removeItem(LEGACY_LEDGER_KEY);
@@ -3783,6 +4073,8 @@
       for (let i = 0; i < existing.length; i++) {
         if (existing[i]._cdEmbedSig === embedSig && existing[i].getAttribute("data-cd-embed-hidden") !== "1") {
           tailEmbed = existing[i];
+          delete tailEmbed._cdPreAttachedCid;
+          delete tailEmbed._cdPreAttachedAt;
           tailEmbed._cdOrigEmbed = origEmbed;
           origEmbed._cdTailEmbed = tailEmbed;
           const exf = tailEmbed.querySelector("iframe");
@@ -3791,6 +4083,34 @@
             registerEmbedFrame(exf, origEmbed);
           }
           break;
+        }
+      }
+    }
+    if ((!tailEmbed || !tailEmbed.isConnected || tailEmbed.parentElement !== slot) && embedSig) {
+      const pooled = takePooledTailBySig(embedSig, getEmbedThemeMode());
+      if (pooled && pooled.tailEmbed) {
+        if (tailEmbed && tailEmbed !== pooled.tailEmbed && tailEmbed.isConnected) tailEmbed.remove();
+        tailEmbed = pooled.tailEmbed;
+        delete tailEmbed._cdPreAttachedCid;
+        delete tailEmbed._cdPreAttachedAt;
+        if (tailEmbed._cdEnterTimer) {
+          window.clearTimeout(tailEmbed._cdEnterTimer);
+          tailEmbed._cdEnterTimer = 0;
+        }
+        if (tailEmbed.hasAttribute("data-cd-tail-fade")) tailEmbed.removeAttribute("data-cd-tail-fade");
+        if (tailEmbed.hasAttribute("data-cd-tail-enter")) tailEmbed.removeAttribute("data-cd-tail-enter");
+        if (tailEmbed.hasAttribute("data-cd-embed-holding")) tailEmbed.removeAttribute("data-cd-embed-holding");
+        tailEmbed._cdTailEntered = 1;
+        seenTailSigs.add(embedSig);
+        tailEmbed._cdOrigEmbed = origEmbed;
+        origEmbed._cdTailEmbed = tailEmbed;
+        movePreserveNode(slot, tailEmbed);
+        clearSlotRoomHold(slot);
+        const pf = tailEmbed.querySelector("iframe");
+        if (pf) {
+          pf._cdOrigEmbed = origEmbed;
+          registerEmbedFrame(pf, origEmbed);
+          pingFrameForSize(pf, tailEmbed);
         }
       }
     }
@@ -3825,27 +4145,41 @@
   };
 
   const setEmbedHidden = (embed, hidden) => {
-    const orig = (embed && embed._cdOrigEmbed) || embed;
-    if (!orig || orig.nodeType !== 1) return;
-    const tail = orig._cdTailEmbed;
+    const isTailEl = !!(embed && embed.nodeType === 1 && embed.classList && embed.classList.contains("cd-turn-tail-embed"));
+    const orig = (embed && embed._cdOrigEmbed) || (isTailEl ? null : embed);
+    const tail = (orig && orig._cdTailEmbed) || (isTailEl ? embed : null);
+    if (!orig && !tail) return;
     if (hidden) {
-      if (orig.getAttribute("data-cd-embed-hidden") !== "1") {
-        orig.setAttribute("data-cd-embed-hidden", "1");
+      const hiddenCid = getCascadeScopeId(tail || orig);
+      if (tail && tail._cdEmbedSig) {
+        evictPooledTail(tail._cdEmbedSig, hiddenCid, tail);
+      } else if (tail) {
+        evictPooledTail("", hiddenCid, tail);
       }
-      if (orig.hasAttribute("data-cd-embed-holding")) orig.removeAttribute("data-cd-embed-holding");
-      const hiddenCid = getCascadeScopeId(orig);
-      if (hiddenCid && orig.closest && orig.closest('[data-turn-content="latest"]')) {
+      if (orig && orig.nodeType === 1) {
+        if (orig.getAttribute("data-cd-embed-hidden") !== "1") {
+          orig.setAttribute("data-cd-embed-hidden", "1");
+        }
+        if (orig.hasAttribute("data-cd-embed-holding")) orig.removeAttribute("data-cd-embed-holding");
+        if (hiddenCid && orig.closest && orig.closest('[data-turn-content="latest"]')) {
+          if (tailHeightByCid.delete(hiddenCid)) saveEmbedHeightCache();
+        }
+        hideEmptyEmbedWrapper(orig);
+      } else if (tail && hiddenCid && tail.closest && tail.closest('[data-turn-content="latest"]')) {
         if (tailHeightByCid.delete(hiddenCid)) saveEmbedHeightCache();
       }
-      hideEmptyEmbedWrapper(orig);
       if (tail) {
+        if (tail._cdParkRestoreTimer) {
+          window.clearTimeout(tail._cdParkRestoreTimer);
+          tail._cdParkRestoreTimer = 0;
+        }
         if (tail.hasAttribute("data-cd-embed-holding")) tail.removeAttribute("data-cd-embed-holding");
         if (tail.getAttribute("data-cd-embed-hidden") !== "1") {
           tail.setAttribute("data-cd-embed-hidden", "1");
         }
         const tf = tail.querySelector("iframe");
         if (tf) {
-          registerEmbedFrame(tf, orig);
+          if (orig) registerEmbedFrame(tf, orig);
           tf.style.height = "0px";
         }
         const par = tail.parentElement;
@@ -3856,18 +4190,20 @@
           if (tail.getAttribute("data-cd-embed-hidden") === "1") {
             const p = tail.parentElement;
             tail.remove();
-            if (orig._cdTailEmbed === tail) delete orig._cdTailEmbed;
+            if (orig && orig._cdTailEmbed === tail) delete orig._cdTailEmbed;
             if (p) syncTailSlotState(p);
           }
         }, 380);
       }
     } else {
-      if (orig.hasAttribute("data-cd-embed-hidden")) orig.removeAttribute("data-cd-embed-hidden");
-      if (orig.getAttribute("data-cd-embed-docked") !== "1") {
-        const p = orig.parentElement;
-        if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
-      } else {
-        hideEmptyEmbedWrapper(orig);
+      if (orig && orig.nodeType === 1) {
+        if (orig.hasAttribute("data-cd-embed-hidden")) orig.removeAttribute("data-cd-embed-hidden");
+        if (orig.getAttribute("data-cd-embed-docked") !== "1") {
+          const p = orig.parentElement;
+          if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
+        } else {
+          hideEmptyEmbedWrapper(orig);
+        }
       }
       if (tail) {
         if (tail._cdRemoveTimer) {
@@ -3964,7 +4300,7 @@
     "}" +
     "html{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;}" +
     "html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}" +
-    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
+    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:"Noto Sans SC","Inter","PingFang SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
     "body>div,body>section,body>main,body>div>div:only-child{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}" +
     ".stack{padding:0!important;width:100%!important;max-width:100%!important;}" +
     '.suggested-card,.wrapup-card,.turn-box,.tasks-card,.task-card,.card,#cardB,#cardC,.stack>div,[data-turn-box],[data-turn-next],[data-cd-turn-wrapup="1"],[class*="max-w-"]{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}' +
@@ -5173,7 +5509,26 @@
     const cid = getCascadeScopeId(view);
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
     const placeholder = latestTurn && latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL);
-    if (!placeholder) {
+    let agentResp = placeholder && placeholder.closest && placeholder.closest('[data-testid="agent-response"]');
+    if (!agentResp && latestTurn && cid && cid !== "global" && tailPoolByCid.has(cid)) {
+      const resps = latestTurn.querySelectorAll('[data-testid="agent-response"]');
+      if (resps.length) {
+        const candResp = resps[resps.length - 1];
+        if (
+          candResp &&
+          !candResp.querySelector('[data-testid="agent-embed"]') &&
+          !candResp.querySelector('.cd-turn-tail-embed:not([data-cd-embed-hidden="1"])')
+        ) {
+          const recPeek = tailPoolByCid.get(cid);
+          const candMd = candResp.querySelector("[data-markdown-root]");
+          const candHead = candMd ? String(candMd.textContent || "").replace(/\s+/g, " ").trim().slice(0, 48) : "";
+          if (recPeek && (!recPeek.respHead || (candHead && candHead === recPeek.respHead))) {
+            agentResp = candResp;
+          }
+        }
+      }
+    }
+    if (!placeholder && !agentResp) {
       view.querySelectorAll('.cd-turn-tail-slot[data-cd-room-hold="1"]').forEach((sl) => {
         if (sl.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"], .cd-turn-tail-embed[data-cd-embed-holding="1"]')) {
           clearSlotRoomHold(sl);
@@ -5181,10 +5536,52 @@
       });
       return;
     }
-    const agentResp = placeholder.closest && placeholder.closest('[data-testid="agent-response"]');
     if (!agentResp) return;
     const existingVisTail = agentResp.querySelector('.cd-turn-tail-embed:not([data-cd-embed-hidden="1"])');
     if (existingVisTail) return;
+    const pooled = cid ? takePooledTailByCid(cid, getEmbedThemeMode()) : null;
+    if (
+      pooled &&
+      pooled.tailEmbed &&
+      !hasHandledKey(pooled.sig) &&
+      getFollowingUserTurns(view, agentResp).length === 0
+    ) {
+      if (agentResp.getAttribute("data-cd-has-tail-slot") !== "1") {
+        agentResp.setAttribute("data-cd-has-tail-slot", "1");
+      }
+      let slot = agentResp.querySelector(":scope > .cd-turn-tail-slot");
+      if (!slot) {
+        slot = document.createElement("div");
+        slot.className = "cd-turn-tail-slot";
+        slot.setAttribute("data-ag-plugin-ui", "1");
+        slot.setAttribute("data-ag-no-i18n", "1");
+        agentResp.appendChild(slot);
+      }
+      const te = pooled.tailEmbed;
+      if (te._cdEnterTimer) {
+        window.clearTimeout(te._cdEnterTimer);
+        te._cdEnterTimer = 0;
+      }
+      if (te.hasAttribute("data-cd-tail-fade")) te.removeAttribute("data-cd-tail-fade");
+      if (te.hasAttribute("data-cd-tail-enter")) te.removeAttribute("data-cd-tail-enter");
+      if (te.hasAttribute("data-cd-embed-holding")) te.removeAttribute("data-cd-embed-holding");
+      te._cdTailEntered = 1;
+      te._cdPreAttachedCid = cid;
+      te._cdPreAttachedAt = performance.now();
+      movePreserveNode(slot, te);
+      clearSlotRoomHold(slot);
+      const pf = te.querySelector("iframe");
+      if (pf) {
+        pf._cdHostView = view;
+        try {
+          if (pf.contentWindow) knownEmbedFramesByWin.set(pf.contentWindow, pf);
+        } catch {}
+        pingFrameForSize(pf, te);
+      }
+      syncTailSlotState(slot);
+      return;
+    }
+    if (!placeholder) return;
     const heldH = (cid && tailHeightByCid.get(cid)) || 0;
     if (heldH < 24) return;
     if (agentResp.getAttribute("data-cd-has-tail-slot") !== "1") {
@@ -5294,29 +5691,35 @@
       }
       if (tailHost.getAttribute("data-cd-embed-ready") !== "1") {
         tailHost.setAttribute("data-cd-embed-ready", "1");
+        const wasSeenBefore = !!(effSig && seenTailSigs.has(effSig));
+        if (effSig) seenTailSigs.add(effSig);
         if (!tailHost._cdTailEntered) {
           tailHost._cdTailEntered = 1;
           const thView = tailHost.closest && tailHost.closest('[data-testid="conversation-view"]');
+          const nowT = performance.now();
+          const recentlySwitched = !!(
+            thView &&
+            (thView.hasAttribute("data-cd-switching") ||
+              thView.hasAttribute("data-cd-hydrating") ||
+              settlingViews.has(thView) ||
+              nowT - (thView._cdSwitchedAt || 0) < 1200)
+          );
           if (
             thView &&
-            !thView.hasAttribute("data-cd-switching") &&
-            !thView.hasAttribute("data-cd-hydrating") &&
+            !recentlySwitched &&
+            !wasSeenBefore &&
+            !wasHolding &&
             tailHost.closest('[data-turn-content="latest"]')
           ) {
-            const animAttr = wasHolding ? "data-cd-tail-fade" : "data-cd-tail-enter";
-            tailHost.setAttribute(animAttr, "1");
+            tailHost.setAttribute("data-cd-tail-enter", "1");
             tailHost._cdEnterTimer = window.setTimeout(() => {
               tailHost._cdEnterTimer = 0;
-              if (tailHost.isConnected) tailHost.removeAttribute(animAttr);
-            }, wasHolding ? 150 : 240);
-          } else if (wasHolding) {
-            tailHost.setAttribute("data-cd-tail-fade", "1");
-            tailHost._cdEnterTimer = window.setTimeout(() => {
-              tailHost._cdEnterTimer = 0;
-              if (tailHost.isConnected) tailHost.removeAttribute("data-cd-tail-fade");
-            }, 140);
+              if (tailHost.isConnected) tailHost.removeAttribute("data-cd-tail-enter");
+            }, 240);
           }
         }
+      } else if (effSig) {
+        seenTailSigs.add(effSig);
       }
     }
     if (frame && frame.nodeType === 1) {
@@ -5420,11 +5823,25 @@
     if (!view) return;
     if (!singleEmbed) {
       syncInvalidEmbeds(view);
+      const scopeCidNow = getCascadeScopeId(view);
+      const nowPre = performance.now();
       view.querySelectorAll(".cd-turn-tail-embed").forEach((te) => {
         const origGone = !te._cdOrigEmbed || !te._cdOrigEmbed.isConnected || !view.contains(te._cdOrigEmbed);
         if (origGone) {
           const ownerResp = te.closest && te.closest('[data-testid="agent-response"]');
+          const keepPreAttach = !!(
+            te._cdPreAttachedCid &&
+            te._cdPreAttachedCid === scopeCidNow &&
+            nowPre - (te._cdPreAttachedAt || 0) < 1500 &&
+            ownerResp &&
+            ownerResp.isConnected &&
+            view.contains(ownerResp) &&
+            te.getAttribute("data-cd-embed-hidden") !== "1" &&
+            !(te._cdEmbedSig && hasHandledKey(te._cdEmbedSig)) &&
+            getFollowingUserTurns(view, ownerResp).length === 0
+          );
           const keepVirt =
+            keepPreAttach ||
             !!(
               te._cdFromVirt &&
               ownerResp &&
@@ -5541,10 +5958,14 @@
         if (!frame._cdAlignBound) {
           frame._cdAlignBound = true;
           frame.addEventListener("load", () => {
-            registerEmbedFrame(frame, embed);
-            pingFrameForSize(frame, (docked && docked.tailEmbed) || embed);
-            const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
-            if (v) syncEmbedLifecycleForView(v, embed);
+            const curEmbed = frame._cdOrigEmbed || embed;
+            const curTail = (frame.closest && frame.closest(".cd-turn-tail-embed")) || null;
+            registerEmbedFrame(frame, curEmbed);
+            pingFrameForSize(frame, curTail || curEmbed);
+            const v =
+              (curEmbed && curEmbed.closest && curEmbed.closest('[data-testid="conversation-view"]')) ||
+              (curTail && curTail.closest && curTail.closest('[data-testid="conversation-view"]'));
+            if (v) syncEmbedLifecycleForView(v, curEmbed && curEmbed.isConnected ? curEmbed : null);
           });
         }
         const activeHost = (docked && docked.tailEmbed) || embed;
@@ -9486,17 +9907,20 @@
     }
     if (data.type === "cd-embed-visibility") {
       const visFrame = resolveEmbedFrame(ev.source, data.sig);
+      const visTail = visFrame && visFrame.closest && visFrame.closest(".cd-turn-tail-embed");
       const visEmbed =
         (visFrame && visFrame._cdOrigEmbed) ||
         (visFrame && visFrame.closest && visFrame.closest('[data-testid="agent-embed"]'));
-      if (visEmbed && data.hidden === true) {
-        const rawVis = getCanonicalEmbedRaw(visEmbed);
-        if (isDecisionOrPatrolCardHtml(rawVis)) return;
-        visEmbed._cdForceHidden = true;
-        setEmbedHidden(visEmbed, true);
+      const visTarget = visEmbed || visTail;
+      if (visTarget && data.hidden === true) {
+        const rawVis = visEmbed ? getCanonicalEmbedRaw(visEmbed) : "";
+        if (rawVis && isDecisionOrPatrolCardHtml(rawVis)) return;
+        if (visEmbed) visEmbed._cdForceHidden = true;
+        setEmbedHidden(visTarget, true);
         const sig =
           (typeof data.sig === "string" && /^h[0-9a-f]{8}$/.test(data.sig) ? data.sig : "") ||
-          getEmbedSigHash(getCascadeScopeId(resolveHostViewForEmbed(visFrame) || visEmbed), rawVis);
+          (visTail && visTail._cdEmbedSig) ||
+          getEmbedSigHash(getCascadeScopeId(resolveHostViewForEmbed(visFrame) || visTarget), rawVis);
         if (sig) recordHandledKey(sig);
       }
       return;
@@ -10276,7 +10700,7 @@
       return true;
     }
     const rows = view.querySelectorAll(
-      '[data-quotable-root="true"] > .gap-y-3 > :not([data-testid="hidden-slice-loading"]):not(.animate-pulse):not([role="status"])'
+      '[data-quotable-root="true"] > .gap-y-3 > :not([data-testid="hidden-slice-loading"]):not(.animate-pulse):not([role="status"]):not([data-ag-plugin-ui])'
     );
     for (let i = 0; i < rows.length; i++) {
       if (rows[i].offsetHeight >= 16) return true;
@@ -10288,8 +10712,8 @@
     let pendingImg = false;
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
     if (latestTurn) {
-      const cid = getCascadeScopeId(view);
-      if (latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL) && !(cid && tailHeightByCid.get(cid) >= 24)) {
+      const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
+      if (latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL) && !hasReadyTail) {
         pendingEmbed = true;
       }
       if (!pendingEmbed) {
@@ -10299,8 +10723,7 @@
           if (
             em.getAttribute("data-cd-embed-hidden") === "1" ||
             em.getAttribute("data-cd-embed-docked") === "1" ||
-            em.getAttribute("data-cd-embed-ready") === "1" ||
-            em.getAttribute("data-cd-embed-holding") === "1"
+            em.getAttribute("data-cd-embed-ready") === "1"
           ) {
             continue;
           }
@@ -10313,11 +10736,9 @@
     }
     if (vp) {
       const imgs = vp.querySelectorAll("img");
-      const n = imgs.length;
-      const start = Math.max(0, n - 6);
-      for (let i = start; i < n; i++) {
+      for (let i = 0; i < imgs.length; i++) {
         const im = imgs[i];
-        if (!im.complete && !im.hasAttribute("data-cd-img-hold") && !im.getAttribute("height")) {
+        if (!im.complete && !im.hasAttribute("data-cd-img-hold") && !im.getAttribute("height") && !(im.offsetHeight > 0)) {
           pendingImg = true;
           break;
         }
@@ -10368,6 +10789,7 @@
     if (!view || !view.isConnected) return null;
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const firstForCid = !curCid || view._cdPreparedCid !== curCid;
+    if (firstForCid && _bus.railSyncOverview) _bus.railSyncOverview();
     syncViewComposerReserve(view);
     if (firstForCid) {
       if (curCid) view._cdPreparedCid = curCid;
@@ -10381,6 +10803,7 @@
         }
       }
     }
+    if (_bus.syncNewDividerImmediate) _bus.syncNewDividerImmediate(view);
     const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
     if (vp) {
       markAsyncImages(vp);
@@ -10404,7 +10827,6 @@
 
   const isSwitchFastReady = (view, curCid, vp) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
-    if (visitedCids.has(curCid) && !view.hasAttribute("data-cd-hydrating")) return true;
     const pending = hasPendingColdAssets(view, vp);
     return !pending.pendingEmbed && !pending.pendingImg;
   };
@@ -10592,6 +11014,11 @@
     if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const targetMatched = !normTarget || curCid === normTarget;
+    if (curCid && normTarget && curCid !== normTarget) {
+      if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave(view);
+      if (_bus.captureTargetUnread) _bus.captureTargetUnread(normTarget);
+      parkTailEmbeds(view);
+    }
     if (targetMatched) {
       const isHome = !!view.querySelector('[data-testid="home-greeting"]');
       if (isHome) {
@@ -11593,10 +12020,23 @@
     document.querySelectorAll(".cd-turn-tail-embed").forEach((te) => {
       if (te._cdRemoveTimer) window.clearTimeout(te._cdRemoveTimer);
       if (te._cdEnterTimer) window.clearTimeout(te._cdEnterTimer);
+      if (te._cdParkRestoreTimer) window.clearTimeout(te._cdParkRestoreTimer);
+      delete te._cdPreAttachedCid;
+      delete te._cdPreAttachedAt;
       te.removeAttribute("data-cd-tail-enter");
       te.removeAttribute("data-cd-tail-fade");
       te.removeAttribute("data-cd-embed-holding");
     });
+    for (const [, rec] of tailPoolBySig) {
+      if (rec && rec.tailEmbed && rec.tailEmbed._cdParkRestoreTimer) {
+        window.clearTimeout(rec.tailEmbed._cdParkRestoreTimer);
+      }
+    }
+    tailPoolBySig.clear();
+    tailPoolByCid.clear();
+    seenTailSigs.clear();
+    if (tailParkHost && tailParkHost.isConnected) tailParkHost.remove();
+    tailParkHost = null;
     document.querySelectorAll(".cd-turn-tail-slot").forEach((sl) => {
       if (sl._cdRoomHoldTimer) window.clearTimeout(sl._cdRoomHoldTimer);
       sl.removeAttribute("data-cd-room-hold");
@@ -14480,6 +14920,8 @@
   (function initNewDivider() {
     const MAX_TRACKED = 60;
     const SWITCH_DEBOUNCE = 300;
+    const READ_STAY_MS = 800;
+    const HIDDEN_RETURN_MS = 15000;
     const seenMap = new Map();
     let activeCid = "";
     let activeEnteredAt = 0;
@@ -14487,6 +14929,8 @@
     let candidateSince = 0;
     let dividerShownCid = "";
     let pendingCheck = null;
+    let pendingUnreadCid = "";
+    let pendingUnreadAt = 0;
     let hiddenCid = "";
     let hiddenAt = 0;
     let rafId = 0;
@@ -14581,19 +15025,30 @@
       }
     };
 
+    const NON_PROSE_CHROME_SEL =
+      '[data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"], [data-testid="step-plan"], [data-testid="agent-loading"], [data-testid="ephemeral-tool-status"]';
+
+    const extractProseText = (el) => {
+      if (!el || el.nodeType !== 1 || el.hasAttribute("data-ag-plugin-ui")) return "";
+      if (el.querySelector(NON_PROSE_CHROME_SEL)) return "";
+      const md = el.querySelector("[data-markdown-root]");
+      if (!md) return "";
+      return headNormText(md, 48);
+    };
+
     const collectBlocks = (view) => {
       const vp = view && view.querySelector('[data-testid="autoscroll-viewport"]');
       const gap = vp && vp.querySelector('[data-quotable-root="true"] > .gap-y-3');
-      if (!gap) return { turnCount: 0, lastTurnUmFp: "", items: [], fps: [] };
+      if (!gap) return { gap: null, turnCount: 0, lastTurnUmFp: "", items: [], fps: [] };
       const items = [];
       const fps = [];
       let turnCount = 0;
       let lastTurnUmFp = "";
       const kids = gap.children;
-      const startIdx = kids.length > 16 ? kids.length - 16 : 0;
+      const startIdx = kids.length > 20 ? kids.length - 20 : 0;
       for (let i = startIdx; i < kids.length; i++) {
         const turn = kids[i];
-        if (turn.hasAttribute("data-ag-plugin-ui")) continue;
+        if (turn.hasAttribute("data-ag-plugin-ui") || turn.tagName === "H1") continue;
         const um = turn.querySelector('[data-testid="user-message-content"]');
         const ar = turn.querySelector('[data-testid="agent-response"]');
         if (!um && !ar) continue;
@@ -14606,26 +15061,79 @@
         const bKids = body.children;
         for (let j = 0; j < bKids.length; j++) {
           const el = bKids[j];
-          if (el.hasAttribute("data-ag-plugin-ui")) continue;
-          const txt = headNormText(el, 40);
+          const txt = extractProseText(el);
           if (!txt) continue;
-          const tag = el.getAttribute("data-testid") || el.tagName;
-          const fp = umFp + "|" + tag + "|" + txt;
-          items.push({ el, parent: body, turnIdx: tIdx, fp });
+          const fp = umFp + "|" + txt;
+          items.push({ el, parent: body, turnEl: turn, turnIdx: tIdx, umFp, fp });
           fps.push(fp);
         }
       }
-      return { turnCount, lastTurnUmFp, items, fps };
+      return { gap, turnCount, lastTurnUmFp, items, fps };
     };
 
-    const toSnap = (col) => ({ turnCount: col.turnCount, lastTurnUmFp: col.lastTurnUmFp, fps: col.fps.slice() });
+    const toSnap = (col) => ({
+      turnCount: col.turnCount,
+      lastTurnUmFp: col.lastTurnUmFp,
+      lastFp: col.fps.length ? col.fps[col.fps.length - 1] : "",
+      tailFps: col.fps.slice(-10)
+    });
 
-    const snapshotView = (view) => {
+    const isSameOrPrefixFp = (a, b) => {
+      if (!a || !b) return false;
+      if (a === b) return true;
+      const sepA = a.indexOf("|");
+      const sepB = b.indexOf("|");
+      if (sepA < 0 || sepB < 0 || a.slice(0, sepA) !== b.slice(0, sepB)) return false;
+      const tA = a.slice(sepA + 1);
+      const tB = b.slice(sepB + 1);
+      const minLen = Math.min(tA.length, tB.length);
+      if (minLen < 12) return false;
+      return tA.startsWith(tB) || tB.startsWith(tA);
+    };
+
+    const snapshotView = (view, allowClearDividerRead) => {
       const cid = getCid(view);
-      if (!view || !cid) return;
-      if (dividerShownCid === cid && view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)')) return;
+      if (!view || !cid || view.hasAttribute("data-cd-hydrating")) return;
+      if (!allowClearDividerRead && dividerShownCid === cid && view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)')) {
+        return;
+      }
       const col = collectBlocks(view);
-      if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+      if (col.items.length > 0 || col.turnCount > 0) remember(cid, toSnap(col));
+    };
+
+    const snapshotBeforeLeave = (scopeView) => {
+      const view = (scopeView && scopeView.nodeType === 1 ? scopeView : null) || getPrimaryView();
+      const cid = getCid(view);
+      if (!view || !cid || view.hasAttribute("data-cd-hydrating")) return;
+      const stayedEnough = activeCid === cid && activeEnteredAt > 0 && performance.now() - activeEnteredAt >= READ_STAY_MS;
+      const showingDivider = dividerShownCid === cid && !!view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)');
+      if (showingDivider && !stayedEnough) return;
+      snapshotView(view, true);
+    };
+
+    const captureTargetUnread = (rawCid) => {
+      const cid = String(rawCid || "").trim().toLowerCase();
+      if (!cid || cid === "conversation") return false;
+      const row = document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}" i]`);
+      const hasDot = !!(row && row.querySelector('[data-testid="status-unread-dot"]'));
+      if (hasDot) {
+        pendingUnreadCid = cid;
+        pendingUnreadAt = performance.now();
+      } else if (pendingUnreadCid === cid) {
+        pendingUnreadCid = "";
+        pendingUnreadAt = 0;
+      }
+      return hasDot;
+    };
+
+    const consumeTargetUnread = (cid, now) => {
+      if (pendingUnreadCid === cid && now - pendingUnreadAt < 4000) {
+        pendingUnreadCid = "";
+        pendingUnreadAt = 0;
+        return true;
+      }
+      const row = cid ? document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}" i]`) : null;
+      return !!(row && row.querySelector('[data-testid="status-unread-dot"]'));
     };
 
     const removeAllDividers = (root, smooth) => {
@@ -14650,8 +15158,7 @@
       if (!cid || dividerShownCid === cid) dividerShownCid = "";
       if (pendingCheck && (!cid || pendingCheck.cid === cid)) pendingCheck = null;
       if (v && cid && !document.hidden) {
-        const col = collectBlocks(v);
-        if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+        snapshotView(v, true);
       }
     };
 
@@ -14687,29 +15194,84 @@
       return row;
     };
 
-    const findFirstNewItem = (base, cur) => {
-      if (!base || !cur || cur.items.length === 0) return null;
-      if (base.fps.length === 0) return base.turnCount > 0 && cur.turnCount >= base.turnCount ? cur.items[0] : null;
-      if (cur.items.length <= base.fps.length && cur.turnCount <= base.turnCount) return null;
-      const probeMax = Math.min(3, base.fps.length);
-      for (let k = 0; k < probeMax; k++) {
-        const targetFp = base.fps[base.fps.length - 1 - k];
-        for (let i = cur.items.length - 1; i >= 0; i--) {
-          if (cur.items[i].fp === targetFp) {
-            const nextIdx = i + 1 + k;
-            if (nextIdx < cur.items.length) return cur.items[nextIdx];
-            if (k > 0 && i + 1 < cur.items.length) return cur.items[i + 1];
-            return null;
+    const resolveDividerAnchor = (cur, firstNew, prevSeen, base) => {
+      if (!firstNew || !firstNew.el) return null;
+      if (
+        cur.gap &&
+        prevSeen &&
+        firstNew.turnEl &&
+        prevSeen.turnEl &&
+        firstNew.turnEl !== prevSeen.turnEl &&
+        firstNew.turnEl.parentElement === cur.gap &&
+        (!base || !base.lastTurnUmFp || firstNew.umFp !== base.lastTurnUmFp)
+      ) {
+        return { parent: cur.gap, beforeEl: firstNew.turnEl };
+      }
+      let anchor = firstNew.el;
+      const stopEl = prevSeen && prevSeen.parent === firstNew.parent ? prevSeen.el : null;
+      while (anchor.previousElementSibling) {
+        const prev = anchor.previousElementSibling;
+        if (prev === stopEl) break;
+        if (prev.hasAttribute("data-ag-plugin-ui")) {
+          anchor = prev;
+          continue;
+        }
+        if (extractProseText(prev)) break;
+        anchor = prev;
+      }
+      if (anchor.parentElement !== firstNew.parent) return null;
+      return { parent: firstNew.parent, beforeEl: anchor };
+    };
+
+    const findUnreadTarget = (base, cur, hadNativeUnread) => {
+      if (!cur || cur.items.length === 0) return null;
+      const lastIdx = cur.items.length - 1;
+      const lastItem = cur.items[lastIdx];
+      if (!base) {
+        if (!hadNativeUnread) return null;
+        if (cur.items.length < 2 && cur.turnCount < 2) return null;
+        const prevItem = lastIdx > 0 ? cur.items[lastIdx - 1] : null;
+        return resolveDividerAnchor(cur, lastItem, prevItem, null);
+      }
+      if (!base.tailFps || base.tailFps.length === 0) {
+        if (base.turnCount > 0 && cur.turnCount >= base.turnCount) {
+          return resolveDividerAnchor(cur, cur.items[0], null, base);
+        }
+        return null;
+      }
+      for (let t = 0; t < base.tailFps.length; t++) {
+        if (base.tailFps[t] === lastItem.fp) return null;
+      }
+      if (!hadNativeUnread && isSameOrPrefixFp(base.lastFp, lastItem.fp)) return null;
+      let matchIdx = -1;
+      for (let i = lastIdx - 1; i >= 0; i--) {
+        const curFp = cur.items[i].fp;
+        for (let t = base.tailFps.length - 1; t >= 0; t--) {
+          if (curFp === base.tailFps[t] || (t === base.tailFps.length - 1 && isSameOrPrefixFp(base.tailFps[t], curFp))) {
+            matchIdx = i;
+            break;
           }
         }
+        if (matchIdx !== -1) break;
       }
-      if (base.lastTurnUmFp && cur.lastTurnUmFp === base.lastTurnUmFp && cur.items.length > base.fps.length) {
-        return cur.items[base.fps.length];
+      if (matchIdx !== -1) {
+        const firstNew = cur.items[matchIdx + 1];
+        const prevSeen = cur.items[matchIdx];
+        if (matchIdx + 1 === lastIdx && !hadNativeUnread && isSameOrPrefixFp(base.lastFp, firstNew.fp)) return null;
+        return resolveDividerAnchor(cur, firstNew, prevSeen, base);
       }
-      if (cur.turnCount > base.turnCount) {
-        for (let i = 0; i < cur.items.length; i++) {
-          if (cur.items[i].turnIdx >= base.turnCount) return cur.items[i];
+      if (hadNativeUnread || (base.lastTurnUmFp && cur.lastTurnUmFp && cur.lastTurnUmFp !== base.lastTurnUmFp)) {
+        let firstInLatest = lastItem;
+        let prevBeforeLatest = null;
+        for (let i = lastIdx; i >= 0; i--) {
+          if (cur.items[i].turnIdx === lastItem.turnIdx) {
+            firstInLatest = cur.items[i];
+          } else {
+            prevBeforeLatest = cur.items[i];
+            break;
+          }
         }
+        return resolveDividerAnchor(cur, firstInLatest, prevBeforeLatest, base);
       }
       return null;
     };
@@ -14735,10 +15297,47 @@
         activeSnapTimer = 0;
         if (document.hidden || activeCid !== cidSnapshot || dividerShownCid === cidSnapshot || pendingCheck) return;
         const v = getPrimaryView();
-        if (!v || getCid(v) !== cidSnapshot) return;
+        if (!v || getCid(v) !== cidSnapshot || v.hasAttribute("data-cd-hydrating")) return;
         const col = collectBlocks(v);
-        if (col.turnCount > 0 || col.fps.length > 0) remember(cidSnapshot, toSnap(col));
+        if (col.items.length > 0 || col.turnCount > 0) remember(cidSnapshot, toSnap(col));
       }, 280);
+    };
+
+    const armPendingForCid = (cid, now) => {
+      const hadNativeUnread = consumeTargetUnread(cid, now);
+      const base = seenMap.has(cid) ? seenMap.get(cid) : null;
+      if (!base && !hadNativeUnread) return null;
+      return { cid, base, hadNativeUnread, deadline: now + 1400 };
+    };
+
+    const syncDividerNow = (view) => {
+      if (!view || !view.isConnected || document.hidden) return false;
+      const cid = getCid(view);
+      if (!cid) return false;
+      const now = performance.now();
+      if (cid !== activeCid) {
+        clearActiveSnapTimer();
+        removeAllDividers(view, false);
+        dividerShownCid = "";
+        activeCid = cid;
+        activeEnteredAt = now;
+        candidateCid = null;
+        pendingCheck = armPendingForCid(cid, now);
+      }
+      if (!pendingCheck || pendingCheck.cid !== cid) return false;
+      const col = collectBlocks(view);
+      if (col.items.length === 0 && col.turnCount === 0) return false;
+      const target = now <= pendingCheck.deadline ? findUnreadTarget(pendingCheck.base, col, pendingCheck.hadNativeUnread) : null;
+      if (target && target.beforeEl && target.beforeEl.parentElement === target.parent) {
+        removeAllDividers(view, false);
+        target.parent.insertBefore(makeDivider(), target.beforeEl);
+        dividerShownCid = cid;
+        pendingCheck = null;
+        return true;
+      }
+      pendingCheck = null;
+      remember(cid, toSnap(col));
+      return false;
     };
 
     const evaluate = () => {
@@ -14767,7 +15366,7 @@
         activeCid = cid;
         activeEnteredAt = now;
         candidateCid = null;
-        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 1400 } : null;
+        pendingCheck = cid ? armPendingForCid(cid, now) : null;
       } else {
         candidateCid = null;
       }
@@ -14785,34 +15384,30 @@
       }
 
       if (pendingCheck && pendingCheck.cid === cid) {
-        if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
-          if (now < pendingCheck.deadline) scheduleRecheck(60);
-          return;
-        }
         const col = collectBlocks(view);
-        if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) {
-          scheduleRecheck(80);
+        if (col.items.length === 0 && col.turnCount === 0 && now < pendingCheck.deadline) {
+          scheduleRecheck(60);
           return;
         }
-        const firstNew = now <= pendingCheck.deadline ? findFirstNewItem(pendingCheck.base, col) : null;
-        if (firstNew && firstNew.el.parentElement === firstNew.parent) {
+        const target = now <= pendingCheck.deadline ? findUnreadTarget(pendingCheck.base, col, pendingCheck.hadNativeUnread) : null;
+        if (target && target.beforeEl && target.beforeEl.parentElement === target.parent) {
           removeAllDividers(view, false);
-          firstNew.parent.insertBefore(makeDivider(), firstNew.el);
+          target.parent.insertBefore(makeDivider(), target.beforeEl);
           dividerShownCid = cid;
           pendingCheck = null;
           return;
         }
-        if (col.turnCount > 0 || col.fps.length > 0 || now >= pendingCheck.deadline) {
+        if (col.items.length > 0 || col.turnCount > 0 || now >= pendingCheck.deadline) {
           pendingCheck = null;
-          if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+          if (col.items.length > 0 || col.turnCount > 0) remember(cid, toSnap(col));
         }
         return;
       }
 
-      if (dividerShownCid !== cid) {
+      if (dividerShownCid !== cid && !view.hasAttribute("data-cd-hydrating")) {
         if (!seenMap.has(cid)) {
           const col = collectBlocks(view);
-          if (col.turnCount > 0 || col.fps.length > 0) remember(cid, toSnap(col));
+          if (col.items.length > 0 || col.turnCount > 0) remember(cid, toSnap(col));
         } else {
           scheduleActiveSnap(cid);
         }
@@ -14827,16 +15422,16 @@
     const onVisChange = () => {
       if (document.hidden) {
         const view = getPrimaryView();
-        snapshotView(view);
+        snapshotBeforeLeave(view);
         hiddenCid = getCid(view);
         hiddenAt = performance.now();
         return;
       }
       const view = getPrimaryView();
       const cid = getCid(view);
-      if (hiddenCid && cid === hiddenCid && performance.now() - hiddenAt >= 1000 && seenMap.has(cid)) {
+      if (hiddenCid && cid === hiddenCid && performance.now() - hiddenAt >= HIDDEN_RETURN_MS && seenMap.has(cid)) {
         if (!(view && view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)'))) {
-          pendingCheck = { cid, base: seenMap.get(cid), deadline: performance.now() + 1800 };
+          pendingCheck = { cid, base: seenMap.get(cid), hadNativeUnread: false, deadline: performance.now() + 1800 };
         }
       }
       hiddenCid = "";
@@ -14846,12 +15441,20 @@
     const onPointerDownCapture = (ev) => {
       const t = ev.target;
       if (!t || !t.closest) return;
-      if (!t.closest('[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="new-conversation-button"], a[href]')) return;
+      const navEl = t.closest('[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="new-conversation-button"], a[href^="/c/"]');
+      if (!navEl) return;
       const view = getPrimaryView();
-      if (!view || view.contains(t)) return;
-      const cid = getCid(view);
-      if (cid && seenMap.has(cid) && !activeSnapTimer && !rafId && dividerShownCid !== cid) return;
-      snapshotView(view);
+      if (view && view.contains(t)) return;
+      const row = t.closest('[data-testid="conversation-row-sidebar"]');
+      if (row) {
+        const targetCid = (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+        if (targetCid && targetCid !== getCid(view)) {
+          captureTargetUnread(targetCid);
+          snapshotBeforeLeave(view);
+        }
+        return;
+      }
+      snapshotBeforeLeave(view);
     };
 
     const onComposerKey = (ev) => {
@@ -14944,6 +15547,9 @@
 
     _bus.clearNewDivider = clearNewDivider;
     _bus.dividerKick = scheduleEval;
+    _bus.syncNewDividerImmediate = syncDividerNow;
+    _bus.snapshotNewDividerBeforeLeave = snapshotBeforeLeave;
+    _bus.captureTargetUnread = captureTargetUnread;
     _bus.cascadeHandlers.push(scheduleEval);
     _bus.langHandlers.push(syncDividerLabels);
 
@@ -14964,6 +15570,9 @@
       document.removeEventListener("dragenter", onDragOver, true);
       document.removeEventListener("dragleave", onDragClear, true);
       document.removeEventListener("drop", onDragClear, true);
+      _bus.syncNewDividerImmediate = null;
+      _bus.snapshotNewDividerBeforeLeave = null;
+      _bus.captureTargetUnread = null;
       removeAllDividers(document, false);
       seenMap.clear();
       try {
@@ -14973,7 +15582,6 @@
 
     scheduleEval();
   })();
-
   const onVisibility = () => {
     if (document.hidden) return;
     for (let i = 0; i < _bus.visHandlers.length; i++) {

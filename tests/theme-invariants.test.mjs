@@ -76,7 +76,7 @@ test("status dots use leak-free CSS keyframes with zero infinite WAAPI animation
 
 test("cross-platform typography stack isolates Win32 fonts and avoids optimizeLegibility", () => {
   assert.match(css, /:root\s*\{[^}]*--cd-sans:\s*-apple-system,\s*BlinkMacSystemFont/);
-  assert.match(css, /html\[data-ag-os="win32"\][^{]*\{[^}]*--cd-sans:\s*"Segoe UI Variable"/);
+  assert.match(css, /html\[data-ag-os="win32"\][^{]*\{[^}]*--cd-sans:\s*"Noto Sans SC"/);
   assert.doesNotMatch(css, /text-rendering\s*:\s*optimizeLegibility/i);
   assert.doesNotMatch(css, /\.bg-sidebar\s*\{[^}]*Segoe UI/);
   assert.doesNotMatch(js, /getClientRects\s*\(\)/);
@@ -730,7 +730,7 @@ test("Antigravity 2.41.0 update auto-heal daemon guards, multi-card Overview ove
 test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px precision scale, dark optical weight thinning, and 0ms sidebar switch", () => {
   assert.match(css, /--max-conversation-width:\s*736px\s*!important/);
   assert.match(css, /html\[data-ag-os="win32"\][\s\S]{0,600}-webkit-font-smoothing:\s*antialiased\s*!important/);
-  assert.match(css, /"Segoe UI Variable",\s*"Segoe UI Variable Text",\s*"Inter",\s*"Segoe UI",\s*"PingFang SC",\s*"Microsoft YaHei"/);
+  assert.match(css, /"Noto Sans SC",\s*"Inter",\s*"PingFang SC",\s*"Segoe UI",\s*"Microsoft YaHei"/);
   assert.doesNotMatch(css, /"Microsoft YaHei UI"/);
   assert.match(css, /--cd-mono:\s*Consolas,\s*"Cascadia Mono",\s*"JetBrains Mono",\s*"SFMono-Regular"/);
   assert.match(css, /font-variation-settings:\s*"wght" 400\s*!important/);
@@ -1166,19 +1166,23 @@ test("media-modal fullscreen header clears 44px Win/Linux window controls and un
   );
 });
 
-test("native sidebar drag-to-mention/split/reorder preservation: zero pointerdown synthetic clicks, 5px drag yield, and pill-aligned composer drag highlight", () => {
+test("native sidebar drag-to-mention/split/reorder preservation: zero synchronous pointerdown clicks, rAF+setTimeout press switch with 5px drag cancel/restore, and pill-aligned composer drag highlight", () => {
   const pdMatch = js.match(/const onInstantPointerDown = \(event\) => \{[\s\S]*?\n  \};/);
   assert.ok(pdMatch, "onInstantPointerDown handler must exist in bundle");
   assert.doesNotMatch(
     pdMatch[0],
     /\.click\s*\(/,
-    "onInstantPointerDown must NEVER fire synthetic .click() on pointerdown (breaks native Kfe >=5px drag-to-mention/split/reorder)"
+    "onInstantPointerDown must NEVER fire synchronous .click() directly on pointerdown"
   );
   assert.doesNotMatch(
     pdMatch[0],
-    /beginCascadeSwitch\s*\(|commitRowNav\s*\(/,
-    "onInstantPointerDown must NOT begin cascade switch or schedule commitRowNav before pointerup confirms non-drag click"
+    /beginCascadeSwitch\s*\(/,
+    "onInstantPointerDown must yield a paint frame via schedulePressRowNav before beginning cascade switch"
   );
+  assert.match(pdMatch[0], /capturePressOrigin\(\);/);
+  assert.match(pdMatch[0], /commitRowNav\(row, anchor, targetCid\);/);
+  assert.match(js, /const restoreOriginAfterDrag = \(\) =>/);
+  assert.match(js, /cancelPendingRowNav\(\);\s*clearSidebarPressState\(\);\s*clearOptimisticOnly\(\);\s*restoreOriginAfterDrag\(\);/);
   assert.match(js, /const DRAG_THRESHOLD_PX = 5;/);
   assert.match(js, /const hasNativeDragShield = \(\) => !!document\.querySelector\('\[data-testid="pointer-drag-shield"\]'\);/);
   assert.match(js, /const isDragThresholdExceeded = \(ev, sx, sy\) =>/);
@@ -1196,12 +1200,12 @@ test("native sidebar drag-to-mention/split/reorder preservation: zero pointerdow
   );
 });
 
-test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395), desktop cursor & dual-layer press physics, quota ring + popover, and composer bottom-left workspace bar", () => {
+test("1:1 CDS 19.39161 typography scale (Noto Sans SC / 15/21px prose & bubble, H1-H6, wght 400/580), desktop cursor & dual-layer press physics, quota ring + popover, and composer bottom-left workspace bar", () => {
   assert.match(css, /body \[data-testid="user-message-content"\] p\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;/);
-  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*24px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*18px\s*!important;\s*line-height:\s*24px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*23px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*22px\s*!important;/);
+  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*21px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;/);
   assert.match(css, /body \[data-testid="conversation-view"\] \[data-testid="worked-for-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,900}font-size:\s*14px\s*!important;\s*line-height:\s*20px\s*!important;/);
   assert.match(css, /body \[data-testid="open-editor-single"\]\s*\{\s*border-radius:\s*8px\s*!important;\s*font-size:\s*13px\s*!important;\s*line-height:\s*18px\s*!important;/);
   assert.match(css, /transition:\s*opacity 120ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
@@ -1241,9 +1245,9 @@ test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395)
   assert.doesNotMatch(css, /permissions-selector-trigger"\]\s*\{\s*margin-right:\s*16px\s*!important;/);
   assert.match(css, /\.bg-sidebar \[data-testid="status-loading-spinner"\]\s*\{[^}]*width:\s*12px\s*!important;[^}]*height:\s*12px\s*!important;/);
   assert.match(css, /body\.dark :is\(\[data-testid="input-cancel-button"\], button\.agy-stop-button\)\s*\{[^}]*width:\s*28px\s*!important;[^}]*height:\s*28px\s*!important;[^}]*border-radius:\s*8px\s*!important;/);
-  assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,180}background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.074\)\s*!important;\s*color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,180}background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.06\)\s*!important;\s*color:\s*#EFEFEF\s*!important;/);
   assert.match(css, /body \[data-markdown-root\] li::marker\s*\{\s*color:\s*currentColor\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] ul,\s*\n[^{]*\{[^}]*padding-inline-start:\s*24px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] ul,\s*\n[^{]*\{[^}]*padding-inline-start:\s*30px\s*!important;/);
   assert.doesNotMatch(css, /\[data-main-content-header\][^{]*\{[^}]*height:\s*45px\s*!important;/);
   assert.doesNotMatch(css, /padding-left:\s*4\.5px\s*!important;/);
   assert.doesNotMatch(css, /line-height:\s*19\.5px\s*!important;/);
@@ -1287,7 +1291,7 @@ test("zero :last-child descendant table/receipt invalidation, partial selector-o
   assert.match(js, /node\.getElementsByClassName\("md-block-card"\)\.length > 0/);
 });
 
-test("v1.7.28 Claude parity finish: drag-safe pointerup commitRowNav, O(1) sync run-meta, OS-aware folder menu, @starting-style attachment motion, and 220ms crisp bubble enter", () => {
+test("v1.7.28-v1.7.29 Claude parity finish: O(1) sync run-meta, OS-aware folder menu, zero-jank native attachment bar, and 220ms crisp bubble enter", () => {
   assert.match(js, /const stepTokCache = new WeakMap\(\);/);
   assert.match(js, /_bus\.runMetaAttach = attachForHost;/);
   assert.match(js, /animShownKeyByCid\.get\(cid\) !== key/);
@@ -1297,19 +1301,23 @@ test("v1.7.28 Claude parity finish: drag-safe pointerup commitRowNav, O(1) sync 
   assert.match(js, /revealMac:\s*"Reveal in Finder"/);
   assert.match(js, /revealLinux:\s*"Show in File Manager"/);
   assert.match(css, /\.cd-env-menu-item\s*\{[^}]*cursor:\s*default;/);
-  assert.match(css, /\[data-testid="input-attachment"\][\s\S]{0,620}@starting-style\s*\{[\s\S]{0,420}transform:\s*scale\(0\.92\) translateY\(4px\)\s*!important;/);
-  assert.match(css, /@supports \(interpolate-size: allow-keywords\)\s*\{[\s\S]{0,320}interpolate-size:\s*allow-keywords\s*!important;/);
+  assert.doesNotMatch(css, /interpolate-size:\s*allow-keywords/);
+  assert.doesNotMatch(css, /@starting-style\s*\{[\s\S]{0,420}\[data-testid="input-attachment"\]/);
   assert.match(css, /animation:\s*cd-bubble-enter 220ms var\(--cd-arrive-ease\) both\s*!important;/);
   assert.match(css, /\.cd-run-meta\[data-cd-run-meta-in="1"\]\s*\{\s*animation:\s*cd-run-meta-in 180ms/);
 });
 
-test("v1.7.28 craftsmanship: calm #EFEFEF bold, wavy New curve + cold-switch deferral, 150ms/240ms status handover, O(1) rail cache, and zero :is(* universal selectors", () => {
+test("v1.7.28-v1.7.29 craftsmanship: calm #EFEFEF bold, atomic pre-reveal wavy New divider, 150ms/240ms status handover, O(1) rail cache, zero :is(* universal selectors, and zero-jump pre-pin sync", () => {
   assert.doesNotMatch(css, /:is\(\s*\*/);
   assert.doesNotMatch(css, /\[class\*="antialiased"\]/);
   assert.match(css, /body\.dark \[data-markdown-root\] strong[\s\S]{0,240}color:\s*#EFEFEF\s*!important;[\s\S]{0,120}font-variation-settings:\s*"wght" 580\s*!important/);
   assert.match(css, /\.cd-new-divider > \.cd-new-line\s*\{[^}]*height:\s*6px;[^}]*Q4 1\.1 8 3 T16 3/);
-  assert.match(js, /deadline:\s*now \+ 1400/);
-  assert.match(js, /if \(view\.hasAttribute\("data-cd-switching"\) \|\| view\.hasAttribute\("data-cd-hydrating"\)\)/);
+  assert.doesNotMatch(css, /@keyframes cd-new-line-draw/);
+  assert.doesNotMatch(css, /@keyframes cd-new-label-in/);
+  assert.match(js, /_bus\.syncNewDividerImmediate = syncDividerNow;/);
+  assert.match(js, /if \(_bus\.syncNewDividerImmediate\) _bus\.syncNewDividerImmediate\(view\);/);
+  assert.match(js, /if \(firstForCid && _bus\.railSyncOverview\) _bus\.railSyncOverview\(\);/);
+  assert.doesNotMatch(js, /if \(view\.hasAttribute\("data-cd-switching"\) \|\| view\.hasAttribute\("data-cd-hydrating"\)\) \{\s*if \(now < pendingCheck\.deadline\) scheduleRecheck\(60\);/);
   assert.match(css, /animation:\s*cd-morph-face-in-a 240ms cubic-bezier\(0\.165, 0\.84, 0\.44, 1\) 40ms backwards\s*!important/);
   assert.match(css, /animation:\s*cd-morph-face-out 150ms ease-out forwards\s*!important/);
   assert.match(css, /\[data-testid="overview-panel-host"\]:is\(\[data-cd-overview-mode="gutter"\],\s*\[data-cd-overview-mode="sibling"\]\) > \.animate-overview-panel\s*\{[^}]*animation:\s*none\s*!important;[^}]*transition:\s*none\s*!important;[^}]*transform:\s*none\s*!important/);
@@ -1329,6 +1337,46 @@ test("v1.7.28 craftsmanship: calm #EFEFEF bold, wavy New curve + cold-switch def
   assert.match(js, /const advanceDisplayTok = \(prevDisp, targetTok, dtMs\) =>/);
   assert.match(js, /const bindProviderLive = \(cid, prov\) =>/);
   assert.match(js, /SHIMMER_GAP_CLS_RE/);
+});
+
+test("v1.7.29 zero-reappear tail-embed moveBefore pooling and permanent 1:1 Claude Desktop Code-tab typography lock", () => {
+  assert.match(js, /const HAS_MOVE_BEFORE = typeof Element !== "undefined" && typeof Element\.prototype\.moveBefore === "function";/);
+  assert.match(js, /const tailPoolBySig = new Map\(\);/);
+  assert.match(js, /const tailPoolByCid = new Map\(\);/);
+  assert.match(js, /const seenTailSigs = new Set\(\);/);
+  assert.match(js, /const parkTailEmbeds = \(scopeView\) =>/);
+  assert.match(js, /_bus\.parkTailEmbeds = parkTailEmbeds;/);
+  assert.match(js, /parent\.moveBefore\(node, null\);/);
+  assert.match(js, /takePooledTailBySig/);
+  assert.match(js, /takePooledTailByCid/);
+  assert.doesNotMatch(js, /tailHost\.setAttribute\("data-cd-tail-fade", "1"\)/);
+  assert.doesNotMatch(css, /\.cd-turn-tail-embed\[data-cd-tail-fade="1"\]/);
+  const coldCheck = js.match(/const hasPendingColdAssets = \(view, vp\) => \{[\s\S]*?\n  \};/);
+  assert.ok(coldCheck, "hasPendingColdAssets must exist");
+  assert.doesNotMatch(coldCheck[0], /data-cd-embed-holding/, "hasPendingColdAssets must wait for holding tail embeds instead of revealing blank gap");
+  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;\s*margin:\s*28px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;\s*margin:\s*24px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;\s*margin:\s*22px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h4,[\s\S]{0,160}font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;\s*margin:\s*18px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] li\s*\{[^}]*padding-inline-start:\s*7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] li \+ li\s*\{\s*margin-top:\s*4px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] > :not\(style\) \+ p,[\s\S]{0,600}margin-top:\s*11px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code,[\s\S]{0,360}border-radius:\s*4px\s*!important;\s*padding:\s*1px 4px\s*!important;[^}]*line-height:\s*1\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] blockquote\s*\{[^}]*padding:\s*0 0 0 15px\s*!important;\s*margin:\s*11px 0 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] table th\s*\{[^}]*font-size:\s*14px\s*!important;\s*line-height:\s*20px\s*!important;[^}]*padding:\s*8px 22px 8px 0\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] table td\s*\{[^}]*font-size:\s*14px\s*!important;\s*line-height:\s*20px\s*!important;[^}]*padding:\s*8px 22px 8px 0\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] pre\s*\{[^}]*margin:\s*11px 0 0\s*!important;[^}]*line-height:\s*21px\s*!important;/);
+  assert.doesNotMatch(css, /body:not\(\.dark\) \.agy-user-bubble[^{]*\{[^}]*line-height:\s*24px/);
+  assert.doesNotMatch(css, /body\.dark \.agy-user-bubble[^{]*\{[^}]*line-height:\s*24px/);
+  assert.match(js, /const READ_STAY_MS = 800;/);
+  assert.match(js, /const HIDDEN_RETURN_MS = 15000;/);
+  assert.match(js, /const extractProseText = \(el\) =>/);
+  assert.match(js, /const resolveDividerAnchor = \(cur, firstNew, prevSeen, base\) =>/);
+  assert.match(js, /const snapshotBeforeLeave = \(scopeView\) =>/);
+  assert.match(js, /const captureTargetUnread = \(rawCid\) =>/);
+  assert.match(js, /_bus\.snapshotNewDividerBeforeLeave = snapshotBeforeLeave;/);
+  assert.match(js, /_bus\.captureTargetUnread = captureTargetUnread;/);
+  assert.match(css, /\[data-quotable-root="true"\] > \.gap-y-3 > \.cd-new-divider\s*\{\s*margin:\s*2px 0 2px 8px;/);
 });
 
 

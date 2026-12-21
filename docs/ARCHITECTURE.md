@@ -1,4 +1,4 @@
-# 架构说明（v1.7.28）
+# 架构说明（v1.7.29）
 
 ## 运行时分层
 
@@ -51,7 +51,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
 | `60-status-stages.js` | `initStatusStages`：纯 GPU `.cd-shimmer-clone` 思考扫光同步、多态状态指示器、150ms/240ms 状态交接与切入运行态会话即时进度提示 |
 | `61-run-meta.js` | `initRunMeta`：订阅宿主 `provider.onDidChange()`，以 O(1) 步骤缓存与 60ms 平滑追赶曲线在状态行旁实时展示耗时与 token 计数 |
 | `70-tooltip-and-observer.js` | 预抑制模型/设置按钮悬停 tooltip 闪烁，并统一驱动根 `MutationObserver` 分发 |
-| `80-new-divider.js` | `initNewDivider`：`pointerdown` 快照 + `300ms` 防抖 + `≥1s` 隐藏门槛的波浪 `New` 未读分隔线 |
+| `80-new-divider.js` | `initNewDivider`：仅追踪真实正文 `[data-markdown-root]` 指纹的精准 `New` 未读状态机（离开 `≥800ms` 标已读、原生 `status-unread-dot` 首访门控、15s 切窗门槛、跨越 `Worked for`/工具块回退锚定与切会话首帧原子落位） |
 | `90-cleanup.js` | 热重载与卸载时的统一收尾 |
 
 ## 运行时 DOM 属性契约
@@ -71,8 +71,8 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
 
 由于 Graphite 属于**零源码改动的外部运行时注入层**，必须稳定压过上游带 ID 加权的内联/补丁样式与 Tailwind 工具类，因此样式表中存在：
 
-- 统一使用 `html:is(#cd#cd#cd, *)`（3 级，`2,103` 处）与少量 `html:is(#cd#cd#cd#cd, *)`（4 级，`914` 处）优先级前缀；
-- 组件覆写声明带 `!important`（`4,933` 处），同时由 `scripts/css-parse.mjs` 静态门禁保证 `0` 条被后续同/高优先级完全覆盖的死声明；
+- 统一使用 `html:is(#cd#cd#cd, *)`（3 级，`2,097` 处）与少量 `html:is(#cd#cd#cd#cd, *)`（4 级，`917` 处）优先级前缀；
+- 组件覆写声明带 `!important`（`4,930` 处），同时由 `scripts/css-parse.mjs` 静态门禁保证 `0` 条被后续同/高优先级完全覆盖的死声明；
 - 边框、轮廓与遮罩中保留 `8` 处非字号 `.5px` / `1.5px` 细线值（**字号 `font-size` 中严格为 `0` 处 `.5px`**）。
 
 这些是无源码注入架构的明确权衡，全部由 `scripts/lint.mjs` 持续计数公开，避免静默膨胀；同时在运行时由 `initSelectorOptimizer` 自动展开顶层 `:is(...)` 并验证匹配集合一致，不牺牲 Blink 匹配性能。
@@ -94,7 +94,7 @@ Antigravity (Electron, React + Tailwind · 零改动 app.asar)
    - 全仓库 Markdown 相对链接有效；
    - LF 换行规范（`*.bat` 为 CRLF，配合 `.gitattributes`）；
    - 通用密钥 / 私钥头 / 本机路径隐私扫描。
-3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：78 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 58 项 CSS/JS 设计、动效、纯 GPU 扫光、实时 token、排印、选择器与零强制回流不变量单测）。
+3. `npm test`（`tests/installer.test.mjs` + `tests/theme-invariants.test.mjs`）：79 项 `node:test` 回归测试（20 项安装器/独立守护进程/离线升级器测试 + 59 项 CSS/JS 设计、动效、纯 GPU 扫光、实时 token、排印、尾卡零重载池化、`New` 未读状态机、选择器与零强制回流不变量单测）。
 
 运行时性能约束：
 - 防抖使用 `queueMicrotask`，避免 `requestAnimationFrame` 在后台暂停导致状态位卡死；

@@ -1130,17 +1130,20 @@
     }
     if (data.type === "cd-embed-visibility") {
       const visFrame = resolveEmbedFrame(ev.source, data.sig);
+      const visTail = visFrame && visFrame.closest && visFrame.closest(".cd-turn-tail-embed");
       const visEmbed =
         (visFrame && visFrame._cdOrigEmbed) ||
         (visFrame && visFrame.closest && visFrame.closest('[data-testid="agent-embed"]'));
-      if (visEmbed && data.hidden === true) {
-        const rawVis = getCanonicalEmbedRaw(visEmbed);
-        if (isDecisionOrPatrolCardHtml(rawVis)) return;
-        visEmbed._cdForceHidden = true;
-        setEmbedHidden(visEmbed, true);
+      const visTarget = visEmbed || visTail;
+      if (visTarget && data.hidden === true) {
+        const rawVis = visEmbed ? getCanonicalEmbedRaw(visEmbed) : "";
+        if (rawVis && isDecisionOrPatrolCardHtml(rawVis)) return;
+        if (visEmbed) visEmbed._cdForceHidden = true;
+        setEmbedHidden(visTarget, true);
         const sig =
           (typeof data.sig === "string" && /^h[0-9a-f]{8}$/.test(data.sig) ? data.sig : "") ||
-          getEmbedSigHash(getCascadeScopeId(resolveHostViewForEmbed(visFrame) || visEmbed), rawVis);
+          (visTail && visTail._cdEmbedSig) ||
+          getEmbedSigHash(getCascadeScopeId(resolveHostViewForEmbed(visFrame) || visTarget), rawVis);
         if (sig) recordHandledKey(sig);
       }
       return;

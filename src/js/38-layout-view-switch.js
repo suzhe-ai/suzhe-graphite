@@ -264,7 +264,7 @@
       return true;
     }
     const rows = view.querySelectorAll(
-      '[data-quotable-root="true"] > .gap-y-3 > :not([data-testid="hidden-slice-loading"]):not(.animate-pulse):not([role="status"])'
+      '[data-quotable-root="true"] > .gap-y-3 > :not([data-testid="hidden-slice-loading"]):not(.animate-pulse):not([role="status"]):not([data-ag-plugin-ui])'
     );
     for (let i = 0; i < rows.length; i++) {
       if (rows[i].offsetHeight >= 16) return true;
@@ -276,8 +276,8 @@
     let pendingImg = false;
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
     if (latestTurn) {
-      const cid = getCascadeScopeId(view);
-      if (latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL) && !(cid && tailHeightByCid.get(cid) >= 24)) {
+      const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
+      if (latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL) && !hasReadyTail) {
         pendingEmbed = true;
       }
       if (!pendingEmbed) {
@@ -287,8 +287,7 @@
           if (
             em.getAttribute("data-cd-embed-hidden") === "1" ||
             em.getAttribute("data-cd-embed-docked") === "1" ||
-            em.getAttribute("data-cd-embed-ready") === "1" ||
-            em.getAttribute("data-cd-embed-holding") === "1"
+            em.getAttribute("data-cd-embed-ready") === "1"
           ) {
             continue;
           }
@@ -301,11 +300,9 @@
     }
     if (vp) {
       const imgs = vp.querySelectorAll("img");
-      const n = imgs.length;
-      const start = Math.max(0, n - 6);
-      for (let i = start; i < n; i++) {
+      for (let i = 0; i < imgs.length; i++) {
         const im = imgs[i];
-        if (!im.complete && !im.hasAttribute("data-cd-img-hold") && !im.getAttribute("height")) {
+        if (!im.complete && !im.hasAttribute("data-cd-img-hold") && !im.getAttribute("height") && !(im.offsetHeight > 0)) {
           pendingImg = true;
           break;
         }
@@ -356,6 +353,7 @@
     if (!view || !view.isConnected) return null;
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const firstForCid = !curCid || view._cdPreparedCid !== curCid;
+    if (firstForCid && _bus.railSyncOverview) _bus.railSyncOverview();
     syncViewComposerReserve(view);
     if (firstForCid) {
       if (curCid) view._cdPreparedCid = curCid;
@@ -369,6 +367,7 @@
         }
       }
     }
+    if (_bus.syncNewDividerImmediate) _bus.syncNewDividerImmediate(view);
     const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
     if (vp) {
       markAsyncImages(vp);
@@ -392,7 +391,6 @@
 
   const isSwitchFastReady = (view, curCid, vp) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
-    if (visitedCids.has(curCid) && !view.hasAttribute("data-cd-hydrating")) return true;
     const pending = hasPendingColdAssets(view, vp);
     return !pending.pendingEmbed && !pending.pendingImg;
   };
@@ -580,6 +578,11 @@
     if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const targetMatched = !normTarget || curCid === normTarget;
+    if (curCid && normTarget && curCid !== normTarget) {
+      if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave(view);
+      if (_bus.captureTargetUnread) _bus.captureTargetUnread(normTarget);
+      parkTailEmbeds(view);
+    }
     if (targetMatched) {
       const isHome = !!view.querySelector('[data-testid="home-greeting"]');
       if (isHome) {

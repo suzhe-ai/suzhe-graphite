@@ -5,6 +5,31 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.29] - 2026-12-21
+
+Delivers **zero-reload `moveBefore` tail-card pooling**, a **locked editorial typography & Markdown scale across Dark and Light themes**, a **prose-only `New` unread divider state machine with atomic Frame-0 placement**, **pre-rendered sidebar switching feel**, and **instant native composer image attachments**.
+
+### Added
+- **Zero-reload `Element.prototype.moveBefore` tail-card pooling (`src/js/00-bus.js`, `src/js/10-graphite-core.js`, `src/js/30-layout-embed-cards.js`, `src/js/31-layout-embed-lifecycle.js`, `src/js/36-layout-card-actions.js`, `src/js/38-layout-view-switch.js`, `src/js/39-layout-media-modal-and-scan.js`, `src/css/00-base-and-settings.css`)**:
+  - Parks live, ready `.cd-turn-tail-embed` cards inside a hidden offscreen pool (`#cd-tail-embed-park`, LRU cap 16, dual-indexed by `tailPoolBySig` + `tailPoolByCid` + `respHead`) right before leaving a conversation, then re-attaches them via atomic DOM `moveBefore` on Frame 0 (even while Antigravity's `200px` async embed loading placeholder is still mounted) and seamlessly adopts them when `[data-testid="agent-embed"]` mounts — keeping sandboxed `srcdoc` iframes alive with `0` reloads on return.
+  - Updated cold-switch readiness (`hasPendingColdAssets`) so uncached holding embeds wait behind the cold gate instead of popping in after reveal, and removed repeat `data-cd-tail-fade` re-fade animations on switch.
+
+### Improved
+- **Locked neutral editorial typography & Markdown prose scale (`src/css/40-typography-and-markdown.css`, `src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `src/css/80-titlebar-and-calibration.css`, `src/js/30-layout-embed-cards.js`)**:
+  - Upgraded the Windows sans stack (`--cd-sans`) to `"Noto Sans SC", "Inter", "PingFang SC", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif` (zero bundled proprietary fonts, while macOS keeps `"SF Pro Text"` first) and synced embedded card iframe body fonts to the same stack.
+  - Locked unified `15px / 21px` prose, list, and user-bubble sizing across Dark and Light (`"wght" 400` body, `"wght" 580` headings/bold), restrained heading scale (`H1 17/24px` `28px 0 7px`, `H2 17/24px` `24px 0 7px`, `H3 15/21px` `22px 0 7px`, `H4–H6 15/21px` `18px 0 7px` synced across unlayered and `@layer base`), `11px` block rhythm / `22px` section breaks / `18px` turn gap, `30px` top-level / `24px` nested list indentation with `7px` item padding & `4px` item gaps (`circle`/`square`/`lower-alpha`/`lower-roman` nested markers), crisp `13px` / `line-height: 1` / `4px` radius / `1px 4px` / `rgba(255,255,255,0.06)` inline `code` & `.inline-pill`, padded bare `<pre>` blocks (`margin: 11px 0 0`, `padding: 12px 14px`, `line-height: 21px`), `blockquote` (`11px 0 0 7px`, `0 0 0 15px`), `hr` (`22px 6px 0`), and unified `14px / 20px` flat tables (`8px 22px 8px 0`).
+- **Pre-rendered sidebar switching feel with full drag protection (`src/js/10-graphite-core.js`, `src/js/38-layout-view-switch.js`)**:
+  - Restored `pointerdown` `rAF + setTimeout(0)` press-switch (`commitRowNav`) paired with `>= 5px` drag cancellation + `restoreOriginAfterDrag()` so single clicks feel pre-rendered while drag-to-mention, drag-to-split, and sidebar reorder remain 100% intact.
+  - Synchronized `_bus.railSyncOverview()` inside `prepareSwitchSilent` and expanded cold-asset image checks to cover all visible viewport images.
+- **Instant native composer image attachment bar (`src/css/70-composer-pill-and-home.css`, `tests/theme-invariants.test.mjs`)**:
+  - Removed `interpolate-size: allow-keywords`, `@starting-style` pop-in, and `height` transitions on composer attachment slots so pasting or uploading images stays instantaneous and jank-free; expanded automated regression suite to `79 / 79` passing tests.
+
+### Fixed
+- **Accurate `New` unread divider state machine & placement (`src/js/80-new-divider.js`, `src/js/00-bus.js`, `src/js/10-graphite-core.js`, `src/js/38-layout-view-switch.js`, `src/css/30-motion-and-indicators.css`)**:
+  - Tracked only real assistant prose blocks containing `[data-markdown-root]` (ignoring `Worked for Xs`, `tool-group-collapsible`, `thought-collapsible`, `step-plan`, `agent-loading`, and `ephemeral-tool-status`).
+  - Added `_bus.snapshotNewDividerBeforeLeave` (marking conversations stayed in for `>= 800ms` as read on leave so `New` never repeats endlessly), bottom-already-read guards preventing false positives on virtualized history prepends, native `[data-testid="status-unread-dot"]` first-visit gating (`_bus.captureTargetUnread`), and raised `HIDDEN_RETURN_MS` from `1000ms` to `15000ms`.
+  - Inserted `New` atomically on Frame 0 before reveal (`_bus.syncNewDividerImmediate`, removing the delayed draw/fade pop-in and 260ms deferral) and walked `resolveDividerAnchor` cleanly above brand-new turns or preceding `Worked for` / tool groups so the divider never splits a work summary from its unread reply.
+
 ## [1.7.28] - 2026-12-21
 
 Delivers a **comprehensive desktop craft, motion choreography, live token telemetry, and hot-selector performance pass** across Dark and Light themes: introduces **real-time progressive elapsed-time & token rolling (`61-run-meta.js`)**, refines **calm bold hierarchy (`#EFEFEF` + `"wght" 580`), 15px/21px unified line rhythm, and pixel-centered conversation mention pills (`0px` tri-axis offset)**, restores the **terracotta wavy `New` curve with cold-switch deferral**, adds an **OS-aware composer folder popup menu (`Show in Explorer` / `Reveal in Finder` / `Copy path` / `Open project`)**, locks **flush 320px Overview docking (`gutter` & `sibling`, zero transition gap)**, fixes **status handover morphing & sibling-span spacing**, restores **0.4ms instant press highlight + 0ms synchronous `pointerup` switching with 100% native drag preservation**, cuts **full-DOM forced style recalc by `-36%`**, and expands the **opt-in bilingual companion prompts** with restrained editorial typography discipline.

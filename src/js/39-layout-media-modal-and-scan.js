@@ -909,10 +909,23 @@
     document.querySelectorAll(".cd-turn-tail-embed").forEach((te) => {
       if (te._cdRemoveTimer) window.clearTimeout(te._cdRemoveTimer);
       if (te._cdEnterTimer) window.clearTimeout(te._cdEnterTimer);
+      if (te._cdParkRestoreTimer) window.clearTimeout(te._cdParkRestoreTimer);
+      delete te._cdPreAttachedCid;
+      delete te._cdPreAttachedAt;
       te.removeAttribute("data-cd-tail-enter");
       te.removeAttribute("data-cd-tail-fade");
       te.removeAttribute("data-cd-embed-holding");
     });
+    for (const [, rec] of tailPoolBySig) {
+      if (rec && rec.tailEmbed && rec.tailEmbed._cdParkRestoreTimer) {
+        window.clearTimeout(rec.tailEmbed._cdParkRestoreTimer);
+      }
+    }
+    tailPoolBySig.clear();
+    tailPoolByCid.clear();
+    seenTailSigs.clear();
+    if (tailParkHost && tailParkHost.isConnected) tailParkHost.remove();
+    tailParkHost = null;
     document.querySelectorAll(".cd-turn-tail-slot").forEach((sl) => {
       if (sl._cdRoomHoldTimer) window.clearTimeout(sl._cdRoomHoldTimer);
       sl.removeAttribute("data-cd-room-hold");

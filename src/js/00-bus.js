@@ -26,6 +26,10 @@
     tagHome: null,
     checkPendingResponse: null,
     tagCodeHosts: null,
+    syncNewDividerImmediate: null,
+    snapshotNewDividerBeforeLeave: null,
+    captureTargetUnread: null,
+    parkTailEmbeds: null,
     cleanups: []
   };
   const onClean = (fn) => _bus.cleanups.push(fn);

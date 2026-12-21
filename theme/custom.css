@@ -237,7 +237,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] {
   scroll-behavior: auto !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], .cd-turn-tail-slot, .cd-turn-tail-embed:not([data-cd-tail-enter="1"]):not([data-cd-tail-fade="1"]), .cd-turn-tail-iframe),
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], .cd-turn-tail-slot, .cd-turn-tail-embed:not([data-cd-tail-enter="1"]), .cd-turn-tail-iframe),
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > :is(div, iframe) {
   transition: none !important;
   animation: none !important;
@@ -245,10 +245,6 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > :is(div, iframe) {
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) .cd-turn-tail-embed[data-cd-tail-enter="1"] {
   animation: cd-step-card-in 190ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards !important;
-}
-
-html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-tail-fade="1"] {
-  animation: cd-fade 110ms ease-out both !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], .cd-turn-tail-embed, .cd-turn-tail-iframe) {
@@ -1509,7 +1505,7 @@ html:is(#cd#cd#cd, *) body.dark .agy-user-bubble {
   border-radius: 12px !important;
   padding: 12px 16px !important;
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 21px !important;
   gap: 6px !important;
   box-shadow: none !important;
 }
@@ -4430,8 +4426,6 @@ html[data-ag-window-hidden="1"] [data-testid="queued-messages-card"] {
   [data-testid="conversation-view"] .shimmer-text-track,
   [data-testid="conversation-view"] .shimmer-text-content,
   .agy-user-bubble-frame.cd-bubble-enter,
-  .cd-new-divider > .cd-new-line,
-  .cd-new-divider > .cd-new-label,
   [data-testid="queued-messages-card"] {
     animation: none !important;
     transform: none !important;
@@ -4703,6 +4697,10 @@ body.dark [data-testid="conversation-view"] [data-testid="tool-group-elapsed"] {
   transition: opacity 180ms cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
+[data-quotable-root="true"] > .gap-y-3 > .cd-new-divider {
+  margin: 2px 0 2px 8px;
+}
+
 .cd-new-divider.cd-new-leaving {
   opacity: 0;
 }
@@ -4724,31 +4722,14 @@ body.dark .cd-new-divider > .cd-new-line {
 }
 
 .cd-new-divider > .cd-new-line-l {
-  transform-origin: right center;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 48px);
   mask-image: linear-gradient(90deg, transparent 0, #000 48px);
-  animation: cd-new-line-draw 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
 .cd-new-divider > .cd-new-line-r {
   background-position: left center;
-  transform-origin: left center;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent 100%);
   mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent 100%);
-  animation: cd-new-line-draw 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
-}
-
-@keyframes cd-new-line-draw {
-  0% {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes cd-new-label-in {
-  0% {
-    opacity: 0;
-    transform: translateY(2px);
-  }
 }
 
 .cd-new-divider > .cd-new-label {
@@ -4761,7 +4742,6 @@ body.dark .cd-new-divider > .cd-new-line {
   letter-spacing: 0.01em;
   color: var(--cd-accent, #C6613F);
   background-color: transparent;
-  animation: cd-new-label-in 260ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards;
 }
 
 @keyframes cd-scroll-flash {
@@ -4810,7 +4790,7 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-run-meta="1"] > span.shrink-0.tabular-num
 }
 :root {
   --max-conversation-width: 736px !important;
-  --cd-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK SC", "Noto Sans", sans-serif;
+  --cd-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Noto Sans SC", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK SC", system-ui, sans-serif;
   --cd-mono: "SF Mono", "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, "Cascadia Mono", "PingFang SC", "Hiragino Sans", monospace;
   --cd-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --cd-ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
@@ -4825,8 +4805,8 @@ html[data-ag-os="win32"]:is(#cd#cd#cd#cd, *),
 html[data-ag-os="win32"]:is(#cd#cd#cd#cd, *) body,
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *),
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *) body {
-  --cd-sans: "Segoe UI Variable", "Segoe UI Variable Text", "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --cd-mono: Consolas, "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "PingFang SC", "Microsoft YaHei", monospace;
+  --cd-sans: "Noto Sans SC", "Inter", "PingFang SC", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --cd-mono: Consolas, "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "Noto Sans SC", "Microsoft YaHei", monospace;
 }
 
 html body button:active,
@@ -5323,7 +5303,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p + p {
 }
 
 html:is(#cd#cd#cd, *) body [data-quotable-root="true"] > .gap-y-3 {
-  row-gap: 20px !important;
+  row-gap: 18px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] {
@@ -5363,45 +5343,44 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] > :last-child {
 html:is(#cd#cd#cd, *) body [data-markdown-root] h1,
 html:is(#cd#cd#cd, *) body [data-markdown-root] h2,
 html:is(#cd#cd#cd, *) body [data-markdown-root] h3,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h5,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h6 {
   color: var(--cd-ink-1) !important;
   font-weight: 600 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h1 {
-  font-size: 18px !important;
+  font-size: 17px !important;
   line-height: 24px !important;
-  margin: 26px 0 8px !important;
+  margin: 28px 0 7px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h2 {
   font-size: 17px !important;
-  line-height: 23px !important;
-  margin: 24px 0 8px !important;
+  line-height: 24px !important;
+  margin: 24px 0 7px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h3 {
   font-size: 15px !important;
-  line-height: 22px !important;
-  margin: 22px 0 8px !important;
+  line-height: 21px !important;
+  margin: 22px 0 7px !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h5,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h6 {
   font-size: 15px !important;
-  line-height: 22px !important;
-  margin: 18px 0 6px !important;
+  line-height: 21px !important;
+  margin: 18px 0 7px !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h4 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + ul,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + ul,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + ul,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + ol,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + ol,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + ol {
+html:is(#cd#cd#cd, *) body [data-markdown-root] h6 {
+  color: var(--cd-ink-3) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] :is(h1, h2, h3, h4, h5, h6) + :is(p, ul, ol) {
   margin-top: 0 !important;
 }
 
@@ -5440,8 +5419,14 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h1,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h2,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h3,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h4,
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h5,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] table th {
   color: #F4F4F4 !important;
+  font-variation-settings: "wght" 580 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h6 {
+  color: #9B9B9B !important;
   font-variation-settings: "wght" 580 !important;
 }
 
@@ -5499,8 +5484,30 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ul,
 html:is(#cd#cd#cd, *) body [data-markdown-root] ol {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
+  padding-inline-start: 30px !important;
+  padding-left: 30px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li > ul:not(.contains-task-list),
+html:is(#cd#cd#cd, *) body [data-markdown-root] li > ol:not(.contains-task-list) {
   padding-inline-start: 24px !important;
   padding-left: 24px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ul > li > ul:not(.contains-task-list) {
+  list-style-type: circle !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ul > li > ul > li > ul:not(.contains-task-list) {
+  list-style-type: square !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ol > li > ol:not(.contains-task-list) {
+  list-style-type: lower-alpha !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ol > li > ol > li > ol:not(.contains-task-list) {
+  list-style-type: lower-roman !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] ul.contains-task-list,
@@ -5514,36 +5521,38 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ol.contains-task-list {
   [data-markdown-root] ol:not(.contains-task-list),
   [data-markdown-root] > ul:not(.contains-task-list),
   [data-markdown-root] > ol:not(.contains-task-list) {
-    padding-inline-start: 24px !important;
-    padding-left: 24px !important;
+    padding-inline-start: 30px !important;
+    padding-left: 30px !important;
   }
 
   [data-markdown-root] li > ul:not(.contains-task-list),
   [data-markdown-root] li > ol:not(.contains-task-list),
   [data-markdown-root] blockquote ul:not(.contains-task-list),
   [data-markdown-root] blockquote ol:not(.contains-task-list) {
-    padding-inline-start: 20px !important;
-    padding-left: 20px !important;
+    padding-inline-start: 24px !important;
+    padding-left: 24px !important;
   }
 
   [data-markdown-root] h1 {
-    margin-top: 26px !important;
-    margin-bottom: 8px !important;
+    margin-top: 28px !important;
+    margin-bottom: 7px !important;
   }
 
   [data-markdown-root] h2 {
     margin-top: 24px !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 7px !important;
   }
 
   [data-markdown-root] h3 {
     margin-top: 22px !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 7px !important;
   }
 
-  [data-markdown-root] h4 {
+  [data-markdown-root] h4,
+  [data-markdown-root] h5,
+  [data-markdown-root] h6 {
     margin-top: 18px !important;
-    margin-bottom: 6px !important;
+    margin-bottom: 7px !important;
   }
 
   [data-markdown-root] > :first-child,
@@ -5566,7 +5575,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ol.contains-task-list {
 
   [data-markdown-root] blockquote h3,
   [data-markdown-root] blockquote h4 {
-    margin-top: 12px !important;
+    margin-top: 11px !important;
     margin-bottom: 6px !important;
   }
 
@@ -5579,7 +5588,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ol.contains-task-list {
 html:is(#cd#cd#cd, *) body [data-markdown-root] li {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
-  padding-inline-start: 4px !important;
+  padding-inline-start: 7px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] li::marker {
@@ -5614,7 +5623,7 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] i:not([class]) {
 html:is(#cd#cd#cd, *) body [data-markdown-root] hr {
   border: 0 !important;
   border-top: 1px solid rgba(26, 25, 24, 0.10) !important;
-  margin: 22px 0 0 !important;
+  margin: 22px 6px 0 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] hr {
@@ -5627,8 +5636,8 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote {
   background-color: transparent !important;
   color: #4F4F4F !important;
   border-radius: 0 !important;
-  padding: 2px 0 2px 16px !important;
-  margin: 14px 0 !important;
+  padding: 0 0 0 15px !important;
+  margin: 11px 0 0 7px !important;
   box-shadow: none !important;
 }
 
@@ -5654,8 +5663,8 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote p {
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote h3,
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote h4 {
   font-size: 15px !important;
-  line-height: 22px !important;
-  margin: 12px 0 6px !important;
+  line-height: 21px !important;
+  margin: 11px 0 6px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > h3:first-child,
@@ -5665,10 +5674,10 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > h4:first-child {
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote ul,
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote ol {
-  padding-inline-start: 20px !important;
-  padding-left: 20px !important;
-  margin-top: 6px !important;
-  margin-bottom: 6px !important;
+  padding-inline-start: 24px !important;
+  padding-left: 24px !important;
+  margin-top: 4px !important;
+  margin-bottom: 0 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > ul:last-child,
@@ -5677,7 +5686,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > ol:last-child {
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote li + li {
-  margin-top: 5px !important;
+  margin-top: 4px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > code,
@@ -5685,30 +5694,30 @@ html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] :not(pre):not(.c
   background-color: rgba(0, 0, 0, 0.05) !important;
   color: #1A1A1A !important;
   border: 0 !important;
-  border-radius: 5px !important;
-  padding: 1px 5px !important;
-  margin: 0 1px !important;
+  border-radius: 4px !important;
+  padding: 1px 4px !important;
+  margin: 0 !important;
   font-size: 13px !important;
   font-weight: 400 !important;
-  line-height: 17px !important;
+  line-height: 1 !important;
   box-shadow: none !important;
   -webkit-box-decoration-break: clone !important;
   box-decoration-break: clone !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(0, 0, 0, 0.065) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
   color: #1A1A1A !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
-  background-color: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.055) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code,
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.074) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
   color: #EFEFEF !important;
   border: 0 !important;
   font-weight: 400 !important;
@@ -5716,13 +5725,13 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):n
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.075) !important;
   color: #F5F5F5 !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.065) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
   color: #ECECEC !important;
 }
 
@@ -5749,17 +5758,18 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] .md-code-surface code {
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] pre {
-  margin: 12px 0 !important;
+  margin: 11px 0 0 !important;
+  padding: 12px 14px !important;
   background-color: #F4F4F4 !important;
   border: 1px solid rgba(20, 20, 19, 0.10) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
   font-size: 13px !important;
-  line-height: 19px !important;
+  line-height: 21px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface {
-  margin: 12px 0 !important;
+  margin: 11px 0 0 !important;
   background-color: #F4F4F4 !important;
   border: 1px solid rgba(20, 20, 19, 0.10) !important;
   border-radius: 10px !important;
@@ -5822,7 +5832,7 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .md-code-surface > .p-3 {
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface .code-block,
 html:is(#cd#cd#cd, *) body [data-markdown-root] pre code {
   font-size: 13px !important;
-  line-height: 19px !important;
+  line-height: 21px !important;
   color: #252525;
 }
 
@@ -5837,7 +5847,7 @@ html:is(#cd#cd#cd, *) body .md-table-bleed .bleed-contain [data-markdown-root] .
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  margin: 14px 0 !important;
+  margin: 11px 0 0 !important;
   margin-inline-start: 0 !important;
   margin-inline-end: 0 !important;
   transform: none !important;
@@ -5847,8 +5857,8 @@ html:is(#cd#cd#cd#cd, *) body .md-table-bleed [data-markdown-root] > .md-table-h
   width: max(100%, calc(100cqw - 72px)) !important;
   min-width: 100% !important;
   max-width: max(100%, calc(100cqw - 72px)) !important;
-  margin-top: 14px !important;
-  margin-bottom: 14px !important;
+  margin-top: 11px !important;
+  margin-bottom: 0 !important;
   margin-left: min(0px, calc((100% - 100cqw) / 2 + 40px)) !important;
   margin-right: 0 !important;
   margin-inline-start: min(0px, calc((100% - 100cqw) / 2 + 40px)) !important;
@@ -5859,7 +5869,7 @@ html:is(#cd#cd#cd#cd, *) body .md-table-bleed [data-markdown-root] > .md-table-h
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-scroll {
   width: 100% !important;
   max-width: 100% !important;
-  margin: 14px 0 !important;
+  margin: 11px 0 0 !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
   mask-image: none !important;
@@ -5996,10 +6006,10 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] table th {
   border-bottom: 1px solid rgba(0, 0, 0, 0.14) !important;
   background-color: transparent !important;
   color: var(--cd-ink-1) !important;
-  font-size: 13px !important;
+  font-size: 14px !important;
   line-height: 20px !important;
   font-weight: 600 !important;
-  padding: 8px 18px 8px 0 !important;
+  padding: 8px 22px 8px 0 !important;
   text-align: start;
 }
 
@@ -6017,7 +6027,7 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] table td {
   color: var(--cd-ink-2) !important;
   font-size: 14px !important;
   line-height: 20px !important;
-  padding: 10px 18px 10px 0 !important;
+  padding: 8px 22px 8px 0 !important;
   vertical-align: top;
 }
 
@@ -6354,8 +6364,8 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inlin
   background-color: rgba(0, 0, 0, 0.05) !important;
   border: 0 !important;
   box-shadow: none !important;
-  border-radius: 5px !important;
-  padding: 1px 5px 1px 4px !important;
+  border-radius: 4px !important;
+  padding: 1px 4px !important;
   font-size: 13px !important;
   font-weight: 400 !important;
   color: #191919 !important;
@@ -6366,7 +6376,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inlin
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .inline-pill[data-quotable-inline="true"] {
-  background-color: rgba(255, 255, 255, 0.074) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
   border: 0 !important;
   box-shadow: none !important;
   color: #EFEFEF !important;
@@ -7093,7 +7103,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) .agy-user-bubble.agy-user-bubble-tinted {
   border-radius: 12px !important;
   padding: 12px 16px !important;
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 21px !important;
   gap: 6px !important;
   box-shadow: none !important;
 }
@@ -7104,7 +7114,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] {
   padding: 0 !important;
   margin: 0 !important;
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 21px !important;
   max-height: none !important;
   overflow: visible !important;
   scrollbar-width: none !important;
@@ -7146,7 +7156,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] p {
   padding: 0 !important;
   margin: 0 !important;
   font-size: 15px !important;
-  line-height: 24px !important;
+  line-height: 21px !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="user-message-content"] p + p {
@@ -9669,50 +9679,6 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-t
   border-radius: 10px !important;
   border: 1px solid rgba(26, 25, 24, 0.08) !important;
   background-color: #F3F3F3 !important;
-  transform-origin: 0 50% !important;
-  transition: transform 180ms cubic-bezier(0.215, 0.61, 0.355, 1), opacity 180ms cubic-bezier(0.1, 1.18, 0, 1), border-color 120ms ease !important;
-}
-
-html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-att="1"] > div {
-  transform-origin: 0 50%;
-  transition: transform 180ms cubic-bezier(0.215, 0.61, 0.355, 1), opacity 180ms cubic-bezier(0.1, 1.18, 0, 1);
-}
-
-@supports (top: 0) {
-  @starting-style {
-    html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="input-attachment"],
-    html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-cd-comp-att="1"] > div,
-    html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] .cd-paste-doc-chip {
-      opacity: 0 !important;
-      transform: scale(0.92) translateY(4px) !important;
-    }
-  }
-}
-
-@supports (interpolate-size: allow-keywords) {
-  html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-att="1"],
-  html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > [data-cd-comp-att="1"] {
-    interpolate-size: allow-keywords !important;
-    overflow-y: clip !important;
-    transition: height 180ms cubic-bezier(0.215, 0.61, 0.355, 1), opacity 180ms cubic-bezier(0.1, 1.18, 0, 1) !important;
-  }
-
-  @starting-style {
-    html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-att="1"],
-    html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > [data-cd-comp-att="1"] {
-      height: 0 !important;
-      opacity: 0 !important;
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="input-attachment"],
-  html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] .cd-paste-doc-chip,
-  html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-att="1"],
-  html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > [data-cd-comp-att="1"] {
-    transition: none !important;
-  }
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card[data-cd-comp-card="1"] [data-testid="input-attachment"] {
@@ -9733,11 +9699,6 @@ html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-t
   border: 1px solid rgba(26, 25, 24, 0.11) !important;
   color: #4F4F4F !important;
   box-shadow: 0 1px 2px rgba(26, 25, 24, 0.08) !important;
-  transition: opacity 120ms cubic-bezier(0.215, 0.61, 0.355, 1), transform 80ms cubic-bezier(0.32, 0.72, 0, 1), background-color 60ms ease !important;
-}
-
-html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="input-attachment-remove"]:active {
-  transform: scale(0.92) !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card[data-cd-comp-card="1"] [data-testid="input-attachment-remove"]:hover {
@@ -11413,32 +11374,36 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ul,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + ol,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + blockquote,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + pre,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-code-surface,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-host,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scroll {
-  margin-top: 12px !important;
+  margin-top: 11px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(ul, ol) + :is(p, ul, ol, blockquote, pre),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(ul, ol) + :is(p, ul, ol, blockquote, pre, .md-code-surface),
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(ul, ol) + :is(.md-table-host, .md-table-scroll),
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > hr + :is(p, ul, ol, blockquote, pre),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > hr + :is(p, ul, ol, blockquote, pre, .md-code-surface),
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > hr + :is(.md-table-host, .md-table-scroll),
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(.md-table-host, .md-table-scroll) + :is(p, ul, ol, blockquote, pre) {
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(.md-table-host, .md-table-scroll) + :is(p, ul, ol, blockquote, pre, .md-code-surface) {
   margin-top: 22px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4) + :is(p, ul, ol, blockquote, pre),
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4) + :is(.md-table-host, .md-table-scroll) {
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4, h5, h6) + :is(p, ul, ol, blockquote, pre, .md-code-surface),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4, h5, h6) + :is(.md-table-host, .md-table-scroll) {
   margin-top: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li + li {
-  margin-top: 5px !important;
+  margin-top: 4px !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > :not(style) + p,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ul,
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ol {
-  margin-top: 6px !important;
-  margin-bottom: 4px !important;
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > ol,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > blockquote,
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li > pre {
+  margin-top: 4px !important;
+  margin-bottom: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"],

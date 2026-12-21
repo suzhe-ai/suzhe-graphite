@@ -313,7 +313,26 @@
     const cid = getCascadeScopeId(view);
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
     const placeholder = latestTurn && latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL);
-    if (!placeholder) {
+    let agentResp = placeholder && placeholder.closest && placeholder.closest('[data-testid="agent-response"]');
+    if (!agentResp && latestTurn && cid && cid !== "global" && tailPoolByCid.has(cid)) {
+      const resps = latestTurn.querySelectorAll('[data-testid="agent-response"]');
+      if (resps.length) {
+        const candResp = resps[resps.length - 1];
+        if (
+          candResp &&
+          !candResp.querySelector('[data-testid="agent-embed"]') &&
+          !candResp.querySelector('.cd-turn-tail-embed:not([data-cd-embed-hidden="1"])')
+        ) {
+          const recPeek = tailPoolByCid.get(cid);
+          const candMd = candResp.querySelector("[data-markdown-root]");
+          const candHead = candMd ? String(candMd.textContent || "").replace(/\s+/g, " ").trim().slice(0, 48) : "";
+          if (recPeek && (!recPeek.respHead || (candHead && candHead === recPeek.respHead))) {
+            agentResp = candResp;
+          }
+        }
+      }
+    }
+    if (!placeholder && !agentResp) {
       view.querySelectorAll('.cd-turn-tail-slot[data-cd-room-hold="1"]').forEach((sl) => {
         if (sl.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"], .cd-turn-tail-embed[data-cd-embed-holding="1"]')) {
           clearSlotRoomHold(sl);
@@ -321,10 +340,52 @@
       });
       return;
     }
-    const agentResp = placeholder.closest && placeholder.closest('[data-testid="agent-response"]');
     if (!agentResp) return;
     const existingVisTail = agentResp.querySelector('.cd-turn-tail-embed:not([data-cd-embed-hidden="1"])');
     if (existingVisTail) return;
+    const pooled = cid ? takePooledTailByCid(cid, getEmbedThemeMode()) : null;
+    if (
+      pooled &&
+      pooled.tailEmbed &&
+      !hasHandledKey(pooled.sig) &&
+      getFollowingUserTurns(view, agentResp).length === 0
+    ) {
+      if (agentResp.getAttribute("data-cd-has-tail-slot") !== "1") {
+        agentResp.setAttribute("data-cd-has-tail-slot", "1");
+      }
+      let slot = agentResp.querySelector(":scope > .cd-turn-tail-slot");
+      if (!slot) {
+        slot = document.createElement("div");
+        slot.className = "cd-turn-tail-slot";
+        slot.setAttribute("data-ag-plugin-ui", "1");
+        slot.setAttribute("data-ag-no-i18n", "1");
+        agentResp.appendChild(slot);
+      }
+      const te = pooled.tailEmbed;
+      if (te._cdEnterTimer) {
+        window.clearTimeout(te._cdEnterTimer);
+        te._cdEnterTimer = 0;
+      }
+      if (te.hasAttribute("data-cd-tail-fade")) te.removeAttribute("data-cd-tail-fade");
+      if (te.hasAttribute("data-cd-tail-enter")) te.removeAttribute("data-cd-tail-enter");
+      if (te.hasAttribute("data-cd-embed-holding")) te.removeAttribute("data-cd-embed-holding");
+      te._cdTailEntered = 1;
+      te._cdPreAttachedCid = cid;
+      te._cdPreAttachedAt = performance.now();
+      movePreserveNode(slot, te);
+      clearSlotRoomHold(slot);
+      const pf = te.querySelector("iframe");
+      if (pf) {
+        pf._cdHostView = view;
+        try {
+          if (pf.contentWindow) knownEmbedFramesByWin.set(pf.contentWindow, pf);
+        } catch {}
+        pingFrameForSize(pf, te);
+      }
+      syncTailSlotState(slot);
+      return;
+    }
+    if (!placeholder) return;
     const heldH = (cid && tailHeightByCid.get(cid)) || 0;
     if (heldH < 24) return;
     if (agentResp.getAttribute("data-cd-has-tail-slot") !== "1") {
@@ -434,29 +495,35 @@
       }
       if (tailHost.getAttribute("data-cd-embed-ready") !== "1") {
         tailHost.setAttribute("data-cd-embed-ready", "1");
+        const wasSeenBefore = !!(effSig && seenTailSigs.has(effSig));
+        if (effSig) seenTailSigs.add(effSig);
         if (!tailHost._cdTailEntered) {
           tailHost._cdTailEntered = 1;
           const thView = tailHost.closest && tailHost.closest('[data-testid="conversation-view"]');
+          const nowT = performance.now();
+          const recentlySwitched = !!(
+            thView &&
+            (thView.hasAttribute("data-cd-switching") ||
+              thView.hasAttribute("data-cd-hydrating") ||
+              settlingViews.has(thView) ||
+              nowT - (thView._cdSwitchedAt || 0) < 1200)
+          );
           if (
             thView &&
-            !thView.hasAttribute("data-cd-switching") &&
-            !thView.hasAttribute("data-cd-hydrating") &&
+            !recentlySwitched &&
+            !wasSeenBefore &&
+            !wasHolding &&
             tailHost.closest('[data-turn-content="latest"]')
           ) {
-            const animAttr = wasHolding ? "data-cd-tail-fade" : "data-cd-tail-enter";
-            tailHost.setAttribute(animAttr, "1");
+            tailHost.setAttribute("data-cd-tail-enter", "1");
             tailHost._cdEnterTimer = window.setTimeout(() => {
               tailHost._cdEnterTimer = 0;
-              if (tailHost.isConnected) tailHost.removeAttribute(animAttr);
-            }, wasHolding ? 150 : 240);
-          } else if (wasHolding) {
-            tailHost.setAttribute("data-cd-tail-fade", "1");
-            tailHost._cdEnterTimer = window.setTimeout(() => {
-              tailHost._cdEnterTimer = 0;
-              if (tailHost.isConnected) tailHost.removeAttribute("data-cd-tail-fade");
-            }, 140);
+              if (tailHost.isConnected) tailHost.removeAttribute("data-cd-tail-enter");
+            }, 240);
           }
         }
+      } else if (effSig) {
+        seenTailSigs.add(effSig);
       }
     }
     if (frame && frame.nodeType === 1) {
@@ -560,11 +627,25 @@
     if (!view) return;
     if (!singleEmbed) {
       syncInvalidEmbeds(view);
+      const scopeCidNow = getCascadeScopeId(view);
+      const nowPre = performance.now();
       view.querySelectorAll(".cd-turn-tail-embed").forEach((te) => {
         const origGone = !te._cdOrigEmbed || !te._cdOrigEmbed.isConnected || !view.contains(te._cdOrigEmbed);
         if (origGone) {
           const ownerResp = te.closest && te.closest('[data-testid="agent-response"]');
+          const keepPreAttach = !!(
+            te._cdPreAttachedCid &&
+            te._cdPreAttachedCid === scopeCidNow &&
+            nowPre - (te._cdPreAttachedAt || 0) < 1500 &&
+            ownerResp &&
+            ownerResp.isConnected &&
+            view.contains(ownerResp) &&
+            te.getAttribute("data-cd-embed-hidden") !== "1" &&
+            !(te._cdEmbedSig && hasHandledKey(te._cdEmbedSig)) &&
+            getFollowingUserTurns(view, ownerResp).length === 0
+          );
           const keepVirt =
+            keepPreAttach ||
             !!(
               te._cdFromVirt &&
               ownerResp &&
@@ -681,10 +762,14 @@
         if (!frame._cdAlignBound) {
           frame._cdAlignBound = true;
           frame.addEventListener("load", () => {
-            registerEmbedFrame(frame, embed);
-            pingFrameForSize(frame, (docked && docked.tailEmbed) || embed);
-            const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
-            if (v) syncEmbedLifecycleForView(v, embed);
+            const curEmbed = frame._cdOrigEmbed || embed;
+            const curTail = (frame.closest && frame.closest(".cd-turn-tail-embed")) || null;
+            registerEmbedFrame(frame, curEmbed);
+            pingFrameForSize(frame, curTail || curEmbed);
+            const v =
+              (curEmbed && curEmbed.closest && curEmbed.closest('[data-testid="conversation-view"]')) ||
+              (curTail && curTail.closest && curTail.closest('[data-testid="conversation-view"]'));
+            if (v) syncEmbedLifecycleForView(v, curEmbed && curEmbed.isConnected ? curEmbed : null);
           });
         }
         const activeHost = (docked && docked.tailEmbed) || embed;

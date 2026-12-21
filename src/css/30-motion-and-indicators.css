@@ -641,8 +641,6 @@ html[data-ag-window-hidden="1"] [data-testid="queued-messages-card"] {
   [data-testid="conversation-view"] .shimmer-text-track,
   [data-testid="conversation-view"] .shimmer-text-content,
   .agy-user-bubble-frame.cd-bubble-enter,
-  .cd-new-divider > .cd-new-line,
-  .cd-new-divider > .cd-new-label,
   [data-testid="queued-messages-card"] {
     animation: none !important;
     transform: none !important;
@@ -914,6 +912,10 @@ body.dark [data-testid="conversation-view"] [data-testid="tool-group-elapsed"] {
   transition: opacity 180ms cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
+[data-quotable-root="true"] > .gap-y-3 > .cd-new-divider {
+  margin: 2px 0 2px 8px;
+}
+
 .cd-new-divider.cd-new-leaving {
   opacity: 0;
 }
@@ -935,31 +937,14 @@ body.dark .cd-new-divider > .cd-new-line {
 }
 
 .cd-new-divider > .cd-new-line-l {
-  transform-origin: right center;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 48px);
   mask-image: linear-gradient(90deg, transparent 0, #000 48px);
-  animation: cd-new-line-draw 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
 .cd-new-divider > .cd-new-line-r {
   background-position: left center;
-  transform-origin: left center;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent 100%);
   mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent 100%);
-  animation: cd-new-line-draw 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
-}
-
-@keyframes cd-new-line-draw {
-  0% {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes cd-new-label-in {
-  0% {
-    opacity: 0;
-    transform: translateY(2px);
-  }
 }
 
 .cd-new-divider > .cd-new-label {
@@ -972,7 +957,6 @@ body.dark .cd-new-divider > .cd-new-line {
   letter-spacing: 0.01em;
   color: var(--cd-accent, #C6613F);
   background-color: transparent;
-  animation: cd-new-label-in 260ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards;
 }
 
 @keyframes cd-scroll-flash {

@@ -1,6 +1,6 @@
 :root {
   --max-conversation-width: 736px !important;
-  --cd-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK SC", "Noto Sans", sans-serif;
+  --cd-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Noto Sans SC", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans CJK SC", system-ui, sans-serif;
   --cd-mono: "SF Mono", "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, "Cascadia Mono", "PingFang SC", "Hiragino Sans", monospace;
   --cd-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --cd-ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
@@ -15,8 +15,8 @@ html[data-ag-os="win32"]:is(#cd#cd#cd#cd, *),
 html[data-ag-os="win32"]:is(#cd#cd#cd#cd, *) body,
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *),
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *) body {
-  --cd-sans: "Segoe UI Variable", "Segoe UI Variable Text", "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --cd-mono: Consolas, "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "PingFang SC", "Microsoft YaHei", monospace;
+  --cd-sans: "Noto Sans SC", "Inter", "PingFang SC", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --cd-mono: Consolas, "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "Noto Sans SC", "Microsoft YaHei", monospace;
 }
 
 html body button:active,
@@ -513,7 +513,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p + p {
 }
 
 html:is(#cd#cd#cd, *) body [data-quotable-root="true"] > .gap-y-3 {
-  row-gap: 20px !important;
+  row-gap: 18px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] {
@@ -553,45 +553,44 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] > :last-child {
 html:is(#cd#cd#cd, *) body [data-markdown-root] h1,
 html:is(#cd#cd#cd, *) body [data-markdown-root] h2,
 html:is(#cd#cd#cd, *) body [data-markdown-root] h3,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h5,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h6 {
   color: var(--cd-ink-1) !important;
   font-weight: 600 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h1 {
-  font-size: 18px !important;
+  font-size: 17px !important;
   line-height: 24px !important;
-  margin: 26px 0 8px !important;
+  margin: 28px 0 7px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h2 {
   font-size: 17px !important;
-  line-height: 23px !important;
-  margin: 24px 0 8px !important;
+  line-height: 24px !important;
+  margin: 24px 0 7px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h3 {
   font-size: 15px !important;
-  line-height: 22px !important;
-  margin: 22px 0 8px !important;
+  line-height: 21px !important;
+  margin: 22px 0 7px !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
+html:is(#cd#cd#cd, *) body [data-markdown-root] h4,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h5,
+html:is(#cd#cd#cd, *) body [data-markdown-root] h6 {
   font-size: 15px !important;
-  line-height: 22px !important;
-  margin: 18px 0 6px !important;
+  line-height: 21px !important;
+  margin: 18px 0 7px !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h4 + p,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + ul,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + ul,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + ul,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h1 + ol,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h2 + ol,
-html:is(#cd#cd#cd, *) body [data-markdown-root] h3 + ol {
+html:is(#cd#cd#cd, *) body [data-markdown-root] h6 {
+  color: var(--cd-ink-3) !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] :is(h1, h2, h3, h4, h5, h6) + :is(p, ul, ol) {
   margin-top: 0 !important;
 }
 
@@ -630,8 +629,14 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h1,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h2,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h3,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h4,
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h5,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] table th {
   color: #F4F4F4 !important;
+  font-variation-settings: "wght" 580 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h6 {
+  color: #9B9B9B !important;
   font-variation-settings: "wght" 580 !important;
 }
 
@@ -689,8 +694,30 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ul,
 html:is(#cd#cd#cd, *) body [data-markdown-root] ol {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
+  padding-inline-start: 30px !important;
+  padding-left: 30px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] li > ul:not(.contains-task-list),
+html:is(#cd#cd#cd, *) body [data-markdown-root] li > ol:not(.contains-task-list) {
   padding-inline-start: 24px !important;
   padding-left: 24px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ul > li > ul:not(.contains-task-list) {
+  list-style-type: circle !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ul > li > ul > li > ul:not(.contains-task-list) {
+  list-style-type: square !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ol > li > ol:not(.contains-task-list) {
+  list-style-type: lower-alpha !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-markdown-root] ol > li > ol > li > ol:not(.contains-task-list) {
+  list-style-type: lower-roman !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] ul.contains-task-list,
@@ -704,36 +731,38 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ol.contains-task-list {
   [data-markdown-root] ol:not(.contains-task-list),
   [data-markdown-root] > ul:not(.contains-task-list),
   [data-markdown-root] > ol:not(.contains-task-list) {
-    padding-inline-start: 24px !important;
-    padding-left: 24px !important;
+    padding-inline-start: 30px !important;
+    padding-left: 30px !important;
   }
 
   [data-markdown-root] li > ul:not(.contains-task-list),
   [data-markdown-root] li > ol:not(.contains-task-list),
   [data-markdown-root] blockquote ul:not(.contains-task-list),
   [data-markdown-root] blockquote ol:not(.contains-task-list) {
-    padding-inline-start: 20px !important;
-    padding-left: 20px !important;
+    padding-inline-start: 24px !important;
+    padding-left: 24px !important;
   }
 
   [data-markdown-root] h1 {
-    margin-top: 26px !important;
-    margin-bottom: 8px !important;
+    margin-top: 28px !important;
+    margin-bottom: 7px !important;
   }
 
   [data-markdown-root] h2 {
     margin-top: 24px !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 7px !important;
   }
 
   [data-markdown-root] h3 {
     margin-top: 22px !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 7px !important;
   }
 
-  [data-markdown-root] h4 {
+  [data-markdown-root] h4,
+  [data-markdown-root] h5,
+  [data-markdown-root] h6 {
     margin-top: 18px !important;
-    margin-bottom: 6px !important;
+    margin-bottom: 7px !important;
   }
 
   [data-markdown-root] > :first-child,
@@ -756,7 +785,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ol.contains-task-list {
 
   [data-markdown-root] blockquote h3,
   [data-markdown-root] blockquote h4 {
-    margin-top: 12px !important;
+    margin-top: 11px !important;
     margin-bottom: 6px !important;
   }
 
@@ -769,7 +798,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] ol.contains-task-list {
 html:is(#cd#cd#cd, *) body [data-markdown-root] li {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
-  padding-inline-start: 4px !important;
+  padding-inline-start: 7px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] li::marker {
@@ -804,7 +833,7 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] i:not([class]) {
 html:is(#cd#cd#cd, *) body [data-markdown-root] hr {
   border: 0 !important;
   border-top: 1px solid rgba(26, 25, 24, 0.10) !important;
-  margin: 22px 0 0 !important;
+  margin: 22px 6px 0 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] hr {
@@ -817,8 +846,8 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote {
   background-color: transparent !important;
   color: #4F4F4F !important;
   border-radius: 0 !important;
-  padding: 2px 0 2px 16px !important;
-  margin: 14px 0 !important;
+  padding: 0 0 0 15px !important;
+  margin: 11px 0 0 7px !important;
   box-shadow: none !important;
 }
 
@@ -844,8 +873,8 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote p {
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote h3,
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote h4 {
   font-size: 15px !important;
-  line-height: 22px !important;
-  margin: 12px 0 6px !important;
+  line-height: 21px !important;
+  margin: 11px 0 6px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > h3:first-child,
@@ -855,10 +884,10 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > h4:first-child {
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote ul,
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote ol {
-  padding-inline-start: 20px !important;
-  padding-left: 20px !important;
-  margin-top: 6px !important;
-  margin-bottom: 6px !important;
+  padding-inline-start: 24px !important;
+  padding-left: 24px !important;
+  margin-top: 4px !important;
+  margin-bottom: 0 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > ul:last-child,
@@ -867,7 +896,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote > ol:last-child {
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote li + li {
-  margin-top: 5px !important;
+  margin-top: 4px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] :not(pre):not(.code-block) > code,
@@ -875,30 +904,30 @@ html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] :not(pre):not(.c
   background-color: rgba(0, 0, 0, 0.05) !important;
   color: #1A1A1A !important;
   border: 0 !important;
-  border-radius: 5px !important;
-  padding: 1px 5px !important;
-  margin: 0 1px !important;
+  border-radius: 4px !important;
+  padding: 1px 4px !important;
+  margin: 0 !important;
   font-size: 13px !important;
   font-weight: 400 !important;
-  line-height: 17px !important;
+  line-height: 1 !important;
   box-shadow: none !important;
   -webkit-box-decoration-break: clone !important;
   box-decoration-break: clone !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(0, 0, 0, 0.065) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
   color: #1A1A1A !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
-  background-color: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.055) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code,
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.074) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
   color: #EFEFEF !important;
   border: 0 !important;
   font-weight: 400 !important;
@@ -906,13 +935,13 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):n
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.075) !important;
   color: #F5F5F5 !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.065) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
   color: #ECECEC !important;
 }
 
@@ -939,17 +968,18 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] .md-code-surface code {
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] pre {
-  margin: 12px 0 !important;
+  margin: 11px 0 0 !important;
+  padding: 12px 14px !important;
   background-color: #F4F4F4 !important;
   border: 1px solid rgba(20, 20, 19, 0.10) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
   font-size: 13px !important;
-  line-height: 19px !important;
+  line-height: 21px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface {
-  margin: 12px 0 !important;
+  margin: 11px 0 0 !important;
   background-color: #F4F4F4 !important;
   border: 1px solid rgba(20, 20, 19, 0.10) !important;
   border-radius: 10px !important;
@@ -1012,7 +1042,7 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .md-code-surface > .p-3 {
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-code-surface .code-block,
 html:is(#cd#cd#cd, *) body [data-markdown-root] pre code {
   font-size: 13px !important;
-  line-height: 19px !important;
+  line-height: 21px !important;
   color: #252525;
 }
 
@@ -1027,7 +1057,7 @@ html:is(#cd#cd#cd, *) body .md-table-bleed .bleed-contain [data-markdown-root] .
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  margin: 14px 0 !important;
+  margin: 11px 0 0 !important;
   margin-inline-start: 0 !important;
   margin-inline-end: 0 !important;
   transform: none !important;
@@ -1037,8 +1067,8 @@ html:is(#cd#cd#cd#cd, *) body .md-table-bleed [data-markdown-root] > .md-table-h
   width: max(100%, calc(100cqw - 72px)) !important;
   min-width: 100% !important;
   max-width: max(100%, calc(100cqw - 72px)) !important;
-  margin-top: 14px !important;
-  margin-bottom: 14px !important;
+  margin-top: 11px !important;
+  margin-bottom: 0 !important;
   margin-left: min(0px, calc((100% - 100cqw) / 2 + 40px)) !important;
   margin-right: 0 !important;
   margin-inline-start: min(0px, calc((100% - 100cqw) / 2 + 40px)) !important;
@@ -1049,7 +1079,7 @@ html:is(#cd#cd#cd#cd, *) body .md-table-bleed [data-markdown-root] > .md-table-h
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-scroll {
   width: 100% !important;
   max-width: 100% !important;
-  margin: 14px 0 !important;
+  margin: 11px 0 0 !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
   mask-image: none !important;
@@ -1186,10 +1216,10 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] table th {
   border-bottom: 1px solid rgba(0, 0, 0, 0.14) !important;
   background-color: transparent !important;
   color: var(--cd-ink-1) !important;
-  font-size: 13px !important;
+  font-size: 14px !important;
   line-height: 20px !important;
   font-weight: 600 !important;
-  padding: 8px 18px 8px 0 !important;
+  padding: 8px 22px 8px 0 !important;
   text-align: start;
 }
 
@@ -1207,7 +1237,7 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] table td {
   color: var(--cd-ink-2) !important;
   font-size: 14px !important;
   line-height: 20px !important;
-  padding: 10px 18px 10px 0 !important;
+  padding: 8px 22px 8px 0 !important;
   vertical-align: top;
 }
 
@@ -1544,8 +1574,8 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inlin
   background-color: rgba(0, 0, 0, 0.05) !important;
   border: 0 !important;
   box-shadow: none !important;
-  border-radius: 5px !important;
-  padding: 1px 5px 1px 4px !important;
+  border-radius: 4px !important;
+  padding: 1px 4px !important;
   font-size: 13px !important;
   font-weight: 400 !important;
   color: #191919 !important;
@@ -1556,7 +1586,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inlin
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .inline-pill[data-quotable-inline="true"] {
-  background-color: rgba(255, 255, 255, 0.074) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
   border: 0 !important;
   box-shadow: none !important;
   color: #EFEFEF !important;

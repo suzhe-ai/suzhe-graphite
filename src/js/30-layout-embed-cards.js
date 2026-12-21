@@ -10,7 +10,201 @@
   const composerCardSlotsByCid = new Map();
   const cardComposerDraftsByCid = new Map();
   const draftTrackerCleanups = [];
+  const HAS_MOVE_BEFORE = typeof Element !== "undefined" && typeof Element.prototype.moveBefore === "function";
+  const TAIL_POOL_MAX = 16;
+  const tailPoolBySig = new Map();
+  const tailPoolByCid = new Map();
+  const seenTailSigs = new Set();
+  let tailParkHost = null;
   let nextEmbedSlotSeq = 1;
+
+  const movePreserveNode = (parent, node) => {
+    if (!parent || !node) return;
+    if (HAS_MOVE_BEFORE && node.isConnected && parent.isConnected && node.ownerDocument === parent.ownerDocument) {
+      try {
+        parent.moveBefore(node, null);
+        return;
+      } catch {}
+    }
+    parent.appendChild(node);
+  };
+
+  const getTailParkHost = (widthPx) => {
+    if (tailParkHost && tailParkHost.isConnected) {
+      if (widthPx >= 240 && widthPx <= 1600) {
+        tailParkHost.style.width = Math.round(widthPx) + "px";
+      }
+      return tailParkHost;
+    }
+    if (!document.body) return null;
+    const host = document.createElement("div");
+    host.id = "cd-tail-embed-park";
+    host.setAttribute("data-ag-plugin-ui", "1");
+    host.setAttribute("data-ag-no-i18n", "1");
+    host.setAttribute("aria-hidden", "true");
+    const w = widthPx >= 240 && widthPx <= 1600 ? Math.round(widthPx) : 728;
+    host.style.cssText =
+      "position:fixed;left:-10000px;top:0;width:" +
+      w +
+      "px;visibility:hidden;pointer-events:none;opacity:0;z-index:-1;contain:style;";
+    document.body.appendChild(host);
+    tailParkHost = host;
+    return host;
+  };
+
+  const evictPooledTail = (sig, cid, node) => {
+    if (sig) {
+      const rec = tailPoolBySig.get(sig);
+      if (rec && (!node || rec.tailEmbed === node)) {
+        tailPoolBySig.delete(sig);
+        if (rec.cid && tailPoolByCid.get(rec.cid) === rec) tailPoolByCid.delete(rec.cid);
+        if (rec.tailEmbed && rec.tailEmbed.parentElement === tailParkHost) rec.tailEmbed.remove();
+      }
+    }
+    if (cid) {
+      const cRec = tailPoolByCid.get(cid);
+      if (cRec && (!node || cRec.tailEmbed === node)) {
+        tailPoolByCid.delete(cid);
+        if (cRec.sig && tailPoolBySig.get(cRec.sig) === cRec) tailPoolBySig.delete(cRec.sig);
+        if (cRec.tailEmbed && cRec.tailEmbed.parentElement === tailParkHost) cRec.tailEmbed.remove();
+      }
+    }
+    if (node) {
+      for (const [k, rec] of tailPoolBySig) {
+        if (rec.tailEmbed === node) {
+          tailPoolBySig.delete(k);
+          if (rec.cid && tailPoolByCid.get(rec.cid) === rec) tailPoolByCid.delete(rec.cid);
+        }
+      }
+    }
+  };
+
+  const pruneTailPool = () => {
+    while (tailPoolBySig.size > TAIL_POOL_MAX) {
+      const firstKey = tailPoolBySig.keys().next().value;
+      if (firstKey === undefined) break;
+      const old = tailPoolBySig.get(firstKey);
+      tailPoolBySig.delete(firstKey);
+      if (old && old.cid && tailPoolByCid.get(old.cid) === old) tailPoolByCid.delete(old.cid);
+      if (old && old.tailEmbed && old.tailEmbed.parentElement === tailParkHost) {
+        old.tailEmbed.remove();
+      }
+    }
+  };
+
+  const takePooledTailBySig = (sig, themeMode) => {
+    if (!HAS_MOVE_BEFORE || !sig || !tailParkHost) return null;
+    const rec = tailPoolBySig.get(sig);
+    if (!rec) return null;
+    const te = rec.tailEmbed;
+    if (
+      !te ||
+      !te.isConnected ||
+      te.parentElement !== tailParkHost ||
+      te.getAttribute("data-cd-embed-ready") !== "1" ||
+      te.getAttribute("data-cd-embed-hidden") === "1" ||
+      hasHandledKey(sig)
+    ) {
+      if (!te || !te.isConnected || te.getAttribute("data-cd-embed-hidden") === "1" || hasHandledKey(sig)) {
+        evictPooledTail(sig, rec.cid, te);
+      }
+      return null;
+    }
+    if (themeMode && rec.themeMode && rec.themeMode !== themeMode) {
+      evictPooledTail(sig, rec.cid, te);
+      return null;
+    }
+    if (te._cdParkRestoreTimer) {
+      window.clearTimeout(te._cdParkRestoreTimer);
+      te._cdParkRestoreTimer = 0;
+    }
+    rec.at = performance.now();
+    tailPoolBySig.delete(sig);
+    tailPoolBySig.set(sig, rec);
+    return rec;
+  };
+
+  const takePooledTailByCid = (cid, themeMode) => {
+    if (!HAS_MOVE_BEFORE || !cid || cid === "global" || !tailParkHost) return null;
+    const rec = tailPoolByCid.get(cid);
+    if (!rec) return null;
+    return takePooledTailBySig(rec.sig, themeMode);
+  };
+
+  const parkTailEmbeds = (scopeView) => {
+    if (!HAS_MOVE_BEFORE) return;
+    const view =
+      (scopeView && scopeView.nodeType === 1 ? scopeView : null) ||
+      document.querySelector('[data-testid="conversation-view"]:not([data-pane-unfocused])') ||
+      document.querySelector('[data-testid="conversation-view"]');
+    if (!view || !view.isConnected) return;
+    const tails = view.querySelectorAll('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
+    if (!tails.length) return;
+    const cid = getCascadeScopeId(view);
+    const themeMode = getEmbedThemeMode();
+    for (let i = 0; i < tails.length; i++) {
+      const te = tails[i];
+      const sig = te._cdEmbedSig || "";
+      if (!sig || hasHandledKey(sig) || !te.isConnected) continue;
+      const slot = te.parentElement;
+      if (!slot || !slot.classList || !slot.classList.contains("cd-turn-tail-slot")) continue;
+      const rect = te.getBoundingClientRect();
+      const h = Math.max(24, Math.ceil(te._cdMeasuredH || rect.height || 0));
+      const host = getTailParkHost(rect.width || slot.getBoundingClientRect().width || 728);
+      if (!host) continue;
+      const isLatest = !!(te.closest && te.closest('[data-turn-content="latest"]'));
+      const ownerResp = te.closest && te.closest('[data-testid="agent-response"]');
+      const respMd = ownerResp && ownerResp.querySelector("[data-markdown-root]");
+      const respHead = respMd ? String(respMd.textContent || "").replace(/\s+/g, " ").trim().slice(0, 48) : "";
+      if (te._cdEnterTimer) {
+        window.clearTimeout(te._cdEnterTimer);
+        te._cdEnterTimer = 0;
+      }
+      if (te.hasAttribute("data-cd-tail-fade")) te.removeAttribute("data-cd-tail-fade");
+      if (te.hasAttribute("data-cd-tail-enter")) te.removeAttribute("data-cd-tail-enter");
+      if (te.hasAttribute("data-cd-embed-holding")) te.removeAttribute("data-cd-embed-holding");
+      te._cdTailEntered = 1;
+      seenTailSigs.add(sig);
+      slot.style.setProperty("--cd-room-h", h + "px");
+      slot.setAttribute("data-cd-room-hold", "1");
+      movePreserveNode(host, te);
+      const prevRec = tailPoolBySig.get(sig);
+      if (prevRec && prevRec.tailEmbed !== te && prevRec.tailEmbed && prevRec.tailEmbed.parentElement === host) {
+        prevRec.tailEmbed.remove();
+      }
+      const rec = {
+        tailEmbed: te,
+        sig,
+        cid: isLatest && cid && cid !== "global" ? cid : "",
+        respHead,
+        themeMode,
+        height: h,
+        at: performance.now()
+      };
+      tailPoolBySig.delete(sig);
+      tailPoolBySig.set(sig, rec);
+      if (rec.cid) tailPoolByCid.set(rec.cid, rec);
+      if (te._cdParkRestoreTimer) window.clearTimeout(te._cdParkRestoreTimer);
+      te._cdParkRestoreTimer = window.setTimeout(() => {
+        te._cdParkRestoreTimer = 0;
+        if (
+          te.isConnected &&
+          te.parentElement === tailParkHost &&
+          slot.isConnected &&
+          view.isConnected &&
+          getCascadeScopeId(view) === cid &&
+          !view.hasAttribute("data-cd-switching") &&
+          !slot.querySelector('.cd-turn-tail-embed:not([data-cd-embed-hidden="1"])')
+        ) {
+          movePreserveNode(slot, te);
+          clearSlotRoomHold(slot);
+          syncTailSlotState(slot);
+        }
+      }, 220);
+      pruneTailPool();
+    }
+  };
+  _bus.parkTailEmbeds = parkTailEmbeds;
 
   try {
     if (window.localStorage) window.localStorage.removeItem(LEGACY_LEDGER_KEY);
@@ -410,6 +604,8 @@
       for (let i = 0; i < existing.length; i++) {
         if (existing[i]._cdEmbedSig === embedSig && existing[i].getAttribute("data-cd-embed-hidden") !== "1") {
           tailEmbed = existing[i];
+          delete tailEmbed._cdPreAttachedCid;
+          delete tailEmbed._cdPreAttachedAt;
           tailEmbed._cdOrigEmbed = origEmbed;
           origEmbed._cdTailEmbed = tailEmbed;
           const exf = tailEmbed.querySelector("iframe");
@@ -418,6 +614,34 @@
             registerEmbedFrame(exf, origEmbed);
           }
           break;
+        }
+      }
+    }
+    if ((!tailEmbed || !tailEmbed.isConnected || tailEmbed.parentElement !== slot) && embedSig) {
+      const pooled = takePooledTailBySig(embedSig, getEmbedThemeMode());
+      if (pooled && pooled.tailEmbed) {
+        if (tailEmbed && tailEmbed !== pooled.tailEmbed && tailEmbed.isConnected) tailEmbed.remove();
+        tailEmbed = pooled.tailEmbed;
+        delete tailEmbed._cdPreAttachedCid;
+        delete tailEmbed._cdPreAttachedAt;
+        if (tailEmbed._cdEnterTimer) {
+          window.clearTimeout(tailEmbed._cdEnterTimer);
+          tailEmbed._cdEnterTimer = 0;
+        }
+        if (tailEmbed.hasAttribute("data-cd-tail-fade")) tailEmbed.removeAttribute("data-cd-tail-fade");
+        if (tailEmbed.hasAttribute("data-cd-tail-enter")) tailEmbed.removeAttribute("data-cd-tail-enter");
+        if (tailEmbed.hasAttribute("data-cd-embed-holding")) tailEmbed.removeAttribute("data-cd-embed-holding");
+        tailEmbed._cdTailEntered = 1;
+        seenTailSigs.add(embedSig);
+        tailEmbed._cdOrigEmbed = origEmbed;
+        origEmbed._cdTailEmbed = tailEmbed;
+        movePreserveNode(slot, tailEmbed);
+        clearSlotRoomHold(slot);
+        const pf = tailEmbed.querySelector("iframe");
+        if (pf) {
+          pf._cdOrigEmbed = origEmbed;
+          registerEmbedFrame(pf, origEmbed);
+          pingFrameForSize(pf, tailEmbed);
         }
       }
     }
@@ -452,27 +676,41 @@
   };
 
   const setEmbedHidden = (embed, hidden) => {
-    const orig = (embed && embed._cdOrigEmbed) || embed;
-    if (!orig || orig.nodeType !== 1) return;
-    const tail = orig._cdTailEmbed;
+    const isTailEl = !!(embed && embed.nodeType === 1 && embed.classList && embed.classList.contains("cd-turn-tail-embed"));
+    const orig = (embed && embed._cdOrigEmbed) || (isTailEl ? null : embed);
+    const tail = (orig && orig._cdTailEmbed) || (isTailEl ? embed : null);
+    if (!orig && !tail) return;
     if (hidden) {
-      if (orig.getAttribute("data-cd-embed-hidden") !== "1") {
-        orig.setAttribute("data-cd-embed-hidden", "1");
+      const hiddenCid = getCascadeScopeId(tail || orig);
+      if (tail && tail._cdEmbedSig) {
+        evictPooledTail(tail._cdEmbedSig, hiddenCid, tail);
+      } else if (tail) {
+        evictPooledTail("", hiddenCid, tail);
       }
-      if (orig.hasAttribute("data-cd-embed-holding")) orig.removeAttribute("data-cd-embed-holding");
-      const hiddenCid = getCascadeScopeId(orig);
-      if (hiddenCid && orig.closest && orig.closest('[data-turn-content="latest"]')) {
+      if (orig && orig.nodeType === 1) {
+        if (orig.getAttribute("data-cd-embed-hidden") !== "1") {
+          orig.setAttribute("data-cd-embed-hidden", "1");
+        }
+        if (orig.hasAttribute("data-cd-embed-holding")) orig.removeAttribute("data-cd-embed-holding");
+        if (hiddenCid && orig.closest && orig.closest('[data-turn-content="latest"]')) {
+          if (tailHeightByCid.delete(hiddenCid)) saveEmbedHeightCache();
+        }
+        hideEmptyEmbedWrapper(orig);
+      } else if (tail && hiddenCid && tail.closest && tail.closest('[data-turn-content="latest"]')) {
         if (tailHeightByCid.delete(hiddenCid)) saveEmbedHeightCache();
       }
-      hideEmptyEmbedWrapper(orig);
       if (tail) {
+        if (tail._cdParkRestoreTimer) {
+          window.clearTimeout(tail._cdParkRestoreTimer);
+          tail._cdParkRestoreTimer = 0;
+        }
         if (tail.hasAttribute("data-cd-embed-holding")) tail.removeAttribute("data-cd-embed-holding");
         if (tail.getAttribute("data-cd-embed-hidden") !== "1") {
           tail.setAttribute("data-cd-embed-hidden", "1");
         }
         const tf = tail.querySelector("iframe");
         if (tf) {
-          registerEmbedFrame(tf, orig);
+          if (orig) registerEmbedFrame(tf, orig);
           tf.style.height = "0px";
         }
         const par = tail.parentElement;
@@ -483,18 +721,20 @@
           if (tail.getAttribute("data-cd-embed-hidden") === "1") {
             const p = tail.parentElement;
             tail.remove();
-            if (orig._cdTailEmbed === tail) delete orig._cdTailEmbed;
+            if (orig && orig._cdTailEmbed === tail) delete orig._cdTailEmbed;
             if (p) syncTailSlotState(p);
           }
         }, 380);
       }
     } else {
-      if (orig.hasAttribute("data-cd-embed-hidden")) orig.removeAttribute("data-cd-embed-hidden");
-      if (orig.getAttribute("data-cd-embed-docked") !== "1") {
-        const p = orig.parentElement;
-        if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
-      } else {
-        hideEmptyEmbedWrapper(orig);
+      if (orig && orig.nodeType === 1) {
+        if (orig.hasAttribute("data-cd-embed-hidden")) orig.removeAttribute("data-cd-embed-hidden");
+        if (orig.getAttribute("data-cd-embed-docked") !== "1") {
+          const p = orig.parentElement;
+          if (p && p.hasAttribute("data-cd-embed-wrap-hidden")) p.removeAttribute("data-cd-embed-wrap-hidden");
+        } else {
+          hideEmptyEmbedWrapper(orig);
+        }
       }
       if (tail) {
         if (tail._cdRemoveTimer) {
@@ -591,7 +831,7 @@
     "}" +
     "html{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;}" +
     "html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}" +
-    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
+    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:"Noto Sans SC","Inter","PingFang SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
     "body>div,body>section,body>main,body>div>div:only-child{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}" +
     ".stack{padding:0!important;width:100%!important;max-width:100%!important;}" +
     '.suggested-card,.wrapup-card,.turn-box,.tasks-card,.task-card,.card,#cardB,#cardC,.stack>div,[data-turn-box],[data-turn-next],[data-cd-turn-wrapup="1"],[class*="max-w-"]{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}' +
