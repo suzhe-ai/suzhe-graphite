@@ -1,3 +1,21 @@
+  const isViewReadyForLiveAnims = (view) => {
+    if (!view || !view.isConnected) return false;
+    if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) return false;
+    const now = performance.now();
+    const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    if (!view._cdCidEnteredAt || view._cdAnimCid !== curCid) {
+      view._cdAnimCid = curCid;
+      view._cdCidEnteredAt = now;
+      if (view._cdUserSentAt && now - view._cdUserSentAt < 6000) return true;
+      return false;
+    }
+    if (view._cdUserSentAt && now - view._cdUserSentAt < 6000) return true;
+    if (now - view._cdCidEnteredAt < 900) return false;
+    if (view._cdSwitchSettledAt && now - view._cdSwitchSettledAt < 900) return false;
+    return true;
+  };
+  _bus.isViewReadyForLiveAnims = isViewReadyForLiveAnims;
+
   const getActiveSwitchView = () => {
     const views = document.querySelectorAll('[data-testid="conversation-view"]');
     if (views.length === 1) return views[0];
@@ -60,7 +78,7 @@
   let cachedTrajPool = null;
   const warmSubs = new Map();
   const visitedCids = new Set();
-  const MAX_WARM_SUBS = 36;
+  const MAX_WARM_SUBS = 64;
   const idleWarmTimers = [];
   let prewarmSbEl = null;
   let prewarmSbScrollTimer = 0;
@@ -159,7 +177,7 @@
     const rows = (sb || document).querySelectorAll('[data-testid="conversation-row-sidebar"][data-cascade-id]');
     const targets = [];
     const seen = new Set();
-    for (let i = 0; i < rows.length && targets.length < 30; i++) {
+    for (let i = 0; i < rows.length && targets.length < 42; i++) {
       const r = rows[i];
       if (r.getAttribute("data-selected") === "true") continue;
       const c = (r.getAttribute("data-cascade-id") || "").trim();
@@ -207,11 +225,19 @@
         : view.querySelector(":scope > .flex-shrink-0");
     if (!region) return;
     const st = viewState.get(view);
-    if (st && st.region === region && st.h > 0 && view.style.getPropertyValue("--cd-composer-h")) return;
+    if (st && st.region === region && st.h > 0) {
+      if (!st.floor || !st.floor.isConnected || !st.floor.style.height) {
+        applyComposerReserve(view, st, st.h);
+      }
+      return;
+    }
+    if (view.hasAttribute("data-cd-switching") && lastKnownComposerH > 0) {
+      applyComposerReserve(view, st && st.region === region ? st : null, lastKnownComposerH);
+      return;
+    }
     const h = Math.round(region.getBoundingClientRect().height);
     if (h > 0) {
-      view.style.setProperty("--cd-composer-h", h + "px");
-      if (st && st.region === region) st.h = h;
+      applyComposerReserve(view, st && st.region === region ? st : null, h);
     }
   };
 
@@ -246,14 +272,19 @@
       view._cdPostSwitchRaf = 0;
     }
     settlingViews.delete(view);
+    const finNow = performance.now();
+    const finCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    view._cdSwitchSettledAt = finNow;
+    view._cdAnimCid = finCid;
+    if (!view._cdCidEnteredAt) view._cdCidEnteredAt = finNow;
     if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
     if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
     if (view.isConnected) syncEmbedLifecycleForView(view);
   };
 
-  const COLD_SETTLE_STABLE_MS = 24;
-  const COLD_SETTLE_CAP_MS = 180;
-  const COLD_EMBED_CAP_MS = 480;
+  const COLD_SETTLE_STABLE_MS = 16;
+  const COLD_SETTLE_CAP_MS = 90;
+  const COLD_EMBED_CAP_MS = 220;
   const hasRealTurnSteps = (view) => {
     if (!view) return false;
     if (
@@ -298,8 +329,8 @@
         }
       }
     }
-    if (vp) {
-      const imgs = vp.querySelectorAll("img");
+    if (latestTurn) {
+      const imgs = latestTurn.querySelectorAll("img");
       for (let i = 0; i < imgs.length; i++) {
         const im = imgs[i];
         if (!im.complete && !im.hasAttribute("data-cd-img-hold") && !im.getAttribute("height") && !(im.offsetHeight > 0)) {
@@ -342,10 +373,32 @@
             else view.removeAttribute("data-cd-odd-w");
           }
         }
-        sanitizeEscapedCurrencyCodes(vp);
       }
-      syncViewAuxTags(view);
       syncStepPlans(view);
+      if (view._cdIdlePolishTimer) {
+        window.clearTimeout(view._cdIdlePolishTimer);
+        view._cdIdlePolishTimer = 0;
+      }
+      const runIdleSweep = () => {
+        view._cdIdlePolishTimer = 0;
+        if (!view.isConnected || document.hidden || view.hasAttribute("data-cd-switching")) return;
+        if (document.querySelector('[data-testid="pointer-drag-shield"]')) return;
+        const curVp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        if (curVp) sanitizeEscapedCurrencyCodes(curVp);
+        upgradeLargeUserMessages(view);
+        syncViewAuxTags(view);
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        view._cdIdlePolishTimer = window.setTimeout(runIdleSweep, 140);
+        window.requestIdleCallback(() => {
+          if (view._cdIdlePolishTimer) {
+            window.clearTimeout(view._cdIdlePolishTimer);
+            runIdleSweep();
+          }
+        }, { timeout: 120 });
+      } else {
+        view._cdIdlePolishTimer = window.setTimeout(runIdleSweep, 48);
+      }
     });
   };
 
@@ -383,14 +436,18 @@
       syncEmbedLifecycleForView(view);
     }
     if (firstForCid) {
+      syncStepPlans(view);
       cancelSwitchBounceAnims(view);
-      upgradeLargeUserMessages(view);
     }
     return vp;
   };
 
   const isSwitchFastReady = (view, curCid, vp) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
+    if (visitedCids.has(curCid)) {
+      const latestTurn = view.querySelector('[data-turn-content="latest"]');
+      if (!latestTurn || !latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) return true;
+    }
     const pending = hasPendingColdAssets(view, vp);
     return !pending.pendingEmbed && !pending.pendingImg;
   };
@@ -413,6 +470,9 @@
     }
     const waitMs = view._cdSwitchPressAt ? now - view._cdSwitchPressAt : 0;
     view._cdSwitchSettled = true;
+    view._cdSwitchSettledAt = now;
+    view._cdAnimCid = curCid;
+    view._cdCidEnteredAt = now;
     view._cdSwitchPressAt = 0;
     view._cdColdGated = false;
     const isHome = !!view.querySelector('[data-testid="home-greeting"]');
@@ -563,6 +623,8 @@
       syncVpPinned(prevVp, true);
     }
     view._cdSwitchedAt = now;
+    view._cdAnimCid = normTarget || (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    view._cdCidEnteredAt = now;
     view._cdSwitchPressAt = pressAt;
     view._cdSwitchSettled = false;
     view._cdSwitchingUntil = now + 1800;

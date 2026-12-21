@@ -4,6 +4,39 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.30] - 2026-12-21
+
+带来**520ms 非阻塞逐条步进步骤卡与柔和外框汇聚**、**排队任务与多段 `executionId` 真实耗时隔离**、**丝滑双栏分屏拖拽/关闭与稳定一致的侧栏瞬切**、**严格单条 `240 px/s` 恒定光速纯 GPU 扫光**、**零卡顿传图与打字零重载尾卡**、**全套可变字体与明度/阴影精修**、**状态行与变更卡片间距修复**，以及**升级版先交物再问策伴随提示词**（`85 / 85` 单测全绿）。
+
+### 新增
+- **520ms 逐条步进步骤卡与非阻塞执行流转编排（`src/js/36-layout-card-actions.js`、`src/js/60-status-stages.js`、`src/css/60-timeline-and-step-plan.css`、`src/css/30-motion-and-indicators.css`）**：
+  - 将原本 80ms 一股脑倾倒改为按每行实测底边逐级展开的 WAAPI 步进节拍（5 条以内每条间隔 `520ms`，含 `320ms` 柔化入场 + `200ms` 从容阅读停顿，6–8 条平滑收拢至 `300–430ms`），逐行顺滑推开下方思考行且全程零阻塞执行。
+  - 移除 `[data-testid="step-plan"]` 上 `border-color` 的 `!important`，令 `@keyframes cd-step-box-converge` / `cd-step-box-converge-dark` 真实生效：前 `78%` 阶段保持纯无框逐条浮现，待最后一条落位后再柔和汇聚出 `1px` `12px` 圆角外框。
+  - 补齐两段式 `430ms` 模糊柔化时间线块入场（`cd-timeline-block-in`）、正文流式渐显（`fade-from-first-paint` / `delta-fade`）以及工作圆点退场后半段再衔接 `Worked for` 的顺滑交接。
+- **排队任务与 `executionId` 分段执行耗时隔离（`src/js/61-run-meta.js`）**：
+  - 放弃直接用 `now - turn.startTimeMs` 计算耗时，改为与宿主原生 `Worked for` 同源的真实执行步骤分段累加（仅统计当前轮次 `idx > startIdx` 实际执行步并按 `metadata.executionId` 分段，起点下限锁死不早于上一轮最后一步 `completedAt`），彻底杜绝排队任务把上一轮剩余运行时间带入新任务，同时剔除同轮等待用户点击卡片或后台唤醒的空闲时长。
+  - 新增出队首帧 `queuedAnchorByKey` 锚点、`stepsInSlice` 新 `userInput` 抢跑识别与 `idleKeyByCid` 防串轮护栏，保证上一轮结束立刻续发或排队交接时计时与 token 均从 0 干净起跑。
+
+### 优化
+- **零卡顿输入框传图与打字零尾卡重载（`src/css/20-composer-and-scroll.css`、`src/css/70-composer-pill-and-home.css`、`src/js/30-layout-embed-cards.js`、`src/js/31-layout-embed-lifecycle.js`、`src/js/33-layout-composer.js`、`src/js/35-layout-paste-docs.js`、`src/js/39-layout-media-modal-and-scan.js`）**：
+  - 以 `contain: strict` 叶子垫高节点与隔离 `composerChanged` 取代祖先 `--cd-composer-h` 扩散失效，彻底消除粘贴/上传图片卡顿。
+  - 新增代际监听防重、仅决策卡打字同步、单调 `srcdoc` 防降级护栏与单框去重，彻底消除打字时尾卡跳动重载及双重边框问题。
+- **可变 Inter + Google Sans Code + 微软雅黑 UI 字体栈与明度/层级精修（`src/css/00-base-and-settings.css`、`src/css/40-typography-and-markdown.css`、`src/css/50-light-theme.css`、`src/css/60-timeline-and-step-plan.css`、`src/css/80-titlebar-and-calibration.css`）**：
+  - 统一深浅色文字明度与精细度，为运行中及已完成状态行实现无背景框文字悬停提亮，优化底部三次缓动渐隐遮罩、浮层阴影层级，并拉齐询问回执、产物卡与选项行边距。
+- **一致顺滑的侧栏切换与零卡顿双栏分屏拖拽/关闭（`src/js/10-graphite-core.js`、`src/js/23-usage-rail-render.js`、`src/js/24-usage-rail-toolbar-and-loop.js`、`src/js/32-layout-viewport-and-images.js`、`src/js/38-layout-view-switch.js`、`src/js/70-tooltip-and-observer.js`、`src/css/00-base-and-settings.css`）**：
+  - 将预热轨道缓存扩至 `MAX_WARM_SUBS = 64`（可见与置顶预热 42 条），收紧冷切稳帧窗口（`16ms` 稳定 / `90ms` 上限 / `220ms` 尾卡上限），将 `hasPendingColdAssets` 收窄至 `[data-turn-content="latest"]`，并将切后辅助扫描让渡至 `requestIdleCallback`。
+  - 侧栏改为按下预热高亮 + 非拖拽 `pointerup` 同步提交（`6px` 拖拽阈值，彻底消除拖入分屏二次重挂载），移除 `.agy-layout-vars` 与 `[data-testid="overview-panel-host"]` `140ms` 过渡，视口宽度缩放期间防抖 `160ms` 并跳过整页重绘补丁（`_cdWidthResizingUntil`），主观察器快路径放行分屏卸载，窄宽用量栏切换合并入 `requestAnimationFrame`。
+- **升级可选双语伴随提示词（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`、`tests/theme-invariants.test.mjs`）**：
+  - 确立五大工程准则（先读证再下口、修根因拒补丁、最小改动反过度工程、风险分级审慎行动、先交物再问策严禁同轮阻塞问答遮挡待审产物）与真诚直给反迎合风格；自动化回归测试增至 `85 / 85` 项全绿。
+
+### 修复
+- **双任务卡互切零闪白与冷切状态零重播（`src/css/60-timeline-and-step-plan.css`、`src/js/36-layout-card-actions.js`、`src/js/38-layout-view-switch.js`、`src/js/60-status-stages.js`、`src/js/61-run-meta.js`）**：
+  - 将 `pending` 步骤默认设为柔和灰（仅在显式 `[data-cd-sp-running="0"]` 时高亮），用 `plan._cdSpCid` 隔离 React 节点复用，在 `prepareSwitchSilent` 内同步步骤卡状态，并以 `_bus.isViewReadyForLiveAnims(view)` 统一门控实时入场动效，根治首次冷切状态重播与任务卡高亮闪白。
+- **严格单扫光与恒定光学速度（`src/css/30-motion-and-indicators.css`、`src/js/60-status-stages.js`）**：
+  - 固定 `150px` 光学光带按恒定 `240 px/s` 匀速掠过任意长度文案（`--cd-sh-w` / `--cd-sh-from` / `--cd-sh-dur`），`enforceSingleShimmerInView` 严格锁死单视图仅一条活跃扫光，`readCloneShimmerProgress` 仅采样 `cd-shimmer-band` 并彻底压制宿主叠加原生扫光。
+- **状态行与变更卡片间距黏连修复（`src/css/60-timeline-and-step-plan.css`）**：
+  - 恢复 `[data-testid="turn-cards-container"]:not(:empty)` `8px` 底部留白，为 `[data-testid="idle-status-text"]`（`1 task running`）补齐 `4px` 顶距与无框悬停提亮，解决贴死 `changed-files-card` 下边框的问题；为 `[data-testid="step-plan-chip"]`（`2/3 steps`）增加 `8px` 左距与 `30px` 等高居中对齐；最新轮次（`[data-turn-content="latest"]`）常显工具栏与运行中任务提示。
+
 ## [1.7.29] - 2026-12-21
 
 实现**带尾卡会话零重载 `moveBefore` 池化切回**、**锁定版高定字体与 Markdown 排印体系（深浅双色统一）**、**仅追踪真实正文的精准 `New` 未读分隔线状态机与首帧原子落位**、**预渲染手感的侧栏即时切换**，以及**无卡顿的原生输入框图片附件栏**。

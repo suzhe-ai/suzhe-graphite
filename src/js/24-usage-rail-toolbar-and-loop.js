@@ -272,8 +272,24 @@
     if (sbUsagePopOpen) renderSidebarQuotaPopover();
   };
 
+  let switchDeferTimer = 0;
   const tick = (force) => {
     if (document.hidden && force !== true) return;
+    if (force !== true) {
+      const pendingSw = _bus.pendingSwitchTarget;
+      const switching =
+        (pendingSw && performance.now() - pendingSw.at < 260) ||
+        !!document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"], [data-testid="pointer-drag-shield"]');
+      if (switching) {
+        if (!switchDeferTimer) {
+          switchDeferTimer = window.setTimeout(() => {
+            switchDeferTimer = 0;
+            kick();
+          }, 48);
+        }
+        return;
+      }
+    }
     try {
       const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
       const preOvList = [];
@@ -410,6 +426,15 @@
   _bus.slowTicks.push(() => { wrapRender(); tick(); });
 
   onClean(() => {
+    if (switchDeferTimer) {
+      window.clearTimeout(switchDeferTimer);
+      switchDeferTimer = 0;
+    }
+    if (pendingNarrowRaf) {
+      cancelAnimationFrame(pendingNarrowRaf);
+      pendingNarrowRaf = 0;
+    }
+    pendingNarrowUpdates.clear();
     window.removeEventListener("keydown", onRailShortcut, true);
     if (renderOrig && window.__ag_render_metrics && window.__ag_render_metrics.__cdWrapped) window.__ag_render_metrics = renderOrig;
     resizeObserver.disconnect();

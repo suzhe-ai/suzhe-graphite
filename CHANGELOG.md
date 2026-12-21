@@ -5,6 +5,39 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.30] - 2026-12-21
+
+Delivers **deliberate non-blocking 520ms stepped step-plan emergence & frame convergence**, **queued-turn & `executionId`-segmented run-meta timer isolation**, **silky split-pane drag/close and consistent sidebar switching**, **strictly single `240 px/s` constant-velocity GPU shimmer**, **zero-jank composer image paste & zero tail-card reload while typing**, **unified variable typography & calibrated elevation/hover craft**, **status & card spacing fixes**, and **upgraded opt-in Deliver-Before-Decide companion prompts** (`85 / 85` tests passing).
+
+### Added
+- **Stepped non-blocking step-plan emergence & live execution choreography (`src/js/36-layout-card-actions.js`, `src/js/60-status-stages.js`, `src/css/60-timeline-and-step-plan.css`, `src/css/30-motion-and-indicators.css`)**:
+  - Replaced simultaneous 80ms step-plan bursts with measured per-row WAAPI height stepping (`520ms` cadence for up to 5 steps with a `200ms` breathing beat per item, smoothly scaling to `300–430ms` for 6–8 steps) that gently pushes the live thinking row downward row-by-row without ever blocking execution.
+  - Removed `!important` from `[data-testid="step-plan"]` `border-color` so `@keyframes cd-step-box-converge` / `cd-step-box-converge-dark` keep emerging rows truly borderless through `78%` before softly converging the `1px` `12px`-radius frame once the final item lands.
+  - Added two-phase `430ms` blur-bloom timeline block entrance (`cd-timeline-block-in`), `fade-from-first-paint` / `delta-fade` prose softening, and delayed `Worked for` arrival after working-dot departure.
+- **Queued-turn & `executionId`-segmented run-meta timer isolation (`src/js/61-run-meta.js`)**:
+  - Replaced raw `now - turn.startTimeMs` wall-clock subtraction with active work-span summation over real execution steps (`idx > startIdx`, grouped by `metadata.executionId`), matching native `Worked for` semantics and clamping step starts against the previous turn's `completedAt` so queued messages never inherit the prior turn's remaining duration and mid-turn user-input waits never inflate the active timer.
+  - Added `queuedAnchorByKey` handoff anchoring during the pre-response dequeue window, forward `userInput` slice detection ahead of `turnsUpdate`, and `idleKeyByCid` guards to prevent brief cross-turn bleed when sending right after a turn completes.
+
+### Improved
+- **Zero-jank composer image paste & zero tail-card reload while typing (`src/css/20-composer-and-scroll.css`, `src/css/70-composer-pill-and-home.css`, `src/js/30-layout-embed-cards.js`, `src/js/31-layout-embed-lifecycle.js`, `src/js/33-layout-composer.js`, `src/js/35-layout-paste-docs.js`, `src/js/39-layout-media-modal-and-scan.js`)**:
+  - Replaced ancestor `--cd-composer-h` invalidation with a `contain: strict` leaf floor spacer and isolated `composerChanged` handling so pasting or attaching images triggers zero full-tree style recalc or frame hitches.
+  - Added generation-guarded embed listeners, decision-only typing sync, monotonic `srcdoc` downgrade guards, and single-frame deduplication — eliminating both tail-card reloads while typing and double-bordered wrap-up cards.
+- **Variable Inter + Google Sans Code + YaHei UI typography, luminance parity & elevation polish (`src/css/00-base-and-settings.css`, `src/css/40-typography-and-markdown.css`, `src/css/50-light-theme.css`, `src/css/60-timeline-and-step-plan.css`, `src/css/80-titlebar-and-calibration.css`)**:
+  - Refined Dark & Light luminance parity, borderless hover brightening on active/settled status rows, cubic bottom scroll scrim, calibrated popover/modal elevation shadows, and flush alignment across ask-receipt, artifact, and option cards.
+- **Consistent sidebar switch latency & silky split-pane resize/close (`src/js/10-graphite-core.js`, `src/js/23-usage-rail-render.js`, `src/js/24-usage-rail-toolbar-and-loop.js`, `src/js/32-layout-viewport-and-images.js`, `src/js/38-layout-view-switch.js`, `src/js/70-tooltip-and-observer.js`, `src/css/00-base-and-settings.css`)**:
+  - Expanded warm trajectory cache (`MAX_WARM_SUBS = 64`, 42 visible/pinned pre-warm), tightened cold-settle windows (`16ms` stable / `90ms` cap / `220ms` embed cap), scoped `hasPendingColdAssets` strictly to `[data-turn-content="latest"]`, and deferred post-switch aux cleanup to `requestIdleCallback`.
+  - Switched sidebar clicks to drag-safe `pointerup` commit (`6px` drag threshold, zero drag-to-split double-remount), stripped `140ms` transitions from `.agy-layout-vars` & `[data-testid="overview-panel-host"]`, debounced viewport resize polish (`160ms`) while skipping width-resize repaint hacks (`_cdWidthResizingUntil`), fast-pathed detached pane removals in the root observer, and batched narrow-rail updates in `requestAnimationFrame`.
+- **Upgraded opt-in bilingual companion prompts (`prompts/GEMINI.md`, `prompts/GEMINI.en.md`, `tests/theme-invariants.test.mjs`)**:
+  - Strengthened engineering discipline around 5 core principles (Read Before Acting, Root Cause Over Band-Aids, Minimal Scope & Anti-Overengineering, Blast-Radius Discipline, and Deliver-Before-Decide preventing blocking `ask_question` prompts from concealing freshly generated deliverables), direct anti-sycophantic tone, and expanded regression coverage to `85 / 85` passing tests.
+
+### Fixed
+- **Zero-flash dual step-plan switching & cold-switch animation replay (`src/css/60-timeline-and-step-plan.css`, `src/js/36-layout-card-actions.js`, `src/js/38-layout-view-switch.js`, `src/js/60-status-stages.js`, `src/js/61-run-meta.js`)**:
+  - Defaulted `pending` step items to calm muted gray (brightening only on explicit `[data-cd-sp-running="0"]`), tracked `plan._cdSpCid` across React node reuse, synchronized step-plan state inside `prepareSwitchSilent`, and gated live entrance animations behind `_bus.isViewReadyForLiveAnims(view)` so first-visit switches never replay entrance animations or flash bright white.
+- **Strictly single constant-velocity shimmer (`src/css/30-motion-and-indicators.css`, `src/js/60-status-stages.js`)**:
+  - Fixed optical light band to `150px` traveling at a constant `240 px/s` regardless of text length (`--cd-sh-w`, `--cd-sh-from`, `--cd-sh-dur`), enforced strictly one active shimmer per conversation view (`enforceSingleShimmerInView`), filtered `readCloneShimmerProgress` to `animationName === "cd-shimmer-band"`, and suppressed native overlapping shimmer tracks.
+- **Cramped status & card spacing (`src/css/60-timeline-and-step-plan.css`)**:
+  - Restored `8px` bottom padding on `[data-testid="turn-cards-container"]:not(:empty)`, gave `[data-testid="idle-status-text"]` (`1 task running`) `4px` top margin & borderless hover so it never glues onto `[data-testid="changed-files-card"]`, gave `[data-testid="step-plan-chip"]` (`2/3 steps`) `8px` left separation from `Worked for`, and kept `[data-turn-content="latest"]` toolbars and running-task indicators visible without hover.
+
 ## [1.7.29] - 2026-12-21
 
 Delivers **zero-reload `moveBefore` tail-card pooling**, a **locked editorial typography & Markdown scale across Dark and Light themes**, a **prose-only `New` unread divider state machine with atomic Frame-0 placement**, **pre-rendered sidebar switching feel**, and **instant native composer image attachments**.

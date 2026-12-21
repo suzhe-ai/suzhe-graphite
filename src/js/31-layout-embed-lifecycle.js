@@ -39,8 +39,20 @@
     return { activeSubGroups, activeSlots };
   };
 
+  const hasDecisionEmbedInView = (view) => {
+    if (!view || !view.querySelectorAll) return false;
+    const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    for (let i = 0; i < embeds.length; i++) {
+      const el = embeds[i];
+      if (!el || el._cdForceHidden || el.getAttribute("data-cd-embed-hidden") === "1") continue;
+      const raw = getCanonicalEmbedRaw(el);
+      if (raw && isDecisionOrPatrolCardHtml(raw)) return true;
+    }
+    return false;
+  };
+
   const handleUserComposerMutation = (lexEl) => {
-    if (!lexEl || internalCardFilling) return;
+    if (_bus.gen !== window.__cdPatchGen || !lexEl || internalCardFilling) return;
     const view = lexEl.closest && lexEl.closest('[data-testid="conversation-view"]');
     const card = lexEl.closest && lexEl.closest(".surface-composer-card");
     const cid = getCascadeScopeId(view || lexEl);
@@ -52,7 +64,7 @@
       composerCardSlotsByCid.delete(scopeCid);
       if (view) view._cdUserClearedDraftCid = scopeCid;
       if (card) syncPasteDocStrip(card, lexEl);
-      if (view && (hadSlots || view.querySelector('[data-testid="agent-embed"]'))) {
+      if (view && (hadSlots || hasDecisionEmbedInView(view))) {
         syncEmbedLifecycleForView(view);
       }
       return;
@@ -89,27 +101,41 @@
         }
       }
     }
-    if (view && (pruned || view.querySelector('[data-testid="agent-embed"]'))) {
+    if (view && (pruned || hasDecisionEmbedInView(view))) {
       syncEmbedLifecycleForView(view);
     }
   };
 
   const scheduleUserComposerMutation = (lexEl) => {
-    if (!lexEl || internalCardFilling || lexEl._cdDraftSyncQueued) return;
+    if (_bus.gen !== window.__cdPatchGen || !lexEl || internalCardFilling || lexEl._cdDraftSyncQueued) return;
     lexEl._cdDraftSyncQueued = true;
     queueMicrotask(() => {
       lexEl._cdDraftSyncQueued = false;
+      if (_bus.gen !== window.__cdPatchGen) return;
       if (lexEl.isConnected) handleUserComposerMutation(lexEl);
     });
   };
 
   const bindCardDraftEditTracker = (lexEl) => {
     if (!lexEl) return;
-    if (!lexEl._cdDraftTrackBound) {
+    if (lexEl._cdDraftTrackGen !== _bus.gen) {
+      if (typeof lexEl._cdDraftCleanup === "function") {
+        try {
+          lexEl._cdDraftCleanup();
+        } catch {}
+      }
+      lexEl._cdDraftTrackGen = _bus.gen;
       lexEl._cdDraftTrackBound = true;
-      const onDomInput = () => scheduleUserComposerMutation(lexEl);
-      const onDomCut = () => scheduleUserComposerMutation(lexEl);
+      const onDomInput = () => {
+        if (_bus.gen !== window.__cdPatchGen) return;
+        scheduleUserComposerMutation(lexEl);
+      };
+      const onDomCut = () => {
+        if (_bus.gen !== window.__cdPatchGen) return;
+        scheduleUserComposerMutation(lexEl);
+      };
       const onDomKeyUp = (ev) => {
+        if (_bus.gen !== window.__cdPatchGen) return;
         if (
           ev.key === "Backspace" ||
           ev.key === "Delete" ||
@@ -121,28 +147,57 @@
       lexEl.addEventListener("input", onDomInput);
       lexEl.addEventListener("cut", onDomCut);
       lexEl.addEventListener("keyup", onDomKeyUp);
-      draftTrackerCleanups.push(() => {
+      const cleanDom = () => {
         lexEl.removeEventListener("input", onDomInput);
         lexEl.removeEventListener("cut", onDomCut);
         lexEl.removeEventListener("keyup", onDomKeyUp);
-        delete lexEl._cdDraftTrackBound;
-      });
+        if (lexEl._cdDraftTrackGen === _bus.gen) {
+          delete lexEl._cdDraftTrackGen;
+          delete lexEl._cdDraftTrackBound;
+          delete lexEl._cdDraftCleanup;
+        }
+      };
+      lexEl._cdDraftCleanup = cleanDom;
+      draftTrackerCleanups.push(cleanDom);
     }
     const ed = lexEl.__lexicalEditor;
-    if (ed && typeof ed.registerUpdateListener === "function" && !lexEl._cdLexDraftBound) {
+    if (ed && typeof ed.registerUpdateListener === "function" && lexEl._cdLexDraftGen !== _bus.gen) {
+      if (typeof lexEl._cdLexDraftCleanup === "function") {
+        try {
+          lexEl._cdLexDraftCleanup();
+        } catch {}
+      }
+      lexEl._cdLexDraftGen = _bus.gen;
       lexEl._cdLexDraftBound = true;
-      const unsub = ed.registerUpdateListener((arg) => {
+      let unsub = null;
+      const onLexUpdate = (arg) => {
+        if (_bus.gen !== window.__cdPatchGen) {
+          if (typeof unsub === "function") {
+            try {
+              unsub();
+            } catch {}
+          }
+          return;
+        }
         if (internalCardFilling || isSelOnlyUpdate(arg)) return;
         scheduleUserComposerMutation(lexEl);
-      });
-      if (typeof unsub === "function") {
-        draftTrackerCleanups.push(() => {
+      };
+      onLexUpdate._cdLexDraftGen = _bus.gen;
+      unsub = ed.registerUpdateListener(onLexUpdate);
+      const cleanLex = () => {
+        if (typeof unsub === "function") {
           try {
             unsub();
           } catch {}
+        }
+        if (lexEl._cdLexDraftGen === _bus.gen) {
+          delete lexEl._cdLexDraftGen;
           delete lexEl._cdLexDraftBound;
-        });
-      }
+          delete lexEl._cdLexDraftCleanup;
+        }
+      };
+      lexEl._cdLexDraftCleanup = cleanLex;
+      draftTrackerCleanups.push(cleanLex);
     }
   };
 
@@ -623,8 +678,26 @@
     hostEl.style.removeProperty("--cd-embed-h");
   };
 
+  const bindFrameLoadAlign = (frame, handler) => {
+    if (!frame || typeof handler !== "function") return;
+    if (frame._cdAlignLoadGen === _bus.gen) return;
+    if (typeof frame._cdAlignLoadFn === "function") {
+      try {
+        frame.removeEventListener("load", frame._cdAlignLoadFn);
+      } catch {}
+    }
+    const wrapped = () => {
+      if (_bus.gen !== window.__cdPatchGen) return;
+      handler();
+    };
+    frame._cdAlignLoadGen = _bus.gen;
+    frame._cdAlignLoadFn = wrapped;
+    frame._cdAlignBound = true;
+    frame.addEventListener("load", wrapped);
+  };
+
   const syncEmbedLifecycleForView = (view, singleEmbed) => {
-    if (!view) return;
+    if (_bus.gen !== window.__cdPatchGen || !view) return;
     if (!singleEmbed) {
       syncInvalidEmbeds(view);
       const scopeCidNow = getCascadeScopeId(view);
@@ -685,15 +758,12 @@
       );
       if (origFrame) {
         registerEmbedFrame(origFrame, embed);
-        if (!origFrame._cdAlignBound) {
-          origFrame._cdAlignBound = true;
-          origFrame.addEventListener("load", () => {
-            registerEmbedFrame(origFrame, embed);
-            const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
-            if (v) syncEmbedLifecycleForView(v, embed);
-            else normalizeGraphiteCardEmbed(embed);
-          });
-        }
+        bindFrameLoadAlign(origFrame, () => {
+          registerEmbedFrame(origFrame, embed);
+          const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
+          if (v) syncEmbedLifecycleForView(v, embed);
+          else normalizeGraphiteCardEmbed(embed);
+        });
         if (origFrame.getAttribute("src") && embed.getAttribute("data-cd-embed-ready") !== "1") {
           embed.setAttribute("data-cd-embed-ready", "1");
         }
@@ -759,19 +829,16 @@
       if (frame) {
         registerEmbedFrame(frame, embed);
         patchCardFrameSrcdoc(frame, raw, embed, afterAnswer, docked && docked.tailEmbed);
-        if (!frame._cdAlignBound) {
-          frame._cdAlignBound = true;
-          frame.addEventListener("load", () => {
-            const curEmbed = frame._cdOrigEmbed || embed;
-            const curTail = (frame.closest && frame.closest(".cd-turn-tail-embed")) || null;
-            registerEmbedFrame(frame, curEmbed);
-            pingFrameForSize(frame, curTail || curEmbed);
-            const v =
-              (curEmbed && curEmbed.closest && curEmbed.closest('[data-testid="conversation-view"]')) ||
-              (curTail && curTail.closest && curTail.closest('[data-testid="conversation-view"]'));
-            if (v) syncEmbedLifecycleForView(v, curEmbed && curEmbed.isConnected ? curEmbed : null);
-          });
-        }
+        bindFrameLoadAlign(frame, () => {
+          const curEmbed = frame._cdOrigEmbed || embed;
+          const curTail = (frame.closest && frame.closest(".cd-turn-tail-embed")) || null;
+          registerEmbedFrame(frame, curEmbed);
+          pingFrameForSize(frame, curTail || curEmbed);
+          const v =
+            (curEmbed && curEmbed.closest && curEmbed.closest('[data-testid="conversation-view"]')) ||
+            (curTail && curTail.closest && curTail.closest('[data-testid="conversation-view"]'));
+          if (v) syncEmbedLifecycleForView(v, curEmbed && curEmbed.isConnected ? curEmbed : null);
+        });
         const activeHost = (docked && docked.tailEmbed) || embed;
         if (!frame.getAttribute("src") && activeHost.getAttribute("data-cd-embed-sized") !== "1") {
           armEmbedSizeWatch(frame, embed, docked && docked.tailEmbed);
@@ -864,7 +931,7 @@
   };
 
   const patchCardFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed, afterAnswer, tailHost) => {
-    if (!frame || frame.nodeType !== 1) return;
+    if (_bus.gen !== window.__cdPatchGen || !frame || frame.nodeType !== 1) return;
     if (frame.getAttribute("src")) {
       if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
         ownerEmbed.setAttribute("data-cd-embed-ready", "1");
@@ -876,9 +943,10 @@
       curFrameRaw = frame.srcdoc || frame.getAttribute("srcdoc") || "";
     } catch {}
     const activeHost = tailHost || ownerEmbed;
+    const curRevM = curFrameRaw ? /data-cd-align-rev="(\d+)"/.exec(curFrameRaw) : null;
     if (
-      curFrameRaw &&
-      curFrameRaw.indexOf('data-cd-align-rev="' + EMBED_ALIGN_REV + '"') !== -1 &&
+      curRevM &&
+      Number(curRevM[1]) >= Number(EMBED_ALIGN_REV) &&
       (!afterAnswer || curFrameRaw.indexOf('data-cd-after-answer","1"') !== -1)
     ) {
       if (activeHost && activeHost.getAttribute("data-cd-embed-sized") !== "1") {
@@ -925,7 +993,7 @@
   };
 
   const normalizeGraphiteCardEmbed = (embed) => {
-    if (!embed || !embed.querySelector) return;
+    if (_bus.gen !== window.__cdPatchGen || !embed || !embed.querySelector) return;
     const view = embed.closest && embed.closest('[data-testid="conversation-view"]');
     if (view) {
       syncEmbedLifecycleForView(view, embed);
@@ -934,10 +1002,7 @@
     const origFrame = embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
     if (origFrame) {
       registerEmbedFrame(origFrame, embed);
-      if (!origFrame._cdAlignBound) {
-        origFrame._cdAlignBound = true;
-        origFrame.addEventListener("load", () => normalizeGraphiteCardEmbed(embed));
-      }
+      bindFrameLoadAlign(origFrame, () => normalizeGraphiteCardEmbed(embed));
       if (origFrame.getAttribute("src") && embed.getAttribute("data-cd-embed-ready") !== "1") {
         embed.setAttribute("data-cd-embed-ready", "1");
       }

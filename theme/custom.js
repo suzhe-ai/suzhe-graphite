@@ -363,6 +363,8 @@
     frame.addEventListener("animationend", clearEnter);
     scheduleLaunchTimer(() => clearEnter(), 260);
     if (view) {
+      view._cdUserSentAt = performance.now();
+      view._cdAnimCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
       view.classList.add("cd-turn-launched");
       scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 240);
     }
@@ -870,15 +872,25 @@
   _bus.slowTicks.push(attachSidebar);
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
-  const DRAG_THRESHOLD_PX = 5;
+  const DRAG_THRESHOLD_PX = 6;
   let optSelTimer = 0;
   let pendingNavRaf = 0;
   let pendingNavTimer = 0;
+  let pendingNavTask = null;
+  let navMsgCh = typeof MessageChannel === "function" ? new MessageChannel() : null;
+  if (navMsgCh) {
+    navMsgCh.port1.onmessage = () => {
+      const fn = pendingNavTask;
+      pendingNavTask = null;
+      if (typeof fn === "function") fn();
+    };
+  }
   let pressOriginCid = "";
   let pressOriginWasHome = false;
   let pressOriginAnchor = null;
   let switchedDuringPress = false;
   const cancelPendingRowNav = () => {
+    pendingNavTask = null;
     if (pendingNavRaf) {
       cancelAnimationFrame(pendingNavRaf);
       pendingNavRaf = 0;
@@ -962,40 +974,33 @@
     row.setAttribute("data-cd-opt-sel", "1");
   };
   const commitRowNav = (row, anchor, targetCid) => {
+    if (pressDragged || hasNativeDragShield() || !row.isConnected || !anchor.isConnected) {
+      clearOptimisticOnly();
+      return;
+    }
     const activeEl = document.activeElement;
     if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
       activeEl.blur();
     }
     paintOptimisticRow(row);
     suppressClickTarget = anchor;
-    suppressClickUntil = performance.now() + 2400;
+    suppressClickUntil = performance.now() + 900;
     switchedDuringPress = false;
     cancelPendingRowNav();
-    pendingNavRaf = requestAnimationFrame(() => {
-      pendingNavRaf = 0;
-      pendingNavTimer = window.setTimeout(() => {
-        pendingNavTimer = 0;
-        if (pressDragged || hasNativeDragShield() || !row.isConnected || !anchor.isConnected) {
-          clearOptimisticOnly();
-          return;
-        }
-        if (optSelTimer) window.clearTimeout(optSelTimer);
-        optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
-        if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
-        if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
-        if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
-        if (_bus.warmCascade) _bus.warmCascade(targetCid);
-        _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
-        if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
-        switchedDuringPress = true;
-        inInstantPress = true;
-        try {
-          anchor.click();
-        } finally {
-          inInstantPress = false;
-        }
-      }, 0);
-    });
+    if (optSelTimer) window.clearTimeout(optSelTimer);
+    optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+    if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
+    if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
+    if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
+    if (_bus.warmCascade) _bus.warmCascade(targetCid);
+    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
+    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
+    inInstantPress = true;
+    try {
+      anchor.click();
+    } finally {
+      inInstantPress = false;
+    }
   };
   let pressingRow = null;
   let pressingAnchor = null;
@@ -1135,6 +1140,7 @@
     if (event.button !== undefined && event.button !== 0) return;
     const row = pressingRow;
     const anchor = pressingAnchor;
+    const savedCid = pressingCid;
     const colBtn = pressingColBtn;
     const sx = pressStartX;
     const sy = pressStartY;
@@ -1148,10 +1154,16 @@
     }
 
     if (row && anchor) {
+      const targetCid = savedCid || (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
       switchedDuringPress = false;
       pressOriginCid = "";
       pressOriginWasHome = false;
       pressOriginAnchor = null;
+      if (row.isConnected && anchor.isConnected && isPointerInsideRow(row, event)) {
+        commitRowNav(row, anchor, targetCid);
+      } else {
+        clearOptimisticOnly();
+      }
       return;
     }
 
@@ -1207,11 +1219,11 @@
       pressStartY = event.clientY;
       pressDragged = false;
       row.setAttribute("data-cd-pressing", "1");
+      paintOptimisticRow(row);
       window.addEventListener("pointermove", onSidebarPressMove, true);
       window.addEventListener("pointerup", onSidebarPressUp, true);
       window.addEventListener("pointercancel", onSidebarPressCancel, true);
       window.addEventListener("blur", onSidebarPressCancel);
-      commitRowNav(row, anchor, targetCid);
       return;
     }
 
@@ -1338,6 +1350,14 @@
     sbNudgeTimer = 0;
     sbNudgedOnce = false;
     clearOptimisticSidebarSel();
+    if (navMsgCh) {
+      try {
+        navMsgCh.port1.onmessage = null;
+        navMsgCh.port1.close();
+        navMsgCh.port2.close();
+      } catch {}
+      navMsgCh = null;
+    }
     document.removeEventListener("pointerdown", onInstantPointerDown, true);
     document.removeEventListener("pointerover", onSidebarHoverPrewarm, true);
     document.removeEventListener("click", onSuppressDuplicateInstantClick, true);
@@ -2769,21 +2789,48 @@
     for (const [, state] of rails) state.html = "";
   };
 
+  let pendingNarrowRaf = 0;
+  const pendingNarrowUpdates = new Map();
+  const flushNarrowUpdates = () => {
+    pendingNarrowRaf = 0;
+    if (document.hidden) {
+      pendingNarrowUpdates.clear();
+      return;
+    }
+    if (document.querySelector('[data-testid="pointer-drag-shield"]')) {
+      pendingNarrowRaf = requestAnimationFrame(flushNarrowUpdates);
+      return;
+    }
+    for (const [host, narrow] of pendingNarrowUpdates) {
+      const state = rails.get(host);
+      if (!state || !host.isConnected || narrow === state.narrow) continue;
+      state.narrow = narrow;
+      if (narrow) {
+        state.rail.setAttribute("data-cd-narrow", "");
+        host.removeAttribute("data-cd-rail-host");
+      } else {
+        state.rail.removeAttribute("data-cd-narrow");
+        host.setAttribute("data-cd-rail-host", "");
+      }
+    }
+    pendingNarrowUpdates.clear();
+  };
+
   const resizeObserver = new ResizeObserver((entries) => {
+    let anyChange = false;
     for (const entry of entries) {
       const state = rails.get(entry.target);
       if (!state) continue;
       const narrow = entry.contentRect.width < RAIL_W + MIN_CHAT_W;
       if (narrow !== state.narrow) {
-        state.narrow = narrow;
-        if (narrow) {
-          state.rail.setAttribute("data-cd-narrow", "");
-          entry.target.removeAttribute("data-cd-rail-host");
-        } else {
-          state.rail.removeAttribute("data-cd-narrow");
-          entry.target.setAttribute("data-cd-rail-host", "");
-        }
+        pendingNarrowUpdates.set(entry.target, narrow);
+        anyChange = true;
+      } else {
+        pendingNarrowUpdates.delete(entry.target);
       }
+    }
+    if (anyChange && !pendingNarrowRaf) {
+      pendingNarrowRaf = requestAnimationFrame(flushNarrowUpdates);
     }
   });
 
@@ -3287,8 +3334,24 @@
     if (sbUsagePopOpen) renderSidebarQuotaPopover();
   };
 
+  let switchDeferTimer = 0;
   const tick = (force) => {
     if (document.hidden && force !== true) return;
+    if (force !== true) {
+      const pendingSw = _bus.pendingSwitchTarget;
+      const switching =
+        (pendingSw && performance.now() - pendingSw.at < 260) ||
+        !!document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"], [data-testid="pointer-drag-shield"]');
+      if (switching) {
+        if (!switchDeferTimer) {
+          switchDeferTimer = window.setTimeout(() => {
+            switchDeferTimer = 0;
+            kick();
+          }, 48);
+        }
+        return;
+      }
+    }
     try {
       const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
       const preOvList = [];
@@ -3425,6 +3488,15 @@
   _bus.slowTicks.push(() => { wrapRender(); tick(); });
 
   onClean(() => {
+    if (switchDeferTimer) {
+      window.clearTimeout(switchDeferTimer);
+      switchDeferTimer = 0;
+    }
+    if (pendingNarrowRaf) {
+      cancelAnimationFrame(pendingNarrowRaf);
+      pendingNarrowRaf = 0;
+    }
+    pendingNarrowUpdates.clear();
     window.removeEventListener("keydown", onRailShortcut, true);
     if (renderOrig && window.__ag_render_metrics && window.__ag_render_metrics.__cdWrapped) window.__ag_render_metrics = renderOrig;
     resizeObserver.disconnect();
@@ -3818,8 +3890,37 @@
     /^(?:cd|suzhe|ag|graphite)[-_](?:fill|turn|embed|card|task|chip|next|prompt|send|prefill|exec|action)/i;
   const knownEmbedFramesByWin = new WeakMap();
 
+  const SRC_DOC_DESC =
+    typeof HTMLIFrameElement !== "undefined"
+      ? Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "srcdoc")
+      : null;
+
+  const installEmbedSrcdocGuard = (frame) => {
+    if (!frame || frame.nodeType !== 1 || frame._cdSrcdocGuardGen === _bus.gen) return;
+    if (!SRC_DOC_DESC || typeof SRC_DOC_DESC.get !== "function" || typeof SRC_DOC_DESC.set !== "function") return;
+    const minRev = Number(EMBED_ALIGN_REV) || 0;
+    try {
+      Object.defineProperty(frame, "srcdoc", {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return SRC_DOC_DESC.get.call(this);
+        },
+        set(val) {
+          if (typeof val === "string") {
+            const m = /data-cd-align-rev="(\d+)"/.exec(val);
+            if (m && Number(m[1]) < minRev) return;
+          }
+          SRC_DOC_DESC.set.call(this, val);
+        }
+      });
+      frame._cdSrcdocGuardGen = _bus.gen;
+    } catch {}
+  };
+
   const registerEmbedFrame = (frame, origEmbed) => {
     if (!frame || frame.nodeType !== 1) return;
+    installEmbedSrcdocGuard(frame);
     const view =
       (origEmbed && origEmbed.closest && origEmbed.closest('[data-testid="conversation-view"]')) ||
       (frame.closest && frame.closest('[data-testid="conversation-view"]')) ||
@@ -4247,7 +4348,7 @@
     return out;
   };
 
-  const EMBED_ALIGN_REV = "14";
+  const EMBED_ALIGN_REV = "18";
 
   const buildEmbedAlignStyle = (themeMode) =>
     '<style id="cd-embed-align-v1" data-cd-align-rev="' +
@@ -4300,13 +4401,15 @@
     "}" +
     "html{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;}" +
     "html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}" +
-    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:"Noto Sans SC","Inter","PingFang SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif!important;-webkit-font-smoothing:antialiased!important;}' +
+    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,"PingFang SC","PingFang TC","Hiragino Sans","Apple SD Gothic Neo",sans-serif!important;-webkit-font-smoothing:antialiased!important;font-synthesis:none!important;}' +
+    'html[data-cd-theme="dark"] body{font-variation-settings:"wght" 360!important;}' +
+    'html[data-cd-theme="dark"] [data-cd-turn-chip="1"][data-cd-turn-primary="1"]{font-variation-settings:"wght" 460!important;}' +
     "body>div,body>section,body>main,body>div>div:only-child{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}" +
     ".stack{padding:0!important;width:100%!important;max-width:100%!important;}" +
     '.suggested-card,.wrapup-card,.turn-box,.tasks-card,.task-card,.card,#cardB,#cardC,.stack>div,[data-turn-box],[data-turn-next],[data-cd-turn-wrapup="1"],[class*="max-w-"]{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}' +
     '[data-cd-dismissed="1"]{display:none!important;height:0!important;margin:0!important;padding:0!important;}' +
-    '[data-cd-turn-outer="1"]{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:transparent!important;background-color:transparent!important;}' +
-    '[data-cd-turn-wrapup="1"]:not([data-cd-dismissed="1"]):not([hidden]):not([style*="display: none"]):not([style*="display:none"]){position:relative!important;background:transparent!important;background-color:transparent!important;border:0!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px var(--cd-tw-ring)!important;padding:16px!important;display:flex!important;flex-direction:column!important;gap:12px!important;}' +
+    '[data-cd-turn-outer="1"],[data-cd-turn-outer="1"][data-cd-turn-wrapup="1"]{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:transparent!important;background-color:transparent!important;}' +
+    '[data-cd-turn-wrapup="1"]:not([data-cd-turn-outer="1"]):not([data-cd-dismissed="1"]):not([hidden]):not([style*="display: none"]):not([style*="display:none"]){position:relative!important;background:transparent!important;background-color:transparent!important;border:0!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px var(--cd-tw-ring)!important;padding:16px!important;display:flex!important;flex-direction:column!important;gap:12px!important;}' +
     '[data-cd-turn-wrapup="1"] [data-turn-next]:not([data-cd-turn-top="1"]){padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;}' +
     '[data-cd-turn-wrapup="1"] [data-cd-turn-top="1"]{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;}' +
     '[data-cd-turn-recap="1"]{margin:0!important;padding:0!important;font-size:14px!important;line-height:20px!important;font-weight:400!important;color:var(--cd-tw-sec)!important;flex:1 1 auto!important;min-width:0!important;word-break:break-word!important;}' +
@@ -5048,7 +5151,7 @@
     "}" +
     "function upgradeTurnWrapUp(){" +
     "if(!document.body||isDecisionCardDom())return;" +
-    "var tw=document.querySelector('[data-turn-box],#cardC,.turn-box,.wrapup-card,[data-turn-next]');" +
+    "var tw=document.querySelector('[data-turn-box],#cardC,.turn-box,.wrapup-card,[data-turn-next],[data-cd-turn-wrapup=\"1\"]');" +
     "if(!tw&&!document.querySelector('[data-proposed-task-state],.suggested-card,#cardB')&&!findTaskRows(document.body).length){" +
     "var allBtns=document.querySelectorAll('button');" +
     "for(var i=0;i<allBtns.length;i++){" +
@@ -5062,6 +5165,7 @@
     "while(tw){" +
     "var twKids=visKids(tw);" +
     "if(twKids.length===1&&(twKids[0].tagName==='DIV'||twKids[0].tagName==='SECTION'||twKids[0].tagName==='ARTICLE'||twKids[0].tagName==='MAIN')){" +
+    "tw.removeAttribute('data-cd-turn-wrapup');" +
     "tw.setAttribute('data-cd-turn-outer','1');" +
     "tw=twKids[0];" +
     "}else{break;}" +
@@ -5069,7 +5173,7 @@
     "if(!tw||tw.getAttribute('data-cd-tw-upgraded')==='1')return;" +
     "tw.setAttribute('data-cd-tw-upgraded','1');" +
     "var anc=tw.parentElement;" +
-    "while(anc&&anc!==document.body){if(visKids(anc).length===1)anc.setAttribute('data-cd-turn-outer','1');anc=anc.parentElement;}" +
+    "while(anc&&anc!==document.body){anc.removeAttribute('data-cd-turn-wrapup');if(visKids(anc).length===1)anc.setAttribute('data-cd-turn-outer','1');anc=anc.parentElement;}" +
     "tw.setAttribute('data-cd-turn-wrapup','1');" +
     "var btns=Array.prototype.slice.call(tw.querySelectorAll('button'));" +
     "var dis=null,chips=[];" +
@@ -5235,8 +5339,20 @@
     return { activeSubGroups, activeSlots };
   };
 
+  const hasDecisionEmbedInView = (view) => {
+    if (!view || !view.querySelectorAll) return false;
+    const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    for (let i = 0; i < embeds.length; i++) {
+      const el = embeds[i];
+      if (!el || el._cdForceHidden || el.getAttribute("data-cd-embed-hidden") === "1") continue;
+      const raw = getCanonicalEmbedRaw(el);
+      if (raw && isDecisionOrPatrolCardHtml(raw)) return true;
+    }
+    return false;
+  };
+
   const handleUserComposerMutation = (lexEl) => {
-    if (!lexEl || internalCardFilling) return;
+    if (_bus.gen !== window.__cdPatchGen || !lexEl || internalCardFilling) return;
     const view = lexEl.closest && lexEl.closest('[data-testid="conversation-view"]');
     const card = lexEl.closest && lexEl.closest(".surface-composer-card");
     const cid = getCascadeScopeId(view || lexEl);
@@ -5248,7 +5364,7 @@
       composerCardSlotsByCid.delete(scopeCid);
       if (view) view._cdUserClearedDraftCid = scopeCid;
       if (card) syncPasteDocStrip(card, lexEl);
-      if (view && (hadSlots || view.querySelector('[data-testid="agent-embed"]'))) {
+      if (view && (hadSlots || hasDecisionEmbedInView(view))) {
         syncEmbedLifecycleForView(view);
       }
       return;
@@ -5285,27 +5401,41 @@
         }
       }
     }
-    if (view && (pruned || view.querySelector('[data-testid="agent-embed"]'))) {
+    if (view && (pruned || hasDecisionEmbedInView(view))) {
       syncEmbedLifecycleForView(view);
     }
   };
 
   const scheduleUserComposerMutation = (lexEl) => {
-    if (!lexEl || internalCardFilling || lexEl._cdDraftSyncQueued) return;
+    if (_bus.gen !== window.__cdPatchGen || !lexEl || internalCardFilling || lexEl._cdDraftSyncQueued) return;
     lexEl._cdDraftSyncQueued = true;
     queueMicrotask(() => {
       lexEl._cdDraftSyncQueued = false;
+      if (_bus.gen !== window.__cdPatchGen) return;
       if (lexEl.isConnected) handleUserComposerMutation(lexEl);
     });
   };
 
   const bindCardDraftEditTracker = (lexEl) => {
     if (!lexEl) return;
-    if (!lexEl._cdDraftTrackBound) {
+    if (lexEl._cdDraftTrackGen !== _bus.gen) {
+      if (typeof lexEl._cdDraftCleanup === "function") {
+        try {
+          lexEl._cdDraftCleanup();
+        } catch {}
+      }
+      lexEl._cdDraftTrackGen = _bus.gen;
       lexEl._cdDraftTrackBound = true;
-      const onDomInput = () => scheduleUserComposerMutation(lexEl);
-      const onDomCut = () => scheduleUserComposerMutation(lexEl);
+      const onDomInput = () => {
+        if (_bus.gen !== window.__cdPatchGen) return;
+        scheduleUserComposerMutation(lexEl);
+      };
+      const onDomCut = () => {
+        if (_bus.gen !== window.__cdPatchGen) return;
+        scheduleUserComposerMutation(lexEl);
+      };
       const onDomKeyUp = (ev) => {
+        if (_bus.gen !== window.__cdPatchGen) return;
         if (
           ev.key === "Backspace" ||
           ev.key === "Delete" ||
@@ -5317,28 +5447,57 @@
       lexEl.addEventListener("input", onDomInput);
       lexEl.addEventListener("cut", onDomCut);
       lexEl.addEventListener("keyup", onDomKeyUp);
-      draftTrackerCleanups.push(() => {
+      const cleanDom = () => {
         lexEl.removeEventListener("input", onDomInput);
         lexEl.removeEventListener("cut", onDomCut);
         lexEl.removeEventListener("keyup", onDomKeyUp);
-        delete lexEl._cdDraftTrackBound;
-      });
+        if (lexEl._cdDraftTrackGen === _bus.gen) {
+          delete lexEl._cdDraftTrackGen;
+          delete lexEl._cdDraftTrackBound;
+          delete lexEl._cdDraftCleanup;
+        }
+      };
+      lexEl._cdDraftCleanup = cleanDom;
+      draftTrackerCleanups.push(cleanDom);
     }
     const ed = lexEl.__lexicalEditor;
-    if (ed && typeof ed.registerUpdateListener === "function" && !lexEl._cdLexDraftBound) {
+    if (ed && typeof ed.registerUpdateListener === "function" && lexEl._cdLexDraftGen !== _bus.gen) {
+      if (typeof lexEl._cdLexDraftCleanup === "function") {
+        try {
+          lexEl._cdLexDraftCleanup();
+        } catch {}
+      }
+      lexEl._cdLexDraftGen = _bus.gen;
       lexEl._cdLexDraftBound = true;
-      const unsub = ed.registerUpdateListener((arg) => {
+      let unsub = null;
+      const onLexUpdate = (arg) => {
+        if (_bus.gen !== window.__cdPatchGen) {
+          if (typeof unsub === "function") {
+            try {
+              unsub();
+            } catch {}
+          }
+          return;
+        }
         if (internalCardFilling || isSelOnlyUpdate(arg)) return;
         scheduleUserComposerMutation(lexEl);
-      });
-      if (typeof unsub === "function") {
-        draftTrackerCleanups.push(() => {
+      };
+      onLexUpdate._cdLexDraftGen = _bus.gen;
+      unsub = ed.registerUpdateListener(onLexUpdate);
+      const cleanLex = () => {
+        if (typeof unsub === "function") {
           try {
             unsub();
           } catch {}
+        }
+        if (lexEl._cdLexDraftGen === _bus.gen) {
+          delete lexEl._cdLexDraftGen;
           delete lexEl._cdLexDraftBound;
-        });
-      }
+          delete lexEl._cdLexDraftCleanup;
+        }
+      };
+      lexEl._cdLexDraftCleanup = cleanLex;
+      draftTrackerCleanups.push(cleanLex);
     }
   };
 
@@ -5819,8 +5978,26 @@
     hostEl.style.removeProperty("--cd-embed-h");
   };
 
+  const bindFrameLoadAlign = (frame, handler) => {
+    if (!frame || typeof handler !== "function") return;
+    if (frame._cdAlignLoadGen === _bus.gen) return;
+    if (typeof frame._cdAlignLoadFn === "function") {
+      try {
+        frame.removeEventListener("load", frame._cdAlignLoadFn);
+      } catch {}
+    }
+    const wrapped = () => {
+      if (_bus.gen !== window.__cdPatchGen) return;
+      handler();
+    };
+    frame._cdAlignLoadGen = _bus.gen;
+    frame._cdAlignLoadFn = wrapped;
+    frame._cdAlignBound = true;
+    frame.addEventListener("load", wrapped);
+  };
+
   const syncEmbedLifecycleForView = (view, singleEmbed) => {
-    if (!view) return;
+    if (_bus.gen !== window.__cdPatchGen || !view) return;
     if (!singleEmbed) {
       syncInvalidEmbeds(view);
       const scopeCidNow = getCascadeScopeId(view);
@@ -5881,15 +6058,12 @@
       );
       if (origFrame) {
         registerEmbedFrame(origFrame, embed);
-        if (!origFrame._cdAlignBound) {
-          origFrame._cdAlignBound = true;
-          origFrame.addEventListener("load", () => {
-            registerEmbedFrame(origFrame, embed);
-            const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
-            if (v) syncEmbedLifecycleForView(v, embed);
-            else normalizeGraphiteCardEmbed(embed);
-          });
-        }
+        bindFrameLoadAlign(origFrame, () => {
+          registerEmbedFrame(origFrame, embed);
+          const v = embed.closest && embed.closest('[data-testid="conversation-view"]');
+          if (v) syncEmbedLifecycleForView(v, embed);
+          else normalizeGraphiteCardEmbed(embed);
+        });
         if (origFrame.getAttribute("src") && embed.getAttribute("data-cd-embed-ready") !== "1") {
           embed.setAttribute("data-cd-embed-ready", "1");
         }
@@ -5955,19 +6129,16 @@
       if (frame) {
         registerEmbedFrame(frame, embed);
         patchCardFrameSrcdoc(frame, raw, embed, afterAnswer, docked && docked.tailEmbed);
-        if (!frame._cdAlignBound) {
-          frame._cdAlignBound = true;
-          frame.addEventListener("load", () => {
-            const curEmbed = frame._cdOrigEmbed || embed;
-            const curTail = (frame.closest && frame.closest(".cd-turn-tail-embed")) || null;
-            registerEmbedFrame(frame, curEmbed);
-            pingFrameForSize(frame, curTail || curEmbed);
-            const v =
-              (curEmbed && curEmbed.closest && curEmbed.closest('[data-testid="conversation-view"]')) ||
-              (curTail && curTail.closest && curTail.closest('[data-testid="conversation-view"]'));
-            if (v) syncEmbedLifecycleForView(v, curEmbed && curEmbed.isConnected ? curEmbed : null);
-          });
-        }
+        bindFrameLoadAlign(frame, () => {
+          const curEmbed = frame._cdOrigEmbed || embed;
+          const curTail = (frame.closest && frame.closest(".cd-turn-tail-embed")) || null;
+          registerEmbedFrame(frame, curEmbed);
+          pingFrameForSize(frame, curTail || curEmbed);
+          const v =
+            (curEmbed && curEmbed.closest && curEmbed.closest('[data-testid="conversation-view"]')) ||
+            (curTail && curTail.closest && curTail.closest('[data-testid="conversation-view"]'));
+          if (v) syncEmbedLifecycleForView(v, curEmbed && curEmbed.isConnected ? curEmbed : null);
+        });
         const activeHost = (docked && docked.tailEmbed) || embed;
         if (!frame.getAttribute("src") && activeHost.getAttribute("data-cd-embed-sized") !== "1") {
           armEmbedSizeWatch(frame, embed, docked && docked.tailEmbed);
@@ -6060,7 +6231,7 @@
   };
 
   const patchCardFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed, afterAnswer, tailHost) => {
-    if (!frame || frame.nodeType !== 1) return;
+    if (_bus.gen !== window.__cdPatchGen || !frame || frame.nodeType !== 1) return;
     if (frame.getAttribute("src")) {
       if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
         ownerEmbed.setAttribute("data-cd-embed-ready", "1");
@@ -6072,9 +6243,10 @@
       curFrameRaw = frame.srcdoc || frame.getAttribute("srcdoc") || "";
     } catch {}
     const activeHost = tailHost || ownerEmbed;
+    const curRevM = curFrameRaw ? /data-cd-align-rev="(\d+)"/.exec(curFrameRaw) : null;
     if (
-      curFrameRaw &&
-      curFrameRaw.indexOf('data-cd-align-rev="' + EMBED_ALIGN_REV + '"') !== -1 &&
+      curRevM &&
+      Number(curRevM[1]) >= Number(EMBED_ALIGN_REV) &&
       (!afterAnswer || curFrameRaw.indexOf('data-cd-after-answer","1"') !== -1)
     ) {
       if (activeHost && activeHost.getAttribute("data-cd-embed-sized") !== "1") {
@@ -6121,7 +6293,7 @@
   };
 
   const normalizeGraphiteCardEmbed = (embed) => {
-    if (!embed || !embed.querySelector) return;
+    if (_bus.gen !== window.__cdPatchGen || !embed || !embed.querySelector) return;
     const view = embed.closest && embed.closest('[data-testid="conversation-view"]');
     if (view) {
       syncEmbedLifecycleForView(view, embed);
@@ -6130,10 +6302,7 @@
     const origFrame = embed.querySelector('iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe');
     if (origFrame) {
       registerEmbedFrame(origFrame, embed);
-      if (!origFrame._cdAlignBound) {
-        origFrame._cdAlignBound = true;
-        origFrame.addEventListener("load", () => normalizeGraphiteCardEmbed(embed));
-      }
+      bindFrameLoadAlign(origFrame, () => normalizeGraphiteCardEmbed(embed));
       if (origFrame.getAttribute("src") && embed.getAttribute("data-cd-embed-ready") !== "1") {
         embed.setAttribute("data-cd-embed-ready", "1");
       }
@@ -6176,6 +6345,64 @@
       seenEmbeds.add(embed);
     });
   };
+  let lastKnownComposerH = 88;
+  const applyComposerReserve = (view, st, h) => {
+    if (!view || !(h > 0)) return;
+    lastKnownComposerH = h;
+    const scrim =
+      (st && st.scrim && st.scrim.isConnected && st.scrim) ||
+      view.querySelector(":scope > .self-stretch > .absolute.bottom-0.pointer-events-none");
+    if (scrim) {
+      const sh = h + 42 + "px";
+      if (scrim.style.height !== sh) scrim.style.height = sh;
+      if (st) st.scrim = scrim;
+    }
+    const vp = (st && st.vp && st.vp.isConnected && st.vp) || view.querySelector('[data-testid="autoscroll-viewport"]');
+    const mx = vp ? vp.querySelector(":scope > .mx-auto") : null;
+    const content = (st && st.content && st.content.isConnected && st.content) || getScrollContentEl(vp);
+    const floorHost = mx || content;
+    if (floorHost) {
+      const fh = h + 64 + "px";
+      if (content && floorHost !== content) {
+        const oldIn = content.querySelector(":scope > .cd-composer-floor");
+        if (oldIn) oldIn.remove();
+      }
+      let floor =
+        (st && st.floor && st.floor.isConnected && st.floor.parentElement === floorHost && st.floor) ||
+        floorHost.querySelector(":scope > .cd-composer-floor");
+      if (!floor) {
+        floor = document.createElement("div");
+        floor.className = "cd-composer-floor";
+        floor.setAttribute("data-ag-plugin-ui", "1");
+        floor.setAttribute("data-ag-no-i18n", "1");
+        floor.setAttribute("aria-hidden", "true");
+        floor.style.height = fh;
+        floorHost.appendChild(floor);
+      } else {
+        if (floor.nextElementSibling) floorHost.appendChild(floor);
+        if (floor.style.height !== fh) floor.style.height = fh;
+      }
+      if (content && content.getAttribute("data-cd-floor") !== "1") content.setAttribute("data-cd-floor", "1");
+      if (st) st.floor = floor;
+    }
+    const ovHost =
+      (st && st.ovHost && st.ovHost.isConnected && st.ovHost) ||
+      view.querySelector("[data-autoscroll-overlay-host]");
+    if (ovHost) {
+      const mb = h + "px";
+      const kids = ovHost.children;
+      for (let i = 0; i < kids.length; i++) {
+        const ch = kids[i];
+        if (ch.tagName === "BUTTON" && ch.style.getPropertyValue("margin-bottom") !== mb) {
+          ch.style.setProperty("margin-bottom", mb, "important");
+        }
+      }
+    }
+    if (st) {
+      st.h = h;
+      if (ovHost) st.ovHost = ovHost;
+    }
+  };
   const regionObserver = new ResizeObserver((entries) => {
     for (const entry of entries) {
       const region = entry.target;
@@ -6186,44 +6413,66 @@
       const st = viewState.get(view);
       if (!st || st.h === h) continue;
       const prevH = st.h;
-      const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
-      const navLocked = !!(view._cdNavDetached || performance.now() < (view._cdNavGuardUntil || 0));
-      const atBottom = !navLocked && vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight < 18;
-      view.style.setProperty("--cd-composer-h", h + "px");
-      st.h = h;
-      if (vp && atBottom && prevH > 0 && h > prevH) {
-        requestAnimationFrame(() => {
-          if (!vp.isConnected || view._cdNavDetached || performance.now() < (view._cdNavGuardUntil || 0)) return;
-          const dist = vp.scrollHeight - vp.scrollTop - vp.clientHeight;
-          if (dist > 2 && dist <= h - prevH + 48) {
-            vp.scrollTo({ top: vp.scrollHeight, behavior: "instant" });
-          }
-        });
+      const vp = (st.vp && st.vp.isConnected && st.vp) || view.querySelector('[data-testid="autoscroll-viewport"]');
+      const now = performance.now();
+      const navLocked = !!(view._cdNavDetached || now < (view._cdNavGuardUntil || 0));
+      const wasAtBottom =
+        !navLocked && vp && prevH > 0 && h > prevH && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 24;
+      applyComposerReserve(view, st, h);
+      if (wasAtBottom && !isVpScrollCooling(vp, now)) {
+        const nextMax = Math.max(0, vp.scrollHeight - vp.clientHeight);
+        if (nextMax > vp.scrollTop + 1.5) {
+          vp._cdLastOwnWriteAt = now;
+          vp.scrollTop = nextMax;
+          vp._cdLastScrollTop = vp.scrollTop;
+        }
       }
     }
   });
-  const viewportObserver = new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      const vp = entry.target;
-      const box = entry.borderBoxSize && entry.borderBoxSize[0];
-      const w = Math.round(box ? box.inlineSize : vp.offsetWidth);
-      const view = vp.closest && vp.closest('[data-testid="conversation-view"]');
-      if (view) {
-        const cs = getComputedStyle(view);
-        const navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
-        const ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
-        const odd = ((w - navRes - ovRes) & 1) === 1;
-        if (odd !== (view.getAttribute("data-cd-odd-w") === "1")) {
-          if (odd) view.setAttribute("data-cd-odd-w", "1");
-          else view.removeAttribute("data-cd-odd-w");
-        }
+  const scheduleVpResizePolish = (vp, w) => {
+    if (!vp) return;
+    if (vp._cdResizePolishTimer) window.clearTimeout(vp._cdResizePolishTimer);
+    vp._cdResizePolishTimer = window.setTimeout(() => {
+      vp._cdResizePolishTimer = 0;
+      if (!vp.isConnected || document.hidden) return;
+      if (document.querySelector('[data-testid="pointer-drag-shield"]')) {
+        scheduleVpResizePolish(vp, w);
+        return;
       }
-      vp._cdLastDomShiftAt = performance.now();
       if (w > 0 && Math.abs((vp._cdUmW || 0) - w) >= 24) {
         vp._cdUmW = w;
         upgradeLargeUserMessages(vp);
       }
-      evalEmbeds(vp);
+      if (vp.querySelector('[data-testid="agent-embed"]')) evalEmbeds(vp);
+    }, 160);
+  };
+  const viewportObserver = new ResizeObserver((entries) => {
+    const now = performance.now();
+    const dragging = !!document.querySelector('[data-testid="pointer-drag-shield"]');
+    for (const entry of entries) {
+      const vp = entry.target;
+      const box = entry.borderBoxSize && entry.borderBoxSize[0];
+      const w = Math.round(box ? box.inlineSize : vp.offsetWidth);
+      const prevW = vp._cdLastObsW || 0;
+      vp._cdLastObsW = w;
+      if (prevW > 0 && Math.abs(prevW - w) >= 2) {
+        vp._cdWidthResizingUntil = now + 240;
+      }
+      vp._cdLastDomShiftAt = now;
+      if (!dragging) {
+        const view = vp.closest && vp.closest('[data-testid="conversation-view"]');
+        if (view) {
+          const cs = getComputedStyle(view);
+          const navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
+          const ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
+          const odd = ((w - navRes - ovRes) & 1) === 1;
+          if (odd !== (view.getAttribute("data-cd-odd-w") === "1")) {
+            if (odd) view.setAttribute("data-cd-odd-w", "1");
+            else view.removeAttribute("data-cd-odd-w");
+          }
+        }
+      }
+      scheduleVpResizePolish(vp, w);
     }
   });
   const contentState = new WeakMap();
@@ -6381,17 +6630,20 @@
   };
   const applyImgDimFromCache = (img) => {
     if (!img || img.tagName !== "IMG") return;
+    if (img.closest && img.closest('.surface-composer, [data-testid="input-attachment"]')) return;
     if (img.decoding !== "async") img.decoding = "async";
+    const src = img.getAttribute("src") || "";
+    if (!src || src.startsWith("data:") || src.startsWith("blob:")) {
+      if (img.complete) releaseImgHold(img);
+      return;
+    }
     if (img.complete && img.naturalWidth > 32 && img.naturalHeight > 32) {
       releaseImgHold(img);
-      const doneSrc = img.getAttribute("src") || "";
-      if (!doneSrc || img._cdDimRecorded !== doneSrc || !imgDimCacheBySrc.has(doneSrc)) {
+      if (img._cdDimRecorded !== src || !imgDimCacheBySrc.has(src)) {
         recordImgDim(img);
       }
       return;
     }
-    const src = img.getAttribute("src") || "";
-    if (!src) return;
     const cached = imgDimCacheBySrc.get(src);
     if (!cached) return;
     const inMediaStrip = !!(img.closest && img.closest('[data-testid="media-card-frame"], [data-testid="image-strip"], [data-testid="media-link-preview-strip"]'));
@@ -6563,6 +6815,10 @@
       if (vp._cdCollapseFlushRaf) {
         cancelAnimationFrame(vp._cdCollapseFlushRaf);
         vp._cdCollapseFlushRaf = 0;
+      }
+      if (vp._cdResizePolishTimer) {
+        window.clearTimeout(vp._cdResizePolishTimer);
+        vp._cdResizePolishTimer = 0;
       }
       if (vp._cdCollapsePaintRaf) {
         cancelAnimationFrame(vp._cdCollapsePaintRaf);
@@ -6821,7 +7077,20 @@
       const now = performance.now();
       const navLocked = !!(view._cdNavDetached || now < (view._cdNavGuardUntil || 0));
       const recentUser = now - (vp._cdLastUserInputAt || 0) < 350;
+      const widthResizing = now < (vp._cdWidthResizingUntil || 0);
       const dh = newH - prevH;
+      if (widthResizing) {
+        if (!navLocked && !recentUser && meta.atBottom) {
+          vp._cdLastDomShiftAt = now;
+          const nextMax = Math.max(0, vp.scrollHeight - vp.clientHeight);
+          if (Math.abs(vp.scrollTop - nextMax) > 1.5) {
+            vp._cdLastOwnWriteAt = now;
+            vp.scrollTop = nextMax;
+            vp._cdLastScrollTop = vp.scrollTop;
+          }
+        }
+        continue;
+      }
       const cooling = recordVpResizeOsc(vp, view, dh, now);
       if (cooling) {
         if (navLocked || recentUser) {
@@ -7265,12 +7534,25 @@
   onClean(() => closeEnvMenu(true));
 
   const syncComposerEnvBar = (card) => {
-    const meta = readComposerWorkspaceMeta(card);
     let bar = card.querySelector(':scope > [data-cd-comp-env="1"]');
+    if (bar) {
+      if (document.body.getAttribute("data-cd-page") === "home") {
+        bar.remove();
+        return;
+      }
+      const pane0 = card.closest('[data-testid="overview-panel-host"]') || card.closest("[data-pane-id]") || document;
+      const bar0 = pane0.querySelector('[data-testid="pane-title-bar"]') || document.querySelector("[data-main-content-header]");
+      const seg0 = bar0 && bar0.querySelector('[data-testid="breadcrumb-segment"]');
+      const ws0 = seg0 ? String(seg0.textContent || "").trim() : "";
+      const loc0 = _bus.getLocale ? _bus.getLocale() : "en";
+      if (ws0 && bar._cdFastKey === ws0 + "|" + loc0) return;
+    }
+    const meta = readComposerWorkspaceMeta(card);
     if (!meta) {
       if (bar) bar.remove();
       return;
     }
+    const loc1 = _bus.getLocale ? _bus.getLocale() : "en";
     const key = `${meta.wsName}|${meta.hostLabel}`;
     if (!bar) {
       bar = document.createElement("div");
@@ -7295,6 +7577,7 @@
       bar.appendChild(hostItem);
       card.appendChild(bar);
     }
+    bar._cdFastKey = meta.wsName + "|" + loc1;
     if (bar._cdEnvKey !== key) {
       bar._cdEnvKey = key;
       const wsSpan = bar.querySelector(".cd-comp-env-ws .cd-comp-env-txt");
@@ -7360,17 +7643,27 @@
     const flushes = [];
     const state = { lexEl, upd, isMap, origAdd, origSet, origGet, origDelete, origToWrap, wrapToOrig, flushes, onFocusOut: null };
 
+    const isStaleDraftTrackerFn = (fn) => {
+      if (typeof fn !== "function" || fn._cdLexDraftGen === _bus.gen) return false;
+      try {
+        return Function.prototype.toString.call(fn).includes("scheduleUserComposerMutation");
+      } catch {
+        return false;
+      }
+    };
+
     const wrapFn = (fn) => {
       if (typeof fn !== "function") return fn;
       if (wrapToOrig.has(fn)) return fn;
-      if (origToWrap.has(fn)) return origToWrap.get(fn);
+      const baseFn = typeof fn._cdOrigFn === "function" ? fn._cdOrigFn : fn;
+      if (origToWrap.has(baseFn)) return origToWrap.get(baseFn);
       let src = "";
       try {
-        src = Function.prototype.toString.call(fn);
+        src = Function.prototype.toString.call(baseFn);
       } catch {
-        return fn;
+        return baseFn;
       }
-      let wrapped = fn;
+      let wrapped = baseFn;
       if (src.includes("input-draft-sync")) {
         let timer = 0;
         let pendingArg = null;
@@ -7383,7 +7676,7 @@
           pendingArg = null;
           if (a) {
             try {
-              fn(a);
+              baseFn(a);
             } catch {}
           }
         };
@@ -7398,14 +7691,14 @@
           const len = (state.lexEl.textContent || "").length;
           const shrank = len < prevLen;
           prevLen = len;
-          if (shrank || len < 2400) return fn(arg);
+          if (shrank || len < 2400) return baseFn(arg);
           pendingArg = arg;
           timer = window.setTimeout(flush, 700);
         };
       } else if (src.includes("history-merge")) {
         wrapped = (arg) => {
           if (isSelOnlyUpdate(arg) && (state.lexEl.textContent || "").length >= 400) return;
-          return fn(arg);
+          return baseFn(arg);
         };
       } else if (src.includes("wBd(") || SIMPLE_REC_RE.test(src)) {
         let timer = 0;
@@ -7419,7 +7712,7 @@
           pendingArg = null;
           if (a) {
             try {
-              fn(a);
+              baseFn(a);
             } catch {}
           }
         };
@@ -7436,14 +7729,16 @@
           const shrank = len < prevLen;
           prevLen = len;
           const isAudioSync = !!(arg && arg.tags && typeof arg.tags.has === "function" && arg.tags.has("audio-streaming-sync"));
-          if (shrank || len < 600 || isAudioSync || el.querySelector('[data-lexical-decorator="true"]')) return fn(arg);
+          if (shrank || len < 600 || isAudioSync || el.querySelector('[data-lexical-decorator="true"]')) return baseFn(arg);
           pendingArg = arg;
           timer = window.setTimeout(flushRec, 600);
         };
       }
-      if (wrapped !== fn) {
-        origToWrap.set(fn, wrapped);
-        wrapToOrig.set(wrapped, fn);
+      if (wrapped !== baseFn) {
+        wrapped._cdOrigFn = baseFn;
+        wrapped._cdWrapGen = _bus.gen;
+        origToWrap.set(baseFn, wrapped);
+        wrapToOrig.set(wrapped, baseFn);
       }
       return wrapped;
     };
@@ -7452,6 +7747,7 @@
       const entries = Array.from(upd.entries());
       upd.clear();
       for (let i = 0; i < entries.length; i++) {
+        if (isStaleDraftTrackerFn(entries[i][0])) continue;
         origSet.call(upd, wrapFn(entries[i][0]), entries[i][1]);
       }
       upd.set = function (fn, val) {
@@ -7479,6 +7775,7 @@
       const current = Array.from(upd);
       upd.clear();
       for (let i = 0; i < current.length; i++) {
+        if (isStaleDraftTrackerFn(current[i])) continue;
         origAdd.call(upd, wrapFn(current[i]));
       }
       upd.add = function (fn) {
@@ -7503,8 +7800,12 @@
       for (let i = 0; i < flushes.length; i++) flushes[i]();
     };
     state.flushAll = flushAll;
-    state.onFocusOut = () => flushAll();
+    state.onFocusOut = () => {
+      if (_bus.gen !== window.__cdPatchGen) return;
+      flushAll();
+    };
     state.onInputSync = () => {
+      if (_bus.gen !== window.__cdPatchGen) return;
       const card = state.lexEl && state.lexEl.closest && state.lexEl.closest(".surface-composer-card");
       if (
         card &&
@@ -7513,6 +7814,7 @@
           !card.querySelector('[data-testid="send-button"]'))
       ) {
         requestAnimationFrame(() => {
+          if (_bus.gen !== window.__cdPatchGen) return;
           if (card.isConnected) syncPasteDocStrip(card, state.lexEl);
         });
       }
@@ -7848,6 +8150,52 @@
   const TXT_SVG_CLOSE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   const TXT_SVG_SEND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5v-9"/><path d="M4.25 7.25 8 3.5l3.75 3.75"/></svg>';
   const TXT_SVG_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
+  const CHAR_CODE_FN_RE = /^\(?([A-Za-z0-9_$]+)\)?\s*=>\s*\1\.charCodeAt\(0\)$/;
+  const charCodeFnCache = new WeakMap();
+  const isCharCodeAt0Fn = (fn) => {
+    const hit = charCodeFnCache.get(fn);
+    if (hit !== undefined) return hit;
+    let ok = false;
+    try {
+      ok = CHAR_CODE_FN_RE.test(Function.prototype.toString.call(fn).trim());
+    } catch {}
+    charCodeFnCache.set(fn, ok);
+    return ok;
+  };
+  const origUint8From =
+    typeof Uint8Array !== "undefined" && typeof Uint8Array.from === "function"
+      ? typeof Uint8Array.from._cdOrigFrom === "function"
+        ? Uint8Array.from._cdOrigFrom
+        : Uint8Array.from
+      : null;
+  let patchedUint8From = null;
+  if (origUint8From) {
+    patchedUint8From = function (source, mapFn, thisArg) {
+      if (
+        this === Uint8Array &&
+        typeof source === "string" &&
+        source.length >= 4096 &&
+        typeof mapFn === "function" &&
+        thisArg === undefined &&
+        isCharCodeAt0Fn(mapFn)
+      ) {
+        const n = source.length;
+        const out = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          const c = source.charCodeAt(i);
+          if ((c & 0xf800) === 0xd800) return origUint8From.call(this, source, mapFn, thisArg);
+          out[i] = c;
+        }
+        return out;
+      }
+      return origUint8From.apply(this, arguments);
+    };
+    patchedUint8From._cdOrigFrom = origUint8From;
+    try {
+      Uint8Array.from = patchedUint8From;
+    } catch {}
+  }
 
   const pastedDocsByScope = new Map();
   const fallbackCardIds = new WeakMap();
@@ -8321,6 +8669,7 @@
     const card = lexEl.closest(".surface-composer-card");
     const dt = ev.clipboardData;
     if (!card || !dt) return;
+    if (dt.types && Array.prototype.indexOf.call(dt.types, "text/plain") === -1) return;
     const raw = dt.getData("text/plain") || "";
     const charLen = raw.length;
     const lines = charLen >= TXT_CHAR_THRESHOLD ? countLinesFast(raw) : charLen > 120 ? countLinesFast(raw) : 1;
@@ -9442,25 +9791,150 @@
         else if (s0 === "pending") pendingCount++;
         else if (s0 === "done" || s0 === "skipped") doneCount++;
       }
-      if (!plan._cdSpSeen) {
+      const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
+      const curCid = pView ? (pView.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
+      const isFreshPlan = !plan._cdSpSeen;
+      const cidChanged = !isFreshPlan && plan._cdSpCid !== curCid;
+      const isInactiveTurn = !!(plan.closest && plan.closest('[data-turn-content]:not([data-turn-content="latest"])'));
+      const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const liveReady = !!(pView && !isInactiveTurn && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(pView));
+      if (isFreshPlan || cidChanged) {
         plan._cdSpSeen = 1;
-        const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
-        if (
-          pView &&
-          !pView.hasAttribute("data-cd-switching") &&
-          !pView.hasAttribute("data-cd-hydrating") &&
-          (activeCount > 0 || pendingCount > 0) &&
-          plan.closest('[data-turn-content="latest"]')
-        ) {
-          const spH = plan.scrollHeight;
-          plan.style.setProperty("--cd-sp-h", Math.max(1, spH) + "px");
+        plan._cdSpCid = curCid;
+        if (cidChanged) {
+          if (plan._cdSpHeightAnim) {
+            try { plan._cdSpHeightAnim.cancel(); } catch {}
+            plan._cdSpHeightAnim = null;
+          }
+          if (plan._cdSpEnterTimer) {
+            window.clearTimeout(plan._cdSpEnterTimer);
+            plan._cdSpEnterTimer = 0;
+          }
+          plan.removeAttribute("data-cd-sp-enter");
+          plan.style.removeProperty("--cd-sp-count");
+          plan.style.removeProperty("--cd-sp-box-dur");
+        }
+        const fullH = Math.round(plan.offsetHeight);
+        plan._cdSpLastH = fullH;
+        if (isFreshPlan && liveReady && (activeCount > 0 || pendingCount > 0)) {
+          const cappedN = Math.min(total, 8);
+          const stepMs = cappedN <= 5 ? 520 : Math.max(300, Math.round(2600 / cappedN));
+          const rowGrowMs = Math.min(260, stepMs - 140);
+          const unfoldDur = Math.max(340, (cappedN - 1) * stepMs + 320);
+          const boxDur = Math.max(unfoldDur + 360, Math.round(unfoldDur / 0.8));
+          plan.style.setProperty("--cd-sp-count", String(cappedN));
+          plan.style.setProperty("--cd-sp-box-dur", boxDur + "ms");
+          const planRect = plan.getBoundingClientRect();
+          const rowBottoms = [];
+          for (let i = 0; i < total; i++) {
+            items[i].style.setProperty("--cd-sp-delay", Math.min(i, 7) * stepMs + "ms");
+            if (i < cappedN && planRect.height > 0) {
+              const ir = items[i].getBoundingClientRect();
+              rowBottoms.push(Math.max(36, Math.min(fullH, Math.round(ir.bottom - planRect.top + 10))));
+            }
+          }
           plan.setAttribute("data-cd-sp-enter", "1");
+          if (!reducedMotion && fullH > 54 && typeof plan.animate === "function") {
+            const kfs = [
+              {
+                offset: 0,
+                height: "0px",
+                paddingTop: "0px",
+                paddingBottom: "0px",
+                marginTop: "0px",
+                marginBottom: "0px",
+                overflow: "clip",
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+              }
+            ];
+            for (let i = 0; i < cappedN; i++) {
+              const isLast = i === cappedN - 1;
+              const startAt = i * stepMs;
+              const reachAt = isLast ? unfoldDur : Math.min(unfoldDur - 16, startAt + rowGrowMs);
+              const hPx = isLast ? fullH : rowBottoms[i] || Math.round(((i + 1) / cappedN) * fullH);
+              const padBot = isLast ? "12px" : "8px";
+              if (i > 0) {
+                const prevH = rowBottoms[i - 1] || Math.round((i / cappedN) * fullH);
+                const holdOff = Math.min(0.985, Math.max(kfs[kfs.length - 1].offset + 0.004, startAt / unfoldDur));
+                kfs.push({
+                  offset: holdOff,
+                  height: prevH + "px",
+                  paddingTop: "12px",
+                  paddingBottom: "8px",
+                  marginTop: "12px",
+                  marginBottom: "8px",
+                  overflow: "clip",
+                  easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+                });
+              }
+              const reachOff = isLast ? 1 : Math.min(0.99, Math.max(kfs[kfs.length - 1].offset + 0.01, reachAt / unfoldDur));
+              kfs.push({
+                offset: reachOff,
+                height: hPx + "px",
+                paddingTop: "12px",
+                paddingBottom: padBot,
+                marginTop: "12px",
+                marginBottom: "8px",
+                overflow: "clip",
+                easing: "linear"
+              });
+            }
+            try {
+              if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
+              plan._cdSpHeightAnim = plan.animate(kfs, { duration: unfoldDur });
+            } catch {}
+          }
+          if (plan._cdSpEnterTimer) window.clearTimeout(plan._cdSpEnterTimer);
           plan._cdSpEnterTimer = window.setTimeout(() => {
             plan._cdSpEnterTimer = 0;
             if (!plan.isConnected) return;
             plan.removeAttribute("data-cd-sp-enter");
-            plan.style.removeProperty("--cd-sp-h");
-          }, 60 + total * 32 + 320);
+            plan.style.removeProperty("--cd-sp-count");
+            plan.style.removeProperty("--cd-sp-box-dur");
+            const curItems = plan.querySelectorAll('[data-testid="step-plan-item"]');
+            for (let i = 0; i < curItems.length; i++) curItems[i].style.removeProperty("--cd-sp-delay");
+          }, boxDur + 80);
+        }
+        for (let i = 0; i < total; i++) {
+          items[i]._cdSpItemSeen = 1;
+          if (cidChanged) {
+            items[i]._cdPrevStatus = items[i].getAttribute("data-status") || "";
+            if (items[i].hasAttribute("data-cd-check-draw")) items[i].removeAttribute("data-cd-check-draw");
+            if (items[i].hasAttribute("data-cd-sp-item-in")) items[i].removeAttribute("data-cd-sp-item-in");
+          }
+        }
+      } else {
+        const allowAppendAnim = !!(liveReady && !plan.hasAttribute("data-cd-sp-enter"));
+        let addedAny = false;
+        for (let i = 0; i < total; i++) {
+          const it = items[i];
+          if (!it._cdSpItemSeen) {
+            it._cdSpItemSeen = 1;
+            addedAny = true;
+            if (allowAppendAnim) {
+              it.setAttribute("data-cd-sp-item-in", "1");
+              if (it._cdSpItemTimer) window.clearTimeout(it._cdSpItemTimer);
+              it._cdSpItemTimer = window.setTimeout(() => {
+                it._cdSpItemTimer = 0;
+                if (it.isConnected) it.removeAttribute("data-cd-sp-item-in");
+              }, 280);
+            }
+          }
+        }
+        const curH = Math.round(plan.offsetHeight);
+        const prevH = plan._cdSpLastH || 0;
+        plan._cdSpLastH = curH;
+        if (addedAny && allowAppendAnim && !reducedMotion && prevH > 0 && curH > prevH && typeof plan.animate === "function") {
+          try {
+            if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
+            plan._cdSpHeightAnim = plan.animate(
+              [
+                { height: prevH + "px", overflow: "clip" },
+                { height: curH + "px", overflow: "clip" }
+              ],
+              { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
+            );
+          } catch {}
         }
       }
       const runningVal = activeCount > 0 ? "1" : "0";
@@ -9476,9 +9950,8 @@
         const it = items[i];
         const st = it.getAttribute("data-status") || "";
         const prevSt = it._cdPrevStatus;
-        if (prevSt !== undefined && prevSt !== "done" && st === "done") {
-          const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
-          if (!pView || (!pView.hasAttribute("data-cd-switching") && !pView.hasAttribute("data-cd-hydrating"))) {
+        if (!cidChanged && prevSt !== undefined && prevSt !== "done" && st === "done") {
+          if (liveReady) {
             it.setAttribute("data-cd-check-draw", "1");
           }
         } else if (st !== "done" && it.hasAttribute("data-cd-check-draw")) {
@@ -10331,8 +10804,23 @@
       if (box && box.getAttribute("data-cd-ask-receipt") !== "1") {
         box.setAttribute("data-cd-ask-receipt", "1");
         const firstCh = box.firstElementChild;
-        if (firstCh && firstCh !== listBox && firstCh.getAttribute("data-cd-ask-receipt-head") !== "1") {
+        if (firstCh && firstCh !== listBox && box !== listBox && firstCh.getAttribute("data-cd-ask-receipt-head") !== "1") {
           firstCh.setAttribute("data-cd-ask-receipt-head", "1");
+        }
+        if (box === listBox) {
+          box.setAttribute("data-cd-ask-receipt-inline", "1");
+          let cur = box.parentElement;
+          for (let step = 0; cur && step < 6 && cur !== document.body; step++) {
+            if (cur.classList && (cur.classList.contains("pl-2") || cur.classList.contains("pl-3"))) {
+              if (cur.getAttribute("data-cd-ask-receipt-wrap") !== "1") cur.setAttribute("data-cd-ask-receipt-wrap", "1");
+            }
+            const prevSib = cur.previousElementSibling;
+            if (prevSib && prevSib.getAttribute("role") === "button" && prevSib.hasAttribute("aria-expanded")) {
+              if (prevSib.getAttribute("data-cd-ask-toggle") !== "1") prevSib.setAttribute("data-cd-ask-toggle", "1");
+              break;
+            }
+            cur = cur.parentElement;
+          }
         }
         const rView = box.closest && box.closest('[data-testid="conversation-view"]');
         if (
@@ -10434,6 +10922,24 @@
       if (card) scheduleAskCardSync(card);
     }
   });
+  const isViewReadyForLiveAnims = (view) => {
+    if (!view || !view.isConnected) return false;
+    if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) return false;
+    const now = performance.now();
+    const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    if (!view._cdCidEnteredAt || view._cdAnimCid !== curCid) {
+      view._cdAnimCid = curCid;
+      view._cdCidEnteredAt = now;
+      if (view._cdUserSentAt && now - view._cdUserSentAt < 6000) return true;
+      return false;
+    }
+    if (view._cdUserSentAt && now - view._cdUserSentAt < 6000) return true;
+    if (now - view._cdCidEnteredAt < 900) return false;
+    if (view._cdSwitchSettledAt && now - view._cdSwitchSettledAt < 900) return false;
+    return true;
+  };
+  _bus.isViewReadyForLiveAnims = isViewReadyForLiveAnims;
+
   const getActiveSwitchView = () => {
     const views = document.querySelectorAll('[data-testid="conversation-view"]');
     if (views.length === 1) return views[0];
@@ -10496,7 +11002,7 @@
   let cachedTrajPool = null;
   const warmSubs = new Map();
   const visitedCids = new Set();
-  const MAX_WARM_SUBS = 36;
+  const MAX_WARM_SUBS = 64;
   const idleWarmTimers = [];
   let prewarmSbEl = null;
   let prewarmSbScrollTimer = 0;
@@ -10595,7 +11101,7 @@
     const rows = (sb || document).querySelectorAll('[data-testid="conversation-row-sidebar"][data-cascade-id]');
     const targets = [];
     const seen = new Set();
-    for (let i = 0; i < rows.length && targets.length < 30; i++) {
+    for (let i = 0; i < rows.length && targets.length < 42; i++) {
       const r = rows[i];
       if (r.getAttribute("data-selected") === "true") continue;
       const c = (r.getAttribute("data-cascade-id") || "").trim();
@@ -10643,11 +11149,19 @@
         : view.querySelector(":scope > .flex-shrink-0");
     if (!region) return;
     const st = viewState.get(view);
-    if (st && st.region === region && st.h > 0 && view.style.getPropertyValue("--cd-composer-h")) return;
+    if (st && st.region === region && st.h > 0) {
+      if (!st.floor || !st.floor.isConnected || !st.floor.style.height) {
+        applyComposerReserve(view, st, st.h);
+      }
+      return;
+    }
+    if (view.hasAttribute("data-cd-switching") && lastKnownComposerH > 0) {
+      applyComposerReserve(view, st && st.region === region ? st : null, lastKnownComposerH);
+      return;
+    }
     const h = Math.round(region.getBoundingClientRect().height);
     if (h > 0) {
-      view.style.setProperty("--cd-composer-h", h + "px");
-      if (st && st.region === region) st.h = h;
+      applyComposerReserve(view, st && st.region === region ? st : null, h);
     }
   };
 
@@ -10682,14 +11196,19 @@
       view._cdPostSwitchRaf = 0;
     }
     settlingViews.delete(view);
+    const finNow = performance.now();
+    const finCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    view._cdSwitchSettledAt = finNow;
+    view._cdAnimCid = finCid;
+    if (!view._cdCidEnteredAt) view._cdCidEnteredAt = finNow;
     if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
     if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
     if (view.isConnected) syncEmbedLifecycleForView(view);
   };
 
-  const COLD_SETTLE_STABLE_MS = 24;
-  const COLD_SETTLE_CAP_MS = 180;
-  const COLD_EMBED_CAP_MS = 480;
+  const COLD_SETTLE_STABLE_MS = 16;
+  const COLD_SETTLE_CAP_MS = 90;
+  const COLD_EMBED_CAP_MS = 220;
   const hasRealTurnSteps = (view) => {
     if (!view) return false;
     if (
@@ -10734,8 +11253,8 @@
         }
       }
     }
-    if (vp) {
-      const imgs = vp.querySelectorAll("img");
+    if (latestTurn) {
+      const imgs = latestTurn.querySelectorAll("img");
       for (let i = 0; i < imgs.length; i++) {
         const im = imgs[i];
         if (!im.complete && !im.hasAttribute("data-cd-img-hold") && !im.getAttribute("height") && !(im.offsetHeight > 0)) {
@@ -10778,10 +11297,32 @@
             else view.removeAttribute("data-cd-odd-w");
           }
         }
-        sanitizeEscapedCurrencyCodes(vp);
       }
-      syncViewAuxTags(view);
       syncStepPlans(view);
+      if (view._cdIdlePolishTimer) {
+        window.clearTimeout(view._cdIdlePolishTimer);
+        view._cdIdlePolishTimer = 0;
+      }
+      const runIdleSweep = () => {
+        view._cdIdlePolishTimer = 0;
+        if (!view.isConnected || document.hidden || view.hasAttribute("data-cd-switching")) return;
+        if (document.querySelector('[data-testid="pointer-drag-shield"]')) return;
+        const curVp = view.querySelector('[data-testid="autoscroll-viewport"]');
+        if (curVp) sanitizeEscapedCurrencyCodes(curVp);
+        upgradeLargeUserMessages(view);
+        syncViewAuxTags(view);
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        view._cdIdlePolishTimer = window.setTimeout(runIdleSweep, 140);
+        window.requestIdleCallback(() => {
+          if (view._cdIdlePolishTimer) {
+            window.clearTimeout(view._cdIdlePolishTimer);
+            runIdleSweep();
+          }
+        }, { timeout: 120 });
+      } else {
+        view._cdIdlePolishTimer = window.setTimeout(runIdleSweep, 48);
+      }
     });
   };
 
@@ -10819,14 +11360,18 @@
       syncEmbedLifecycleForView(view);
     }
     if (firstForCid) {
+      syncStepPlans(view);
       cancelSwitchBounceAnims(view);
-      upgradeLargeUserMessages(view);
     }
     return vp;
   };
 
   const isSwitchFastReady = (view, curCid, vp) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
+    if (visitedCids.has(curCid)) {
+      const latestTurn = view.querySelector('[data-turn-content="latest"]');
+      if (!latestTurn || !latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) return true;
+    }
     const pending = hasPendingColdAssets(view, vp);
     return !pending.pendingEmbed && !pending.pendingImg;
   };
@@ -10849,6 +11394,9 @@
     }
     const waitMs = view._cdSwitchPressAt ? now - view._cdSwitchPressAt : 0;
     view._cdSwitchSettled = true;
+    view._cdSwitchSettledAt = now;
+    view._cdAnimCid = curCid;
+    view._cdCidEnteredAt = now;
     view._cdSwitchPressAt = 0;
     view._cdColdGated = false;
     const isHome = !!view.querySelector('[data-testid="home-greeting"]');
@@ -10999,6 +11547,8 @@
       syncVpPinned(prevVp, true);
     }
     view._cdSwitchedAt = now;
+    view._cdAnimCid = normTarget || (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    view._cdCidEnteredAt = now;
     view._cdSwitchPressAt = pressAt;
     view._cdSwitchSettled = false;
     view._cdSwitchingUntil = now + 1800;
@@ -11610,25 +12160,52 @@
     if (!embed || !seenEmbeds.has(embed)) evalEmbeds((embed && embed.parentElement) || el.parentElement || el);
   };
 
+  let dragDeferScanTimer = 0;
+  let idleUmTimer = 0;
+  const scheduleIdleUmSweep = () => {
+    if (idleUmTimer || document.hidden) return;
+    idleUmTimer = window.setTimeout(() => {
+      idleUmTimer = 0;
+      if (document.hidden || document.querySelector('[data-testid="pointer-drag-shield"]')) return;
+      if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) return;
+      upgradeLargeUserMessages(document);
+    }, 90);
+  };
+
   const scan = (force) => {
     if (document.hidden && !force) return;
     if (scanRaf) {
       window.cancelAnimationFrame(scanRaf);
       scanRaf = 0;
     }
+    if (!force && document.querySelector('[data-testid="pointer-drag-shield"]')) {
+      if (!dragDeferScanTimer) {
+        dragDeferScanTimer = window.setTimeout(() => {
+          dragDeferScanTimer = 0;
+          if (!document.hidden) scan();
+        }, 80);
+      }
+      return;
+    }
     try {
       if (!compTaggedThisTurn) tagComposers();
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
-      let anySwitching = false;
-      for (let i = 0; i < views.length; i++) {
-        if (views[i].hasAttribute("data-cd-switching")) {
-          anySwitching = true;
-          break;
+      const scanNow = performance.now();
+      const pendingSwGlobal = _bus.pendingSwitchTarget;
+      let anySwitching = !!(pendingSwGlobal && scanNow - pendingSwGlobal.at < 800);
+      if (!anySwitching) {
+        for (let i = 0; i < views.length; i++) {
+          const v = views[i];
+          const vst = viewState.get(v);
+          if (v.hasAttribute("data-cd-switching") || (vst && vst.cid !== (v.getAttribute("data-cascade-id") || ""))) {
+            anySwitching = true;
+            break;
+          }
         }
       }
       if (!anySwitching) {
-        upgradeLargeUserMessages(document);
         syncStepPlans(document);
+        scheduleIdleUmSweep();
       }
       for (let vi = 0; vi < views.length; vi++) {
         const view = views[vi];
@@ -11661,19 +12238,23 @@
         let initScrollTop = 0;
         let initNearBottom = false;
         if (needFullMount && region && region.classList.contains("flex-shrink-0")) {
-          initH = Math.round(region.getBoundingClientRect().height);
-          if (vp) {
-            vpW = Math.round(vp.offsetWidth);
-            const cs = getComputedStyle(view);
-            navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
-            ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
-            initScrollTop = vp.scrollTop;
-            if (!isSwitchingView && !view.hasAttribute("data-cd-hydrating")) {
-              initNearBottom = vp.scrollHeight - initScrollTop - vp.clientHeight <= 36;
+          if (isSwitchingView && lastKnownComposerH > 0) {
+            initH = lastKnownComposerH;
+          } else {
+            initH = Math.round(region.getBoundingClientRect().height);
+            if (vp) {
+              vpW = Math.round(vp.offsetWidth);
+              const cs = getComputedStyle(view);
+              navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
+              ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
+              initScrollTop = vp.scrollTop;
+              if (!view.hasAttribute("data-cd-hydrating")) {
+                initNearBottom = vp.scrollHeight - initScrollTop - vp.clientHeight <= 36;
+              }
             }
-          }
-          if (content && !isSwitchingView) {
-            initContentH = content.offsetHeight;
+            if (content) {
+              initContentH = content.offsetHeight;
+            }
           }
         } else if (!needFullMount && st && st.cid !== cid) {
           if (content && !isSwitchingView) initContentH = content.offsetHeight;
@@ -11739,12 +12320,9 @@
           viewState.delete(view);
           continue;
         }
-        st = { region, vp, content, cid, h: initH > 0 ? initH : -1 };
+        st = { region, vp, content, cid, h: initH > 0 ? initH : -1, ovHost: null, floor: null };
         if (initH > 0) {
-          const hVal = initH + "px";
-          if (view.style.getPropertyValue("--cd-composer-h") !== hVal) {
-            view.style.setProperty("--cd-composer-h", hVal);
-          }
+          applyComposerReserve(view, st, initH);
         }
         if (vp && vpW > 0) {
           const odd = ((vpW - navRes - ovRes) & 1) === 1;
@@ -11887,6 +12465,12 @@
   queueMicrotask(() => scan(true));
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
+  _bus.syncOverlayButtons = (ovHost) => {
+    if (!ovHost || !ovHost.isConnected) return;
+    const view = ovHost.closest && ovHost.closest('[data-testid="conversation-view"]');
+    const st = view && viewState.get(view);
+    if (st && st.h > 0) applyComposerReserve(view, st, st.h);
+  };
   _bus.pinSettlingViews = pinSettlingViews;
   _bus.syncPendingTailRoomHold = syncPendingTailRoomHold;
   _bus.pinViewToBottomIfAtBottom = (view) => {
@@ -11936,45 +12520,58 @@
   _bus.slowTicks.push(pruneViews);
 
   onClean(() => {
-    document.removeEventListener("pointerdown", onNavPointerDownCapture, true);
-    document.removeEventListener("click", onNavClickCapture, true);
-    document.removeEventListener("keydown", onNavKeyDownCapture, true);
-    document.removeEventListener("paste", onComposerPasteCapture, true);
-    document.removeEventListener("keydown", onPasteDocKeyDownCapture, true);
-    document.removeEventListener("click", onPasteDocClickCapture, true);
-    document.removeEventListener("click", onTxtCardClick, false);
-    document.removeEventListener("click", onStepPlanItemClick, false);
-    document.removeEventListener("change", onAskCardEvent, true);
-    document.removeEventListener("input", onAskCardEvent, true);
-    document.removeEventListener("click", onAskCardEvent, true);
-    document.removeEventListener("pointerdown", onAskCardEvent, true);
-    document.removeEventListener("focusin", onAskCardEvent, true);
-    document.removeEventListener("focusout", onAskCardEvent, true);
-    document.removeEventListener("pointerdown", onModalPointerDownCapture, true);
-    document.removeEventListener("pointermove", onModalPointerMoveCapture, true);
-    document.removeEventListener("pointerup", onModalPointerUpCapture, true);
-    document.removeEventListener("dblclick", onModalDblClickCapture, true);
-    document.removeEventListener("wheel", onModalWheelCapture, true);
-    if (modalWheelTimer) window.clearTimeout(modalWheelTimer);
-    modalWheelTimer = 0;
-    modalPress = null;
-    window.removeEventListener("message", onEmbedFillMessage, true);
-    window.removeEventListener("focus", onWinFocusWakeEmbeds);
-    window.removeEventListener("pagehide", onPageHideFlush);
-    closePastePreview();
-    pastedDocsByScope.clear();
-    composerCardSlotsByCid.clear();
-    cardComposerDraftsByCid.clear();
-    while (draftTrackerCleanups.length) {
-      const cleanFn = draftTrackerCleanups.pop();
+    const safeRun = (fn) => {
       try {
-        cleanFn();
+        fn();
       } catch {}
+    };
+    while (draftTrackerCleanups.length) {
+      safeRun(draftTrackerCleanups.pop());
     }
     for (const [, st] of patchedEditors) {
-      restorePatchedUpd(st);
+      safeRun(() => restorePatchedUpd(st));
     }
     patchedEditors.clear();
+    safeRun(() => {
+      document.removeEventListener("pointerdown", onNavPointerDownCapture, true);
+      document.removeEventListener("click", onNavClickCapture, true);
+      document.removeEventListener("keydown", onNavKeyDownCapture, true);
+      document.removeEventListener("paste", onComposerPasteCapture, true);
+      document.removeEventListener("keydown", onPasteDocKeyDownCapture, true);
+      document.removeEventListener("click", onPasteDocClickCapture, true);
+      document.removeEventListener("click", onTxtCardClick, false);
+      document.removeEventListener("click", onStepPlanItemClick, false);
+      document.removeEventListener("change", onAskCardEvent, true);
+      document.removeEventListener("input", onAskCardEvent, true);
+      document.removeEventListener("click", onAskCardEvent, true);
+      document.removeEventListener("pointerdown", onAskCardEvent, true);
+      document.removeEventListener("focusin", onAskCardEvent, true);
+      document.removeEventListener("focusout", onAskCardEvent, true);
+      document.removeEventListener("pointerdown", onModalPointerDownCapture, true);
+      document.removeEventListener("pointermove", onModalPointerMoveCapture, true);
+      document.removeEventListener("pointerup", onModalPointerUpCapture, true);
+      document.removeEventListener("dblclick", onModalDblClickCapture, true);
+      document.removeEventListener("wheel", onModalWheelCapture, true);
+      if (modalWheelTimer) window.clearTimeout(modalWheelTimer);
+      modalWheelTimer = 0;
+      if (dragDeferScanTimer) window.clearTimeout(dragDeferScanTimer);
+      dragDeferScanTimer = 0;
+      if (idleUmTimer) window.clearTimeout(idleUmTimer);
+      idleUmTimer = 0;
+      modalPress = null;
+      window.removeEventListener("message", onEmbedFillMessage, true);
+      window.removeEventListener("focus", onWinFocusWakeEmbeds);
+      window.removeEventListener("pagehide", onPageHideFlush);
+    });
+    safeRun(() => {
+      if (patchedUint8From && origUint8From && Uint8Array.from === patchedUint8From) {
+        Uint8Array.from = origUint8From;
+      }
+      closePastePreview();
+      pastedDocsByScope.clear();
+      composerCardSlotsByCid.clear();
+      cardComposerDraftsByCid.clear();
+    });
     document.querySelectorAll('[data-markdown-root] code').forEach((code) => {
       if (typeof code._cdOrigEscCode === "string") {
         if (code.firstChild && code.firstChild === code.lastChild && code.firstChild.nodeType === 3) {
@@ -12044,6 +12641,20 @@
     });
     document.querySelectorAll(".cd-turn-tail-iframe, [data-testid=\"agent-embed\"] iframe").forEach((fr) => {
       clearPendingEmbedFallback(fr);
+      if (typeof fr._cdAlignLoadFn === "function") {
+        try {
+          fr.removeEventListener("load", fr._cdAlignLoadFn);
+        } catch {}
+        delete fr._cdAlignLoadFn;
+        delete fr._cdAlignLoadGen;
+        delete fr._cdAlignBound;
+      }
+      if (fr._cdSrcdocGuardGen) {
+        try {
+          delete fr.srcdoc;
+        } catch {}
+        delete fr._cdSrcdocGuardGen;
+      }
     });
     document.querySelectorAll('[data-testid="agent-embed"][data-cd-embed-docked="1"]').forEach((el) => {
       delete el._cdRawCache;
@@ -12083,6 +12694,20 @@
       }
       finishViewSwitch(view);
       view.style.removeProperty("--cd-composer-h");
+      if (st.scrim && st.scrim.isConnected) st.scrim.style.removeProperty("height");
+      if (st.floor && st.floor.isConnected) st.floor.remove();
+      if (st.content) {
+        st.content.style.removeProperty("padding-bottom");
+        st.content.removeAttribute("data-cd-floor");
+      }
+      const leftoverOv = st.ovHost || view.querySelector("[data-autoscroll-overlay-host]");
+      if (leftoverOv) {
+        leftoverOv.style.removeProperty("--cd-composer-h");
+        const ovKids = leftoverOv.children;
+        for (let oi = 0; oi < ovKids.length; oi++) {
+          if (ovKids[oi].tagName === "BUTTON") ovKids[oi].style.removeProperty("margin-bottom");
+        }
+      }
       view.removeAttribute("data-cd-odd-w");
       delete view._cdAutoScrollDelta;
       delete view._cdAutoScrollAt;
@@ -12093,6 +12718,7 @@
       delete view._cdSwitchedAt;
       delete view._cdSwitchPressAt;
       delete view._cdSwitchSettled;
+      delete view._cdSwitchSettledAt;
       delete view._cdSwitchTargetCid;
       delete view._cdHydrateTimer;
       delete view._cdSwitchEndTimer;
@@ -12145,9 +12771,10 @@
     warmSubs.clear();
     cachedTrajPool = null;
     viewState.clear();
-    document.querySelectorAll('[data-cd-comp-env="1"]').forEach((el) => el.remove());
+    document.querySelectorAll('[data-cd-comp-env="1"], .cd-composer-floor').forEach((el) => el.remove());
+    document.querySelectorAll("[data-cd-floor]").forEach((el) => el.removeAttribute("data-cd-floor"));
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-switching","data-cd-hydrating","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -12719,7 +13346,8 @@
   const shimmerClockByCid = new Map();
   const timers = new Set();
 
-  const resolveShimmerDelayCss = (cid, now) => {
+  const resolveShimmerDelayCss = (cid, now, periodMs) => {
+    const period = periodMs > 0 ? periodMs : SHIMMER_PERIOD_MS;
     const key = cid || "__global__";
     let entry = shimmerClockByCid.get(key);
     if (!entry && UUID_RE.test(key)) {
@@ -12736,7 +13364,7 @@
     } else {
       entry.seenAt = now;
     }
-    const phase = (((now - entry.epoch) % SHIMMER_PERIOD_MS) + SHIMMER_PERIOD_MS) % SHIMMER_PERIOD_MS;
+    const phase = (((now - entry.epoch) % period) + period) % period;
     return "-" + Math.round(phase) + "ms";
   };
 
@@ -12866,6 +13494,19 @@
     standbyLayer.removeAttribute("data-cd-wm-active");
     standbyLayer.removeAttribute("data-cd-wm-fade");
     standbyLayer.removeAttribute("data-cd-wm-play");
+    if (meta.standbyRaf) {
+      cancelAnimationFrame(meta.standbyRaf);
+      meta.standbyRaf = 0;
+    }
+    if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) {
+      meta.standbyRaf = requestAnimationFrame(() => {
+        meta.standbyRaf = 0;
+        if (standbyLayer.isConnected && meta.activeSlot !== standbyKey) {
+          stageLayerPaint(standbyLayer, nextKey, nextInfo.frames, nextInfo.frames, 0);
+        }
+      });
+      return;
+    }
     stageLayerPaint(standbyLayer, nextKey, nextInfo.frames, nextInfo.frames, 0);
   };
 
@@ -13090,7 +13731,13 @@
       const prev = cid ? lastLeftByCid.get(cid) : null;
       if (prev && cid) lastLeftByCid.delete(cid);
       const canHandover = !!(prev && now - prev.leftAt <= HANDOVER_MS && prev.body);
-      const inSwitch = !!(el.closest && el.closest('[data-testid="conversation-view"][data-cd-switching="1"]'));
+      const pView = el.closest && el.closest('[data-testid="conversation-view"]');
+      const inSwitch = !!(
+        !pView ||
+        pView.hasAttribute("data-cd-switching") ||
+        pView.hasAttribute("data-cd-hydrating") ||
+        (_bus.isViewReadyForLiveAnims && !_bus.isViewReadyForLiveAnims(pView))
+      );
       meta = {
         stage: "grow",
         body: wanted,
@@ -13166,6 +13813,10 @@
       cancelTimer(meta.timer);
       cancelTimer(meta.seamTimer);
       cancelTimer(meta.fadeCleanupTimer);
+      if (meta.standbyRaf) {
+        cancelAnimationFrame(meta.standbyRaf);
+        meta.standbyRaf = 0;
+      }
       meta.timer = 0;
       meta.seamTimer = 0;
       meta.fadeCleanupTimer = 0;
@@ -13280,8 +13931,9 @@
     wrap.setAttribute("data-cd-instant-loading", "1");
     wrap.setAttribute("data-ag-plugin-ui", "1");
     wrap.setAttribute("data-ag-no-i18n", "1");
-    const delayCss = resolveShimmerDelayCss(cid, now || performance.now());
     const lbl = readWorkingLabel();
+    const m = computeShimmerMetrics(null, lbl);
+    const delayCss = resolveShimmerDelayCss(cid, now || performance.now(), m.durMs);
     const safeAttr = lbl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     wrap.innerHTML =
       '<div class="cd-instant-row" data-cd-instant-enter="1">' +
@@ -13292,7 +13944,13 @@
       lbl +
       '</span></span></span><span class="cd-shimmer-clone" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true" data-cd-shimmer-text="' +
       safeAttr +
-      '" style="--cd-shimmer-delay:' +
+      '" style="--cd-sh-w:' +
+      m.w +
+      'px;--cd-sh-from:' +
+      m.fromPx +
+      'px;--cd-sh-dur:' +
+      m.durMs +
+      'ms;--cd-shimmer-delay:' +
       delayCss +
       '">' +
       lbl +
@@ -13598,27 +14256,48 @@
     }
   };
 
-  const readCloneStartTime = (clone) => {
+  const SHIMMER_SPEED_PX_S = 240;
+  const computeShimmerMetrics = (el, txt) => {
+    let w = el && el.offsetWidth ? Math.round(el.offsetWidth) : 0;
+    if (w < 40) {
+      const len = (txt || "").length;
+      w = Math.max(64, Math.min(480, len * 11));
+    }
+    const clampedW = Math.max(64, Math.min(680, w));
+    const travel = clampedW + 150;
+    const durMs = Math.max(1550, Math.min(3800, Math.round((travel / SHIMMER_SPEED_PX_S / 0.7) * 1000)));
+    return { w: clampedW, fromPx: -(clampedW + 215), durMs };
+  };
+
+  const applyShimmerMetrics = (clone, m) => {
+    const wVal = m.w + "px";
+    const fromVal = m.fromPx + "px";
+    const durVal = m.durMs + "ms";
+    if (clone.style.getPropertyValue("--cd-sh-w") !== wVal) clone.style.setProperty("--cd-sh-w", wVal);
+    if (clone.style.getPropertyValue("--cd-sh-from") !== fromVal) clone.style.setProperty("--cd-sh-from", fromVal);
+    if (clone.style.getPropertyValue("--cd-sh-dur") !== durVal) clone.style.setProperty("--cd-sh-dur", durVal);
+  };
+
+  const readCloneShimmerProgress = (clone) => {
     if (!clone || typeof clone.getAnimations !== "function") return null;
     try {
       const anims = clone.getAnimations({ subtree: true });
       for (let i = 0; i < anims.length; i++) {
-        if (typeof anims[i].startTime === "number" && Number.isFinite(anims[i].startTime)) {
-          return anims[i].startTime;
+        const a = anims[i];
+        if (a && a.animationName === "cd-shimmer-band") {
+          const ct = Number(a.currentTime);
+          const timing = a.effect && typeof a.effect.getTiming === "function" ? a.effect.getTiming() : null;
+          const dur = timing ? Number(timing.duration) : 0;
+          if (Number.isFinite(ct) && dur > 0) {
+            return (((ct % dur) + dur) % dur) / dur;
+          }
+          if (typeof a.startTime === "number" && Number.isFinite(a.startTime)) {
+            return { startTime: a.startTime };
+          }
         }
       }
     } catch {}
     return null;
-  };
-
-  const restoreCloneStartTime = (clone, savedStart) => {
-    if (savedStart === null || !clone || typeof clone.getAnimations !== "function") return;
-    try {
-      const anims = clone.getAnimations({ subtree: true });
-      for (let i = 0; i < anims.length; i++) {
-        anims[i].startTime = savedStart;
-      }
-    } catch {}
   };
 
   const syncShimmerClone = (el, txt, cid, now) => {
@@ -13630,25 +14309,57 @@
       return;
     }
     const ts = now || performance.now();
+    const m = computeShimmerMetrics(el, txt);
     if (clone && clone.getAttribute("data-cd-shimmer-text") === txt && clone.textContent === txt) {
       touchShimmerClock(cid, ts);
+      applyShimmerMetrics(clone, m);
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
     } else {
-      const savedStart = clone ? readCloneStartTime(clone) : null;
-      if (clone) clone.remove();
-      const fresh = document.createElement("span");
-      fresh.className = "cd-shimmer-clone";
-      fresh.setAttribute("data-ag-plugin-ui", "1");
-      fresh.setAttribute("data-ag-no-i18n", "1");
-      fresh.setAttribute("aria-hidden", "true");
-      fresh.setAttribute("data-cd-shimmer-text", txt);
-      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts));
-      fresh.textContent = txt;
-      el.appendChild(fresh);
+      const prevProg = clone ? readCloneShimmerProgress(clone) : null;
+      const delayCss =
+        typeof prevProg === "number"
+          ? "-" + Math.round(prevProg * m.durMs) + "ms"
+          : resolveShimmerDelayCss(cid, ts, m.durMs);
+      if (clone) {
+        clone.setAttribute("data-cd-shimmer-text", txt);
+        clone.textContent = txt;
+        applyShimmerMetrics(clone, m);
+        clone.style.setProperty("--cd-shimmer-delay", delayCss);
+        el.appendChild(clone);
+      } else {
+        const fresh = document.createElement("span");
+        fresh.className = "cd-shimmer-clone";
+        fresh.setAttribute("data-ag-plugin-ui", "1");
+        fresh.setAttribute("data-ag-no-i18n", "1");
+        fresh.setAttribute("aria-hidden", "true");
+        fresh.setAttribute("data-cd-shimmer-text", txt);
+        applyShimmerMetrics(fresh, m);
+        fresh.style.setProperty("--cd-shimmer-delay", delayCss);
+        fresh.textContent = txt;
+        el.appendChild(fresh);
+      }
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
-      restoreCloneStartTime(fresh, savedStart);
     }
     if (_bus.observeShimmerText) _bus.observeShimmerText(el);
+  };
+
+  const enforceSingleShimmerInView = (view, winner) => {
+    if (!view || !view.querySelectorAll) return;
+    const allClones = view.querySelectorAll(".cd-shimmer-clone");
+    for (let i = 0; i < allClones.length; i++) {
+      const c = allClones[i];
+      const host = c.parentElement;
+      if (host === winner) continue;
+      if (host && host.closest && host.closest("[data-cd-instant-loading]") && !winner) continue;
+      c.remove();
+      if (host && host.nodeType === 1) {
+        host.removeAttribute("data-cd-shimmer-ready");
+        if (host.classList.contains("animate-shimmer-text")) {
+          host.removeAttribute("data-cd-shimmer-host");
+          if (host.getAttribute("data-cd-shimmer-muted") !== "1") host.setAttribute("data-cd-shimmer-muted", "1");
+        }
+      }
+    }
   };
 
   const syncShimmerImmediate = (el) => {
@@ -13714,6 +14425,7 @@
     if (col && col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
     const rawTxt = readShimmerText(el);
     syncShimmerClone(el, rawTxt, cid, now);
+    enforceSingleShimmerInView(view, el);
     triggerStatusMorph(el, rawTxt, cid, now);
     const dot = ensureDot(el.parentElement);
     if (dot) {
@@ -13748,6 +14460,83 @@
     if (_bus.pinViewToBottomIfAtBottom) _bus.pinViewToBottomIfAtBottom(view);
   };
 
+  const liveActiveAtByCid = new Map();
+  const LIVE_ENTER_SEL = '[data-testid="planner-response-text"], [data-testid="progress-update-response-text"], [data-testid="ephemeral-tool-status"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="worked-for-collapsible"], [data-testid="progress-updates-collapsible"], [data-testid="artifact-card"]';
+  const STREAM_CHUNK_TAGS = new Set(["P", "LI", "H1", "H2", "H3", "H4", "BLOCKQUOTE", "PRE", "TABLE", "HR"]);
+
+  const applyLiveEnter = (el, kind, durMs) => {
+    if (!el || el.nodeType !== 1 || el._cdLiveInDone) return;
+    el._cdLiveInDone = 1;
+    el.setAttribute("data-cd-live-in", kind);
+    armTimer(() => {
+      if (el.isConnected && el.getAttribute("data-cd-live-in") === kind) {
+        el.removeAttribute("data-cd-live-in");
+      }
+    }, durMs);
+  };
+
+  const canAnimateLiveTurn = (node) => {
+    if (!node || node.nodeType !== 1 || !node.isConnected) return false;
+    const view = node.closest && node.closest('[data-testid="conversation-view"]');
+    if (!view) return false;
+    if (_bus.isViewReadyForLiveAnims) {
+      if (!_bus.isViewReadyForLiveAnims(view)) return false;
+    } else {
+      if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) return false;
+      const now0 = performance.now();
+      if (view._cdSwitchSettledAt && now0 - view._cdSwitchSettledAt < 900) return false;
+    }
+    if (node.closest && node.closest('[data-turn-content]:not([data-turn-content="latest"])')) return false;
+    const now = performance.now();
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const hasBusy = !!view.querySelector(
+      '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"]'
+    );
+    const lastActiveAt = cid ? liveActiveAtByCid.get(cid) || 0 : 0;
+    if (!hasBusy && now - lastActiveAt > 1200) return false;
+    if (hasBusy && cid) liveActiveAtByCid.set(cid, now);
+    return true;
+  };
+
+  const onLiveMdChunk = (node) => {
+    if (!node || node.nodeType !== 1 || node._cdChunkSeen) return;
+    const tag = node.tagName;
+    if (!STREAM_CHUNK_TAGS.has(tag) && !(node.classList && (node.classList.contains("md-code-surface") || node.classList.contains("md-table-host")))) {
+      return;
+    }
+    if (node.closest && node.closest('[data-testid="ask-question-entry-readonly"], [data-testid="ask-question-option"], [data-testid="user-message"]')) {
+      return;
+    }
+    if (!canAnimateLiveTurn(node)) return;
+    node._cdChunkSeen = 1;
+    node.setAttribute("data-cd-chunk-in", "1");
+    armTimer(() => {
+      if (node.isConnected && node.getAttribute("data-cd-chunk-in") === "1") {
+        node.removeAttribute("data-cd-chunk-in");
+      }
+    }, 240);
+  };
+
+  const onLiveTurnNode = (node) => {
+    if (!canAnimateLiveTurn(node)) return;
+    const targets =
+      node.matches && node.matches(LIVE_ENTER_SEL)
+        ? [node]
+        : node.querySelectorAll
+          ? node.querySelectorAll(LIVE_ENTER_SEL)
+          : [];
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i];
+      if (t._cdLiveInDone) continue;
+      const tid = t.getAttribute("data-testid") || "";
+      if (tid === "planner-response-text" || tid === "progress-update-response-text") {
+        applyLiveEnter(t, "prose", 320);
+      } else {
+        applyLiveEnter(t, "block", 470);
+      }
+    }
+  };
+
   const sync = () => {
     if (document.hidden) return;
     const now = performance.now();
@@ -13766,6 +14555,7 @@
         const hasComposerBusy = !!view.querySelector(
           '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], button[data-tooltip-id="input-send-button-cancel-tooltip"]'
         );
+        if (hasComposerBusy && viewCid) liveActiveAtByCid.set(viewCid, now);
         const turnDone = !hasComposerBusy && isLatestTurnCompleted(view);
         const hasApprovalInView = !turnDone && hasLiveApprovalInView(view);
         const shimmerCandidates = turnDone
@@ -13853,6 +14643,7 @@
           }
           const rawTxt = readShimmerText(el);
           syncShimmerClone(el, rawTxt, viewCid, now);
+          enforceSingleShimmerInView(view, el);
           triggerStatusMorph(el, rawTxt, viewCid, now);
           const isExplicitWaitRow =
             hasApprovalInView && /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i.test(rawTxt);
@@ -13896,7 +14687,22 @@
           if (row !== waitRow) row.removeAttribute("data-cd-wait-row");
         });
         view.querySelectorAll('[data-cd-active-step="1"]').forEach((col) => {
-          if (!activeCols.has(col)) col.removeAttribute("data-cd-active-step");
+          if (!activeCols.has(col)) {
+            col.removeAttribute("data-cd-active-step");
+            if (
+              (!_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(view)) &&
+              col.closest &&
+              col.closest('[data-turn-content="latest"]')
+            ) {
+              const settleKind = col.querySelector(".cd-dot-ind") ? "settle-children" : "settle";
+              col.setAttribute("data-cd-live-in", settleKind);
+              armTimer(() => {
+                if (col.isConnected && col.getAttribute("data-cd-live-in") === settleKind) {
+                  col.removeAttribute("data-cd-live-in");
+                }
+              }, 430);
+            }
+          }
         });
         view.querySelectorAll('[data-cd-status-row="1"]').forEach((row) => {
           if (!activeStatusRows.has(row)) row.removeAttribute("data-cd-status-row");
@@ -13931,7 +14737,8 @@
           hasLiveNativeStatusNode(view)
         );
         const streaming = isRunning && !hasNative ? isStreamingProse(view, cid, now) : false;
-        const switchHold = view.hasAttribute("data-cd-switching") && !existing;
+        const viewReadyForInstant = !_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(view);
+        const switchHold = (!viewReadyForInstant || view.hasAttribute("data-cd-switching")) && !existing;
         const rawNeed = isRunning && !turnDone && !hasNative && !streaming && !switchHold;
         let gapHold = false;
         if (rawNeed && turnHasBody && !existing) {
@@ -13950,10 +14757,17 @@
         const need = rawNeed && !gapHold;
         if (need) {
           anyInstantLive = true;
-          if (!existing) instantHost.appendChild(makeInstantEl(cid, now));
-          else {
+          const floorSp = instantHost.querySelector(":scope > .cd-composer-floor");
+          if (!existing) {
+            if (floorSp) instantHost.insertBefore(makeInstantEl(cid, now), floorSp);
+            else instantHost.appendChild(makeInstantEl(cid, now));
+          } else {
             touchShimmerClock(cid, now);
-            if (existing.nextElementSibling) instantHost.appendChild(existing);
+            if (floorSp) {
+              if (existing.nextElementSibling !== floorSp) instantHost.insertBefore(existing, floorSp);
+            } else if (existing.nextElementSibling) {
+              instantHost.appendChild(existing);
+            }
           }
         } else if (existing) {
           const prevDot = existing.querySelector(".cd-dot-ind");
@@ -13983,6 +14797,7 @@
       for (const k of shimmerClockByCid.keys()) if (k !== "__global__" && !activeCids.has(k)) shimmerClockByCid.delete(k);
       for (const k of lastStatusByCid.keys()) if (!activeCids.has(k)) lastStatusByCid.delete(k);
       for (const k of gapHoldByCid.keys()) if (!activeCids.has(k)) gapHoldByCid.delete(k);
+      for (const k of liveActiveAtByCid.keys()) if (!activeCids.has(k)) liveActiveAtByCid.delete(k);
     } catch {}
   };
 
@@ -14000,6 +14815,8 @@
   _bus.statusKick = schedule;
   _bus.syncShimmerImmediate = syncShimmerImmediate;
   _bus.onApprovalCardMount = onApprovalCardMount;
+  _bus.onLiveTurnNode = onLiveTurnNode;
+  _bus.onLiveMdChunk = onLiveMdChunk;
   _bus.cascadeHandlers.push(schedule);
   _bus.splitHandlers.push(schedule);
   _bus.classHandlers.push((el) => {
@@ -14040,12 +14857,15 @@
     document.querySelectorAll('[data-cd-active-step="1"]').forEach((el) => el.removeAttribute("data-cd-active-step"));
     document.querySelectorAll('[data-cd-status-row="1"]').forEach((el) => el.removeAttribute("data-cd-status-row"));
     document.querySelectorAll('[data-cd-wait-row="1"]').forEach((el) => el.removeAttribute("data-cd-wait-row"));
+    document.querySelectorAll("[data-cd-live-in]").forEach((el) => el.removeAttribute("data-cd-live-in"));
+    document.querySelectorAll("[data-cd-chunk-in]").forEach((el) => el.removeAttribute("data-cd-chunk-in"));
     tracked.clear();
     streamTrack.clear();
     lastLeftByCid.clear();
     lastStatusByCid.clear();
     shimmerClockByCid.clear();
     gapHoldByCid.clear();
+    liveActiveAtByCid.clear();
     decodedKeys.clear();
     predecoded.length = 0;
     delete window.__cdDots;
@@ -14055,6 +14875,16 @@
   const num = (v) => {
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
+  };
+  const tsMs = (ts) => {
+    if (!ts) return 0;
+    if (typeof ts === "number") return Number.isFinite(ts) ? ts : 0;
+    if (ts.seconds != null) {
+      const s = Number(ts.seconds);
+      const n = Number(ts.nanos || 0);
+      return Number.isFinite(s) && s > 0 ? s * 1000 + (Number.isFinite(n) ? Math.round(n / 1e6) : 0) : 0;
+    }
+    return 0;
   };
   const fmtDur = (sec) => {
     if (sec < 60) return sec + "s";
@@ -14093,6 +14923,8 @@
   const sendSeen = new Map();
   const shown = new Map();
   const animShownKeyByCid = new Map();
+  const queuedAnchorByKey = new Map();
+  const idleKeyByCid = new Map();
   let timer = 0;
   let timerFast = false;
 
@@ -14115,7 +14947,7 @@
     } catch {}
   };
 
-  const readTurn = (view, cid) => {
+  const readTurn = (view, cid, now) => {
     let st = null;
     try {
       const prov = _bus.resolveAgentState ? _bus.resolveAgentState(view, cid) : null;
@@ -14123,18 +14955,55 @@
       st = prov && typeof prov.getState === "function" ? prov.getState() : null;
     } catch {}
     if (!st || !Array.isArray(st.turns) || !st.turns.length) return null;
-    const turn = st.turns[st.turns.length - 1];
-    const startIdx = num(turn.startStepIndex);
-    const startMs = num(turn.startTimeMs);
+    let turn = null;
+    for (let ti = st.turns.length - 1; ti >= 0; ti--) {
+      if (st.turns[ti]) {
+        turn = st.turns[ti];
+        break;
+      }
+    }
+    if (!turn) return null;
+    let startIdx = num(turn.startStepIndex);
+    let turnStartMs = num(turn.startTimeMs);
     const steps = st.trajectorySlice && Array.isArray(st.trajectorySlice.stepsInSlice) ? st.trajectorySlice.stepsInSlice : [];
     const lastIdx = steps.length - 1;
+    let firstSliceIdx = -1;
+    for (let i = 0; i <= lastIdx; i++) {
+      const si0 = steps[i] && steps[i].metadata && steps[i].metadata.sourceTrajectoryStepInfo;
+      if (si0 && si0.stepIndex != null) {
+        firstSliceIdx = num(si0.stepIndex);
+        break;
+      }
+    }
+    for (let i = lastIdx; i >= 0; i--) {
+      const s = steps[i];
+      if (s && s.step && s.step.case === "userInput") {
+        const m = s.metadata;
+        const si = m && m.sourceTrajectoryStepInfo;
+        const uIdx = si && si.stepIndex != null ? num(si.stepIndex) : -1;
+        if (uIdx > startIdx) {
+          startIdx = uIdx;
+          const uMs = tsMs(m && m.createdAt);
+          if (uMs > 0) turnStartMs = uMs;
+        }
+        break;
+      }
+    }
     let tok = 0;
+    let prevEndMs = 0;
+    let prevScan = 0;
+    const execSteps = [];
     for (let i = lastIdx; i >= 0; i--) {
       const s = steps[i];
       const m = s && s.metadata;
       const si = m && m.sourceTrajectoryStepInfo;
       const idx = si && si.stepIndex != null ? num(si.stepIndex) : -1;
-      if (idx >= 0 && idx < startIdx) break;
+      if (idx >= 0 && idx < startIdx) {
+        const endT = tsMs(m && (m.completedAt || m.startedAt || m.createdAt));
+        if (endT > prevEndMs) prevEndMs = endT;
+        if (prevEndMs > 0 || ++prevScan >= 6) break;
+        continue;
+      }
       if (m && m.modelUsage) {
         tok += num(m.modelUsage.outputTokens);
       } else if (s && s.step && s.step.case === "plannerResponse" && s.step.value) {
@@ -14146,8 +15015,73 @@
           tok += est;
         }
       }
+      const sc = s && s.step ? s.step.case : "";
+      if (sc !== "userInput" && sc !== "systemMessage") {
+        const cMs = tsMs(m && m.createdAt);
+        if (cMs > 0) {
+          const eMs = tsMs((s && s.taskDetails && s.taskDetails.movedToBackgroundAt) || (m && (m.completedAt || m.createdAt)));
+          execSteps.push({
+            cMs,
+            eMs: eMs >= cMs ? eMs : cMs,
+            execId: (m && m.executionId) || ""
+          });
+        }
+      }
     }
-    return { startMs, tok: Math.round(tok), key: startIdx + ":" + startMs };
+    const sliceHasTurnStart = firstSliceIdx >= 0 && firstSliceIdx <= startIdx;
+    let elapsedMs = -1;
+    let latestMs = 0;
+    let liveSegStartMs = 0;
+    if (sliceHasTurnStart && execSteps.length > 0) {
+      let priorWorkMs = 0;
+      let segExecId = "";
+      let segStart = 0;
+      let segEnd = 0;
+      let segStarted = false;
+      for (let k = execSteps.length - 1; k >= 0; k--) {
+        const es = execSteps[k];
+        const eid = es.execId || segExecId;
+        if (!segStarted) {
+          segStarted = true;
+          segExecId = eid;
+          segStart = prevEndMs > 0 && es.cMs < prevEndMs ? prevEndMs : es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        } else if (eid === segExecId) {
+          if (es.eMs > segEnd) segEnd = es.eMs;
+        } else {
+          priorWorkMs += Math.max(0, segEnd - segStart);
+          segExecId = eid;
+          segStart = es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        }
+      }
+      liveSegStartMs = segStart;
+      latestMs = Math.max(execSteps[0].eMs, execSteps[0].cMs);
+      elapsedMs = priorWorkMs + Math.max(0, now - segStart);
+    } else if (sliceHasTurnStart && prevEndMs > 0 && (!turnStartMs || turnStartMs < prevEndMs - 1000)) {
+      const aKey = cid + ":" + startIdx;
+      let anchor = queuedAnchorByKey.get(aKey) || 0;
+      if (!anchor) {
+        if (queuedAnchorByKey.size > 64) queuedAnchorByKey.clear();
+        anchor = now - prevEndMs >= 0 && now - prevEndMs < 15000 ? prevEndMs : now;
+        queuedAnchorByKey.set(aKey, anchor);
+      }
+      liveSegStartMs = anchor;
+      latestMs = anchor;
+      elapsedMs = Math.max(0, now - anchor);
+    } else if (turnStartMs > 0 && turnStartMs <= now + 5000) {
+      liveSegStartMs = turnStartMs;
+      latestMs = execSteps.length > 0 ? Math.max(execSteps[0].eMs, execSteps[0].cMs) : turnStartMs;
+      elapsedMs = Math.max(0, now - turnStartMs);
+    }
+    return {
+      elapsedMs,
+      rawStartMs: turnStartMs,
+      latestMs,
+      liveSegStartMs,
+      tok: Math.round(tok),
+      key: startIdx + ":" + turnStartMs
+    };
   };
 
   const advanceDisplayTok = (prevDisp, targetTok, dtMs) => {
@@ -14163,19 +15097,28 @@
   const resolveViewMetaText = (view, cid, now) => {
     const isInstant = !!view.querySelector("[data-cd-instant-loading]");
     if (isInstant && !sendSeen.has(cid)) sendSeen.set(cid, now);
-    const turn = readTurn(view, cid);
+    const turn = readTurn(view, cid, now);
     const sent = sendSeen.get(cid) || 0;
-    let startMs = turn ? turn.startMs : 0;
+    let elapsedMs = turn ? turn.elapsedMs : -1;
     let rawTok = turn ? turn.tok : 0;
     let key = turn ? turn.key : "";
-    if (sent && (!startMs || startMs < sent - 3000)) {
-      startMs = sent;
+    const idleKey = idleKeyByCid.get(cid) || "";
+    const sameIdleTurn = !!(turn && idleKey && turn.key === idleKey && turn.liveSegStartMs < sent - 1500);
+    const isStalePreSendTurn = !!(
+      sent &&
+      (!turn ||
+        sameIdleTurn ||
+        (turn.latestMs > 0 ? turn.latestMs < sent - 3000 : turn.rawStartMs < sent - 3000))
+    );
+    if (isStalePreSendTurn) {
+      elapsedMs = Math.max(0, now - sent);
       rawTok = 0;
       key = "s:" + sent;
     } else if (sent && !isInstant) {
       sendSeen.delete(cid);
     }
-    if (!startMs || startMs > now + 5000) return null;
+    if (turn && idleKey && turn.key !== idleKey) idleKeyByCid.delete(cid);
+    if (elapsedMs < 0) return null;
     const prev = shown.get(cid);
     const sameTurn = !!(prev && prev.key === key);
     const targetTok = sameTurn ? Math.max(prev.targetTok, rawTok) : rawTok;
@@ -14194,7 +15137,7 @@
     }
     shown.set(cid, { key, targetTok, dispTok, chaseAt });
     const tok = dispTok;
-    const sec = Math.max(0, Math.floor((now - startMs) / 1000));
+    const sec = Math.max(0, Math.floor(elapsedMs / 1000));
     return {
       text: fmtDur(sec) + (tok > 0 ? " · " + fmtTok(tok) + " tokens" : "") + " ·",
       key,
@@ -14210,9 +15153,11 @@
       meta.setAttribute("data-ag-plugin-ui", "1");
       meta.setAttribute("data-ag-no-i18n", "1");
       meta.setAttribute("aria-hidden", "true");
+      const mView = host.closest && host.closest('[data-testid="conversation-view"]');
+      const allowMetaIn = !mView || !_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(mView);
       if (cid && key && animShownKeyByCid.get(cid) !== key) {
         animShownKeyByCid.set(cid, key);
-        meta.setAttribute("data-cd-run-meta-in", "1");
+        if (allowMetaIn) meta.setAttribute("data-cd-run-meta-in", "1");
       }
       dot.after(meta);
     } else if (meta.previousElementSibling !== dot) {
@@ -14280,6 +15225,10 @@
         if (!live.some((p) => p[0] === stale[i])) jobs.push(() => dropMeta(stale[i]));
       }
       if (!live.length) {
+        const prevShown = shown.get(cid);
+        if (prevShown && prevShown.key && prevShown.key.indexOf("s:") !== 0) {
+          idleKeyByCid.set(cid, prevShown.key);
+        }
         sendSeen.delete(cid);
         continue;
       }
@@ -14336,6 +15285,8 @@
     sendSeen.clear();
     shown.clear();
     animShownKeyByCid.clear();
+    queuedAnchorByKey.clear();
+    idleKeyByCid.clear();
   });
 })();
   const MODEL_TIP_RE = /^\s*(?:[Ss]elect [Mm]odel(?=$|[^a-z])|选择模型|切换模型|選擇模型|切換模型|モデルを選択|モデルを切り替え|모델 선택|모델 전환|Settings(?=$|\s*Ctrl)|设置(?=$|\s*Ctrl)|設定(?=$|\s*Ctrl)|설정(?=$|\s*Ctrl))/;
@@ -14524,6 +15475,7 @@
     let langChanged = false;
     let settingsChanged = false;
     let layoutChanged = false;
+    let composerChanged = false;
     let statusChanged = false;
     let railChanged = false;
     let tipChanged = false;
@@ -14625,12 +15577,16 @@
         continue;
       }
       const inMd = (zone & 4) !== 0;
+      const inComp = (zone & 16) !== 0;
       if (!inMd && tgt && tgt.nodeType === 1) {
         if (!settlePinChanged && (zone & 64) !== 0 && (zone & (8 | 16 | 32)) === 0 && (r.addedNodes.length > 0 || r.removedNodes.length > 0)) {
           settlePinChanged = true;
         }
         if (!settingsChanged && (zone & 8)) settingsChanged = true;
-        if (!layoutChanged && (zone & 16)) layoutChanged = true;
+        if (!composerChanged && inComp) composerChanged = true;
+        if (tgt.hasAttribute("data-autoscroll-overlay-host") && r.addedNodes.length > 0 && _bus.syncOverlayButtons) {
+          _bus.syncOverlayButtons(tgt);
+        }
         if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!tipChanged && (zone & 32)) tipChanged = true;
         if (
@@ -14650,6 +15606,33 @@
         const node = added[k];
         if (node.nodeType !== 1) continue;
         if (node.hasAttribute("data-ag-plugin-ui")) continue;
+        if (inComp) {
+          if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
+          const ctid = node.getAttribute("data-testid") || "";
+          if (ctid === "input-cancel-button") {
+            statusChanged = true;
+            railChanged = true;
+            layoutChanged = true;
+          } else if (ctid === "send-button-loading" || ctid === "send-button-pending") {
+            statusChanged = true;
+            railChanged = true;
+          } else if (ctid === "permissions-selector-trigger" || ctid === "context-usage-indicator") {
+            layoutChanged = true;
+          } else if (node.firstElementChild) {
+            if (node.querySelector('[data-testid="input-cancel-button"]')) {
+              statusChanged = true;
+              railChanged = true;
+              layoutChanged = true;
+            } else if (node.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) {
+              statusChanged = true;
+              railChanged = true;
+            }
+            if (!layoutChanged && node.querySelector('[data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"]')) {
+              layoutChanged = true;
+            }
+          }
+          continue;
+        }
         if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
         if (node.classList && (node.classList.contains("md-code-surface") || node.tagName === "PRE")) {
           _bus.tagCodeHosts && _bus.tagCodeHosts(node);
@@ -14691,7 +15674,10 @@
             _bus.syncInvalidEmbeds(node);
           }
         }
-        if (inMd) continue;
+        if (inMd) {
+          if ((zone & 64) !== 0 && _bus.onLiveMdChunk) _bus.onLiveMdChunk(node);
+          continue;
+        }
         const inVp = (zone & 64) !== 0;
         if (node.classList) {
           if (!inVp && !settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
@@ -14708,6 +15694,7 @@
         }
         if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
         const tid = node.getAttribute("data-testid") || "";
+        if (tid === "pointer-drag-shield") continue;
         if (
           node.hasAttribute("data-hover-card-popup") ||
           tid === "sidebar-agent-hover-card" ||
@@ -14769,8 +15756,11 @@
             statusChanged = true;
           } else if (tid === "overview-panel-host" || tid === "pane-titlebar-toolbar") {
             railChanged = true;
-          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator" || tid === "step-plan" || tid === "step-plan-item") {
+          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator") {
             layoutChanged = true;
+          } else if (tid === "step-plan" || tid === "step-plan-item") {
+            layoutChanged = true;
+            _bus.syncStepPlans && _bus.syncStepPlans(tid === "step-plan" ? node : node.closest('[data-testid="step-plan"]') || node);
           } else if (
             tid === "input-cancel-button" ||
             tid === "send-button" ||
@@ -14803,6 +15793,9 @@
             layoutChanged = true;
             needTagHome = true;
           }
+          if (inVp && _bus.syncStepPlans && node.querySelector('[data-testid="step-plan"]')) {
+            _bus.syncStepPlans(node);
+          }
           if (!layoutChanged && node.querySelector(inVp ? '[data-quotable-root="true"], [data-testid="step-plan"]' : '[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
@@ -14823,6 +15816,9 @@
             statusChanged = true;
           }
         }
+        if (inVp && _bus.onLiveTurnNode && (node.firstElementChild || tid)) {
+          _bus.onLiveTurnNode(node);
+        }
         if (node.firstElementChild || tid) {
           _bus.checkPendingResponse && _bus.checkPendingResponse(node);
         }
@@ -14832,6 +15828,43 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
+            if (rtid === "pointer-drag-shield") continue;
+            if (rtid === "conversation-view" || rtid === "overview-panel-host") {
+              statusChanged = true;
+              layoutChanged = true;
+              railChanged = true;
+              splitChanged = true;
+              break;
+            }
+            if (inComp) {
+              if (rtid === "input-cancel-button") {
+                statusChanged = true;
+                layoutChanged = true;
+                railChanged = true;
+                break;
+              }
+              if (rtid === "send-button-loading" || rtid === "send-button-pending") {
+                statusChanged = true;
+                railChanged = true;
+                break;
+              }
+              if (rtid === "permissions-selector-trigger" || rtid === "context-usage-indicator") {
+                layoutChanged = true;
+              } else if (rn.firstElementChild) {
+                if (rn.querySelector('[data-testid="input-cancel-button"]')) {
+                  statusChanged = true;
+                  layoutChanged = true;
+                  railChanged = true;
+                  break;
+                }
+                if (rn.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) {
+                  statusChanged = true;
+                  railChanged = true;
+                  break;
+                }
+              }
+              continue;
+            }
             if (
               rtid === "permissions-selector-trigger" ||
               rtid === "context-usage-indicator" ||
@@ -14852,13 +15885,18 @@
               rn.hasAttribute("data-cd-stage") ||
               rn.hasAttribute("data-cd-shimmer-host") ||
               (rn.classList && (rn.classList.contains("animate-shimmer-text") || rn.classList.contains("cd-dot-ind")));
-            const subHit = !directHit && rn.firstElementChild && rn.querySelector(STATUS_REM_SEL);
+            const subHit =
+              !directHit &&
+              rn.firstElementChild &&
+              (rn.childElementCount > 40
+                ? !!rn.querySelector('[data-testid="conversation-view"], [data-testid="overview-panel-host"]')
+                : !!rn.querySelector(STATUS_REM_SEL));
             if (directHit || subHit) {
               statusChanged = true;
-              if (rtid === "input-cancel-button" || rtid === "agent-loading") {
+              if (rtid === "input-cancel-button" || rtid === "agent-loading" || rn.childElementCount > 40) {
                 layoutChanged = true;
               }
-              if (rtid === "input-cancel-button" || (rn.firstElementChild && rn.querySelector('[data-testid="input-cancel-button"], [data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"]'))) {
+              if (rtid === "input-cancel-button" || rn.childElementCount > 40 || (rn.firstElementChild && rn.querySelector('[data-testid="input-cancel-button"], [data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"]'))) {
                 railChanged = true;
               }
               break;
@@ -14878,6 +15916,8 @@
     if (splitChanged) for (let i = 0; i < _bus.splitHandlers.length; i++) _bus.splitHandlers[i]();
     if (needTagHome || cascadeChanged || layoutChanged) {
       if (_bus.tagHome) _bus.tagHome();
+      if (_bus.tagComposers) _bus.tagComposers();
+    } else if (composerChanged) {
       if (_bus.tagComposers) _bus.tagComposers();
     }
     if (cascadeChanged || layoutChanged || statusChanged || settlePinChanged) {

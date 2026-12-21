@@ -143,21 +143,48 @@
     for (const [, state] of rails) state.html = "";
   };
 
+  let pendingNarrowRaf = 0;
+  const pendingNarrowUpdates = new Map();
+  const flushNarrowUpdates = () => {
+    pendingNarrowRaf = 0;
+    if (document.hidden) {
+      pendingNarrowUpdates.clear();
+      return;
+    }
+    if (document.querySelector('[data-testid="pointer-drag-shield"]')) {
+      pendingNarrowRaf = requestAnimationFrame(flushNarrowUpdates);
+      return;
+    }
+    for (const [host, narrow] of pendingNarrowUpdates) {
+      const state = rails.get(host);
+      if (!state || !host.isConnected || narrow === state.narrow) continue;
+      state.narrow = narrow;
+      if (narrow) {
+        state.rail.setAttribute("data-cd-narrow", "");
+        host.removeAttribute("data-cd-rail-host");
+      } else {
+        state.rail.removeAttribute("data-cd-narrow");
+        host.setAttribute("data-cd-rail-host", "");
+      }
+    }
+    pendingNarrowUpdates.clear();
+  };
+
   const resizeObserver = new ResizeObserver((entries) => {
+    let anyChange = false;
     for (const entry of entries) {
       const state = rails.get(entry.target);
       if (!state) continue;
       const narrow = entry.contentRect.width < RAIL_W + MIN_CHAT_W;
       if (narrow !== state.narrow) {
-        state.narrow = narrow;
-        if (narrow) {
-          state.rail.setAttribute("data-cd-narrow", "");
-          entry.target.removeAttribute("data-cd-rail-host");
-        } else {
-          state.rail.removeAttribute("data-cd-narrow");
-          entry.target.setAttribute("data-cd-rail-host", "");
-        }
+        pendingNarrowUpdates.set(entry.target, narrow);
+        anyChange = true;
+      } else {
+        pendingNarrowUpdates.delete(entry.target);
       }
+    }
+    if (anyChange && !pendingNarrowRaf) {
+      pendingNarrowRaf = requestAnimationFrame(flushNarrowUpdates);
     }
   });
 

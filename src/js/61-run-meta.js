@@ -3,6 +3,16 @@
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
   };
+  const tsMs = (ts) => {
+    if (!ts) return 0;
+    if (typeof ts === "number") return Number.isFinite(ts) ? ts : 0;
+    if (ts.seconds != null) {
+      const s = Number(ts.seconds);
+      const n = Number(ts.nanos || 0);
+      return Number.isFinite(s) && s > 0 ? s * 1000 + (Number.isFinite(n) ? Math.round(n / 1e6) : 0) : 0;
+    }
+    return 0;
+  };
   const fmtDur = (sec) => {
     if (sec < 60) return sec + "s";
     if (sec < 3600) return Math.floor(sec / 60) + "m " + (sec % 60) + "s";
@@ -40,6 +50,8 @@
   const sendSeen = new Map();
   const shown = new Map();
   const animShownKeyByCid = new Map();
+  const queuedAnchorByKey = new Map();
+  const idleKeyByCid = new Map();
   let timer = 0;
   let timerFast = false;
 
@@ -62,7 +74,7 @@
     } catch {}
   };
 
-  const readTurn = (view, cid) => {
+  const readTurn = (view, cid, now) => {
     let st = null;
     try {
       const prov = _bus.resolveAgentState ? _bus.resolveAgentState(view, cid) : null;
@@ -70,18 +82,55 @@
       st = prov && typeof prov.getState === "function" ? prov.getState() : null;
     } catch {}
     if (!st || !Array.isArray(st.turns) || !st.turns.length) return null;
-    const turn = st.turns[st.turns.length - 1];
-    const startIdx = num(turn.startStepIndex);
-    const startMs = num(turn.startTimeMs);
+    let turn = null;
+    for (let ti = st.turns.length - 1; ti >= 0; ti--) {
+      if (st.turns[ti]) {
+        turn = st.turns[ti];
+        break;
+      }
+    }
+    if (!turn) return null;
+    let startIdx = num(turn.startStepIndex);
+    let turnStartMs = num(turn.startTimeMs);
     const steps = st.trajectorySlice && Array.isArray(st.trajectorySlice.stepsInSlice) ? st.trajectorySlice.stepsInSlice : [];
     const lastIdx = steps.length - 1;
+    let firstSliceIdx = -1;
+    for (let i = 0; i <= lastIdx; i++) {
+      const si0 = steps[i] && steps[i].metadata && steps[i].metadata.sourceTrajectoryStepInfo;
+      if (si0 && si0.stepIndex != null) {
+        firstSliceIdx = num(si0.stepIndex);
+        break;
+      }
+    }
+    for (let i = lastIdx; i >= 0; i--) {
+      const s = steps[i];
+      if (s && s.step && s.step.case === "userInput") {
+        const m = s.metadata;
+        const si = m && m.sourceTrajectoryStepInfo;
+        const uIdx = si && si.stepIndex != null ? num(si.stepIndex) : -1;
+        if (uIdx > startIdx) {
+          startIdx = uIdx;
+          const uMs = tsMs(m && m.createdAt);
+          if (uMs > 0) turnStartMs = uMs;
+        }
+        break;
+      }
+    }
     let tok = 0;
+    let prevEndMs = 0;
+    let prevScan = 0;
+    const execSteps = [];
     for (let i = lastIdx; i >= 0; i--) {
       const s = steps[i];
       const m = s && s.metadata;
       const si = m && m.sourceTrajectoryStepInfo;
       const idx = si && si.stepIndex != null ? num(si.stepIndex) : -1;
-      if (idx >= 0 && idx < startIdx) break;
+      if (idx >= 0 && idx < startIdx) {
+        const endT = tsMs(m && (m.completedAt || m.startedAt || m.createdAt));
+        if (endT > prevEndMs) prevEndMs = endT;
+        if (prevEndMs > 0 || ++prevScan >= 6) break;
+        continue;
+      }
       if (m && m.modelUsage) {
         tok += num(m.modelUsage.outputTokens);
       } else if (s && s.step && s.step.case === "plannerResponse" && s.step.value) {
@@ -93,8 +142,73 @@
           tok += est;
         }
       }
+      const sc = s && s.step ? s.step.case : "";
+      if (sc !== "userInput" && sc !== "systemMessage") {
+        const cMs = tsMs(m && m.createdAt);
+        if (cMs > 0) {
+          const eMs = tsMs((s && s.taskDetails && s.taskDetails.movedToBackgroundAt) || (m && (m.completedAt || m.createdAt)));
+          execSteps.push({
+            cMs,
+            eMs: eMs >= cMs ? eMs : cMs,
+            execId: (m && m.executionId) || ""
+          });
+        }
+      }
     }
-    return { startMs, tok: Math.round(tok), key: startIdx + ":" + startMs };
+    const sliceHasTurnStart = firstSliceIdx >= 0 && firstSliceIdx <= startIdx;
+    let elapsedMs = -1;
+    let latestMs = 0;
+    let liveSegStartMs = 0;
+    if (sliceHasTurnStart && execSteps.length > 0) {
+      let priorWorkMs = 0;
+      let segExecId = "";
+      let segStart = 0;
+      let segEnd = 0;
+      let segStarted = false;
+      for (let k = execSteps.length - 1; k >= 0; k--) {
+        const es = execSteps[k];
+        const eid = es.execId || segExecId;
+        if (!segStarted) {
+          segStarted = true;
+          segExecId = eid;
+          segStart = prevEndMs > 0 && es.cMs < prevEndMs ? prevEndMs : es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        } else if (eid === segExecId) {
+          if (es.eMs > segEnd) segEnd = es.eMs;
+        } else {
+          priorWorkMs += Math.max(0, segEnd - segStart);
+          segExecId = eid;
+          segStart = es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        }
+      }
+      liveSegStartMs = segStart;
+      latestMs = Math.max(execSteps[0].eMs, execSteps[0].cMs);
+      elapsedMs = priorWorkMs + Math.max(0, now - segStart);
+    } else if (sliceHasTurnStart && prevEndMs > 0 && (!turnStartMs || turnStartMs < prevEndMs - 1000)) {
+      const aKey = cid + ":" + startIdx;
+      let anchor = queuedAnchorByKey.get(aKey) || 0;
+      if (!anchor) {
+        if (queuedAnchorByKey.size > 64) queuedAnchorByKey.clear();
+        anchor = now - prevEndMs >= 0 && now - prevEndMs < 15000 ? prevEndMs : now;
+        queuedAnchorByKey.set(aKey, anchor);
+      }
+      liveSegStartMs = anchor;
+      latestMs = anchor;
+      elapsedMs = Math.max(0, now - anchor);
+    } else if (turnStartMs > 0 && turnStartMs <= now + 5000) {
+      liveSegStartMs = turnStartMs;
+      latestMs = execSteps.length > 0 ? Math.max(execSteps[0].eMs, execSteps[0].cMs) : turnStartMs;
+      elapsedMs = Math.max(0, now - turnStartMs);
+    }
+    return {
+      elapsedMs,
+      rawStartMs: turnStartMs,
+      latestMs,
+      liveSegStartMs,
+      tok: Math.round(tok),
+      key: startIdx + ":" + turnStartMs
+    };
   };
 
   const advanceDisplayTok = (prevDisp, targetTok, dtMs) => {
@@ -110,19 +224,28 @@
   const resolveViewMetaText = (view, cid, now) => {
     const isInstant = !!view.querySelector("[data-cd-instant-loading]");
     if (isInstant && !sendSeen.has(cid)) sendSeen.set(cid, now);
-    const turn = readTurn(view, cid);
+    const turn = readTurn(view, cid, now);
     const sent = sendSeen.get(cid) || 0;
-    let startMs = turn ? turn.startMs : 0;
+    let elapsedMs = turn ? turn.elapsedMs : -1;
     let rawTok = turn ? turn.tok : 0;
     let key = turn ? turn.key : "";
-    if (sent && (!startMs || startMs < sent - 3000)) {
-      startMs = sent;
+    const idleKey = idleKeyByCid.get(cid) || "";
+    const sameIdleTurn = !!(turn && idleKey && turn.key === idleKey && turn.liveSegStartMs < sent - 1500);
+    const isStalePreSendTurn = !!(
+      sent &&
+      (!turn ||
+        sameIdleTurn ||
+        (turn.latestMs > 0 ? turn.latestMs < sent - 3000 : turn.rawStartMs < sent - 3000))
+    );
+    if (isStalePreSendTurn) {
+      elapsedMs = Math.max(0, now - sent);
       rawTok = 0;
       key = "s:" + sent;
     } else if (sent && !isInstant) {
       sendSeen.delete(cid);
     }
-    if (!startMs || startMs > now + 5000) return null;
+    if (turn && idleKey && turn.key !== idleKey) idleKeyByCid.delete(cid);
+    if (elapsedMs < 0) return null;
     const prev = shown.get(cid);
     const sameTurn = !!(prev && prev.key === key);
     const targetTok = sameTurn ? Math.max(prev.targetTok, rawTok) : rawTok;
@@ -141,7 +264,7 @@
     }
     shown.set(cid, { key, targetTok, dispTok, chaseAt });
     const tok = dispTok;
-    const sec = Math.max(0, Math.floor((now - startMs) / 1000));
+    const sec = Math.max(0, Math.floor(elapsedMs / 1000));
     return {
       text: fmtDur(sec) + (tok > 0 ? " · " + fmtTok(tok) + " tokens" : "") + " ·",
       key,
@@ -157,9 +280,11 @@
       meta.setAttribute("data-ag-plugin-ui", "1");
       meta.setAttribute("data-ag-no-i18n", "1");
       meta.setAttribute("aria-hidden", "true");
+      const mView = host.closest && host.closest('[data-testid="conversation-view"]');
+      const allowMetaIn = !mView || !_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(mView);
       if (cid && key && animShownKeyByCid.get(cid) !== key) {
         animShownKeyByCid.set(cid, key);
-        meta.setAttribute("data-cd-run-meta-in", "1");
+        if (allowMetaIn) meta.setAttribute("data-cd-run-meta-in", "1");
       }
       dot.after(meta);
     } else if (meta.previousElementSibling !== dot) {
@@ -227,6 +352,10 @@
         if (!live.some((p) => p[0] === stale[i])) jobs.push(() => dropMeta(stale[i]));
       }
       if (!live.length) {
+        const prevShown = shown.get(cid);
+        if (prevShown && prevShown.key && prevShown.key.indexOf("s:") !== 0) {
+          idleKeyByCid.set(cid, prevShown.key);
+        }
         sendSeen.delete(cid);
         continue;
       }
@@ -283,5 +412,7 @@
     sendSeen.clear();
     shown.clear();
     animShownKeyByCid.clear();
+    queuedAnchorByKey.clear();
+    idleKeyByCid.clear();
   });
 })();

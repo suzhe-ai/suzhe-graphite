@@ -26,11 +26,11 @@ body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-ha
   height: 28px;
   z-index: 12;
   pointer-events: none;
-  background: linear-gradient(to bottom, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(to bottom, #FFFFFF 0%, rgba(255, 255, 255, 0.95) 14%, rgba(255, 255, 255, 0.78) 32%, rgba(255, 255, 255, 0.48) 54%, rgba(255, 255, 255, 0.18) 76%, rgba(255, 255, 255, 0) 100%);
 }
 
 body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
-  background: linear-gradient(to bottom, #191919 0%, rgba(25, 25, 25, 0) 100%);
+  background: linear-gradient(to bottom, #191919 0%, rgba(25, 25, 25, 0.95) 14%, rgba(25, 25, 25, 0.78) 32%, rgba(25, 25, 25, 0.48) 54%, rgba(25, 25, 25, 0.18) 76%, rgba(25, 25, 25, 0) 100%);
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"]::after {
@@ -47,6 +47,18 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div {
   box-sizing: border-box !important;
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
+}
+
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div[data-cd-floor="1"] {
+  padding-bottom: 0 !important;
+}
+
+body:not([data-cd-page="home"]) .cd-composer-floor {
+  display: block;
+  width: 100%;
+  flex-shrink: 0;
+  pointer-events: none;
+  contain: strict;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .gap-y-3 > div[style*="cqh"] {
@@ -73,9 +85,27 @@ html:is(#cd#cd#cd#cd, *)[data-cd-model-tip-off="1"] body .compact-tooltip:not(#a
   pointer-events: none !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
+body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
+  display: block !important;
+  left: 0 !important;
+  right: calc(var(--overview-panel-reserve, 0px) + 14px) !important;
+  bottom: 0 !important;
+  height: 130px;
+  z-index: 12 !important;
+  contain: strict;
+  background-color: transparent !important;
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.049) 16%, rgba(255, 255, 255, 0.175) 30%, rgba(255, 255, 255, 0.45) 48%, rgba(255, 255, 255, 0.741) 66%, rgba(255, 255, 255, 0.951) 85%, #FFFFFF 100%), linear-gradient(#FFFFFF, #FFFFFF) !important;
+  background-position: top, bottom !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 42px, 100% calc(100% - 41px) !important;
+}
+
+body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
+  background-image: linear-gradient(to bottom, rgba(25, 25, 25, 0) 0%, rgba(25, 25, 25, 0.049) 16%, rgba(25, 25, 25, 0.175) 30%, rgba(25, 25, 25, 0.45) 48%, rgba(25, 25, 25, 0.741) 66%, rgba(25, 25, 25, 0.951) 85%, #191919 100%), linear-gradient(#191919, #191919) !important;
+}
+
+body:is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
   display: none !important;
-  bottom: var(--cd-composer-h, 98px) !important;
 }
 
 body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-autoscroll-overlay-host] > button {

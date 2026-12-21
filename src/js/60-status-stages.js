@@ -119,7 +119,8 @@
   const shimmerClockByCid = new Map();
   const timers = new Set();
 
-  const resolveShimmerDelayCss = (cid, now) => {
+  const resolveShimmerDelayCss = (cid, now, periodMs) => {
+    const period = periodMs > 0 ? periodMs : SHIMMER_PERIOD_MS;
     const key = cid || "__global__";
     let entry = shimmerClockByCid.get(key);
     if (!entry && UUID_RE.test(key)) {
@@ -136,7 +137,7 @@
     } else {
       entry.seenAt = now;
     }
-    const phase = (((now - entry.epoch) % SHIMMER_PERIOD_MS) + SHIMMER_PERIOD_MS) % SHIMMER_PERIOD_MS;
+    const phase = (((now - entry.epoch) % period) + period) % period;
     return "-" + Math.round(phase) + "ms";
   };
 
@@ -266,6 +267,19 @@
     standbyLayer.removeAttribute("data-cd-wm-active");
     standbyLayer.removeAttribute("data-cd-wm-fade");
     standbyLayer.removeAttribute("data-cd-wm-play");
+    if (meta.standbyRaf) {
+      cancelAnimationFrame(meta.standbyRaf);
+      meta.standbyRaf = 0;
+    }
+    if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) {
+      meta.standbyRaf = requestAnimationFrame(() => {
+        meta.standbyRaf = 0;
+        if (standbyLayer.isConnected && meta.activeSlot !== standbyKey) {
+          stageLayerPaint(standbyLayer, nextKey, nextInfo.frames, nextInfo.frames, 0);
+        }
+      });
+      return;
+    }
     stageLayerPaint(standbyLayer, nextKey, nextInfo.frames, nextInfo.frames, 0);
   };
 
@@ -490,7 +504,13 @@
       const prev = cid ? lastLeftByCid.get(cid) : null;
       if (prev && cid) lastLeftByCid.delete(cid);
       const canHandover = !!(prev && now - prev.leftAt <= HANDOVER_MS && prev.body);
-      const inSwitch = !!(el.closest && el.closest('[data-testid="conversation-view"][data-cd-switching="1"]'));
+      const pView = el.closest && el.closest('[data-testid="conversation-view"]');
+      const inSwitch = !!(
+        !pView ||
+        pView.hasAttribute("data-cd-switching") ||
+        pView.hasAttribute("data-cd-hydrating") ||
+        (_bus.isViewReadyForLiveAnims && !_bus.isViewReadyForLiveAnims(pView))
+      );
       meta = {
         stage: "grow",
         body: wanted,
@@ -566,6 +586,10 @@
       cancelTimer(meta.timer);
       cancelTimer(meta.seamTimer);
       cancelTimer(meta.fadeCleanupTimer);
+      if (meta.standbyRaf) {
+        cancelAnimationFrame(meta.standbyRaf);
+        meta.standbyRaf = 0;
+      }
       meta.timer = 0;
       meta.seamTimer = 0;
       meta.fadeCleanupTimer = 0;
@@ -680,8 +704,9 @@
     wrap.setAttribute("data-cd-instant-loading", "1");
     wrap.setAttribute("data-ag-plugin-ui", "1");
     wrap.setAttribute("data-ag-no-i18n", "1");
-    const delayCss = resolveShimmerDelayCss(cid, now || performance.now());
     const lbl = readWorkingLabel();
+    const m = computeShimmerMetrics(null, lbl);
+    const delayCss = resolveShimmerDelayCss(cid, now || performance.now(), m.durMs);
     const safeAttr = lbl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     wrap.innerHTML =
       '<div class="cd-instant-row" data-cd-instant-enter="1">' +
@@ -692,7 +717,13 @@
       lbl +
       '</span></span></span><span class="cd-shimmer-clone" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true" data-cd-shimmer-text="' +
       safeAttr +
-      '" style="--cd-shimmer-delay:' +
+      '" style="--cd-sh-w:' +
+      m.w +
+      'px;--cd-sh-from:' +
+      m.fromPx +
+      'px;--cd-sh-dur:' +
+      m.durMs +
+      'ms;--cd-shimmer-delay:' +
       delayCss +
       '">' +
       lbl +
@@ -998,27 +1029,48 @@
     }
   };
 
-  const readCloneStartTime = (clone) => {
+  const SHIMMER_SPEED_PX_S = 240;
+  const computeShimmerMetrics = (el, txt) => {
+    let w = el && el.offsetWidth ? Math.round(el.offsetWidth) : 0;
+    if (w < 40) {
+      const len = (txt || "").length;
+      w = Math.max(64, Math.min(480, len * 11));
+    }
+    const clampedW = Math.max(64, Math.min(680, w));
+    const travel = clampedW + 150;
+    const durMs = Math.max(1550, Math.min(3800, Math.round((travel / SHIMMER_SPEED_PX_S / 0.7) * 1000)));
+    return { w: clampedW, fromPx: -(clampedW + 215), durMs };
+  };
+
+  const applyShimmerMetrics = (clone, m) => {
+    const wVal = m.w + "px";
+    const fromVal = m.fromPx + "px";
+    const durVal = m.durMs + "ms";
+    if (clone.style.getPropertyValue("--cd-sh-w") !== wVal) clone.style.setProperty("--cd-sh-w", wVal);
+    if (clone.style.getPropertyValue("--cd-sh-from") !== fromVal) clone.style.setProperty("--cd-sh-from", fromVal);
+    if (clone.style.getPropertyValue("--cd-sh-dur") !== durVal) clone.style.setProperty("--cd-sh-dur", durVal);
+  };
+
+  const readCloneShimmerProgress = (clone) => {
     if (!clone || typeof clone.getAnimations !== "function") return null;
     try {
       const anims = clone.getAnimations({ subtree: true });
       for (let i = 0; i < anims.length; i++) {
-        if (typeof anims[i].startTime === "number" && Number.isFinite(anims[i].startTime)) {
-          return anims[i].startTime;
+        const a = anims[i];
+        if (a && a.animationName === "cd-shimmer-band") {
+          const ct = Number(a.currentTime);
+          const timing = a.effect && typeof a.effect.getTiming === "function" ? a.effect.getTiming() : null;
+          const dur = timing ? Number(timing.duration) : 0;
+          if (Number.isFinite(ct) && dur > 0) {
+            return (((ct % dur) + dur) % dur) / dur;
+          }
+          if (typeof a.startTime === "number" && Number.isFinite(a.startTime)) {
+            return { startTime: a.startTime };
+          }
         }
       }
     } catch {}
     return null;
-  };
-
-  const restoreCloneStartTime = (clone, savedStart) => {
-    if (savedStart === null || !clone || typeof clone.getAnimations !== "function") return;
-    try {
-      const anims = clone.getAnimations({ subtree: true });
-      for (let i = 0; i < anims.length; i++) {
-        anims[i].startTime = savedStart;
-      }
-    } catch {}
   };
 
   const syncShimmerClone = (el, txt, cid, now) => {
@@ -1030,25 +1082,57 @@
       return;
     }
     const ts = now || performance.now();
+    const m = computeShimmerMetrics(el, txt);
     if (clone && clone.getAttribute("data-cd-shimmer-text") === txt && clone.textContent === txt) {
       touchShimmerClock(cid, ts);
+      applyShimmerMetrics(clone, m);
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
     } else {
-      const savedStart = clone ? readCloneStartTime(clone) : null;
-      if (clone) clone.remove();
-      const fresh = document.createElement("span");
-      fresh.className = "cd-shimmer-clone";
-      fresh.setAttribute("data-ag-plugin-ui", "1");
-      fresh.setAttribute("data-ag-no-i18n", "1");
-      fresh.setAttribute("aria-hidden", "true");
-      fresh.setAttribute("data-cd-shimmer-text", txt);
-      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts));
-      fresh.textContent = txt;
-      el.appendChild(fresh);
+      const prevProg = clone ? readCloneShimmerProgress(clone) : null;
+      const delayCss =
+        typeof prevProg === "number"
+          ? "-" + Math.round(prevProg * m.durMs) + "ms"
+          : resolveShimmerDelayCss(cid, ts, m.durMs);
+      if (clone) {
+        clone.setAttribute("data-cd-shimmer-text", txt);
+        clone.textContent = txt;
+        applyShimmerMetrics(clone, m);
+        clone.style.setProperty("--cd-shimmer-delay", delayCss);
+        el.appendChild(clone);
+      } else {
+        const fresh = document.createElement("span");
+        fresh.className = "cd-shimmer-clone";
+        fresh.setAttribute("data-ag-plugin-ui", "1");
+        fresh.setAttribute("data-ag-no-i18n", "1");
+        fresh.setAttribute("aria-hidden", "true");
+        fresh.setAttribute("data-cd-shimmer-text", txt);
+        applyShimmerMetrics(fresh, m);
+        fresh.style.setProperty("--cd-shimmer-delay", delayCss);
+        fresh.textContent = txt;
+        el.appendChild(fresh);
+      }
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
-      restoreCloneStartTime(fresh, savedStart);
     }
     if (_bus.observeShimmerText) _bus.observeShimmerText(el);
+  };
+
+  const enforceSingleShimmerInView = (view, winner) => {
+    if (!view || !view.querySelectorAll) return;
+    const allClones = view.querySelectorAll(".cd-shimmer-clone");
+    for (let i = 0; i < allClones.length; i++) {
+      const c = allClones[i];
+      const host = c.parentElement;
+      if (host === winner) continue;
+      if (host && host.closest && host.closest("[data-cd-instant-loading]") && !winner) continue;
+      c.remove();
+      if (host && host.nodeType === 1) {
+        host.removeAttribute("data-cd-shimmer-ready");
+        if (host.classList.contains("animate-shimmer-text")) {
+          host.removeAttribute("data-cd-shimmer-host");
+          if (host.getAttribute("data-cd-shimmer-muted") !== "1") host.setAttribute("data-cd-shimmer-muted", "1");
+        }
+      }
+    }
   };
 
   const syncShimmerImmediate = (el) => {
@@ -1114,6 +1198,7 @@
     if (col && col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
     const rawTxt = readShimmerText(el);
     syncShimmerClone(el, rawTxt, cid, now);
+    enforceSingleShimmerInView(view, el);
     triggerStatusMorph(el, rawTxt, cid, now);
     const dot = ensureDot(el.parentElement);
     if (dot) {
@@ -1148,6 +1233,83 @@
     if (_bus.pinViewToBottomIfAtBottom) _bus.pinViewToBottomIfAtBottom(view);
   };
 
+  const liveActiveAtByCid = new Map();
+  const LIVE_ENTER_SEL = '[data-testid="planner-response-text"], [data-testid="progress-update-response-text"], [data-testid="ephemeral-tool-status"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="worked-for-collapsible"], [data-testid="progress-updates-collapsible"], [data-testid="artifact-card"]';
+  const STREAM_CHUNK_TAGS = new Set(["P", "LI", "H1", "H2", "H3", "H4", "BLOCKQUOTE", "PRE", "TABLE", "HR"]);
+
+  const applyLiveEnter = (el, kind, durMs) => {
+    if (!el || el.nodeType !== 1 || el._cdLiveInDone) return;
+    el._cdLiveInDone = 1;
+    el.setAttribute("data-cd-live-in", kind);
+    armTimer(() => {
+      if (el.isConnected && el.getAttribute("data-cd-live-in") === kind) {
+        el.removeAttribute("data-cd-live-in");
+      }
+    }, durMs);
+  };
+
+  const canAnimateLiveTurn = (node) => {
+    if (!node || node.nodeType !== 1 || !node.isConnected) return false;
+    const view = node.closest && node.closest('[data-testid="conversation-view"]');
+    if (!view) return false;
+    if (_bus.isViewReadyForLiveAnims) {
+      if (!_bus.isViewReadyForLiveAnims(view)) return false;
+    } else {
+      if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) return false;
+      const now0 = performance.now();
+      if (view._cdSwitchSettledAt && now0 - view._cdSwitchSettledAt < 900) return false;
+    }
+    if (node.closest && node.closest('[data-turn-content]:not([data-turn-content="latest"])')) return false;
+    const now = performance.now();
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const hasBusy = !!view.querySelector(
+      '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"]'
+    );
+    const lastActiveAt = cid ? liveActiveAtByCid.get(cid) || 0 : 0;
+    if (!hasBusy && now - lastActiveAt > 1200) return false;
+    if (hasBusy && cid) liveActiveAtByCid.set(cid, now);
+    return true;
+  };
+
+  const onLiveMdChunk = (node) => {
+    if (!node || node.nodeType !== 1 || node._cdChunkSeen) return;
+    const tag = node.tagName;
+    if (!STREAM_CHUNK_TAGS.has(tag) && !(node.classList && (node.classList.contains("md-code-surface") || node.classList.contains("md-table-host")))) {
+      return;
+    }
+    if (node.closest && node.closest('[data-testid="ask-question-entry-readonly"], [data-testid="ask-question-option"], [data-testid="user-message"]')) {
+      return;
+    }
+    if (!canAnimateLiveTurn(node)) return;
+    node._cdChunkSeen = 1;
+    node.setAttribute("data-cd-chunk-in", "1");
+    armTimer(() => {
+      if (node.isConnected && node.getAttribute("data-cd-chunk-in") === "1") {
+        node.removeAttribute("data-cd-chunk-in");
+      }
+    }, 240);
+  };
+
+  const onLiveTurnNode = (node) => {
+    if (!canAnimateLiveTurn(node)) return;
+    const targets =
+      node.matches && node.matches(LIVE_ENTER_SEL)
+        ? [node]
+        : node.querySelectorAll
+          ? node.querySelectorAll(LIVE_ENTER_SEL)
+          : [];
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i];
+      if (t._cdLiveInDone) continue;
+      const tid = t.getAttribute("data-testid") || "";
+      if (tid === "planner-response-text" || tid === "progress-update-response-text") {
+        applyLiveEnter(t, "prose", 320);
+      } else {
+        applyLiveEnter(t, "block", 470);
+      }
+    }
+  };
+
   const sync = () => {
     if (document.hidden) return;
     const now = performance.now();
@@ -1166,6 +1328,7 @@
         const hasComposerBusy = !!view.querySelector(
           '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], button[data-tooltip-id="input-send-button-cancel-tooltip"]'
         );
+        if (hasComposerBusy && viewCid) liveActiveAtByCid.set(viewCid, now);
         const turnDone = !hasComposerBusy && isLatestTurnCompleted(view);
         const hasApprovalInView = !turnDone && hasLiveApprovalInView(view);
         const shimmerCandidates = turnDone
@@ -1253,6 +1416,7 @@
           }
           const rawTxt = readShimmerText(el);
           syncShimmerClone(el, rawTxt, viewCid, now);
+          enforceSingleShimmerInView(view, el);
           triggerStatusMorph(el, rawTxt, viewCid, now);
           const isExplicitWaitRow =
             hasApprovalInView && /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i.test(rawTxt);
@@ -1296,7 +1460,22 @@
           if (row !== waitRow) row.removeAttribute("data-cd-wait-row");
         });
         view.querySelectorAll('[data-cd-active-step="1"]').forEach((col) => {
-          if (!activeCols.has(col)) col.removeAttribute("data-cd-active-step");
+          if (!activeCols.has(col)) {
+            col.removeAttribute("data-cd-active-step");
+            if (
+              (!_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(view)) &&
+              col.closest &&
+              col.closest('[data-turn-content="latest"]')
+            ) {
+              const settleKind = col.querySelector(".cd-dot-ind") ? "settle-children" : "settle";
+              col.setAttribute("data-cd-live-in", settleKind);
+              armTimer(() => {
+                if (col.isConnected && col.getAttribute("data-cd-live-in") === settleKind) {
+                  col.removeAttribute("data-cd-live-in");
+                }
+              }, 430);
+            }
+          }
         });
         view.querySelectorAll('[data-cd-status-row="1"]').forEach((row) => {
           if (!activeStatusRows.has(row)) row.removeAttribute("data-cd-status-row");
@@ -1331,7 +1510,8 @@
           hasLiveNativeStatusNode(view)
         );
         const streaming = isRunning && !hasNative ? isStreamingProse(view, cid, now) : false;
-        const switchHold = view.hasAttribute("data-cd-switching") && !existing;
+        const viewReadyForInstant = !_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(view);
+        const switchHold = (!viewReadyForInstant || view.hasAttribute("data-cd-switching")) && !existing;
         const rawNeed = isRunning && !turnDone && !hasNative && !streaming && !switchHold;
         let gapHold = false;
         if (rawNeed && turnHasBody && !existing) {
@@ -1350,10 +1530,17 @@
         const need = rawNeed && !gapHold;
         if (need) {
           anyInstantLive = true;
-          if (!existing) instantHost.appendChild(makeInstantEl(cid, now));
-          else {
+          const floorSp = instantHost.querySelector(":scope > .cd-composer-floor");
+          if (!existing) {
+            if (floorSp) instantHost.insertBefore(makeInstantEl(cid, now), floorSp);
+            else instantHost.appendChild(makeInstantEl(cid, now));
+          } else {
             touchShimmerClock(cid, now);
-            if (existing.nextElementSibling) instantHost.appendChild(existing);
+            if (floorSp) {
+              if (existing.nextElementSibling !== floorSp) instantHost.insertBefore(existing, floorSp);
+            } else if (existing.nextElementSibling) {
+              instantHost.appendChild(existing);
+            }
           }
         } else if (existing) {
           const prevDot = existing.querySelector(".cd-dot-ind");
@@ -1383,6 +1570,7 @@
       for (const k of shimmerClockByCid.keys()) if (k !== "__global__" && !activeCids.has(k)) shimmerClockByCid.delete(k);
       for (const k of lastStatusByCid.keys()) if (!activeCids.has(k)) lastStatusByCid.delete(k);
       for (const k of gapHoldByCid.keys()) if (!activeCids.has(k)) gapHoldByCid.delete(k);
+      for (const k of liveActiveAtByCid.keys()) if (!activeCids.has(k)) liveActiveAtByCid.delete(k);
     } catch {}
   };
 
@@ -1400,6 +1588,8 @@
   _bus.statusKick = schedule;
   _bus.syncShimmerImmediate = syncShimmerImmediate;
   _bus.onApprovalCardMount = onApprovalCardMount;
+  _bus.onLiveTurnNode = onLiveTurnNode;
+  _bus.onLiveMdChunk = onLiveMdChunk;
   _bus.cascadeHandlers.push(schedule);
   _bus.splitHandlers.push(schedule);
   _bus.classHandlers.push((el) => {
@@ -1440,12 +1630,15 @@
     document.querySelectorAll('[data-cd-active-step="1"]').forEach((el) => el.removeAttribute("data-cd-active-step"));
     document.querySelectorAll('[data-cd-status-row="1"]').forEach((el) => el.removeAttribute("data-cd-status-row"));
     document.querySelectorAll('[data-cd-wait-row="1"]').forEach((el) => el.removeAttribute("data-cd-wait-row"));
+    document.querySelectorAll("[data-cd-live-in]").forEach((el) => el.removeAttribute("data-cd-live-in"));
+    document.querySelectorAll("[data-cd-chunk-in]").forEach((el) => el.removeAttribute("data-cd-chunk-in"));
     tracked.clear();
     streamTrack.clear();
     lastLeftByCid.clear();
     lastStatusByCid.clear();
     shimmerClockByCid.clear();
     gapHoldByCid.clear();
+    liveActiveAtByCid.clear();
     decodedKeys.clear();
     predecoded.length = 0;
     delete window.__cdDots;

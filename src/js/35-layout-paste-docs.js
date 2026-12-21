@@ -52,6 +52,52 @@
   const TXT_SVG_SEND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5v-9"/><path d="M4.25 7.25 8 3.5l3.75 3.75"/></svg>';
   const TXT_SVG_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
+  const CHAR_CODE_FN_RE = /^\(?([A-Za-z0-9_$]+)\)?\s*=>\s*\1\.charCodeAt\(0\)$/;
+  const charCodeFnCache = new WeakMap();
+  const isCharCodeAt0Fn = (fn) => {
+    const hit = charCodeFnCache.get(fn);
+    if (hit !== undefined) return hit;
+    let ok = false;
+    try {
+      ok = CHAR_CODE_FN_RE.test(Function.prototype.toString.call(fn).trim());
+    } catch {}
+    charCodeFnCache.set(fn, ok);
+    return ok;
+  };
+  const origUint8From =
+    typeof Uint8Array !== "undefined" && typeof Uint8Array.from === "function"
+      ? typeof Uint8Array.from._cdOrigFrom === "function"
+        ? Uint8Array.from._cdOrigFrom
+        : Uint8Array.from
+      : null;
+  let patchedUint8From = null;
+  if (origUint8From) {
+    patchedUint8From = function (source, mapFn, thisArg) {
+      if (
+        this === Uint8Array &&
+        typeof source === "string" &&
+        source.length >= 4096 &&
+        typeof mapFn === "function" &&
+        thisArg === undefined &&
+        isCharCodeAt0Fn(mapFn)
+      ) {
+        const n = source.length;
+        const out = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          const c = source.charCodeAt(i);
+          if ((c & 0xf800) === 0xd800) return origUint8From.call(this, source, mapFn, thisArg);
+          out[i] = c;
+        }
+        return out;
+      }
+      return origUint8From.apply(this, arguments);
+    };
+    patchedUint8From._cdOrigFrom = origUint8From;
+    try {
+      Uint8Array.from = patchedUint8From;
+    } catch {}
+  }
+
   const pastedDocsByScope = new Map();
   const fallbackCardIds = new WeakMap();
   let nextPasteDocSeq = 1;
@@ -524,6 +570,7 @@
     const card = lexEl.closest(".surface-composer-card");
     const dt = ev.clipboardData;
     if (!card || !dt) return;
+    if (dt.types && Array.prototype.indexOf.call(dt.types, "text/plain") === -1) return;
     const raw = dt.getData("text/plain") || "";
     const charLen = raw.length;
     const lines = charLen >= TXT_CHAR_THRESHOLD ? countLinesFast(raw) : charLen > 120 ? countLinesFast(raw) : 1;

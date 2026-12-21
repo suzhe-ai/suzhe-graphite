@@ -184,6 +184,7 @@
     let langChanged = false;
     let settingsChanged = false;
     let layoutChanged = false;
+    let composerChanged = false;
     let statusChanged = false;
     let railChanged = false;
     let tipChanged = false;
@@ -285,12 +286,16 @@
         continue;
       }
       const inMd = (zone & 4) !== 0;
+      const inComp = (zone & 16) !== 0;
       if (!inMd && tgt && tgt.nodeType === 1) {
         if (!settlePinChanged && (zone & 64) !== 0 && (zone & (8 | 16 | 32)) === 0 && (r.addedNodes.length > 0 || r.removedNodes.length > 0)) {
           settlePinChanged = true;
         }
         if (!settingsChanged && (zone & 8)) settingsChanged = true;
-        if (!layoutChanged && (zone & 16)) layoutChanged = true;
+        if (!composerChanged && inComp) composerChanged = true;
+        if (tgt.hasAttribute("data-autoscroll-overlay-host") && r.addedNodes.length > 0 && _bus.syncOverlayButtons) {
+          _bus.syncOverlayButtons(tgt);
+        }
         if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!tipChanged && (zone & 32)) tipChanged = true;
         if (
@@ -310,6 +315,33 @@
         const node = added[k];
         if (node.nodeType !== 1) continue;
         if (node.hasAttribute("data-ag-plugin-ui")) continue;
+        if (inComp) {
+          if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
+          const ctid = node.getAttribute("data-testid") || "";
+          if (ctid === "input-cancel-button") {
+            statusChanged = true;
+            railChanged = true;
+            layoutChanged = true;
+          } else if (ctid === "send-button-loading" || ctid === "send-button-pending") {
+            statusChanged = true;
+            railChanged = true;
+          } else if (ctid === "permissions-selector-trigger" || ctid === "context-usage-indicator") {
+            layoutChanged = true;
+          } else if (node.firstElementChild) {
+            if (node.querySelector('[data-testid="input-cancel-button"]')) {
+              statusChanged = true;
+              railChanged = true;
+              layoutChanged = true;
+            } else if (node.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) {
+              statusChanged = true;
+              railChanged = true;
+            }
+            if (!layoutChanged && node.querySelector('[data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"]')) {
+              layoutChanged = true;
+            }
+          }
+          continue;
+        }
         if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
         if (node.classList && (node.classList.contains("md-code-surface") || node.tagName === "PRE")) {
           _bus.tagCodeHosts && _bus.tagCodeHosts(node);
@@ -351,7 +383,10 @@
             _bus.syncInvalidEmbeds(node);
           }
         }
-        if (inMd) continue;
+        if (inMd) {
+          if ((zone & 64) !== 0 && _bus.onLiveMdChunk) _bus.onLiveMdChunk(node);
+          continue;
+        }
         const inVp = (zone & 64) !== 0;
         if (node.classList) {
           if (!inVp && !settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
@@ -368,6 +403,7 @@
         }
         if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
         const tid = node.getAttribute("data-testid") || "";
+        if (tid === "pointer-drag-shield") continue;
         if (
           node.hasAttribute("data-hover-card-popup") ||
           tid === "sidebar-agent-hover-card" ||
@@ -429,8 +465,11 @@
             statusChanged = true;
           } else if (tid === "overview-panel-host" || tid === "pane-titlebar-toolbar") {
             railChanged = true;
-          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator" || tid === "step-plan" || tid === "step-plan-item") {
+          } else if (tid === "permissions-selector-trigger" || tid === "context-usage-indicator") {
             layoutChanged = true;
+          } else if (tid === "step-plan" || tid === "step-plan-item") {
+            layoutChanged = true;
+            _bus.syncStepPlans && _bus.syncStepPlans(tid === "step-plan" ? node : node.closest('[data-testid="step-plan"]') || node);
           } else if (
             tid === "input-cancel-button" ||
             tid === "send-button" ||
@@ -463,6 +502,9 @@
             layoutChanged = true;
             needTagHome = true;
           }
+          if (inVp && _bus.syncStepPlans && node.querySelector('[data-testid="step-plan"]')) {
+            _bus.syncStepPlans(node);
+          }
           if (!layoutChanged && node.querySelector(inVp ? '[data-quotable-root="true"], [data-testid="step-plan"]' : '[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
@@ -483,6 +525,9 @@
             statusChanged = true;
           }
         }
+        if (inVp && _bus.onLiveTurnNode && (node.firstElementChild || tid)) {
+          _bus.onLiveTurnNode(node);
+        }
         if (node.firstElementChild || tid) {
           _bus.checkPendingResponse && _bus.checkPendingResponse(node);
         }
@@ -492,6 +537,43 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
+            if (rtid === "pointer-drag-shield") continue;
+            if (rtid === "conversation-view" || rtid === "overview-panel-host") {
+              statusChanged = true;
+              layoutChanged = true;
+              railChanged = true;
+              splitChanged = true;
+              break;
+            }
+            if (inComp) {
+              if (rtid === "input-cancel-button") {
+                statusChanged = true;
+                layoutChanged = true;
+                railChanged = true;
+                break;
+              }
+              if (rtid === "send-button-loading" || rtid === "send-button-pending") {
+                statusChanged = true;
+                railChanged = true;
+                break;
+              }
+              if (rtid === "permissions-selector-trigger" || rtid === "context-usage-indicator") {
+                layoutChanged = true;
+              } else if (rn.firstElementChild) {
+                if (rn.querySelector('[data-testid="input-cancel-button"]')) {
+                  statusChanged = true;
+                  layoutChanged = true;
+                  railChanged = true;
+                  break;
+                }
+                if (rn.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]')) {
+                  statusChanged = true;
+                  railChanged = true;
+                  break;
+                }
+              }
+              continue;
+            }
             if (
               rtid === "permissions-selector-trigger" ||
               rtid === "context-usage-indicator" ||
@@ -512,13 +594,18 @@
               rn.hasAttribute("data-cd-stage") ||
               rn.hasAttribute("data-cd-shimmer-host") ||
               (rn.classList && (rn.classList.contains("animate-shimmer-text") || rn.classList.contains("cd-dot-ind")));
-            const subHit = !directHit && rn.firstElementChild && rn.querySelector(STATUS_REM_SEL);
+            const subHit =
+              !directHit &&
+              rn.firstElementChild &&
+              (rn.childElementCount > 40
+                ? !!rn.querySelector('[data-testid="conversation-view"], [data-testid="overview-panel-host"]')
+                : !!rn.querySelector(STATUS_REM_SEL));
             if (directHit || subHit) {
               statusChanged = true;
-              if (rtid === "input-cancel-button" || rtid === "agent-loading") {
+              if (rtid === "input-cancel-button" || rtid === "agent-loading" || rn.childElementCount > 40) {
                 layoutChanged = true;
               }
-              if (rtid === "input-cancel-button" || (rn.firstElementChild && rn.querySelector('[data-testid="input-cancel-button"], [data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"]'))) {
+              if (rtid === "input-cancel-button" || rn.childElementCount > 40 || (rn.firstElementChild && rn.querySelector('[data-testid="input-cancel-button"], [data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"]'))) {
                 railChanged = true;
               }
               break;
@@ -538,6 +625,8 @@
     if (splitChanged) for (let i = 0; i < _bus.splitHandlers.length; i++) _bus.splitHandlers[i]();
     if (needTagHome || cascadeChanged || layoutChanged) {
       if (_bus.tagHome) _bus.tagHome();
+      if (_bus.tagComposers) _bus.tagComposers();
+    } else if (composerChanged) {
       if (_bus.tagComposers) _bus.tagComposers();
     }
     if (cascadeChanged || layoutChanged || statusChanged || settlePinChanged) {

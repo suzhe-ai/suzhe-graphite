@@ -156,6 +156,8 @@
     frame.addEventListener("animationend", clearEnter);
     scheduleLaunchTimer(() => clearEnter(), 260);
     if (view) {
+      view._cdUserSentAt = performance.now();
+      view._cdAnimCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
       view.classList.add("cd-turn-launched");
       scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 240);
     }
@@ -663,15 +665,25 @@
   _bus.slowTicks.push(attachSidebar);
   window.addEventListener("resize", writeSidebarWidth, { passive: true });
 
-  const DRAG_THRESHOLD_PX = 5;
+  const DRAG_THRESHOLD_PX = 6;
   let optSelTimer = 0;
   let pendingNavRaf = 0;
   let pendingNavTimer = 0;
+  let pendingNavTask = null;
+  let navMsgCh = typeof MessageChannel === "function" ? new MessageChannel() : null;
+  if (navMsgCh) {
+    navMsgCh.port1.onmessage = () => {
+      const fn = pendingNavTask;
+      pendingNavTask = null;
+      if (typeof fn === "function") fn();
+    };
+  }
   let pressOriginCid = "";
   let pressOriginWasHome = false;
   let pressOriginAnchor = null;
   let switchedDuringPress = false;
   const cancelPendingRowNav = () => {
+    pendingNavTask = null;
     if (pendingNavRaf) {
       cancelAnimationFrame(pendingNavRaf);
       pendingNavRaf = 0;
@@ -755,40 +767,33 @@
     row.setAttribute("data-cd-opt-sel", "1");
   };
   const commitRowNav = (row, anchor, targetCid) => {
+    if (pressDragged || hasNativeDragShield() || !row.isConnected || !anchor.isConnected) {
+      clearOptimisticOnly();
+      return;
+    }
     const activeEl = document.activeElement;
     if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
       activeEl.blur();
     }
     paintOptimisticRow(row);
     suppressClickTarget = anchor;
-    suppressClickUntil = performance.now() + 2400;
+    suppressClickUntil = performance.now() + 900;
     switchedDuringPress = false;
     cancelPendingRowNav();
-    pendingNavRaf = requestAnimationFrame(() => {
-      pendingNavRaf = 0;
-      pendingNavTimer = window.setTimeout(() => {
-        pendingNavTimer = 0;
-        if (pressDragged || hasNativeDragShield() || !row.isConnected || !anchor.isConnected) {
-          clearOptimisticOnly();
-          return;
-        }
-        if (optSelTimer) window.clearTimeout(optSelTimer);
-        optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
-        if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
-        if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
-        if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
-        if (_bus.warmCascade) _bus.warmCascade(targetCid);
-        _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
-        if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
-        switchedDuringPress = true;
-        inInstantPress = true;
-        try {
-          anchor.click();
-        } finally {
-          inInstantPress = false;
-        }
-      }, 0);
-    });
+    if (optSelTimer) window.clearTimeout(optSelTimer);
+    optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+    if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
+    if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
+    if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
+    if (_bus.warmCascade) _bus.warmCascade(targetCid);
+    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
+    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
+    inInstantPress = true;
+    try {
+      anchor.click();
+    } finally {
+      inInstantPress = false;
+    }
   };
   let pressingRow = null;
   let pressingAnchor = null;
@@ -928,6 +933,7 @@
     if (event.button !== undefined && event.button !== 0) return;
     const row = pressingRow;
     const anchor = pressingAnchor;
+    const savedCid = pressingCid;
     const colBtn = pressingColBtn;
     const sx = pressStartX;
     const sy = pressStartY;
@@ -941,10 +947,16 @@
     }
 
     if (row && anchor) {
+      const targetCid = savedCid || (row.getAttribute("data-cascade-id") || "").trim().toLowerCase();
       switchedDuringPress = false;
       pressOriginCid = "";
       pressOriginWasHome = false;
       pressOriginAnchor = null;
+      if (row.isConnected && anchor.isConnected && isPointerInsideRow(row, event)) {
+        commitRowNav(row, anchor, targetCid);
+      } else {
+        clearOptimisticOnly();
+      }
       return;
     }
 
@@ -1000,11 +1012,11 @@
       pressStartY = event.clientY;
       pressDragged = false;
       row.setAttribute("data-cd-pressing", "1");
+      paintOptimisticRow(row);
       window.addEventListener("pointermove", onSidebarPressMove, true);
       window.addEventListener("pointerup", onSidebarPressUp, true);
       window.addEventListener("pointercancel", onSidebarPressCancel, true);
       window.addEventListener("blur", onSidebarPressCancel);
-      commitRowNav(row, anchor, targetCid);
       return;
     }
 
@@ -1131,6 +1143,14 @@
     sbNudgeTimer = 0;
     sbNudgedOnce = false;
     clearOptimisticSidebarSel();
+    if (navMsgCh) {
+      try {
+        navMsgCh.port1.onmessage = null;
+        navMsgCh.port1.close();
+        navMsgCh.port2.close();
+      } catch {}
+      navMsgCh = null;
+    }
     document.removeEventListener("pointerdown", onInstantPointerDown, true);
     document.removeEventListener("pointerover", onSidebarHoverPrewarm, true);
     document.removeEventListener("click", onSuppressDuplicateInstantClick, true);

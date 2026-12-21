@@ -389,12 +389,25 @@
   onClean(() => closeEnvMenu(true));
 
   const syncComposerEnvBar = (card) => {
-    const meta = readComposerWorkspaceMeta(card);
     let bar = card.querySelector(':scope > [data-cd-comp-env="1"]');
+    if (bar) {
+      if (document.body.getAttribute("data-cd-page") === "home") {
+        bar.remove();
+        return;
+      }
+      const pane0 = card.closest('[data-testid="overview-panel-host"]') || card.closest("[data-pane-id]") || document;
+      const bar0 = pane0.querySelector('[data-testid="pane-title-bar"]') || document.querySelector("[data-main-content-header]");
+      const seg0 = bar0 && bar0.querySelector('[data-testid="breadcrumb-segment"]');
+      const ws0 = seg0 ? String(seg0.textContent || "").trim() : "";
+      const loc0 = _bus.getLocale ? _bus.getLocale() : "en";
+      if (ws0 && bar._cdFastKey === ws0 + "|" + loc0) return;
+    }
+    const meta = readComposerWorkspaceMeta(card);
     if (!meta) {
       if (bar) bar.remove();
       return;
     }
+    const loc1 = _bus.getLocale ? _bus.getLocale() : "en";
     const key = `${meta.wsName}|${meta.hostLabel}`;
     if (!bar) {
       bar = document.createElement("div");
@@ -419,6 +432,7 @@
       bar.appendChild(hostItem);
       card.appendChild(bar);
     }
+    bar._cdFastKey = meta.wsName + "|" + loc1;
     if (bar._cdEnvKey !== key) {
       bar._cdEnvKey = key;
       const wsSpan = bar.querySelector(".cd-comp-env-ws .cd-comp-env-txt");
@@ -484,17 +498,27 @@
     const flushes = [];
     const state = { lexEl, upd, isMap, origAdd, origSet, origGet, origDelete, origToWrap, wrapToOrig, flushes, onFocusOut: null };
 
+    const isStaleDraftTrackerFn = (fn) => {
+      if (typeof fn !== "function" || fn._cdLexDraftGen === _bus.gen) return false;
+      try {
+        return Function.prototype.toString.call(fn).includes("scheduleUserComposerMutation");
+      } catch {
+        return false;
+      }
+    };
+
     const wrapFn = (fn) => {
       if (typeof fn !== "function") return fn;
       if (wrapToOrig.has(fn)) return fn;
-      if (origToWrap.has(fn)) return origToWrap.get(fn);
+      const baseFn = typeof fn._cdOrigFn === "function" ? fn._cdOrigFn : fn;
+      if (origToWrap.has(baseFn)) return origToWrap.get(baseFn);
       let src = "";
       try {
-        src = Function.prototype.toString.call(fn);
+        src = Function.prototype.toString.call(baseFn);
       } catch {
-        return fn;
+        return baseFn;
       }
-      let wrapped = fn;
+      let wrapped = baseFn;
       if (src.includes("input-draft-sync")) {
         let timer = 0;
         let pendingArg = null;
@@ -507,7 +531,7 @@
           pendingArg = null;
           if (a) {
             try {
-              fn(a);
+              baseFn(a);
             } catch {}
           }
         };
@@ -522,14 +546,14 @@
           const len = (state.lexEl.textContent || "").length;
           const shrank = len < prevLen;
           prevLen = len;
-          if (shrank || len < 2400) return fn(arg);
+          if (shrank || len < 2400) return baseFn(arg);
           pendingArg = arg;
           timer = window.setTimeout(flush, 700);
         };
       } else if (src.includes("history-merge")) {
         wrapped = (arg) => {
           if (isSelOnlyUpdate(arg) && (state.lexEl.textContent || "").length >= 400) return;
-          return fn(arg);
+          return baseFn(arg);
         };
       } else if (src.includes("wBd(") || SIMPLE_REC_RE.test(src)) {
         let timer = 0;
@@ -543,7 +567,7 @@
           pendingArg = null;
           if (a) {
             try {
-              fn(a);
+              baseFn(a);
             } catch {}
           }
         };
@@ -560,14 +584,16 @@
           const shrank = len < prevLen;
           prevLen = len;
           const isAudioSync = !!(arg && arg.tags && typeof arg.tags.has === "function" && arg.tags.has("audio-streaming-sync"));
-          if (shrank || len < 600 || isAudioSync || el.querySelector('[data-lexical-decorator="true"]')) return fn(arg);
+          if (shrank || len < 600 || isAudioSync || el.querySelector('[data-lexical-decorator="true"]')) return baseFn(arg);
           pendingArg = arg;
           timer = window.setTimeout(flushRec, 600);
         };
       }
-      if (wrapped !== fn) {
-        origToWrap.set(fn, wrapped);
-        wrapToOrig.set(wrapped, fn);
+      if (wrapped !== baseFn) {
+        wrapped._cdOrigFn = baseFn;
+        wrapped._cdWrapGen = _bus.gen;
+        origToWrap.set(baseFn, wrapped);
+        wrapToOrig.set(wrapped, baseFn);
       }
       return wrapped;
     };
@@ -576,6 +602,7 @@
       const entries = Array.from(upd.entries());
       upd.clear();
       for (let i = 0; i < entries.length; i++) {
+        if (isStaleDraftTrackerFn(entries[i][0])) continue;
         origSet.call(upd, wrapFn(entries[i][0]), entries[i][1]);
       }
       upd.set = function (fn, val) {
@@ -603,6 +630,7 @@
       const current = Array.from(upd);
       upd.clear();
       for (let i = 0; i < current.length; i++) {
+        if (isStaleDraftTrackerFn(current[i])) continue;
         origAdd.call(upd, wrapFn(current[i]));
       }
       upd.add = function (fn) {
@@ -627,8 +655,12 @@
       for (let i = 0; i < flushes.length; i++) flushes[i]();
     };
     state.flushAll = flushAll;
-    state.onFocusOut = () => flushAll();
+    state.onFocusOut = () => {
+      if (_bus.gen !== window.__cdPatchGen) return;
+      flushAll();
+    };
     state.onInputSync = () => {
+      if (_bus.gen !== window.__cdPatchGen) return;
       const card = state.lexEl && state.lexEl.closest && state.lexEl.closest(".surface-composer-card");
       if (
         card &&
@@ -637,6 +669,7 @@
           !card.querySelector('[data-testid="send-button"]'))
       ) {
         requestAnimationFrame(() => {
+          if (_bus.gen !== window.__cdPatchGen) return;
           if (card.isConnected) syncPasteDocStrip(card, state.lexEl);
         });
       }

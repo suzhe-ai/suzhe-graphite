@@ -117,13 +117,13 @@ html[data-ag-os="win32"] body .surface-composer-card {
 
 html:is(#cd#cd#cd, *) body:not(.dark) .surface-composer-card [data-lexical-editor="true"] {
   background-color: #FFFFFF !important;
-  color: #141414 !important;
+  color: #191919 !important;
   caret-color: #191919 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .surface-composer-card [data-lexical-editor="true"] {
   background-color: #303030 !important;
-  color: #F3F3F3 !important;
+  color: #EFEFEF !important;
   caret-color: #FFFFFF !important;
 }
 
@@ -191,6 +191,62 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] p,
 html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] li,
 html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] td {
   color: #EFEFEF !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-entry-readonly"] > div:first-child [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-entry-readonly"] > div:first-child [data-markdown-root] p {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  color: #666666 !important;
+  font-weight: 400 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-entry-readonly"] > div:first-child [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-entry-readonly"] > div:first-child [data-markdown-root] p {
+  color: #9C9C9C !important;
+  font-variation-settings: "wght" 435 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-entry-readonly"] > div + div [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-entry-readonly"] > div + div [data-markdown-root] p {
+  font-size: 14px !important;
+  line-height: 20px !important;
+  color: #191919 !important;
+  font-weight: 400 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-entry-readonly"] > div + div [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-entry-readonly"] > div + div [data-markdown-root] p {
+  color: #EFEFEF !important;
+  font-variation-settings: "wght" 435 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-entry-readonly"] > div + div .text-muted-foreground,
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-entry-readonly"] > div + div .text-muted-foreground [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-entry-readonly"] > div + div .text-muted-foreground p {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  color: #767676 !important;
+  font-weight: 400 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-entry-readonly"] > div + div .text-muted-foreground,
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-entry-readonly"] > div + div .text-muted-foreground [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="ask-question-entry-readonly"] > div + div .text-muted-foreground p {
+  color: #828282 !important;
+  font-variation-settings: "wght" 360 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-option-text"] [data-markdown-root],
+html:is(#cd#cd#cd#cd, *) body [data-testid="ask-question-option-text"] [data-markdown-root] p {
+  font-size: 14px !important;
+  line-height: 20px !important;
+  color: inherit !important;
+  margin: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + p,
@@ -309,7 +365,7 @@ html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[
 }
 
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
-  padding-bottom: 8px !important;
+  padding-bottom: 12px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="autoscroll-viewport"] > .mx-auto {

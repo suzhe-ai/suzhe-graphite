@@ -499,25 +499,52 @@
     if (!embed || !seenEmbeds.has(embed)) evalEmbeds((embed && embed.parentElement) || el.parentElement || el);
   };
 
+  let dragDeferScanTimer = 0;
+  let idleUmTimer = 0;
+  const scheduleIdleUmSweep = () => {
+    if (idleUmTimer || document.hidden) return;
+    idleUmTimer = window.setTimeout(() => {
+      idleUmTimer = 0;
+      if (document.hidden || document.querySelector('[data-testid="pointer-drag-shield"]')) return;
+      if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) return;
+      upgradeLargeUserMessages(document);
+    }, 90);
+  };
+
   const scan = (force) => {
     if (document.hidden && !force) return;
     if (scanRaf) {
       window.cancelAnimationFrame(scanRaf);
       scanRaf = 0;
     }
+    if (!force && document.querySelector('[data-testid="pointer-drag-shield"]')) {
+      if (!dragDeferScanTimer) {
+        dragDeferScanTimer = window.setTimeout(() => {
+          dragDeferScanTimer = 0;
+          if (!document.hidden) scan();
+        }, 80);
+      }
+      return;
+    }
     try {
       if (!compTaggedThisTurn) tagComposers();
       const views = document.querySelectorAll('[data-testid="conversation-view"]');
-      let anySwitching = false;
-      for (let i = 0; i < views.length; i++) {
-        if (views[i].hasAttribute("data-cd-switching")) {
-          anySwitching = true;
-          break;
+      const scanNow = performance.now();
+      const pendingSwGlobal = _bus.pendingSwitchTarget;
+      let anySwitching = !!(pendingSwGlobal && scanNow - pendingSwGlobal.at < 800);
+      if (!anySwitching) {
+        for (let i = 0; i < views.length; i++) {
+          const v = views[i];
+          const vst = viewState.get(v);
+          if (v.hasAttribute("data-cd-switching") || (vst && vst.cid !== (v.getAttribute("data-cascade-id") || ""))) {
+            anySwitching = true;
+            break;
+          }
         }
       }
       if (!anySwitching) {
-        upgradeLargeUserMessages(document);
         syncStepPlans(document);
+        scheduleIdleUmSweep();
       }
       for (let vi = 0; vi < views.length; vi++) {
         const view = views[vi];
@@ -550,19 +577,23 @@
         let initScrollTop = 0;
         let initNearBottom = false;
         if (needFullMount && region && region.classList.contains("flex-shrink-0")) {
-          initH = Math.round(region.getBoundingClientRect().height);
-          if (vp) {
-            vpW = Math.round(vp.offsetWidth);
-            const cs = getComputedStyle(view);
-            navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
-            ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
-            initScrollTop = vp.scrollTop;
-            if (!isSwitchingView && !view.hasAttribute("data-cd-hydrating")) {
-              initNearBottom = vp.scrollHeight - initScrollTop - vp.clientHeight <= 36;
+          if (isSwitchingView && lastKnownComposerH > 0) {
+            initH = lastKnownComposerH;
+          } else {
+            initH = Math.round(region.getBoundingClientRect().height);
+            if (vp) {
+              vpW = Math.round(vp.offsetWidth);
+              const cs = getComputedStyle(view);
+              navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
+              ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
+              initScrollTop = vp.scrollTop;
+              if (!view.hasAttribute("data-cd-hydrating")) {
+                initNearBottom = vp.scrollHeight - initScrollTop - vp.clientHeight <= 36;
+              }
             }
-          }
-          if (content && !isSwitchingView) {
-            initContentH = content.offsetHeight;
+            if (content) {
+              initContentH = content.offsetHeight;
+            }
           }
         } else if (!needFullMount && st && st.cid !== cid) {
           if (content && !isSwitchingView) initContentH = content.offsetHeight;
@@ -628,12 +659,9 @@
           viewState.delete(view);
           continue;
         }
-        st = { region, vp, content, cid, h: initH > 0 ? initH : -1 };
+        st = { region, vp, content, cid, h: initH > 0 ? initH : -1, ovHost: null, floor: null };
         if (initH > 0) {
-          const hVal = initH + "px";
-          if (view.style.getPropertyValue("--cd-composer-h") !== hVal) {
-            view.style.setProperty("--cd-composer-h", hVal);
-          }
+          applyComposerReserve(view, st, initH);
         }
         if (vp && vpW > 0) {
           const odd = ((vpW - navRes - ovRes) & 1) === 1;
@@ -776,6 +804,12 @@
   queueMicrotask(() => scan(true));
   _bus.layoutKick = queueScan;
   _bus.tagComposers = tagComposers;
+  _bus.syncOverlayButtons = (ovHost) => {
+    if (!ovHost || !ovHost.isConnected) return;
+    const view = ovHost.closest && ovHost.closest('[data-testid="conversation-view"]');
+    const st = view && viewState.get(view);
+    if (st && st.h > 0) applyComposerReserve(view, st, st.h);
+  };
   _bus.pinSettlingViews = pinSettlingViews;
   _bus.syncPendingTailRoomHold = syncPendingTailRoomHold;
   _bus.pinViewToBottomIfAtBottom = (view) => {
@@ -825,45 +859,58 @@
   _bus.slowTicks.push(pruneViews);
 
   onClean(() => {
-    document.removeEventListener("pointerdown", onNavPointerDownCapture, true);
-    document.removeEventListener("click", onNavClickCapture, true);
-    document.removeEventListener("keydown", onNavKeyDownCapture, true);
-    document.removeEventListener("paste", onComposerPasteCapture, true);
-    document.removeEventListener("keydown", onPasteDocKeyDownCapture, true);
-    document.removeEventListener("click", onPasteDocClickCapture, true);
-    document.removeEventListener("click", onTxtCardClick, false);
-    document.removeEventListener("click", onStepPlanItemClick, false);
-    document.removeEventListener("change", onAskCardEvent, true);
-    document.removeEventListener("input", onAskCardEvent, true);
-    document.removeEventListener("click", onAskCardEvent, true);
-    document.removeEventListener("pointerdown", onAskCardEvent, true);
-    document.removeEventListener("focusin", onAskCardEvent, true);
-    document.removeEventListener("focusout", onAskCardEvent, true);
-    document.removeEventListener("pointerdown", onModalPointerDownCapture, true);
-    document.removeEventListener("pointermove", onModalPointerMoveCapture, true);
-    document.removeEventListener("pointerup", onModalPointerUpCapture, true);
-    document.removeEventListener("dblclick", onModalDblClickCapture, true);
-    document.removeEventListener("wheel", onModalWheelCapture, true);
-    if (modalWheelTimer) window.clearTimeout(modalWheelTimer);
-    modalWheelTimer = 0;
-    modalPress = null;
-    window.removeEventListener("message", onEmbedFillMessage, true);
-    window.removeEventListener("focus", onWinFocusWakeEmbeds);
-    window.removeEventListener("pagehide", onPageHideFlush);
-    closePastePreview();
-    pastedDocsByScope.clear();
-    composerCardSlotsByCid.clear();
-    cardComposerDraftsByCid.clear();
-    while (draftTrackerCleanups.length) {
-      const cleanFn = draftTrackerCleanups.pop();
+    const safeRun = (fn) => {
       try {
-        cleanFn();
+        fn();
       } catch {}
+    };
+    while (draftTrackerCleanups.length) {
+      safeRun(draftTrackerCleanups.pop());
     }
     for (const [, st] of patchedEditors) {
-      restorePatchedUpd(st);
+      safeRun(() => restorePatchedUpd(st));
     }
     patchedEditors.clear();
+    safeRun(() => {
+      document.removeEventListener("pointerdown", onNavPointerDownCapture, true);
+      document.removeEventListener("click", onNavClickCapture, true);
+      document.removeEventListener("keydown", onNavKeyDownCapture, true);
+      document.removeEventListener("paste", onComposerPasteCapture, true);
+      document.removeEventListener("keydown", onPasteDocKeyDownCapture, true);
+      document.removeEventListener("click", onPasteDocClickCapture, true);
+      document.removeEventListener("click", onTxtCardClick, false);
+      document.removeEventListener("click", onStepPlanItemClick, false);
+      document.removeEventListener("change", onAskCardEvent, true);
+      document.removeEventListener("input", onAskCardEvent, true);
+      document.removeEventListener("click", onAskCardEvent, true);
+      document.removeEventListener("pointerdown", onAskCardEvent, true);
+      document.removeEventListener("focusin", onAskCardEvent, true);
+      document.removeEventListener("focusout", onAskCardEvent, true);
+      document.removeEventListener("pointerdown", onModalPointerDownCapture, true);
+      document.removeEventListener("pointermove", onModalPointerMoveCapture, true);
+      document.removeEventListener("pointerup", onModalPointerUpCapture, true);
+      document.removeEventListener("dblclick", onModalDblClickCapture, true);
+      document.removeEventListener("wheel", onModalWheelCapture, true);
+      if (modalWheelTimer) window.clearTimeout(modalWheelTimer);
+      modalWheelTimer = 0;
+      if (dragDeferScanTimer) window.clearTimeout(dragDeferScanTimer);
+      dragDeferScanTimer = 0;
+      if (idleUmTimer) window.clearTimeout(idleUmTimer);
+      idleUmTimer = 0;
+      modalPress = null;
+      window.removeEventListener("message", onEmbedFillMessage, true);
+      window.removeEventListener("focus", onWinFocusWakeEmbeds);
+      window.removeEventListener("pagehide", onPageHideFlush);
+    });
+    safeRun(() => {
+      if (patchedUint8From && origUint8From && Uint8Array.from === patchedUint8From) {
+        Uint8Array.from = origUint8From;
+      }
+      closePastePreview();
+      pastedDocsByScope.clear();
+      composerCardSlotsByCid.clear();
+      cardComposerDraftsByCid.clear();
+    });
     document.querySelectorAll('[data-markdown-root] code').forEach((code) => {
       if (typeof code._cdOrigEscCode === "string") {
         if (code.firstChild && code.firstChild === code.lastChild && code.firstChild.nodeType === 3) {
@@ -933,6 +980,20 @@
     });
     document.querySelectorAll(".cd-turn-tail-iframe, [data-testid=\"agent-embed\"] iframe").forEach((fr) => {
       clearPendingEmbedFallback(fr);
+      if (typeof fr._cdAlignLoadFn === "function") {
+        try {
+          fr.removeEventListener("load", fr._cdAlignLoadFn);
+        } catch {}
+        delete fr._cdAlignLoadFn;
+        delete fr._cdAlignLoadGen;
+        delete fr._cdAlignBound;
+      }
+      if (fr._cdSrcdocGuardGen) {
+        try {
+          delete fr.srcdoc;
+        } catch {}
+        delete fr._cdSrcdocGuardGen;
+      }
     });
     document.querySelectorAll('[data-testid="agent-embed"][data-cd-embed-docked="1"]').forEach((el) => {
       delete el._cdRawCache;
@@ -972,6 +1033,20 @@
       }
       finishViewSwitch(view);
       view.style.removeProperty("--cd-composer-h");
+      if (st.scrim && st.scrim.isConnected) st.scrim.style.removeProperty("height");
+      if (st.floor && st.floor.isConnected) st.floor.remove();
+      if (st.content) {
+        st.content.style.removeProperty("padding-bottom");
+        st.content.removeAttribute("data-cd-floor");
+      }
+      const leftoverOv = st.ovHost || view.querySelector("[data-autoscroll-overlay-host]");
+      if (leftoverOv) {
+        leftoverOv.style.removeProperty("--cd-composer-h");
+        const ovKids = leftoverOv.children;
+        for (let oi = 0; oi < ovKids.length; oi++) {
+          if (ovKids[oi].tagName === "BUTTON") ovKids[oi].style.removeProperty("margin-bottom");
+        }
+      }
       view.removeAttribute("data-cd-odd-w");
       delete view._cdAutoScrollDelta;
       delete view._cdAutoScrollAt;
@@ -982,6 +1057,7 @@
       delete view._cdSwitchedAt;
       delete view._cdSwitchPressAt;
       delete view._cdSwitchSettled;
+      delete view._cdSwitchSettledAt;
       delete view._cdSwitchTargetCid;
       delete view._cdHydrateTimer;
       delete view._cdSwitchEndTimer;
@@ -1034,9 +1110,10 @@
     warmSubs.clear();
     cachedTrajPool = null;
     viewState.clear();
-    document.querySelectorAll('[data-cd-comp-env="1"]').forEach((el) => el.remove());
+    document.querySelectorAll('[data-cd-comp-env="1"], .cd-composer-floor').forEach((el) => el.remove());
+    document.querySelectorAll("[data-cd-floor]").forEach((el) => el.removeAttribute("data-cd-floor"));
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-switching","data-cd-hydrating","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-switching","data-cd-hydrating","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

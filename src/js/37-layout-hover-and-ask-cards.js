@@ -353,8 +353,23 @@
       if (box && box.getAttribute("data-cd-ask-receipt") !== "1") {
         box.setAttribute("data-cd-ask-receipt", "1");
         const firstCh = box.firstElementChild;
-        if (firstCh && firstCh !== listBox && firstCh.getAttribute("data-cd-ask-receipt-head") !== "1") {
+        if (firstCh && firstCh !== listBox && box !== listBox && firstCh.getAttribute("data-cd-ask-receipt-head") !== "1") {
           firstCh.setAttribute("data-cd-ask-receipt-head", "1");
+        }
+        if (box === listBox) {
+          box.setAttribute("data-cd-ask-receipt-inline", "1");
+          let cur = box.parentElement;
+          for (let step = 0; cur && step < 6 && cur !== document.body; step++) {
+            if (cur.classList && (cur.classList.contains("pl-2") || cur.classList.contains("pl-3"))) {
+              if (cur.getAttribute("data-cd-ask-receipt-wrap") !== "1") cur.setAttribute("data-cd-ask-receipt-wrap", "1");
+            }
+            const prevSib = cur.previousElementSibling;
+            if (prevSib && prevSib.getAttribute("role") === "button" && prevSib.hasAttribute("aria-expanded")) {
+              if (prevSib.getAttribute("data-cd-ask-toggle") !== "1") prevSib.setAttribute("data-cd-ask-toggle", "1");
+              break;
+            }
+            cur = cur.parentElement;
+          }
         }
         const rView = box.closest && box.closest('[data-testid="conversation-view"]');
         if (

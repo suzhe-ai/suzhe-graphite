@@ -665,25 +665,150 @@
         else if (s0 === "pending") pendingCount++;
         else if (s0 === "done" || s0 === "skipped") doneCount++;
       }
-      if (!plan._cdSpSeen) {
+      const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
+      const curCid = pView ? (pView.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
+      const isFreshPlan = !plan._cdSpSeen;
+      const cidChanged = !isFreshPlan && plan._cdSpCid !== curCid;
+      const isInactiveTurn = !!(plan.closest && plan.closest('[data-turn-content]:not([data-turn-content="latest"])'));
+      const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const liveReady = !!(pView && !isInactiveTurn && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(pView));
+      if (isFreshPlan || cidChanged) {
         plan._cdSpSeen = 1;
-        const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
-        if (
-          pView &&
-          !pView.hasAttribute("data-cd-switching") &&
-          !pView.hasAttribute("data-cd-hydrating") &&
-          (activeCount > 0 || pendingCount > 0) &&
-          plan.closest('[data-turn-content="latest"]')
-        ) {
-          const spH = plan.scrollHeight;
-          plan.style.setProperty("--cd-sp-h", Math.max(1, spH) + "px");
+        plan._cdSpCid = curCid;
+        if (cidChanged) {
+          if (plan._cdSpHeightAnim) {
+            try { plan._cdSpHeightAnim.cancel(); } catch {}
+            plan._cdSpHeightAnim = null;
+          }
+          if (plan._cdSpEnterTimer) {
+            window.clearTimeout(plan._cdSpEnterTimer);
+            plan._cdSpEnterTimer = 0;
+          }
+          plan.removeAttribute("data-cd-sp-enter");
+          plan.style.removeProperty("--cd-sp-count");
+          plan.style.removeProperty("--cd-sp-box-dur");
+        }
+        const fullH = Math.round(plan.offsetHeight);
+        plan._cdSpLastH = fullH;
+        if (isFreshPlan && liveReady && (activeCount > 0 || pendingCount > 0)) {
+          const cappedN = Math.min(total, 8);
+          const stepMs = cappedN <= 5 ? 520 : Math.max(300, Math.round(2600 / cappedN));
+          const rowGrowMs = Math.min(260, stepMs - 140);
+          const unfoldDur = Math.max(340, (cappedN - 1) * stepMs + 320);
+          const boxDur = Math.max(unfoldDur + 360, Math.round(unfoldDur / 0.8));
+          plan.style.setProperty("--cd-sp-count", String(cappedN));
+          plan.style.setProperty("--cd-sp-box-dur", boxDur + "ms");
+          const planRect = plan.getBoundingClientRect();
+          const rowBottoms = [];
+          for (let i = 0; i < total; i++) {
+            items[i].style.setProperty("--cd-sp-delay", Math.min(i, 7) * stepMs + "ms");
+            if (i < cappedN && planRect.height > 0) {
+              const ir = items[i].getBoundingClientRect();
+              rowBottoms.push(Math.max(36, Math.min(fullH, Math.round(ir.bottom - planRect.top + 10))));
+            }
+          }
           plan.setAttribute("data-cd-sp-enter", "1");
+          if (!reducedMotion && fullH > 54 && typeof plan.animate === "function") {
+            const kfs = [
+              {
+                offset: 0,
+                height: "0px",
+                paddingTop: "0px",
+                paddingBottom: "0px",
+                marginTop: "0px",
+                marginBottom: "0px",
+                overflow: "clip",
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+              }
+            ];
+            for (let i = 0; i < cappedN; i++) {
+              const isLast = i === cappedN - 1;
+              const startAt = i * stepMs;
+              const reachAt = isLast ? unfoldDur : Math.min(unfoldDur - 16, startAt + rowGrowMs);
+              const hPx = isLast ? fullH : rowBottoms[i] || Math.round(((i + 1) / cappedN) * fullH);
+              const padBot = isLast ? "12px" : "8px";
+              if (i > 0) {
+                const prevH = rowBottoms[i - 1] || Math.round((i / cappedN) * fullH);
+                const holdOff = Math.min(0.985, Math.max(kfs[kfs.length - 1].offset + 0.004, startAt / unfoldDur));
+                kfs.push({
+                  offset: holdOff,
+                  height: prevH + "px",
+                  paddingTop: "12px",
+                  paddingBottom: "8px",
+                  marginTop: "12px",
+                  marginBottom: "8px",
+                  overflow: "clip",
+                  easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+                });
+              }
+              const reachOff = isLast ? 1 : Math.min(0.99, Math.max(kfs[kfs.length - 1].offset + 0.01, reachAt / unfoldDur));
+              kfs.push({
+                offset: reachOff,
+                height: hPx + "px",
+                paddingTop: "12px",
+                paddingBottom: padBot,
+                marginTop: "12px",
+                marginBottom: "8px",
+                overflow: "clip",
+                easing: "linear"
+              });
+            }
+            try {
+              if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
+              plan._cdSpHeightAnim = plan.animate(kfs, { duration: unfoldDur });
+            } catch {}
+          }
+          if (plan._cdSpEnterTimer) window.clearTimeout(plan._cdSpEnterTimer);
           plan._cdSpEnterTimer = window.setTimeout(() => {
             plan._cdSpEnterTimer = 0;
             if (!plan.isConnected) return;
             plan.removeAttribute("data-cd-sp-enter");
-            plan.style.removeProperty("--cd-sp-h");
-          }, 60 + total * 32 + 320);
+            plan.style.removeProperty("--cd-sp-count");
+            plan.style.removeProperty("--cd-sp-box-dur");
+            const curItems = plan.querySelectorAll('[data-testid="step-plan-item"]');
+            for (let i = 0; i < curItems.length; i++) curItems[i].style.removeProperty("--cd-sp-delay");
+          }, boxDur + 80);
+        }
+        for (let i = 0; i < total; i++) {
+          items[i]._cdSpItemSeen = 1;
+          if (cidChanged) {
+            items[i]._cdPrevStatus = items[i].getAttribute("data-status") || "";
+            if (items[i].hasAttribute("data-cd-check-draw")) items[i].removeAttribute("data-cd-check-draw");
+            if (items[i].hasAttribute("data-cd-sp-item-in")) items[i].removeAttribute("data-cd-sp-item-in");
+          }
+        }
+      } else {
+        const allowAppendAnim = !!(liveReady && !plan.hasAttribute("data-cd-sp-enter"));
+        let addedAny = false;
+        for (let i = 0; i < total; i++) {
+          const it = items[i];
+          if (!it._cdSpItemSeen) {
+            it._cdSpItemSeen = 1;
+            addedAny = true;
+            if (allowAppendAnim) {
+              it.setAttribute("data-cd-sp-item-in", "1");
+              if (it._cdSpItemTimer) window.clearTimeout(it._cdSpItemTimer);
+              it._cdSpItemTimer = window.setTimeout(() => {
+                it._cdSpItemTimer = 0;
+                if (it.isConnected) it.removeAttribute("data-cd-sp-item-in");
+              }, 280);
+            }
+          }
+        }
+        const curH = Math.round(plan.offsetHeight);
+        const prevH = plan._cdSpLastH || 0;
+        plan._cdSpLastH = curH;
+        if (addedAny && allowAppendAnim && !reducedMotion && prevH > 0 && curH > prevH && typeof plan.animate === "function") {
+          try {
+            if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
+            plan._cdSpHeightAnim = plan.animate(
+              [
+                { height: prevH + "px", overflow: "clip" },
+                { height: curH + "px", overflow: "clip" }
+              ],
+              { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
+            );
+          } catch {}
         }
       }
       const runningVal = activeCount > 0 ? "1" : "0";
@@ -699,9 +824,8 @@
         const it = items[i];
         const st = it.getAttribute("data-status") || "";
         const prevSt = it._cdPrevStatus;
-        if (prevSt !== undefined && prevSt !== "done" && st === "done") {
-          const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
-          if (!pView || (!pView.hasAttribute("data-cd-switching") && !pView.hasAttribute("data-cd-hydrating"))) {
+        if (!cidChanged && prevSt !== undefined && prevSt !== "done" && st === "done") {
+          if (liveReady) {
             it.setAttribute("data-cd-check-draw", "1");
           }
         } else if (st !== "done" && it.hasAttribute("data-cd-check-draw")) {
