@@ -5950,7 +5950,7 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] table td {
   border-left: 0 !important;
   border-right: 0 !important;
   border-top: 0 !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border-bottom: 0 !important;
   background-color: transparent !important;
   color: var(--cd-ink-2) !important;
   font-size: 14px !important;
@@ -5959,8 +5959,12 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] table td {
   vertical-align: top;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] table td {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] table tbody tr + tr > td {
+  border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-markdown-root] table tbody tr + tr > td {
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] table :is(th, td):first-child {
@@ -5973,10 +5977,6 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] table :is(th, td):last-child {
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] .md-table-host table :is(th, td):last-child {
   padding-right: 68px !important;
-}
-
-html:is(#cd#cd#cd, *) body [data-markdown-root] table tbody tr:last-child td {
-  border-bottom: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="modal-backdrop"] {
@@ -6118,16 +6118,20 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="markdown-table-modal"] table.md-tabl
   line-height: 22px !important;
   vertical-align: top !important;
   color: #2C2C2C !important;
-  border-bottom: 1px solid rgba(20, 20, 19, 0.07) !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-testid="markdown-table-modal"] table.md-table-modal-el > tbody > tr > td {
   color: #DCDCDC !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.065) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="markdown-table-modal"] table.md-table-modal-el > tbody > tr:last-child > td {
-  border-bottom: 0 !important;
+html:is(#cd#cd#cd#cd, *) body [data-testid="markdown-table-modal"] table.md-table-modal-el > tbody > tr + tr > td {
+  border-top: 1px solid rgba(20, 20, 19, 0.07) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="markdown-table-modal"] table.md-table-modal-el > tbody > tr + tr > td {
+  border-top: 1px solid rgba(255, 255, 255, 0.065) !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="markdown-table-modal"] table.md-table-modal-el > tbody > tr:hover > td {
@@ -8476,7 +8480,7 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-receipt="1"] [data-testid="ask-q
   color: #EFEFEF !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-cd-ask-receipt="1"] [data-testid="ask-question-entry-readonly"] > div:last-child .text-secondary-foreground {
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-receipt="1"] [data-testid="ask-question-entry-readonly"] > div + div .text-secondary-foreground {
   color: inherit !important;
 }
 

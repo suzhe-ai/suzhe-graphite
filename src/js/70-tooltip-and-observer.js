@@ -189,6 +189,8 @@
     let tipChanged = false;
     let sbSpinChanged = false;
     let settlePinChanged = false;
+    let needTurnCheck = false;
+    let needTagHome = false;
     let dirtyShimmers = null;
     let prevTgt = null;
     let prevZone = 0;
@@ -336,7 +338,7 @@
         if (_bus.syncPendingTailRoomHold) {
           if (
             (node.classList && node.classList.contains("md-block-card") && !node.hasAttribute("data-testid")) ||
-            (node.firstElementChild && node.querySelector('div.md-block-card[style*="height: 200px"]:not([data-testid])'))
+            (node.firstElementChild && node.getElementsByClassName("md-block-card").length > 0 && node.querySelector('div.md-block-card[style*="height: 200px"]:not([data-testid])'))
           ) {
             const phView = node.closest && node.closest('[data-testid="conversation-view"]');
             if (phView) _bus.syncPendingTailRoomHold(phView);
@@ -345,22 +347,23 @@
         if (_bus.syncInvalidEmbeds) {
           if (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) {
             _bus.syncInvalidEmbeds(node);
-          } else if (node.firstElementChild && node.querySelector("div.border-red-500.text-red-500")) {
+          } else if (node.firstElementChild && node.getElementsByClassName("border-red-500").length > 0 && node.querySelector("div.border-red-500.text-red-500")) {
             _bus.syncInvalidEmbeds(node);
           }
         }
         if (inMd) continue;
+        const inVp = (zone & 64) !== 0;
         if (node.classList) {
-          if (!settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
+          if (!inVp && !settingsChanged && node.classList.contains("settings-modal-container")) settingsChanged = true;
           if (!layoutChanged && (node.classList.contains("surface-composer") || node.classList.contains("surface-composer-card") || node.classList.contains("agy-composer-footer"))) layoutChanged = true;
           if (node.classList.contains("animate-shimmer-text")) {
             statusChanged = true;
             markDirtyShimmer(node);
           }
-          if (!tipChanged && node.classList.contains("compact-tooltip")) tipChanged = true;
+          if (!inVp && !tipChanged && node.classList.contains("compact-tooltip")) tipChanged = true;
         }
-        const role = node.getAttribute("role") || "";
-        if (!tipChanged && (role === "tooltip" || ((role === "presentation" || node.parentElement === document.body) && node.firstElementChild && node.querySelector('[role="tooltip"], .compact-tooltip')))) {
+        const role = inVp ? "" : (node.getAttribute("role") || "");
+        if (!inVp && !tipChanged && (role === "tooltip" || ((role === "presentation" || node.parentElement === document.body) && node.firstElementChild && node.querySelector('[role="tooltip"], .compact-tooltip')))) {
           tipChanged = true;
         }
         if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
@@ -387,7 +390,9 @@
         } else if (
           node.firstElementChild &&
           node.querySelector(
-            '[data-hover-card-popup], [data-testid="sidebar-agent-hover-card"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-option-hover-card"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-entry-readonly"], [data-testid="ask-question-writein"]'
+            inVp
+              ? '[data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-entry-readonly"], [data-testid="ask-question-writein"]'
+              : '[data-hover-card-popup], [data-testid="sidebar-agent-hover-card"], [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-option-hover-card"], [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="ask-question-entry-readonly"], [data-testid="ask-question-writein"]'
           )
         ) {
           _bus.tagPortalCards && _bus.tagPortalCards(node);
@@ -411,11 +416,11 @@
         if (tid) {
           if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble") {
             layoutChanged = true;
-            _bus.turnCheck && _bus.turnCheck();
-            if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
+            needTurnCheck = true;
+            if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
           } else if (tid === "home-greeting") {
             layoutChanged = true;
-            _bus.tagHome && _bus.tagHome();
+            needTagHome = true;
           } else if (tid === "agent-embed" || tid === "agent-embed-iframe" || tid === "artifact-dynamic-ui-iframe") {
             _bus.evalEmbed && _bus.evalEmbed(tid === "agent-embed" ? node : node.parentElement || node);
           } else if (tid === "conversation-view" || tid === "autoscroll-viewport") {
@@ -448,17 +453,17 @@
           }
         }
         if (node.firstElementChild) {
-          if (!settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
-          if (node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"]')) {
+          if (!inVp && !settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
+          if (!needTurnCheck && node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"]')) {
             layoutChanged = true;
-            _bus.turnCheck && _bus.turnCheck();
-            if (document.body.hasAttribute("data-cd-page")) _bus.tagHome && _bus.tagHome();
+            needTurnCheck = true;
+            if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
           }
-          if (node.querySelector('[data-testid="home-greeting"]')) {
+          if (!inVp && !needTagHome && node.querySelector('[data-testid="home-greeting"]')) {
             layoutChanged = true;
-            _bus.tagHome && _bus.tagHome();
+            needTagHome = true;
           }
-          if (!layoutChanged && node.querySelector('[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
+          if (!layoutChanged && node.querySelector(inVp ? '[data-quotable-root="true"], [data-testid="step-plan"]' : '[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
             layoutChanged = true;
           } else if (_bus.evalEmbed) {
             const embeds = node.querySelectorAll('[data-testid="agent-embed"]');
@@ -470,7 +475,7 @@
               }
             }
           }
-          if (!railChanged && node.querySelector('[data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"], [data-testid="input-cancel-button"]')) railChanged = true;
+          if (!inVp && !railChanged && node.querySelector('[data-testid="overview-panel-host"], [data-testid="pane-titlebar-toolbar"], [data-testid="input-cancel-button"]')) railChanged = true;
           if (!statusChanged && node.querySelector(STATUS_HIT_SEL)) statusChanged = true;
           if ((zone & (8 | 16 | 32)) === 0 && node.getElementsByClassName("animate-shimmer-text").length > 0) {
             const addedShimmers = node.getElementsByClassName("animate-shimmer-text");
@@ -523,6 +528,7 @@
       }
     }
 
+    if (needTurnCheck && _bus.turnCheck) _bus.turnCheck();
     if (dirtyShimmers && _bus.syncShimmerImmediate) {
       dirtyShimmers.forEach((sh) => _bus.syncShimmerImmediate(sh));
     }
@@ -530,7 +536,7 @@
     if (sbSpinChanged && _bus.syncSbSpin) _bus.syncSbSpin();
     if (langChanged) for (let i = 0; i < _bus.langHandlers.length; i++) _bus.langHandlers[i]();
     if (splitChanged) for (let i = 0; i < _bus.splitHandlers.length; i++) _bus.splitHandlers[i]();
-    if (cascadeChanged || layoutChanged) {
+    if (needTagHome || cascadeChanged || layoutChanged) {
       if (_bus.tagHome) _bus.tagHome();
       if (_bus.tagComposers) _bus.tagComposers();
     }

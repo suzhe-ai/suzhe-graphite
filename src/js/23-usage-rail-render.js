@@ -327,8 +327,8 @@
     const p = host.querySelector(':scope > .animate-overview-panel, [data-testid="overview-panel"]');
     return !!(p && p.offsetWidth > 0 && p.offsetHeight > 0);
   };
-  const syncOverviewState = (host, state) => {
-    const ov = hasOverviewPanel(host);
+  const syncOverviewState = (host, state, preOv) => {
+    const ov = typeof preOv === "boolean" ? preOv : hasOverviewPanel(host);
     if (ov === state.overviewOpen) return false;
     state.overviewOpen = ov;
     if (ov) {

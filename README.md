@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.42+" src="https://img.shields.io/badge/Antigravity-2.34--2.42%2B-1d1d1f">
-  <img alt="Version 1.7.26" src="https://img.shields.io/badge/version-1.7.26-6e6e73">
+  <img alt="Version 1.7.27" src="https://img.shields.io/badge/version-1.7.27-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -54,19 +54,19 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 |---|---|---|
 | **Title bar geometry** | **Single-row `44px` · `cy = 22.0px`** | Platform-aware (`data-cd-os` / `data-cd-win-controls`): collapses menu row on Win/Linux across all 5 shell tracks (`±0.0px` across 15 controls); preserves native traffic-light safe-area and surface fill on macOS |
 | **Windows ClearType coverage** | **`76.3% – 91.4%` across 5 regions** | Composer lifted from `14.1%` to `90.6%` (placeholder `91.4%`, typed text `80.5%`, model bar `87.4%–91.8%`) |
-| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size · `0` dead overrides** | `11,570` lines (`436.9 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, `0` overridden declarations (`scripts/css-parse.mjs`), balanced braces, `0` unexpanded `:is()` rules after boot |
-| **DOM insertion latency** | **`0.0 – 0.7 ms` across all 7 regions** | `body 0.0ms`, `sidebar 0.5ms`, `mainContent 0.7ms`, `conversation 0.1ms`, `turnList 0.3ms`, `markdown 0.2ms`, `composer 0.4ms` (budget `< 4ms`) |
-| **Status &amp; shimmer fluidity** | **`0%` still frames · `-94%` shimmer CPU** | Single-layer GPU `-webkit-mask-clip: text` + `translate3d` shimmer (`~190ms → ~11ms` / `2.5s` at 240Hz, zero ghosting) + `60ms/150ms` RowLabel morph + `260ms` dot depart |
-| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `14,230` lines (`800.9 KB`, 23 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); pauses when hidden |
+| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size · `0` dead overrides** | `11,574` lines (`437.1 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, `0` overridden declarations (`scripts/css-parse.mjs`), `0` global `:last-child` descendant invalidators, `0` unexpanded outer `html:is(#cd…)` rules after boot |
+| **DOM insertion latency** | **`0.0 – 0.3 ms` across all 7 regions** | `body 0.0ms`, `sidebar 0.1ms`, `mainContent 0.2ms` (`-93%`), `conversation 0.3ms`, `turnList 0.3ms` (`-73%`), `markdown 0.2ms`, `composer 0.3ms` on ~2,930 nodes (budget `< 4ms`) |
+| **Status &amp; shimmer fluidity** | **`0%` still frames · `0` idle Long Tasks** | Single-layer GPU `-webkit-mask-clip: text` + `translate3d` shimmer (`-94%` shimmer CPU, zero ghosting) + `600/600` frames @ 240Hz (`maxFrameMs 8.3ms`, `0` Long Tasks, `0ms` idle Layout/Paint) |
+| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `14,388` lines (`807.4 KB`, 23 modules in `src/js/`) housing **7 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); FastDOM batched read→write pipelines (`scan()` `-95%`) |
 | **Localization parity (Graphite UI)** | **5 locales · `70` keys each** | Auto-detects `en`, `zh-CN`, `zh-TW`, `ja`, `ko` across usage &amp; model-quota rail, sidebar quota popover, `/compact` receipt, unread divider, `.txt` cards, status placeholders, tooltip suppression &amp; settings filter — parity checked by CI |
-| **Automated verification** | **75 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), 55 theme-invariant &amp; 20 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
-| **Injection tradeoff (transparent)** | **`4,947` `!important` · `8` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `2,109` 3-tier &amp; `864` 4-tier `#cd` specificity prefixes and `8` hairline border/mask `.5px` values — all tracked by `npm run lint` |
+| **Automated verification** | **76 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), 56 theme-invariant &amp; 20 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
+| **Injection tradeoff (transparent)** | **`4,868` `!important` · `8` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `2,037` 3-tier &amp; `872` 4-tier `#cd` specificity prefixes and `8` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
 
 Typical theme snippets only swap colours and corner radii — often degrading font clarity, triggering style-recalculation spikes, or breaking virtualized scroll containers. `suzhe-graphite` addresses **8 recurring practical issues**:
 
-| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.26` |
+| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.27` |
 |---|---|---|
 | **"Double-forehead" header &amp; macOS bar** | Stacked menu bar + title bar; naïve collapse causes a top black strip on macOS | **Platform-aware `44px` header**: Win/Linux unified 5-track drag row (`cy = 22.0px`, `±0.0px`) with docked `min / max / close`; macOS keeps native safe-area, blends `var(--cd-surface-0)`, and drops the `104px` right reserve when no custom controls exist |
 | **Missing model icon offline / blocked network** | Remote `gstatic.com` icon silently unmounts on React `onError`, leaving blank text | **Offline geometric SVG fallback**: original inline 4-point star (`data:image/svg+xml`) activates only when the native `<img>` fails to load or is missing (`naturalWidth === 0`) |
@@ -82,7 +82,7 @@ Typical theme snippets only swap colours and corner radii — often degrading fo
 ### 01 · Design System & Dual-Theme Parity
 
 - **Neutral graphite dark**: `#191919` canvas, `#1F1F1F` sidebar, `#262626` borderless user bubbles, `#202020` task/approval cards, `#2C2C2C` floating composer with `#C6613F` terracotta send CTA, and high-contrast `#ECECEC` / `#FFFFFF` prose (`14.88:1 – 17.58:1` WCAG AAA). Hierarchy comes solely from opaque lightness steps — zero translucent glass layering and zero `backdrop-filter: blur()`.
-- **Warm-paper light parity**: `332` dedicated `body:not(.dark)` override blocks calibrated around `#FAF9F6` across the header, sidebar, usage rail, composer, blockquotes, syntax highlighting, alerts, lightbox, and step-plan cards.
+- **Pure-neutral light parity**: `339` dedicated `body:not(.dark)` override blocks calibrated around `#FFFFFF` canvas, `#FAFAFA` sidebar, `#E8E8E8` selection, and `#EBEBEB` borders across the header, sidebar, usage rail, composer, blockquotes, syntax highlighting, alerts, lightbox, and step-plan cards.
 - **Component details**: `1px` top inset highlights on key dark surfaces; single-surface code blocks (no nested double boxes); blockquote micro-cards (`#1F1F1F` + `2px` left bar); upright muted CJK italics (`#B8B8B8`); inline widget `Open in tab` actions parked in the outer gutter; Settings stripped of non-effective options.
 - **Scroll-locked long user bubbles**: Long prompts clamp to `max-height: 360px` with internal scroll and `0px` layout jump on click/blur; single-line bubbles stay at `42px`.
 

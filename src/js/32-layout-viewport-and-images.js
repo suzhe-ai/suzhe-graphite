@@ -192,6 +192,7 @@
       renH: rh || (prev && prev.renH) || 0
     };
     const changed = !prev || prev.natW !== next.natW || prev.natH !== next.natH || Math.abs((prev.renH || 0) - (next.renH || 0)) >= 4;
+    img._cdDimRecorded = src;
     if (imgDimCacheBySrc.has(src)) imgDimCacheBySrc.delete(src);
     imgDimCacheBySrc.set(src, next);
     if (imgDimCacheBySrc.size > IMG_DIM_CACHE_MAX) {
@@ -205,7 +206,10 @@
     if (img.decoding !== "async") img.decoding = "async";
     if (img.complete && img.naturalWidth > 32 && img.naturalHeight > 32) {
       releaseImgHold(img);
-      recordImgDim(img);
+      const doneSrc = img.getAttribute("src") || "";
+      if (!doneSrc || img._cdDimRecorded !== doneSrc || !imgDimCacheBySrc.has(doneSrc)) {
+        recordImgDim(img);
+      }
       return;
     }
     const src = img.getAttribute("src") || "";
@@ -234,6 +238,7 @@
     const now = performance.now();
     if (isVpScrollCooling(vp, now)) return false;
     const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    const contentH = meta && content ? Math.round(content.offsetHeight) : meta ? meta.h : 0;
     const needSnap = Math.abs(vp.scrollTop - maxTop) > 1.5;
     if (needSnap) {
       if (respectBudget) {
@@ -255,7 +260,7 @@
       vp._cdLastScrollTop = vp.scrollTop;
     }
     if (meta) {
-      meta.h = Math.round(content ? content.offsetHeight : meta.h);
+      meta.h = contentH;
       meta.atBottom = true;
     }
     syncVpPinned(vp, true);
@@ -271,10 +276,10 @@
       finishViewSwitch(view);
     }
   };
-  const bindViewportTracker = (vp, view, meta) => {
+  const bindViewportTracker = (vp, view, meta, initScrollTop) => {
     const prev = vpCleanups.get(vp);
     if (prev) prev();
-    vp._cdLastScrollTop = vp.scrollTop;
+    vp._cdLastScrollTop = typeof initScrollTop === "number" ? initScrollTop : vp.scrollTop;
     const onVpScroll = () => {
       const now = performance.now();
       const curTop = vp.scrollTop;

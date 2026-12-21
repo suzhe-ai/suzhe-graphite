@@ -5,6 +5,24 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.27] - 2026-12-21
+
+Delivers a **three-round, profiler-driven rendering & switching performance optimization pass** verified with Blink `invalidationTracking` and `0.1ms` V8 CPU sampling: cuts `mainContent` DOM insertion latency by **`-93%`** (`2.70 ms → 0.20 ms`) and `turnList` by **`-73%`** (`1.10 ms → 0.30 ms`), drives unexpanded outer `html:is(#cd…)` rules to **`0`** (`-44%` boot selector-optimizer time), eliminates forced synchronous layouts across conversation switches (`scan()` `86.05 ms → < 4 ms`, `-95%`), and achieves **`600/600` idle frames @ 240Hz (`maxFrameMs 8.3 ms`, `0` Long Tasks, `0 ms` idle Layout/Paint)** with zero visual or native-feature regressions.
+
+### Improved
+- **Zero Blink global `:last-child` descendant invalidation (`src/css/40-typography-and-markdown.css`, `src/css/60-timeline-and-step-plan.css`)**:
+  - Replaced `table tbody tr:last-child td`, `table.md-table-modal-el > tbody > tr:last-child > td`, and `[data-testid="ask-question-entry-readonly"] > div:last-child .text-secondary-foreground` with adjacent-sibling combinators (`tbody tr + tr > td` and `> div + div .text-secondary-foreground`).
+  - Removed `td` and `.text-secondary-foreground` completely from Blink's global `:last-child` descendant invalidation set, dropping `mainContent` insertion recalcs from `123` elements (`2,829` walked descendants, `2.70 ms`) to `14` elements (`0.20 ms`, `-93%`) while keeping Dark & Light table dividers and ask-receipt colors pixel-identical.
+- **100% outer `html:is(#cd…)` expansion & algebraic dummy fast-path (`src/js/40-selector-optimizer.js`)**:
+  - Raised `MAX_VARIANTS` to `36`, preserved partial outer expansion when an inner `:is(...)` aborts, and skipped redundant dual `querySelectorAll` equivalence scans for pure dummy-ID prefix expansions (`onlyDummy`), cutting `unexpandedOuterIs` from `68 → 0` and boot optimization time from `530.1 ms → 296.8 ms` (`-44%`).
+- **Three-round FastDOM read→write batching & zero forced layouts on conversation switches (`src/js/23-usage-rail-render.js`, `src/js/24-usage-rail-toolbar-and-loop.js`, `src/js/32-layout-viewport-and-images.js`, `src/js/35-layout-paste-docs.js`, `src/js/38-layout-view-switch.js`, `src/js/39-layout-media-modal-and-scan.js`, `src/js/60-status-stages.js`, `src/js/70-tooltip-and-observer.js`, `src/js/80-new-divider.js`)**:
+  - Batched all dimension/scroll reads (`initH`, `vpW`, `navRes`, `ovRes`, `initScrollTop`, `initNearBottom`, `initContentH`) ahead of DOM writes in `scan()`, threaded `initScrollTop` into `bindViewportTracker` (`108.34 ms → 0 ms`), coalesced redundant `queueScan()` ticks, cached `img._cdDimRecorded` reads, pre-read `content.offsetHeight` in `pinBottomExact` (`13.77 ms → < 3 ms`), and replaced layout-forcing `lexEl.innerText` with pure-DOM `lexEl.textContent` in `syncPasteDocStrip` (`14.89 ms → 0 ms`).
+  - Pre-read `hasOverviewPanel()` before writes in `tick()`, removed duplicate `updateToolbarButtons()` calls (`11.97 ms → 6.81 ms`), and pre-read viewport width before `_bus.railSyncOverview()` in `schedulePostSwitchPolish` (`syncViewOddWidth` `8.82 ms → 0 ms`).
+  - Switched status stage clock reads to `performance.now()` with next-frame `requestAnimationFrame` `getAnimations()` alignment; hoisted `rootObserver` batch checks and added `getElementsByClassName` O(1) fast guards before `querySelector` (`21.85 ms → < 0.5 ms`); added single-text fast-path (`normChunk`) and settled-conversation `pointerdown` skip in `80-new-divider.js` (`TreeWalker` `7.88 ms → 0 ms`).
+- **Permanent regression guards & reliable benchmark target selection (`tests/theme-invariants.test.mjs`, `tools/perf/bench.mjs`)**:
+  - Added invariant test `#76` locking all CSS `:last-child`, selector-optimizer, FastDOM, `innerText`, `getAnimations`, `preOvList`, `normChunk`, and observer fast-guard guarantees (`76 / 76` passing).
+  - Updated `tools/perf/bench.mjs` to prefer the main `Antigravity` page title target over auxiliary loopback pages.
+
 ## [1.7.26] - 2026-12-21
 
 Delivers a **major CSS/JS maintainability & dead-code cleanup**, upgrades the Light theme to a **pure-neutral white/gray surface palette**, refines **editorial CJK + Latin Markdown typography & symmetric column geometry**, eliminates the **composer `:focus-within` bright outline ring**, and fixes **`@layer base` `<hr>` + heading spacing collisions**.

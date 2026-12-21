@@ -4,6 +4,24 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.27] - 2026-12-21
+
+完成**三轮基于实机 Blink `invalidationTracking` 与 `0.1ms` V8 CPU 采样的深度渲染与切换性能优化**：`mainContent` DOM 插入耗时直降 **`-93%`**（`2.70 ms → 0.20 ms`）、`turnList` 直降 **`-73%`**（`1.10 ms → 0.30 ms`），未展开外层 `html:is(#cd…)` 规则清零（首启优化耗时 `-44%`），彻底消除切会话链路的强制同步布局（`scan()` `86.05 ms → < 4 ms`，`-95%`），并在 240Hz 空闲态实测达到 **`600/600` 满帧、`maxFrameMs 8.3 ms`、`0` Long Task 与 `0 ms` Layout/Paint**，零视觉与原生功能回归。
+
+### 优化
+- **彻底清零 Blink 全局 `:last-child` 后代失效集（`src/css/40-typography-and-markdown.css`、`src/css/60-timeline-and-step-plan.css`）**：
+  - 将 Markdown 表格、表格放大弹窗及只读提问回执中的 `tbody tr:last-child td` 与 `> div:last-child .text-secondary-foreground` 全部重构为相邻兄弟规则 `tbody tr + tr > td` 与 `> div + div .text-secondary-foreground`。
+  - 把 `td` 与 `.text-secondary-foreground` 从 Blink 全局 `:last-child` 后代失效集中彻底移除，`mainContent` 插入触发的重算元素由 `123` 个（遍历 `2,829` 后代、`2.70 ms`）降至 `14` 个（`0.20 ms`，`-93%`），深浅双色表格横线与提问回执像素级一致。
+- **外层 `html:is(#cd…)` 100% 展开与纯占位 ID 代数快路径（`src/js/40-selector-optimizer.js`）**：
+  - `MAX_VARIANTS` 提升至 `36`，内层复杂 `:is(...)` 超限中止时保留外层已展开结果，并为纯占位 ID 前缀展开（`onlyDummy`）跳过冗余双次 `querySelectorAll` 等价扫描，使 `unexpandedOuterIs` 由 `68 → 0`，启动优化耗时从 `530.1 ms` 降至 `296.8 ms`（`-44%`）。
+- **三轮全链路 FastDOM 读写分离，清零切会话强制同步回流（`src/js/23-usage-rail-render.js`、`24-usage-rail-toolbar-and-loop.js`、`32-layout-viewport-and-images.js`、`35-layout-paste-docs.js`、`38-layout-view-switch.js`、`39-layout-media-modal-and-scan.js`、`60-status-stages.js`、`70-tooltip-and-observer.js`、`80-new-divider.js`）**：
+  - `scan()` 统一前置全部尺寸与滚动读取（`initH`/`vpW`/`navRes`/`ovRes`/`initScrollTop`/`initNearBottom`/`initContentH`）后再集中写 DOM，透传 `initScrollTop` 至 `bindViewportTracker`（`108.34 ms → 0 ms`），合并重复 `queueScan()`，缓存已测图片 `img._cdDimRecorded`，`pinBottomExact` 先读 `offsetHeight` 再写 `scrollTop`（`13.77 ms → < 3 ms`），并将 `syncPasteDocStrip` 中强触发回流的 `lexEl.innerText` 替换为纯 DOM `lexEl.textContent`（`14.89 ms → 0 ms`）。
+  - `tick()` 前置全部 `hasOverviewPanel()` 读取并去除重复的 `updateToolbarButtons()`（`11.97 ms → 6.81 ms`）；`schedulePostSwitchPolish` 前置视口宽度与保留值读取再触发 `_bus.railSyncOverview()`（`syncViewOddWidth` `8.82 ms → 0 ms`）。
+  - 状态阶段时钟改用零回流 `performance.now()` 并将 `getAnimations()` 帧对齐延至下一 `rAF`；`rootObserver` 批外提标并用 `getElementsByClassName` O(1) 快筛前置守卫 `querySelector`（`21.85 ms → < 0.5 ms`）；`80-new-divider.js` 新增单文本快路径 `normChunk` 且已稳态会话 `pointerdown` 免重复遍历 `TreeWalker`（`7.88 ms → 0 ms`）。
+- **永久回归单测与性能基准脚本加固（`tests/theme-invariants.test.mjs`、`tools/perf/bench.mjs`）**：
+  - 新增第 `76` 项回归单测永久锁定 `:last-child` 清零、选择器展开器、FastDOM 读写分离、禁 `innerText`、非阻塞动画对齐及观察器类名快筛（`76 / 76` 全绿）。
+  - 修复 `tools/perf/bench.mjs` 目标选取逻辑，优先匹配主 `Antigravity` 窗口页面，避免误连辅助 loopback 页。
+
 ## [1.7.26] - 2026-12-21
 
 完成一次**全仓 CSS/JS 模块化瘦身与死代码清零**、**浅色模式纯中性白灰升级**、**中英高定排印与对称列宽精校**，并根治**输入框点击聚焦外圈亮条**与 **`@layer base` 下 `<hr>` 0px 贴压标题**问题。

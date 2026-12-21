@@ -25,28 +25,52 @@
       (c >= 0x2000 &&
         (c <= 0x200a || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000 || c === 0xfeff));
 
+    const normChunk = (val, maxLen, out, pendingSpace) => {
+      for (let i = 0; i < val.length; i++) {
+        if (isWsCode(val.charCodeAt(i))) {
+          if (out.length > 0) pendingSpace = true;
+        } else {
+          if (pendingSpace) {
+            out += " ";
+            pendingSpace = false;
+            if (out.length >= maxLen) return [out, pendingSpace, true];
+          }
+          out += val[i];
+          if (out.length >= maxLen) return [out, pendingSpace, true];
+        }
+      }
+      return [out, pendingSpace, false];
+    };
+
     const headNormText = (root, maxLen) => {
       if (!root) return "";
-      const walker = document.createTreeWalker(root, 4);
+      const fc = root.firstChild;
+      if (!fc) return "";
+      if (fc === root.lastChild && fc.nodeType === 3) {
+        const v = fc.nodeValue;
+        return v ? normChunk(v, maxLen, "", false)[0] : "";
+      }
       let out = "";
       let pendingSpace = false;
+      if (!root.firstElementChild) {
+        for (let n = fc; n; n = n.nextSibling) {
+          if (n.nodeType !== 3 || !n.nodeValue) continue;
+          const r = normChunk(n.nodeValue, maxLen, out, pendingSpace);
+          out = r[0];
+          pendingSpace = r[1];
+          if (r[2]) return out;
+        }
+        return out;
+      }
+      const walker = document.createTreeWalker(root, 4);
       let node;
       while ((node = walker.nextNode())) {
         const val = node.nodeValue;
         if (!val) continue;
-        for (let i = 0; i < val.length; i++) {
-          if (isWsCode(val.charCodeAt(i))) {
-            if (out.length > 0) pendingSpace = true;
-          } else {
-            if (pendingSpace) {
-              out += " ";
-              pendingSpace = false;
-              if (out.length >= maxLen) return out;
-            }
-            out += val[i];
-            if (out.length >= maxLen) return out;
-          }
-        }
+        const r = normChunk(val, maxLen, out, pendingSpace);
+        out = r[0];
+        pendingSpace = r[1];
+        if (r[2]) return out;
       }
       return out;
     };
@@ -339,6 +363,8 @@
       if (!t.closest('[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="new-conversation-button"], a[href]')) return;
       const view = getPrimaryView();
       if (!view || view.contains(t)) return;
+      const cid = getCid(view);
+      if (cid && seenMap.has(cid) && !activeSnapTimer && !rafId && dividerShownCid !== cid) return;
       snapshotView(view);
     };
 

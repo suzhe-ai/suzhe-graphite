@@ -1,6 +1,6 @@
 (function initSelectorOptimizer() {
   const TARGET_SHEET = /^(ag-|cd-md-shared$|suzhe-graphite-style$|antigravity-user-custom-style$)/;
-  const MAX_VARIANTS = 24;
+  const MAX_VARIANTS = 36;
   const PLUGIN_GATE = /^html\[data-ag-page-type="plugin"\]/;
   const DUMMY_ARG = /__ag_s|^(#cd)+$/;
   const done = new WeakSet();
@@ -138,7 +138,7 @@
         return false;
       }
     });
-    if (at < 0) return [sel];
+    if (at < 0) return { out: [sel], dummy: true };
     const open = at + 3;
     const close = matchParen(sel, open);
     if (close < 0) return null;
@@ -158,8 +158,12 @@
       }
     }
     const out = [];
+    let liveCount = 0;
+    let onlyStarDummy = true;
     for (const arg of args) {
       if (DUMMY_ARG.test(arg)) continue;
+      liveCount++;
+      if (arg !== "*") onlyStarDummy = false;
       const s = spec(arg);
       const d = [target[0] - s[0], target[1] - s[1], target[2] - s[2]];
       if (d.some((x) => x < 0)) return null;
@@ -169,24 +173,41 @@
       if (!body && !pre && !post) body = "*";
       out.push(pre + body + pad(d) + post);
     }
-    return out;
+    return { out, dummy: liveCount === 1 && onlyStarDummy && args.length >= 2 };
   }
   function expandAll(sel) {
     let list = [sel];
+    let anyChanged = false;
+    let onlyDummy = true;
     for (let round = 0; round < 4; round++) {
       const next = [];
       let changed = false;
+      let aborted = false;
+      let roundDummy = true;
       for (const s of list) {
-        const r = expandOnce(s);
-        if (r === null) return null;
-        if (r.length !== 1 || r[0] !== s) changed = true;
+        const res = expandOnce(s);
+        if (res === null) {
+          aborted = true;
+          break;
+        }
+        const r = res.out;
+        if (r.length !== 1 || r[0] !== s) {
+          changed = true;
+          if (!res.dummy) roundDummy = false;
+        }
         next.push(...r);
-        if (next.length > MAX_VARIANTS) return null;
+        if (next.length > MAX_VARIANTS) {
+          aborted = true;
+          break;
+        }
       }
+      if (aborted) return anyChanged ? { list, onlyDummy } : null;
       list = next;
       if (!changed) break;
+      anyChanged = true;
+      if (!roundDummy) onlyDummy = false;
     }
-    return list;
+    return { list, onlyDummy };
   }
 
   const PE_RE = /::?(before|after|first-line|first-letter|marker|placeholder|selection|backdrop|file-selector-button|-webkit-[\w-]+|highlight\([^)]*\)|part\([^)]*\)|slotted\([^)]*\))/gi;
@@ -232,6 +253,7 @@
       items = live;
     }
     const outItems = [];
+    let allDummy = true;
     for (const it of items) {
       let r = null;
       try {
@@ -243,12 +265,13 @@
         stats.skipped++;
         return;
       }
-      outItems.push(...r);
+      if (!r.onlyDummy) allDummy = false;
+      outItems.push(...r.list);
     }
     if (!outItems.length) return;
     const newSel = [...new Set(outItems)].join(", ");
     if (newSel === sel) return;
-    if (!sameMatches(sel, newSel)) {
+    if (!allDummy && !sameMatches(sel, newSel)) {
       stats.failed++;
       return;
     }

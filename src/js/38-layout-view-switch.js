@@ -321,14 +321,34 @@
     view._cdPostSwitchRaf = window.requestAnimationFrame(() => {
       view._cdPostSwitchRaf = 0;
       if (!view.isConnected) return;
-      if (_bus.railSyncOverview) _bus.railSyncOverview();
-      if (_bus.railKick) _bus.railKick();
       const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+      let preW = 0;
+      let preNavRes = 0;
+      let preOvRes = 0;
       if (vp) {
-        syncViewOddWidth(view, vp);
+        preW = Math.round(vp.offsetWidth);
+        if (preW > 0) {
+          const cs = getComputedStyle(view);
+          preNavRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
+          preOvRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
+        }
+      }
+      const ovChanged = _bus.railSyncOverview ? !!_bus.railSyncOverview() : false;
+      if (_bus.railKick) _bus.railKick();
+      if (vp) {
+        if (ovChanged) {
+          syncViewOddWidth(view, vp);
+        } else if (preW > 0) {
+          const odd = ((preW - preNavRes - preOvRes) & 1) === 1;
+          if (odd !== (view.getAttribute("data-cd-odd-w") === "1")) {
+            if (odd) view.setAttribute("data-cd-odd-w", "1");
+            else view.removeAttribute("data-cd-odd-w");
+          }
+        }
         sanitizeEscapedCurrencyCodes(vp);
       }
       syncViewAuxTags(view);
+      syncStepPlans(view);
     });
   };
 

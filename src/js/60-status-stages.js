@@ -190,38 +190,37 @@
 
   const readCurrentStageMs = (meta) => {
     if (!meta) return 0;
-    const activeLayer = meta.layers && meta.layers[meta.activeSlot];
-    const strip = activeLayer && activeLayer.querySelector(".cd-wm-strip");
-    const anim = getStripAnim(strip);
-    if (anim && typeof anim.currentTime === "number" && Number.isFinite(anim.currentTime)) {
-      return Math.max(0, anim.currentTime);
-    }
     return Math.max(0, performance.now() - (meta.stageStartedAt || performance.now()));
   };
 
   const snapAnimToFrameGrid = (strip, seekMs) => {
-    const anim = getStripAnim(strip);
-    if (!anim) return;
-    if (seekMs > 0) {
-      try {
-        anim.currentTime = seekMs;
-      } catch {}
-    }
-    if (anim.ready && typeof anim.ready.then === "function") {
-      anim.ready
-        .then(() => {
-          if (!strip.isConnected) return;
-          if (typeof anim.startTime === "number" && typeof anim.currentTime === "number") {
-            const originMod = (typeof performance !== "undefined" && performance.timeOrigin ? performance.timeOrigin : 0) % 100;
-            const n = originMod + anim.startTime + 0.5;
-            const residual = n - Math.floor(n / FRAME_MS) * FRAME_MS - 0.5;
-            if (residual > 0.5) {
-              anim.currentTime = Number(anim.currentTime) + residual;
+    if (!strip || typeof strip.getAnimations !== "function") return;
+    const armedAt = performance.now();
+    window.requestAnimationFrame(() => {
+      if (!strip.isConnected) return;
+      const anim = getStripAnim(strip);
+      if (!anim) return;
+      if (seekMs > 0) {
+        try {
+          anim.currentTime = seekMs + Math.max(0, performance.now() - armedAt);
+        } catch {}
+      }
+      if (anim.ready && typeof anim.ready.then === "function") {
+        anim.ready
+          .then(() => {
+            if (!strip.isConnected) return;
+            if (typeof anim.startTime === "number" && typeof anim.currentTime === "number") {
+              const originMod = (typeof performance !== "undefined" && performance.timeOrigin ? performance.timeOrigin : 0) % 100;
+              const n = originMod + anim.startTime + 0.5;
+              const residual = n - Math.floor(n / FRAME_MS) * FRAME_MS - 0.5;
+              if (residual > 0.5) {
+                anim.currentTime = Number(anim.currentTime) + residual;
+              }
             }
-          }
-        })
-        .catch(() => {});
-    }
+          })
+          .catch(() => {});
+      }
+    });
   };
 
   const ensureDualLayers = (el) => {

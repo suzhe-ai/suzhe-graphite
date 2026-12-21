@@ -66,9 +66,10 @@
   const toolbarButtons = new Set();
   const updateToolbarButtons = () => {
     const active = open && !anyOverviewOpen();
+    const activeStr = active ? "true" : "false";
     toolbarButtons.forEach((btn) => {
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
-      btn.classList.toggle("cd-rail-btn-on", active);
+      if (btn.getAttribute("aria-pressed") !== activeStr) btn.setAttribute("aria-pressed", activeStr);
+      if (btn.classList.contains("cd-rail-btn-on") !== active) btn.classList.toggle("cd-rail-btn-on", active);
       const bar = btn.closest && btn.closest('[data-testid="pane-titlebar-toolbar"]');
       const pct = readActiveCtxPct(bar);
       const tier = Number.isFinite(pct) ? (pct >= 90 ? "crit" : pct >= 75 ? "warn" : "ok") : "idle";
@@ -119,7 +120,6 @@
     toolbarButtons.forEach((btn) => {
       if (!btn.isConnected) toolbarButtons.delete(btn);
     });
-    updateToolbarButtons();
   };
 
   const SB_RING_CIRC = 2 * Math.PI * 6;
@@ -275,29 +275,36 @@
   const tick = (force) => {
     if (document.hidden && force !== true) return;
     try {
+      const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
+      const preOvList = [];
+      for (let i = 0; i < hosts.length; i++) {
+        const h = hosts[i];
+        preOvList[i] = h.querySelector('[data-testid="conversation-view"]') ? hasOverviewPanel(h) : null;
+      }
       ensureToolbarButtons();
       ensureSidebarQuotaRing();
-    const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
-    const seen = new Set();
-    let ovChanged = false;
-    hosts.forEach((host) => {
-      if (!host.querySelector('[data-testid="conversation-view"]')) return;
-      seen.add(host);
-      const state = rails.get(host) || mountRail(host);
-      if (syncOverviewState(host, state)) ovChanged = true;
-      if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
-    });
-    for (const [host, state] of rails) {
-      if (!seen.has(host) || !host.isConnected) {
-        resizeObserver.unobserve(host);
-        host.removeAttribute("data-cd-rail-host");
-        host.removeAttribute("data-cd-overview-open");
-        state.rail.remove();
-        rails.delete(host);
-        ovChanged = true;
+      const seen = new Set();
+      let ovChanged = false;
+      for (let i = 0; i < hosts.length; i++) {
+        const host = hosts[i];
+        const preOv = preOvList[i];
+        if (preOv === null) continue;
+        seen.add(host);
+        const state = rails.get(host) || mountRail(host);
+        if (syncOverviewState(host, state, preOv)) ovChanged = true;
+        if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
       }
-    }
-    updateToolbarButtons();
+      for (const [host, state] of rails) {
+        if (!seen.has(host) || !host.isConnected) {
+          resizeObserver.unobserve(host);
+          host.removeAttribute("data-cd-rail-host");
+          host.removeAttribute("data-cd-overview-open");
+          state.rail.remove();
+          rails.delete(host);
+          ovChanged = true;
+        }
+      }
+      updateToolbarButtons();
     } catch {}
   };
 
@@ -324,13 +331,23 @@
     });
   };
   const syncOverviewImmediate = () => {
-    if (document.hidden) return;
+    if (document.hidden) return false;
+    let changed = false;
     try {
-      document.querySelectorAll('[data-testid="overview-panel-host"]').forEach((host) => {
-        const state = rails.get(host);
-        if (state) syncOverviewState(host, state);
-      });
+      const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
+      const preOvList = [];
+      for (let i = 0; i < hosts.length; i++) {
+        const state = rails.get(hosts[i]);
+        preOvList[i] = state ? hasOverviewPanel(hosts[i]) : null;
+      }
+      for (let i = 0; i < hosts.length; i++) {
+        const preOv = preOvList[i];
+        if (preOv === null) continue;
+        const state = rails.get(hosts[i]);
+        if (state && syncOverviewState(hosts[i], state, preOv)) changed = true;
+      }
     } catch {}
+    return changed;
   };
   const syncUiLang = () => {
     const nextLocale = readHostLocale();

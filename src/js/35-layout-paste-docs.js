@@ -279,9 +279,10 @@
       if (card.hasAttribute("data-cd-has-paste-docs")) card.removeAttribute("data-cd-has-paste-docs");
       const sendBtnNow = card.querySelector('[data-testid="send-button"]');
       const isBusyNow = !!card.querySelector('[data-testid="send-button-loading"], [data-testid="send-button-pending"]');
-      const rawLexTxt = lexEl
-        ? String(lexEl.innerText || lexEl.textContent || "").replace(/\u200B/g, "").trim()
-        : "";
+      const rawLexTxt =
+        lexEl && (!sendBtnNow || card.hasAttribute("data-cd-has-unrecognized-text") || sendBtnNow.getAttribute("data-cd-paste-ready") === "1")
+          ? String(lexEl.textContent || "").replace(/\u200B/g, "").trim()
+          : "";
       const needOrphanSend = !sendBtnNow && !isBusyNow && rawLexTxt.length > 0;
       if (needOrphanSend && actionsWrap) {
         if (card.getAttribute("data-cd-has-unrecognized-text") !== "1") {
@@ -609,7 +610,7 @@
       const lexEl = card && card.querySelector('[data-lexical-editor="true"]');
       if (!card || !lexEl) return;
       const hasDocs = getScopeDocs(card).length > 0;
-      const existingTxt = String(lexEl.innerText || lexEl.textContent || "").replace(/\u200B/g, "").trim();
+      const existingTxt = String(lexEl.textContent || "").replace(/\u200B/g, "").trim();
       if (!hasDocs && !existingTxt) return;
       dismissTransientTailCards(card);
       if (hasDocs) {

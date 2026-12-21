@@ -920,7 +920,7 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-receipt="1"] [data-testid="ask-q
   color: #EFEFEF !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-cd-ask-receipt="1"] [data-testid="ask-question-entry-readonly"] > div:last-child .text-secondary-foreground {
+html:is(#cd#cd#cd#cd, *) body [data-cd-ask-receipt="1"] [data-testid="ask-question-entry-readonly"] > div + div .text-secondary-foreground {
   color: inherit !important;
 }
 

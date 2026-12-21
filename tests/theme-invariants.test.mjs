@@ -1254,6 +1254,29 @@ test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395)
   assert.match(js, /cd-q-rst/);
 });
 
+test("zero :last-child descendant table/receipt invalidation, partial selector-optimizer expansion with dummy fast-path, batched scan reads, and non-blocking animation snap", () => {
+  assert.doesNotMatch(css, /table tbody tr:last-child td/);
+  assert.doesNotMatch(css, /table\.md-table-modal-el > tbody > tr:last-child > td/);
+  assert.doesNotMatch(css, /\[data-testid="ask-question-entry-readonly"\] > div:last-child \.text-secondary-foreground/);
+  assert.match(css, /\[data-markdown-root\] table tbody tr \+ tr > td\s*\{\s*border-top:\s*1px solid rgba\(0,\s*0,\s*0,\s*0\.08\)\s*!important;/);
+  assert.match(css, /body\.dark \[data-markdown-root\] table tbody tr \+ tr > td\s*\{\s*border-top:\s*1px solid rgba\(255,\s*255,\s*255,\s*0\.08\)\s*!important;/);
+  assert.match(css, /\[data-testid="markdown-table-modal"\] table\.md-table-modal-el > tbody > tr \+ tr > td/);
+  assert.match(css, /\[data-testid="ask-question-entry-readonly"\] > div \+ div \.text-secondary-foreground/);
+  assert.match(js, /const MAX_VARIANTS = 36;/);
+  assert.match(js, /if \(aborted\) return anyChanged \? \{ list, onlyDummy \} : null;/);
+  assert.match(js, /if \(!allDummy && !sameMatches\(sel, newSel\)\)/);
+  assert.match(js, /img\._cdDimRecorded = src;/);
+  assert.match(js, /const contentH = meta && content \? Math\.round\(content\.offsetHeight\)/);
+  assert.match(js, /if \(needTurnCheck && _bus\.turnCheck\) _bus\.turnCheck\(\);/);
+  assert.match(js, /const bindViewportTracker = \(vp, view, meta, initScrollTop\) =>/);
+  assert.doesNotMatch(js, /lexEl\.innerText/);
+  assert.match(js, /const snapAnimToFrameGrid = \(strip, seekMs\) => \{\s*if \(!strip \|\| typeof strip\.getAnimations !== "function"\) return;\s*const armedAt = performance\.now\(\);\s*window\.requestAnimationFrame/);
+  assert.match(js, /const preOvList = \[\];/);
+  assert.match(js, /const ovChanged = _bus\.railSyncOverview \? !!_bus\.railSyncOverview\(\) : false;/);
+  assert.match(js, /const normChunk = \(val, maxLen, out, pendingSpace\) =>/);
+  assert.match(js, /node\.getElementsByClassName\("md-block-card"\)\.length > 0/);
+});
+
 
 
 

@@ -501,12 +501,26 @@
 
   const scan = (force) => {
     if (document.hidden && !force) return;
+    if (scanRaf) {
+      window.cancelAnimationFrame(scanRaf);
+      scanRaf = 0;
+    }
     try {
       if (!compTaggedThisTurn) tagComposers();
-      upgradeLargeUserMessages(document);
-      syncStepPlans(document);
-      document.querySelectorAll('[data-testid="conversation-view"]').forEach((view) => {
-        syncViewAuxTags(view);
+      const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      let anySwitching = false;
+      for (let i = 0; i < views.length; i++) {
+        if (views[i].hasAttribute("data-cd-switching")) {
+          anySwitching = true;
+          break;
+        }
+      }
+      if (!anySwitching) {
+        upgradeLargeUserMessages(document);
+        syncStepPlans(document);
+      }
+      for (let vi = 0; vi < views.length; vi++) {
+        const view = views[vi];
         const lastCh = view.lastElementChild;
         const region =
           lastCh && lastCh.classList && lastCh.classList.contains("flex-shrink-0")
@@ -524,7 +538,41 @@
           !!normCid &&
           normCid !== "conversation" &&
           !!(pendingSw && performance.now() - pendingSw.at < 1500 && (!pendingSw.cid || pendingSw.cid === normCid));
-        if ((st && prevCid !== cid) || freshMountedSwitch) {
+        const willSwitch = (st && prevCid !== cid) || freshMountedSwitch;
+        const needFullMount = !(st && st.region === region && st.vp === vp && st.content === content);
+        const isSwitchingView = view.hasAttribute("data-cd-switching") || willSwitch;
+
+        let initH = 0;
+        let vpW = 0;
+        let navRes = 0;
+        let ovRes = 0;
+        let initContentH = 0;
+        let initScrollTop = 0;
+        let initNearBottom = false;
+        if (needFullMount && region && region.classList.contains("flex-shrink-0")) {
+          initH = Math.round(region.getBoundingClientRect().height);
+          if (vp) {
+            vpW = Math.round(vp.offsetWidth);
+            const cs = getComputedStyle(view);
+            navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
+            ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
+            initScrollTop = vp.scrollTop;
+            if (!isSwitchingView && !view.hasAttribute("data-cd-hydrating")) {
+              initNearBottom = vp.scrollHeight - initScrollTop - vp.clientHeight <= 36;
+            }
+          }
+          if (content && !isSwitchingView) {
+            initContentH = content.offsetHeight;
+          }
+        } else if (!needFullMount && st && st.cid !== cid) {
+          if (content && !isSwitchingView) initContentH = content.offsetHeight;
+          if (vp && !isSwitchingView && !view.hasAttribute("data-cd-hydrating")) {
+            initNearBottom = vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36;
+          }
+        }
+
+        if (!isSwitchingView) syncViewAuxTags(view);
+        if (willSwitch) {
           const hadPrevCid = !!(st && prevCid);
           view._cdNavDetached = false;
           view._cdNavGuardUntil = 0;
@@ -535,19 +583,19 @@
           }
           if (freshMountedSwitch && _bus.pendingSwitchTarget === pendingSw) _bus.pendingSwitchTarget = null;
         }
-        if (st && st.region === region && st.vp === vp && st.content === content) {
+        if (!needFullMount) {
           if (st.cid !== cid) {
             st.cid = cid;
             const meta = content ? contentState.get(content) : null;
             if (meta) {
               meta.enteredAt = performance.now();
-              meta.h = content.offsetHeight;
+              if (initContentH > 0) meta.h = initContentH;
               meta.atBottom =
                 !view._cdNavDetached &&
                 (view.hasAttribute("data-cd-switching") ||
                   view.hasAttribute("data-cd-hydrating") ||
                   !vp ||
-                  vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36);
+                  initNearBottom);
               syncVpPinned(vp, meta.atBottom);
             }
           }
@@ -562,7 +610,7 @@
             if (!seenEmbeds.has(embed)) evalEmbeds(embed.parentElement || embedScope);
           });
           syncEmbedLifecycleForView(view);
-          return;
+          continue;
         }
         if (st) {
           regionObserver.unobserve(st.region);
@@ -575,24 +623,27 @@
         }
         if (!region || !region.classList.contains("flex-shrink-0")) {
           evalEmbeds(vp || view);
-          sanitizeEscapedCurrencyCodes(vp || view);
+          if (!isSwitchingView) sanitizeEscapedCurrencyCodes(vp || view);
           syncEmbedLifecycleForView(view);
           viewState.delete(view);
-          return;
+          continue;
         }
-        const initH = Math.round(region.getBoundingClientRect().height);
         st = { region, vp, content, cid, h: initH > 0 ? initH : -1 };
-        if (initH > 0) view.style.setProperty("--cd-composer-h", initH + "px");
-        if (vp) {
-          const w = Math.round(vp.offsetWidth);
-          const cs = getComputedStyle(view);
-          const navRes = Math.round(parseFloat(cs.getPropertyValue("--conversation-nav-reserve")) || 0);
-          const ovRes = Math.round(parseFloat(cs.getPropertyValue("--overview-panel-reserve")) || 0);
-          if (((w - navRes - ovRes) & 1) === 1) view.setAttribute("data-cd-odd-w", "1");
-          else view.removeAttribute("data-cd-odd-w");
+        if (initH > 0) {
+          const hVal = initH + "px";
+          if (view.style.getPropertyValue("--cd-composer-h") !== hVal) {
+            view.style.setProperty("--cd-composer-h", hVal);
+          }
+        }
+        if (vp && vpW > 0) {
+          const odd = ((vpW - navRes - ovRes) & 1) === 1;
+          if (odd !== (view.getAttribute("data-cd-odd-w") === "1")) {
+            if (odd) view.setAttribute("data-cd-odd-w", "1");
+            else view.removeAttribute("data-cd-odd-w");
+          }
         }
         evalEmbeds(vp || view);
-        sanitizeEscapedCurrencyCodes(vp || view);
+        if (!isSwitchingView) sanitizeEscapedCurrencyCodes(vp || view);
         syncEmbedLifecycleForView(view);
         viewState.set(view, st);
         regionObserver.observe(region);
@@ -602,11 +653,11 @@
             !view._cdNavDetached &&
             (view.hasAttribute("data-cd-switching") ||
               view.hasAttribute("data-cd-hydrating") ||
-              vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 36);
-          const meta = { vp, view, h: content.offsetHeight, enteredAt: performance.now(), atBottom: initAtBottom };
+              initNearBottom);
+          const meta = { vp, view, h: initContentH, enteredAt: performance.now(), atBottom: initAtBottom };
           contentState.set(content, meta);
           syncVpPinned(vp, initAtBottom);
-          bindViewportTracker(vp, view, meta);
+          bindViewportTracker(vp, view, meta, initScrollTop);
           contentObserver.observe(content);
           if (normCid && normCid !== "conversation" && !view.hasAttribute("data-cd-switching") && !view.hasAttribute("data-cd-hydrating")) {
             visitedCids.add(normCid);
@@ -617,7 +668,7 @@
             checkSwitchProgress();
           }
         }
-      });
+      }
       for (const [view, st] of viewState) {
         if (!view.isConnected) {
           regionObserver.unobserve(st.region);
@@ -651,6 +702,16 @@
     scanQueued = true;
     queueMicrotask(() => {
       scanQueued = false;
+      if (document.hidden) return;
+      if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) {
+        if (!scanRaf) {
+          scanRaf = window.requestAnimationFrame(() => {
+            scanRaf = 0;
+            if (!document.hidden) scan();
+          });
+        }
+        return;
+      }
       scan();
     });
   };
