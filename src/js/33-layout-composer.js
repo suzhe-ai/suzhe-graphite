@@ -195,6 +195,199 @@
     return { wsName, hostLabel, segEl: firstSeg };
   };
 
+  const ENV_MENU_COPY = {
+    en: { reveal: "Show in Explorer", revealMac: "Reveal in Finder", revealLinux: "Show in File Manager", copy: "Copy path", copied: "Copied", open: "Open project" },
+    "zh-CN": { reveal: "在资源管理器中显示", revealMac: "在访达中显示", revealLinux: "在文件管理器中显示", copy: "复制路径", copied: "已复制", open: "打开项目" },
+    "zh-TW": { reveal: "在檔案總管中顯示", revealMac: "在 Finder 中顯示", revealLinux: "在檔案管理員中顯示", copy: "複製路徑", copied: "已複製", open: "開啟專案" },
+    ja: { reveal: "エクスプローラーで表示", revealMac: "Finder で表示", revealLinux: "ファイルマネージャーで表示", copy: "パスをコピー", copied: "コピーしました", open: "プロジェクトを開く" },
+    ko: { reveal: "탐색기에서 보기", revealMac: "Finder에서 보기", revealLinux: "파일 관리자에서 보기", copy: "경로 복사", copied: "복사됨", open: "프로젝트 열기" }
+  };
+
+  const ENV_MENU_ICONS = {
+    reveal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M12 11v5M9.5 13.5 12 11l2.5 2.5"/></svg>',
+    copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+    copied: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg>',
+    open: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>'
+  };
+
+  const readWorkspacePath = (wsName) => {
+    const cards = document.querySelectorAll('[data-project-card="true"]');
+    let cardEl = null;
+    const targetLow = (wsName || "").toLowerCase();
+    for (let i = 0; i < cards.length; i++) {
+      const lbl = cards[i].getAttribute("data-project-label") || "";
+      if (lbl === wsName || (targetLow && lbl.toLowerCase() === targetLow)) {
+        cardEl = cards[i];
+        break;
+      }
+    }
+    if (!cardEl) return "";
+    const fk = Object.keys(cardEl).find((k) => k.startsWith("__reactFiber"));
+    let fib = fk ? cardEl[fk] : null;
+    for (let n = 0; fib && n < 10; n++, fib = fib.return) {
+      const p = fib.memoizedProps;
+      const proj = p && p.project && (p.project.project || p.project);
+      const res = proj && proj.projectResources && proj.projectResources.resources;
+      if (!res || !res.length) continue;
+      for (let i = 0; i < res.length; i++) {
+        const v = res[i] && res[i].type && res[i].type.value;
+        if (typeof v !== "string" || !v.startsWith("file://")) continue;
+        let path = "";
+        try {
+          path = decodeURIComponent(v.replace(/^file:\/\/\/?/, ""));
+        } catch (e) {
+          path = "";
+        }
+        if (!path) continue;
+        if (/^[a-zA-Z]:/.test(path)) return path.charAt(0).toUpperCase() + path.slice(1).replace(/\//g, "\\");
+        return "/" + path.replace(/^\/+/, "");
+      }
+    }
+    return "";
+  };
+
+  let envMenu = null;
+
+  const closeEnvMenu = (instant) => {
+    const m = envMenu;
+    if (!m) return;
+    envMenu = null;
+    document.removeEventListener("pointerdown", m._cdOutside, true);
+    document.removeEventListener("keydown", m._cdKey, true);
+    window.removeEventListener("resize", m._cdDismiss);
+    window.removeEventListener("blur", m._cdDismiss);
+    if (m._cdAnchor) m._cdAnchor.setAttribute("aria-expanded", "false");
+    if (m._cdCopyTimer) clearTimeout(m._cdCopyTimer);
+    if (instant) {
+      m.remove();
+      return;
+    }
+    m.setAttribute("data-cd-closing", "1");
+    setTimeout(() => m.remove(), 120);
+  };
+
+  const openEnvMenu = (anchor, card) => {
+    if (envMenu) {
+      const same = envMenu._cdAnchor === anchor;
+      closeEnvMenu(false);
+      if (same) return;
+    }
+    const meta = readComposerWorkspaceMeta(card);
+    if (!meta) return;
+    const loc = _bus.getLocale ? _bus.getLocale() : "en";
+    const copy = ENV_MENU_COPY[loc] || ENV_MENU_COPY.en;
+    const osTag = document.documentElement.getAttribute("data-cd-os") || "";
+    const revealLabel = osTag === "mac" ? copy.revealMac : osTag === "linux" ? copy.revealLinux : copy.reveal;
+    const path = readWorkspacePath(meta.wsName);
+    const en = window.electronNative;
+    const menu = document.createElement("div");
+    menu.className = "cd-env-menu";
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("data-ag-plugin-ui", "1");
+    menu.setAttribute("data-ag-no-i18n", "1");
+    const items = [];
+    const addItem = (key, enabled, run, labelOverride) => {
+      const it = document.createElement("div");
+      it.className = "cd-env-menu-item";
+      it.setAttribute("role", "menuitem");
+      it.setAttribute("tabindex", "-1");
+      if (!enabled) it.setAttribute("aria-disabled", "true");
+      it.innerHTML = `<span class="cd-env-menu-ico">${ENV_MENU_ICONS[key]}</span><span class="cd-env-menu-txt"></span>`;
+      it.querySelector(".cd-env-menu-txt").textContent = labelOverride || copy[key];
+      it.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!enabled) return;
+        run(it);
+      });
+      it.addEventListener("pointermove", () => {
+        if (document.activeElement !== it) it.focus({ preventScroll: true });
+      });
+      menu.appendChild(it);
+      items.push(it);
+    };
+    addItem(
+      "reveal",
+      !!(path && en && typeof en.revealInFilePicker === "function"),
+      () => {
+        closeEnvMenu(false);
+        try {
+          const r = en.revealInFilePicker(path);
+          if (r && typeof r.catch === "function") r.catch(() => {});
+        } catch (e) {}
+      },
+      revealLabel
+    );
+    addItem("copy", !!(path && navigator.clipboard), (it) => {
+      navigator.clipboard.writeText(path).then(() => {
+        if (envMenu !== menu) return;
+        it.querySelector(".cd-env-menu-ico").innerHTML = ENV_MENU_ICONS.copied;
+        it.querySelector(".cd-env-menu-txt").textContent = copy.copied;
+        it.setAttribute("data-cd-done", "1");
+        menu._cdCopyTimer = setTimeout(() => {
+          if (envMenu === menu) closeEnvMenu(false);
+        }, 700);
+      }, () => {});
+    });
+    const sep = document.createElement("div");
+    sep.className = "cd-env-menu-sep";
+    sep.setAttribute("role", "separator");
+    menu.appendChild(sep);
+    addItem("open", true, () => {
+      closeEnvMenu(true);
+      const cur = readComposerWorkspaceMeta(card);
+      if (cur && cur.segEl && typeof cur.segEl.click === "function") cur.segEl.click();
+    });
+    if (path) menu.setAttribute("title", path);
+    document.body.appendChild(menu);
+    const ar = anchor.getBoundingClientRect();
+    const mr = menu.getBoundingClientRect();
+    let left = Math.max(8, Math.min(ar.left - 4, window.innerWidth - mr.width - 8));
+    let top = ar.top - mr.height - 6;
+    let side = "top";
+    if (top < 8) {
+      top = ar.bottom + 6;
+      side = "bottom";
+    }
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
+    menu.setAttribute("data-side", side);
+    anchor.setAttribute("aria-expanded", "true");
+    menu._cdAnchor = anchor;
+    menu._cdOutside = (ev) => {
+      if (menu.contains(ev.target) || anchor.contains(ev.target)) return;
+      closeEnvMenu(false);
+    };
+    menu._cdKey = (ev) => {
+      const live = items.filter((x) => x.getAttribute("aria-disabled") !== "true");
+      const idx = live.indexOf(document.activeElement);
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeEnvMenu(false);
+        anchor.focus({ preventScroll: true });
+      } else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!live.length) return;
+        const next = ev.key === "ArrowDown" ? (idx + 1) % live.length : (idx - 1 + live.length) % live.length;
+        live[next].focus({ preventScroll: true });
+      } else if ((ev.key === "Enter" || ev.key === " ") && idx >= 0) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        live[idx].click();
+      }
+    };
+    menu._cdDismiss = () => closeEnvMenu(true);
+    document.addEventListener("pointerdown", menu._cdOutside, true);
+    document.addEventListener("keydown", menu._cdKey, true);
+    window.addEventListener("resize", menu._cdDismiss);
+    window.addEventListener("blur", menu._cdDismiss);
+    envMenu = menu;
+  };
+
+  onClean(() => closeEnvMenu(true));
+
   const syncComposerEnvBar = (card) => {
     const meta = readComposerWorkspaceMeta(card);
     let bar = card.querySelector(':scope > [data-cd-comp-env="1"]');
@@ -211,14 +404,13 @@
       const wsBtn = document.createElement("button");
       wsBtn.type = "button";
       wsBtn.className = "cd-comp-env-btn cd-comp-env-ws";
+      wsBtn.setAttribute("aria-haspopup", "menu");
+      wsBtn.setAttribute("aria-expanded", "false");
       wsBtn.innerHTML = `${ENV_FOLDER_SVG}<span class="cd-comp-env-txt"></span>`;
       wsBtn.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const cur = readComposerWorkspaceMeta(card);
-        if (cur && cur.segEl && typeof cur.segEl.click === "function") {
-          cur.segEl.click();
-        }
+        openEnvMenu(wsBtn, card);
       });
       const hostItem = document.createElement("span");
       hostItem.className = "cd-comp-env-item cd-comp-env-host";

@@ -5,6 +5,35 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.28] - 2026-12-21
+
+Delivers a **comprehensive desktop craft, motion choreography, live token telemetry, and hot-selector performance pass** across Dark and Light themes: introduces **real-time progressive elapsed-time & token rolling (`61-run-meta.js`)**, refines **calm bold hierarchy (`#EFEFEF` + `"wght" 580`), 15px/21px unified line rhythm, and pixel-centered conversation mention pills (`0px` tri-axis offset)**, restores the **terracotta wavy `New` curve with cold-switch deferral**, adds an **OS-aware composer folder popup menu (`Show in Explorer` / `Reveal in Finder` / `Copy path` / `Open project`)**, locks **flush 320px Overview docking (`gutter` & `sibling`, zero transition gap)**, fixes **status handover morphing & sibling-span spacing**, restores **0.4ms instant press highlight + 0ms synchronous `pointerup` switching with 100% native drag preservation**, cuts **full-DOM forced style recalc by `-36%`**, and expands the **opt-in bilingual companion prompts** with restrained editorial typography discipline.
+
+### Added
+- **Real-time progressive run-meta counter (`src/js/61-run-meta.js`, `src/css/30-motion-and-indicators.css`, `src/manifest.json`)**:
+  - Displays live `<duration> · <tokens> tokens ·` next to the active working indicator, subscribing directly to native `provider.onDidChange()` with O(1) incremental per-step caching (`stepTokCache`), synchronous host attachment (`_bus.runMetaAttach`), and a wall-clock-deterministic `60ms` progressive ease-out chase curve so step-completion `modelUsage.outputTokens` bursts roll smoothly instead of jumping instantaneously (`1 → 49 → 90 → … → 300`) while never overshooting real totals.
+- **OS-aware composer folder popup menu (`src/js/33-layout-composer.js`, `src/css/70-composer-pill-and-home.css`)**:
+  - Clicking the bottom-left workspace folder chip now opens a native-matched popover menu (`#303030` Dark / `#FFFFFF` Light, `12px` radius, `default` cursor, full `ArrowUp`/`ArrowDown`/`Enter`/`Escape` keyboard support) with platform-specific actions (`Show in Explorer` / `Reveal in Finder` / `Show in File Manager`, `Copy path` with checkmark feedback, and `Open project`) across all 5 locales.
+
+### Improved
+- **Editorial typography, calm bold & 0px-aligned conversation mention pills (`src/css/40-typography-and-markdown.css`, `src/css/70-composer-pill-and-home.css`, `src/css/80-titlebar-and-calibration.css`)**:
+  - Unified prose, list, user bubble, and Lexical composer editor rhythm at `15px / 21px` (`min-height: 35px`), softened Dark `strong`/`b` ink to `#EFEFEF` (`"wght" 580`, matching prose luminance without glare) and Light bold to `#1A1A1A`, and consolidated 4 duplicate `::selection` rules into one variable-driven rule.
+  - Rebuilt `.context-scope-mention .inline-pill` and composer `[data-lexical-decorator="true"] .inline-pill` as slender `20px` chips with `1px` inset hairlines, `13px / 18px` (`"wght" 460`) typography, `12px` cool-blue conversation icons (`[data-uri^="conversation:"]`), proper flex alignment for unclassed `<span>` icon wrappers, and mathematically centered `0px` alignment (`vertical-align: 0px`) against CJK and Latin baselines.
+- **Motion choreography & completed step-plan polish (`src/css/30-motion-and-indicators.css`, `src/css/60-timeline-and-step-plan.css`, `src/css/70-composer-pill-and-home.css`, `src/js/36-layout-card-actions.js`, `src/js/80-new-divider.js`)**:
+  - Restored the `6px` terracotta wavy `New` curve SVG with `420ms` outward draw + `48px` soft edge fade mask, raised cold-switch divider deadline (`220ms → 1400ms`), and deferred insertion while `data-cd-switching` / `data-cd-hydrating` is active.
+  - Tightened send-bubble entry (`cd-bubble-enter`) to `220ms`, extended `@starting-style` `180ms` thumbnail pop-in (`scale(0.92) translateY(4px)`) + `interpolate-size: allow-keywords` to all composer attachment slots, and tagged finished `[data-testid="step-plan"][data-cd-sp-done="1"]` cards for calm border/text settle with zero strikethrough.
+- **Flush 320px Overview docking, drag-safe 0ms sidebar switching & `-36%` hot-selector speedup (`src/css/80-titlebar-and-calibration.css`, `src/css/00-base-and-settings.css`, `src/js/10-graphite-core.js`, `src/js/21-usage-rail-data.js`, `src/js/24-usage-rail-toolbar-and-loop.js`, `src/js/40-selector-optimizer.js`)**:
+  - Locked docked Overview panels (`gutter` & `sibling`, Dark & Light) flush to the right viewport edge (`animation/transition/transform: none`, `±0.0px` seam).
+  - Upgraded sidebar row interaction to paint `data-cd-opt-sel="1"` within `0.4ms` on `pointerdown` + immediately warm trajectory cache, cancel cleanly on `>= 5px` drag or native `pointer-drag-shield` (preserving 100% drag-to-mention/split/reorder), and commit `anchor.click()` synchronously at `0ms` on `pointerup` with `6px` edge tolerance.
+  - Eliminated all `:is(*` universal wildcards and `[class*="antialiased"]`, fixed `40-selector-optimizer.js` complex-prefix abort while capping `MAX_VARIANTS = 36`, made `resolveAgentStateProvider` O(1) cache-first, and deferred rail microtasks during active conversation switches.
+- **Editorial restraint rules in opt-in companion prompts (`prompts/GEMINI.md`, `prompts/GEMINI.en.md`, `tests/theme-invariants.test.mjs`)**:
+  - Added restrained bolding, restrained inline-code pill usage, clear paragraph hierarchy, and no-strikethrough step-list guidance to both Chinese and English companion prompts; expanded automated regression suite to `78 / 78` passing tests across `24` JS modules.
+
+### Fixed
+- **Missing space in sibling-span status labels & premature `data-cd-morph-in` cleanup (`src/js/60-status-stages.js`)**:
+  - Updated `readVisibleNodeText` to preserve word spacing across CSS `gap-*` / sibling-element boundaries (fixing concatenated labels like `Runningsend ...` → `Running send ...`).
+  - Excluded `.cd-shimmer-clone` from the stale-host attribute sweep (`[data-cd-morph-in]:not(.cd-shimmer-clone)`) so the `240ms` incoming status morph (`cd-morph-face-in-a`, `40ms` stagger) pairs cleanly with the `150ms` outgoing ghost (`cd-morph-face-out`).
+
 ## [1.7.27] - 2026-12-21
 
 Delivers a **three-round, profiler-driven rendering & switching performance optimization pass** verified with Blink `invalidationTracking` and `0.1ms` V8 CPU sampling: cuts `mainContent` DOM insertion latency by **`-93%`** (`2.70 ms → 0.20 ms`) and `turnList` by **`-73%`** (`1.10 ms → 0.30 ms`), drives unexpanded outer `html:is(#cd…)` rules to **`0`** (`-44%` boot selector-optimizer time), eliminates forced synchronous layouts across conversation switches (`scan()` `86.05 ms → < 4 ms`, `-95%`), and achieves **`600/600` idle frames @ 240Hz (`maxFrameMs 8.3 ms`, `0` Long Tasks, `0 ms` idle Layout/Paint)** with zero visual or native-feature regressions.

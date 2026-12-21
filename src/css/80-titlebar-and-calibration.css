@@ -32,7 +32,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="custom-window-controls"] but
   color: #000000 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] button :is(*, svg) {
+html:is(#cd#cd#cd#cd, *) body [data-testid="custom-window-controls"] button :is(svg, span) {
   color: inherit !important;
 }
 
@@ -100,10 +100,8 @@ html[data-ag-os="win32"] body {
 
 html body,
 html body .antialiased,
-html body [class*="antialiased"],
 html[data-ag-os="win32"] body,
-html[data-ag-os="win32"] body .antialiased,
-html[data-ag-os="win32"] body [class*="antialiased"] {
+html[data-ag-os="win32"] body .antialiased {
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
 }
@@ -143,13 +141,14 @@ html body .cd-rail .cd-sec-hd {
 }
 
 html body .cd-rail .cd-sec-meta,
-html body .cd-rail .cd-sec-meta * {
+html body .cd-rail .cd-sec-meta span {
   font-weight: 400 !important;
   line-height: 16px !important;
 }
 
 html body .cd-rail .cd-foot,
-html body .cd-rail .cd-foot * {
+html body .cd-rail .cd-foot span,
+html body .cd-rail .cd-foot button {
   font-size: 12px !important;
   line-height: 16px !important;
 }
@@ -177,7 +176,7 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root],
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] p,
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] li {
   font-size: 15px !important;
-  line-height: 22px !important;
+  line-height: 21px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-markdown-root],
@@ -204,13 +203,16 @@ html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :not(style) + .md-table-scr
   margin-top: 12px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(ul, ol) + :is(p, ul, ol, blockquote, pre, .md-table-host, .md-table-scroll),
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > hr + :is(p, ul, ol, blockquote, pre, .md-table-host, .md-table-scroll),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(ul, ol) + :is(p, ul, ol, blockquote, pre),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(ul, ol) + :is(.md-table-host, .md-table-scroll),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > hr + :is(p, ul, ol, blockquote, pre),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > hr + :is(.md-table-host, .md-table-scroll),
 html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(.md-table-host, .md-table-scroll) + :is(p, ul, ol, blockquote, pre) {
   margin-top: 22px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4) + :is(p, ul, ol, blockquote, pre, .md-table-host, .md-table-scroll) {
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4) + :is(p, ul, ol, blockquote, pre),
+html:is(#cd#cd#cd#cd, *) body [data-markdown-root] > :is(h1, h2, h3, h4) + :is(.md-table-host, .md-table-scroll) {
   margin-top: 0 !important;
 }
 
@@ -228,7 +230,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] > div,
 html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] p {
   font-size: 15px !important;
-  line-height: 22px !important;
+  line-height: 21px !important;
 }
 
 html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > [data-cd-comp-lex="1"],
@@ -670,4 +672,41 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="sidebar-sash"] > div > div {
   html[data-cd-os="mac"] body {
     -webkit-font-smoothing: antialiased !important;
   }
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-markdown-root] :is(p, h1, h2, h3, h4, h5, h6, ul, ol, dl) {
+  padding-right: clamp(0px, (100% - 384px) * 0.175, 56px) !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-markdown-root] :is(li, blockquote, td, th, details, figure) :is(p, h1, h2, h3, h4, h5, h6, ul, ol, dl) {
+  padding-right: 0 !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="overview-panel-host"][data-cd-overview-mode="gutter"] > .flex-1 {
+  margin-right: 320px !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="overview-panel-host"]:is([data-cd-overview-mode="gutter"], [data-cd-overview-mode="sibling"]) > .animate-overview-panel {
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 320px !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding-top: 8px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-left: 1px solid #242424 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: var(--cd-canvas) !important;
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="overview-panel-host"]:is([data-cd-overview-mode="gutter"], [data-cd-overview-mode="sibling"]) > .animate-overview-panel {
+  border-left-color: #EBEBEB !important;
 }

@@ -179,7 +179,8 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] .text-muted-foregroun
   color: #9E9E9E !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] :is(svg, .google-symbols) {
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] svg,
+html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] .google-symbols {
   width: 14px !important;
   height: 14px !important;
   font-size: 14px !important;
@@ -188,7 +189,8 @@ html:is(#cd#cd#cd#cd, *) body [data-hover-card-popup] :is(svg, .google-symbols) 
   color: #7D7D7D !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] :is(svg, .google-symbols) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] svg,
+html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] .google-symbols {
   color: #8C8C8C !important;
 }
 
@@ -213,7 +215,8 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-hover-card-popup] :is(svg, .google-symb
   animation: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body :is(.agy-overlay, [role="menu"], [role="listbox"]) :not(.animate-spin) {
+html:is(#cd#cd#cd#cd, *) body :is(.agy-overlay, [role="menu"], [role="listbox"]),
+html:is(#cd#cd#cd#cd, *) body :is(.agy-overlay, [role="menu"], [role="listbox"]) :is(div, button, a, span, svg):not(.animate-spin) {
   transition: none !important;
   animation: none !important;
 }
@@ -235,7 +238,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] {
 }
 
 html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], [data-testid="agent-embed-iframe"], [data-testid="artifact-dynamic-ui-iframe"], .cd-turn-tail-slot, .cd-turn-tail-embed:not([data-cd-tail-enter="1"]):not([data-cd-tail-fade="1"]), .cd-turn-tail-iframe),
-html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > * {
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"] > :is(div, iframe) {
   transition: none !important;
   animation: none !important;
 }
@@ -594,14 +597,9 @@ html:is(#cd#cd#cd, *) body:not(.dark) :focus-visible {
   outline-offset: 1px !important;
 }
 
-body.dark ::selection {
-  background-color: rgba(37, 125, 224, 0.35) !important;
-  color: #FFFFFF !important;
-}
-
-body:not(.dark) ::selection {
-  background-color: rgba(37, 125, 224, 0.20) !important;
-  color: #141414 !important;
+::selection {
+  background-color: var(--cd-selection) !important;
+  color: var(--cd-sel-fg, #141414) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .compact-tooltip {
@@ -1227,7 +1225,9 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-row-sidebar"] .flex-col > 
   display: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body .bg-sidebar :not([data-testid="status-loading-spinner"]):not(.animate-spin):not([data-testid="overlay-scrollbar"]):not([data-testid="overlay-scrollbar-thumb"]) {
+html:is(#cd#cd#cd#cd, *) body .bg-sidebar :is(a, button, svg, p, h1, h2, h3, li, ul, nav),
+html:is(#cd#cd#cd#cd, *) body .bg-sidebar div:not([data-testid="status-loading-spinner"]):not([data-testid="overlay-scrollbar"]):not([data-testid="overlay-scrollbar-thumb"]),
+html:is(#cd#cd#cd#cd, *) body .bg-sidebar span:not(.animate-spin) {
   transition: none !important;
   text-shadow: none !important;
 }
@@ -1629,9 +1629,12 @@ html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"] {
   transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1), color 60ms cubic-bezier(0.32, 0.72, 0, 1), transform 55ms var(--cd-ease) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][data-cd-paste-ready="1"] :is(*, svg, span, .google-symbols, .text-primary-foreground, .text-muted-foreground) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(.google-symbols, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:not(:disabled):not([aria-disabled="true"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:not(:disabled):not([aria-disabled="true"]) :is(.google-symbols, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][data-cd-paste-ready="1"] :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][data-cd-paste-ready="1"] :is(.google-symbols, .text-primary-foreground, .text-muted-foreground) {
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important;
   fill: currentColor !important;
@@ -1660,10 +1663,14 @@ html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:
   opacity: 1 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground) {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:disabled:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button:disabled:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground) {
   color: #6E6E6E !important;
   -webkit-text-fill-color: #6E6E6E !important;
 }
@@ -1682,7 +1689,8 @@ html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], butt
   box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) :is(*, svg, span, .google-symbols) {
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) .google-symbols {
   color: #191919 !important;
   -webkit-text-fill-color: #191919 !important;
   fill: currentColor !important;
@@ -2091,7 +2099,8 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="media-modal"][data-media-side-panel-
   transition-duration: 30ms !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="media-modal"][data-media-side-panel-open="false"] [data-testid="media-modal-header"] > div > button :is(svg, .google-symbols) {
+html:is(#cd#cd#cd#cd, *) body [data-testid="media-modal"][data-media-side-panel-open="false"] [data-testid="media-modal-header"] > div > button svg,
+html:is(#cd#cd#cd#cd, *) body [data-testid="media-modal"][data-media-side-panel-open="false"] [data-testid="media-modal-header"] > div > button .google-symbols {
   width: 18px !important;
   height: 18px !important;
   font-size: 18px !important;

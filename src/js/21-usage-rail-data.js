@@ -40,6 +40,22 @@
   };
   const resolveAgentStateProvider = (scope, cid) => {
     const normCid = cid ? String(cid).trim().toLowerCase() : "";
+    if (normCid) {
+      const cached = providerByCid.get(normCid);
+      if (cached && typeof cached.getState === "function" && getProviderCid(cached) === normCid) {
+        try {
+          const pst = cached.getState();
+          if (
+            pst &&
+            (pst.contextWindowUsage ||
+              (Array.isArray(pst.turns) && pst.turns.length > 0) ||
+              (pst.trajectorySlice && Array.isArray(pst.trajectorySlice.stepsInSlice) && pst.trajectorySlice.stepsInSlice.length > 0))
+          ) {
+            return cached;
+          }
+        } catch {}
+      }
+    }
     const base = scope && scope.querySelector ? scope : document;
     const view =
       (normCid && base.querySelector(`[data-testid="conversation-view"][data-cascade-id="${normCid}" i]`)) ||

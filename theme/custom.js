@@ -15,6 +15,9 @@
     langHandlers: [],
     classHandlers: [],
     statusKick: null,
+    runMetaKick: null,
+    runMetaAttach: null,
+    resolveAgentState: null,
     railKick: null,
     layoutKick: null,
     tagComposers: null,
@@ -354,7 +357,7 @@
       frame.classList.remove("cd-bubble-enter");
     };
     frame.addEventListener("animationend", clearEnter);
-    scheduleLaunchTimer(() => clearEnter(), 420);
+    scheduleLaunchTimer(() => clearEnter(), 260);
     if (view) {
       view.classList.add("cd-turn-launched");
       scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 240);
@@ -866,6 +869,41 @@
   const DRAG_THRESHOLD_PX = 5;
   let optSelTimer = 0;
   let pendingNavRaf = 0;
+  let pendingNavTimer = 0;
+  const paintOptimisticRow = (row) => {
+    clearOptimisticOnly();
+    const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
+    list
+      .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
+      .forEach((prev) => {
+        if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
+      });
+    row.setAttribute("data-cd-opt-sel", "1");
+  };
+  const commitRowNav = (row, anchor, targetCid) => {
+    if (!row.isConnected || !anchor.isConnected) {
+      clearOptimisticOnly();
+      return;
+    }
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
+      activeEl.blur();
+    }
+    if (row.getAttribute("data-cd-opt-sel") !== "1") paintOptimisticRow(row);
+    if (optSelTimer) window.clearTimeout(optSelTimer);
+    optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+    suppressClickTarget = anchor;
+    suppressClickUntil = performance.now() + 420;
+    if (_bus.warmCascade) _bus.warmCascade(targetCid);
+    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
+    if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
+    inInstantPress = true;
+    try {
+      anchor.click();
+    } finally {
+      inInstantPress = false;
+    }
+  };
   let pressingRow = null;
   let pressingAnchor = null;
   let pressingCid = "";
@@ -875,6 +913,7 @@
   let pressStartY = 0;
   let pressDragged = false;
   let suppressClickTarget = null;
+  let swallowClickUntil = 0;
   let suppressClickUntil = 0;
   let inInstantPress = false;
 
@@ -891,10 +930,10 @@
       const rect = r.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         return (
-          ev.clientX >= rect.left - 2 &&
-          ev.clientX <= rect.right + 2 &&
-          ev.clientY >= rect.top - 2 &&
-          ev.clientY <= rect.bottom + 2
+          ev.clientX >= rect.left - 6 &&
+          ev.clientX <= rect.right + 6 &&
+          ev.clientY >= rect.top - 6 &&
+          ev.clientY <= rect.bottom + 6
         );
       }
     }
@@ -934,6 +973,10 @@
       cancelAnimationFrame(pendingNavRaf);
       pendingNavRaf = 0;
     }
+    if (pendingNavTimer) {
+      window.clearTimeout(pendingNavTimer);
+      pendingNavTimer = 0;
+    }
     clearSidebarPressState();
     clearOptimisticOnly();
   };
@@ -954,14 +997,17 @@
     if (isDragThresholdExceeded(event, pressStartX, pressStartY) || hasNativeDragShield()) {
       pressDragged = true;
       clearSidebarPressState();
+      clearOptimisticOnly();
       return;
     }
     if (pressingRow) {
       const inside = isPointerInsideRow(pressingRow, event);
       if (inside) {
         if (pressingRow.getAttribute("data-cd-pressing") !== "1") pressingRow.setAttribute("data-cd-pressing", "1");
-      } else if (pressingRow.hasAttribute("data-cd-pressing")) {
-        pressingRow.removeAttribute("data-cd-pressing");
+        if (pressingRow.getAttribute("data-cd-opt-sel") !== "1") paintOptimisticRow(pressingRow);
+      } else {
+        if (pressingRow.hasAttribute("data-cd-pressing")) pressingRow.removeAttribute("data-cd-pressing");
+        if (pressingRow.hasAttribute("data-cd-opt-sel")) clearOptimisticOnly();
       }
     }
   }
@@ -977,6 +1023,7 @@
       return;
     }
     clearSidebarPressState();
+    clearOptimisticOnly();
   }
 
   function onSidebarPressUp(event) {
@@ -994,40 +1041,26 @@
     const sy = pressStartY;
     const dragged = pressDragged || isDragThresholdExceeded(event, sx, sy) || hasNativeDragShield();
     clearSidebarPressState();
-    if (dragged || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (dragged || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      clearOptimisticOnly();
+      return;
+    }
 
     if (row && anchor) {
-      if (!row.isConnected || !anchor.isConnected) return;
-      if (!isPointerInsideRow(row, event)) return;
-      if (row.getAttribute("data-selected") === "true" && !row.hasAttribute("data-cd-split-secondary")) return;
-
-      const activeEl = document.activeElement;
-      if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
-        activeEl.blur();
+      if (!row.isConnected || !anchor.isConnected) {
+        clearOptimisticOnly();
+        return;
       }
-
-      clearOptimisticOnly();
-      const list = row.closest('[data-testid="conversation-list-sidebar"]') || document;
-      list
-        .querySelectorAll('[data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-split-secondary])')
-        .forEach((prev) => {
-          if (prev !== row) prev.setAttribute("data-cd-opt-desel", "1");
-        });
-      row.setAttribute("data-cd-opt-sel", "1");
-      optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
-
-      if (_bus.warmCascade) _bus.warmCascade(targetCid);
-      _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
-      if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
-
-      suppressClickTarget = anchor;
-      suppressClickUntil = performance.now() + 360;
-      inInstantPress = true;
-      try {
-        anchor.click();
-      } finally {
-        inInstantPress = false;
+      if (!isPointerInsideRow(row, event)) {
+        clearOptimisticOnly();
+        return;
       }
+      if (row.getAttribute("data-selected") === "true" && !row.hasAttribute("data-cd-split-secondary")) {
+        clearOptimisticOnly();
+        return;
+      }
+      swallowClickUntil = performance.now() + 120;
+      commitRowNav(row, anchor, targetCid);
       return;
     }
 
@@ -1081,6 +1114,7 @@
       pressStartY = event.clientY;
       pressDragged = false;
       row.setAttribute("data-cd-pressing", "1");
+      paintOptimisticRow(row);
       window.addEventListener("pointermove", onSidebarPressMove, true);
       window.addEventListener("pointerup", onSidebarPressUp, true);
       window.addEventListener("pointercancel", onSidebarPressCancel, true);
@@ -1116,6 +1150,16 @@
 
   const onSuppressDuplicateInstantClick = (event) => {
     if (inInstantPress) return;
+    if (swallowClickUntil) {
+      const live = performance.now() <= swallowClickUntil;
+      swallowClickUntil = 0;
+      if (live) {
+        suppressClickTarget = null;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+    }
     if (suppressClickTarget && performance.now() <= suppressClickUntil) {
       const tgt = event.target;
       if (
@@ -1508,6 +1552,22 @@
   };
   const resolveAgentStateProvider = (scope, cid) => {
     const normCid = cid ? String(cid).trim().toLowerCase() : "";
+    if (normCid) {
+      const cached = providerByCid.get(normCid);
+      if (cached && typeof cached.getState === "function" && getProviderCid(cached) === normCid) {
+        try {
+          const pst = cached.getState();
+          if (
+            pst &&
+            (pst.contextWindowUsage ||
+              (Array.isArray(pst.turns) && pst.turns.length > 0) ||
+              (pst.trajectorySlice && Array.isArray(pst.trajectorySlice.stepsInSlice) && pst.trajectorySlice.stepsInSlice.length > 0))
+          ) {
+            return cached;
+          }
+        } catch {}
+      }
+    }
     const base = scope && scope.querySelector ? scope : document;
     const view =
       (normCid && base.querySelector(`[data-testid="conversation-view"][data-cascade-id="${normCid}" i]`)) ||
@@ -2797,7 +2857,23 @@
     const p = host.querySelector(':scope > .animate-overview-panel, [data-testid="overview-panel"]');
     return !!(p && p.offsetWidth > 0 && p.offsetHeight > 0);
   };
+  const OVERVIEW_MODES = {
+    "overview-panel-host-gutter": "gutter",
+    "overview-panel-host-sibling": "sibling",
+    "overview-panel-host-overlay": "overlay"
+  };
+  const syncOverviewMode = (host) => {
+    const p = host.querySelector(":scope > .animate-overview-panel");
+    let mode = p ? OVERVIEW_MODES[p.getAttribute("data-testid") || ""] || "" : "";
+    if (mode && (p.classList.contains("bg-transparent") || p.getAttribute("data-cards-overlay") === "true")) mode = "cards";
+    if (mode) {
+      if (host.getAttribute("data-cd-overview-mode") !== mode) host.setAttribute("data-cd-overview-mode", mode);
+    } else if (host.hasAttribute("data-cd-overview-mode")) {
+      host.removeAttribute("data-cd-overview-mode");
+    }
+  };
   const syncOverviewState = (host, state, preOv) => {
+    syncOverviewMode(host);
     const ov = typeof preOv === "boolean" ? preOv : hasOverviewPanel(host);
     if (ov === state.overviewOpen) return false;
     state.overviewOpen = ov;
@@ -3142,6 +3218,7 @@
           resizeObserver.unobserve(host);
           host.removeAttribute("data-cd-rail-host");
           host.removeAttribute("data-cd-overview-open");
+          host.removeAttribute("data-cd-overview-mode");
           state.rail.remove();
           rails.delete(host);
           ovChanged = true;
@@ -3161,12 +3238,25 @@
     });
   };
   let microQueued = false;
+  let lastCascadeCid = "";
   const kickMicrotask = () => {
     if (microQueued || document.hidden) return;
-    if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) {
+    const pendingSw = _bus.pendingSwitchTarget;
+    if (pendingSw && performance.now() - pendingSw.at < 600) {
       kick();
       return;
     }
+    const view = document.querySelector('[data-testid="conversation-view"]');
+    if (view && view.getAttribute("data-cd-switching") === "1") {
+      kick();
+      return;
+    }
+    const curCid = view ? (view.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
+    if (curCid && curCid === lastCascadeCid) {
+      kick();
+      return;
+    }
+    lastCascadeCid = curCid;
     microQueued = true;
     queueMicrotask(() => {
       microQueued = false;
@@ -3229,6 +3319,7 @@
   tick(true);
   queueMicrotask(() => tick(true));
   wrapRender();
+  _bus.resolveAgentState = resolveAgentStateProvider;
   _bus.railKick = kick;
   _bus.railSyncOverview = syncOverviewImmediate;
   _bus.cascadeHandlers.push(kickMicrotask);
@@ -3245,6 +3336,7 @@
       state.rail.remove();
       host.removeAttribute("data-cd-rail-host");
       host.removeAttribute("data-cd-overview-open");
+      host.removeAttribute("data-cd-overview-mode");
     }
     rails.clear();
     parseCache.clear();
@@ -6558,6 +6650,199 @@
     return { wsName, hostLabel, segEl: firstSeg };
   };
 
+  const ENV_MENU_COPY = {
+    en: { reveal: "Show in Explorer", revealMac: "Reveal in Finder", revealLinux: "Show in File Manager", copy: "Copy path", copied: "Copied", open: "Open project" },
+    "zh-CN": { reveal: "在资源管理器中显示", revealMac: "在访达中显示", revealLinux: "在文件管理器中显示", copy: "复制路径", copied: "已复制", open: "打开项目" },
+    "zh-TW": { reveal: "在檔案總管中顯示", revealMac: "在 Finder 中顯示", revealLinux: "在檔案管理員中顯示", copy: "複製路徑", copied: "已複製", open: "開啟專案" },
+    ja: { reveal: "エクスプローラーで表示", revealMac: "Finder で表示", revealLinux: "ファイルマネージャーで表示", copy: "パスをコピー", copied: "コピーしました", open: "プロジェクトを開く" },
+    ko: { reveal: "탐색기에서 보기", revealMac: "Finder에서 보기", revealLinux: "파일 관리자에서 보기", copy: "경로 복사", copied: "복사됨", open: "프로젝트 열기" }
+  };
+
+  const ENV_MENU_ICONS = {
+    reveal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M12 11v5M9.5 13.5 12 11l2.5 2.5"/></svg>',
+    copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+    copied: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg>',
+    open: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>'
+  };
+
+  const readWorkspacePath = (wsName) => {
+    const cards = document.querySelectorAll('[data-project-card="true"]');
+    let cardEl = null;
+    const targetLow = (wsName || "").toLowerCase();
+    for (let i = 0; i < cards.length; i++) {
+      const lbl = cards[i].getAttribute("data-project-label") || "";
+      if (lbl === wsName || (targetLow && lbl.toLowerCase() === targetLow)) {
+        cardEl = cards[i];
+        break;
+      }
+    }
+    if (!cardEl) return "";
+    const fk = Object.keys(cardEl).find((k) => k.startsWith("__reactFiber"));
+    let fib = fk ? cardEl[fk] : null;
+    for (let n = 0; fib && n < 10; n++, fib = fib.return) {
+      const p = fib.memoizedProps;
+      const proj = p && p.project && (p.project.project || p.project);
+      const res = proj && proj.projectResources && proj.projectResources.resources;
+      if (!res || !res.length) continue;
+      for (let i = 0; i < res.length; i++) {
+        const v = res[i] && res[i].type && res[i].type.value;
+        if (typeof v !== "string" || !v.startsWith("file://")) continue;
+        let path = "";
+        try {
+          path = decodeURIComponent(v.replace(/^file:\/\/\/?/, ""));
+        } catch (e) {
+          path = "";
+        }
+        if (!path) continue;
+        if (/^[a-zA-Z]:/.test(path)) return path.charAt(0).toUpperCase() + path.slice(1).replace(/\//g, "\\");
+        return "/" + path.replace(/^\/+/, "");
+      }
+    }
+    return "";
+  };
+
+  let envMenu = null;
+
+  const closeEnvMenu = (instant) => {
+    const m = envMenu;
+    if (!m) return;
+    envMenu = null;
+    document.removeEventListener("pointerdown", m._cdOutside, true);
+    document.removeEventListener("keydown", m._cdKey, true);
+    window.removeEventListener("resize", m._cdDismiss);
+    window.removeEventListener("blur", m._cdDismiss);
+    if (m._cdAnchor) m._cdAnchor.setAttribute("aria-expanded", "false");
+    if (m._cdCopyTimer) clearTimeout(m._cdCopyTimer);
+    if (instant) {
+      m.remove();
+      return;
+    }
+    m.setAttribute("data-cd-closing", "1");
+    setTimeout(() => m.remove(), 120);
+  };
+
+  const openEnvMenu = (anchor, card) => {
+    if (envMenu) {
+      const same = envMenu._cdAnchor === anchor;
+      closeEnvMenu(false);
+      if (same) return;
+    }
+    const meta = readComposerWorkspaceMeta(card);
+    if (!meta) return;
+    const loc = _bus.getLocale ? _bus.getLocale() : "en";
+    const copy = ENV_MENU_COPY[loc] || ENV_MENU_COPY.en;
+    const osTag = document.documentElement.getAttribute("data-cd-os") || "";
+    const revealLabel = osTag === "mac" ? copy.revealMac : osTag === "linux" ? copy.revealLinux : copy.reveal;
+    const path = readWorkspacePath(meta.wsName);
+    const en = window.electronNative;
+    const menu = document.createElement("div");
+    menu.className = "cd-env-menu";
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("data-ag-plugin-ui", "1");
+    menu.setAttribute("data-ag-no-i18n", "1");
+    const items = [];
+    const addItem = (key, enabled, run, labelOverride) => {
+      const it = document.createElement("div");
+      it.className = "cd-env-menu-item";
+      it.setAttribute("role", "menuitem");
+      it.setAttribute("tabindex", "-1");
+      if (!enabled) it.setAttribute("aria-disabled", "true");
+      it.innerHTML = `<span class="cd-env-menu-ico">${ENV_MENU_ICONS[key]}</span><span class="cd-env-menu-txt"></span>`;
+      it.querySelector(".cd-env-menu-txt").textContent = labelOverride || copy[key];
+      it.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!enabled) return;
+        run(it);
+      });
+      it.addEventListener("pointermove", () => {
+        if (document.activeElement !== it) it.focus({ preventScroll: true });
+      });
+      menu.appendChild(it);
+      items.push(it);
+    };
+    addItem(
+      "reveal",
+      !!(path && en && typeof en.revealInFilePicker === "function"),
+      () => {
+        closeEnvMenu(false);
+        try {
+          const r = en.revealInFilePicker(path);
+          if (r && typeof r.catch === "function") r.catch(() => {});
+        } catch (e) {}
+      },
+      revealLabel
+    );
+    addItem("copy", !!(path && navigator.clipboard), (it) => {
+      navigator.clipboard.writeText(path).then(() => {
+        if (envMenu !== menu) return;
+        it.querySelector(".cd-env-menu-ico").innerHTML = ENV_MENU_ICONS.copied;
+        it.querySelector(".cd-env-menu-txt").textContent = copy.copied;
+        it.setAttribute("data-cd-done", "1");
+        menu._cdCopyTimer = setTimeout(() => {
+          if (envMenu === menu) closeEnvMenu(false);
+        }, 700);
+      }, () => {});
+    });
+    const sep = document.createElement("div");
+    sep.className = "cd-env-menu-sep";
+    sep.setAttribute("role", "separator");
+    menu.appendChild(sep);
+    addItem("open", true, () => {
+      closeEnvMenu(true);
+      const cur = readComposerWorkspaceMeta(card);
+      if (cur && cur.segEl && typeof cur.segEl.click === "function") cur.segEl.click();
+    });
+    if (path) menu.setAttribute("title", path);
+    document.body.appendChild(menu);
+    const ar = anchor.getBoundingClientRect();
+    const mr = menu.getBoundingClientRect();
+    let left = Math.max(8, Math.min(ar.left - 4, window.innerWidth - mr.width - 8));
+    let top = ar.top - mr.height - 6;
+    let side = "top";
+    if (top < 8) {
+      top = ar.bottom + 6;
+      side = "bottom";
+    }
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
+    menu.setAttribute("data-side", side);
+    anchor.setAttribute("aria-expanded", "true");
+    menu._cdAnchor = anchor;
+    menu._cdOutside = (ev) => {
+      if (menu.contains(ev.target) || anchor.contains(ev.target)) return;
+      closeEnvMenu(false);
+    };
+    menu._cdKey = (ev) => {
+      const live = items.filter((x) => x.getAttribute("aria-disabled") !== "true");
+      const idx = live.indexOf(document.activeElement);
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeEnvMenu(false);
+        anchor.focus({ preventScroll: true });
+      } else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!live.length) return;
+        const next = ev.key === "ArrowDown" ? (idx + 1) % live.length : (idx - 1 + live.length) % live.length;
+        live[next].focus({ preventScroll: true });
+      } else if ((ev.key === "Enter" || ev.key === " ") && idx >= 0) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        live[idx].click();
+      }
+    };
+    menu._cdDismiss = () => closeEnvMenu(true);
+    document.addEventListener("pointerdown", menu._cdOutside, true);
+    document.addEventListener("keydown", menu._cdKey, true);
+    window.addEventListener("resize", menu._cdDismiss);
+    window.addEventListener("blur", menu._cdDismiss);
+    envMenu = menu;
+  };
+
+  onClean(() => closeEnvMenu(true));
+
   const syncComposerEnvBar = (card) => {
     const meta = readComposerWorkspaceMeta(card);
     let bar = card.querySelector(':scope > [data-cd-comp-env="1"]');
@@ -6574,14 +6859,13 @@
       const wsBtn = document.createElement("button");
       wsBtn.type = "button";
       wsBtn.className = "cd-comp-env-btn cd-comp-env-ws";
+      wsBtn.setAttribute("aria-haspopup", "menu");
+      wsBtn.setAttribute("aria-expanded", "false");
       wsBtn.innerHTML = `${ENV_FOLDER_SVG}<span class="cd-comp-env-txt"></span>`;
       wsBtn.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const cur = readComposerWorkspaceMeta(card);
-        if (cur && cur.segEl && typeof cur.segEl.click === "function") {
-          cur.segEl.click();
-        }
+        openEnvMenu(wsBtn, card);
       });
       const hostItem = document.createElement("span");
       hostItem.className = "cd-comp-env-item cd-comp-env-host";
@@ -8730,10 +9014,12 @@
       const total = items.length;
       let activeCount = 0;
       let pendingCount = 0;
+      let doneCount = 0;
       for (let i = 0; i < total; i++) {
         const s0 = items[i].getAttribute("data-status") || "";
         if (s0 === "in_progress") activeCount++;
         else if (s0 === "pending") pendingCount++;
+        else if (s0 === "done" || s0 === "skipped") doneCount++;
       }
       if (!plan._cdSpSeen) {
         plan._cdSpSeen = 1;
@@ -8745,16 +9031,25 @@
           (activeCount > 0 || pendingCount > 0) &&
           plan.closest('[data-turn-content="latest"]')
         ) {
+          const spH = plan.scrollHeight;
+          plan.style.setProperty("--cd-sp-h", Math.max(1, spH) + "px");
           plan.setAttribute("data-cd-sp-enter", "1");
           plan._cdSpEnterTimer = window.setTimeout(() => {
             plan._cdSpEnterTimer = 0;
-            if (plan.isConnected) plan.removeAttribute("data-cd-sp-enter");
-          }, 240);
+            if (!plan.isConnected) return;
+            plan.removeAttribute("data-cd-sp-enter");
+            plan.style.removeProperty("--cd-sp-h");
+          }, 60 + total * 32 + 320);
         }
       }
       const runningVal = activeCount > 0 ? "1" : "0";
       if (plan.getAttribute("data-cd-sp-running") !== runningVal) {
         plan.setAttribute("data-cd-sp-running", runningVal);
+      }
+      const allDoneVal = total > 0 && doneCount === total ? "1" : "0";
+      if (plan.getAttribute("data-cd-sp-done") !== allDoneVal) {
+        if (allDoneVal === "1") plan.setAttribute("data-cd-sp-done", "1");
+        else plan.removeAttribute("data-cd-sp-done");
       }
       for (let i = 0; i < total; i++) {
         const it = items[i];
@@ -11575,7 +11870,8 @@
       if (pre.trim()) {
         if (/[>+~]\s*$/.test(pre)) return null;
         const p = pre.trim();
-        if (isComplex(p) || !/^(html|body)(?![\w-])/i.test(p)) return null;
+        if (!/^(html|body)(?![\w-])/i.test(p)) return null;
+        if (args.some((a) => /^(html|body)(?![\w-])/i.test(a.trim()))) return null;
       }
     }
     const out = [];
@@ -12518,6 +12814,10 @@
       dot.setAttribute("data-cd-dot-mode", "wm-v18");
       dot.innerHTML = MARK_INNER;
     }
+    if (!host.hasAttribute("data-cd-run-meta")) {
+      if (_bus.runMetaAttach) _bus.runMetaAttach(host, dot);
+      else if (_bus.runMetaKick) _bus.runMetaKick();
+    }
     return dot;
   };
 
@@ -12681,27 +12981,50 @@
     return false;
   };
 
+  const SHIMMER_GAP_CLS_RE = /\b(?:gap|gap-x|space-x|mr|ml|me|ms|pr|pl)-/;
+  const SHIMMER_WORD_END_RE = /[A-Za-z0-9]$/;
+  const SHIMMER_WORD_START_RE = /^[A-Za-z0-9]/;
   const readVisibleNodeText = (root) => {
-    let out = "";
-    const stack = [root];
-    while (stack.length) {
-      const n = stack.pop();
-      if (!n) continue;
-      if (n.nodeType === 3) {
-        out += n.nodeValue || "";
-        continue;
-      }
-      if (n.nodeType !== 1) continue;
+    const walk = (n, parentHasGap) => {
+      if (!n) return "";
+      if (n.nodeType === 3) return n.nodeValue || "";
+      if (n.nodeType !== 1) return "";
       if (
         n.hasAttribute("data-slot-out") ||
         n.getAttribute("aria-hidden") === "true" ||
         (n.classList && n.classList.contains("cd-shimmer-clone"))
       ) {
-        continue;
+        return "";
       }
-      for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
-    }
-    return out;
+      const cls = typeof n.className === "string" ? n.className : "";
+      const hasGap = SHIMMER_GAP_CLS_RE.test(cls);
+      const isSlot = n.hasAttribute("data-slot") || n.hasAttribute("data-slot-in");
+      let out = "";
+      let prevWasEl = false;
+      for (let c = n.firstChild; c; c = c.nextSibling) {
+        const seg = walk(c, hasGap);
+        if (!seg) continue;
+        const curIsEl = c.nodeType === 1;
+        const curSlot = curIsEl && (c.hasAttribute("data-slot") || c.hasAttribute("data-slot-in"));
+        const curCls = curIsEl && typeof c.className === "string" ? c.className : "";
+        const needSpace =
+          out.length > 0 &&
+          !/\s$/.test(out) &&
+          !/^\s/.test(seg) &&
+          !isSlot &&
+          !curSlot &&
+          (prevWasEl || curIsEl) &&
+          (hasGap ||
+            parentHasGap ||
+            SHIMMER_GAP_CLS_RE.test(curCls) ||
+            (SHIMMER_WORD_END_RE.test(out) && SHIMMER_WORD_START_RE.test(seg)));
+        if (needSpace) out += " ";
+        out += seg;
+        prevWasEl = curIsEl;
+      }
+      return out;
+    };
+    return walk(root, false);
   };
 
   const ensureViewNoAnim = (view) => {
@@ -12824,14 +13147,14 @@
       el.appendChild(ghost);
       armTimer(() => {
         if (ghost.isConnected) ghost.remove();
-      }, 90);
+      }, 175);
     }
     const clone = el.querySelector(":scope > .cd-shimmer-clone");
     if (clone) {
       clone.setAttribute("data-cd-morph-in", "1");
       armTimer(() => {
         if (clone.isConnected) clone.removeAttribute("data-cd-morph-in");
-      }, 220);
+      }, 300);
     }
   };
 
@@ -13115,7 +13438,7 @@
             trackDot(wDot, "blocked", true);
           }
         }
-        view.querySelectorAll("[data-cd-shimmer-host], [data-cd-shimmer-ready], [data-cd-stage], [data-cd-morph], [data-cd-morph-in], [data-cd-shimmer-muted]").forEach((el) => {
+        view.querySelectorAll("[data-cd-shimmer-host], [data-cd-shimmer-ready], [data-cd-stage], [data-cd-morph], [data-cd-morph-in]:not(.cd-shimmer-clone), [data-cd-shimmer-muted]").forEach((el) => {
           if (!activeShimmerEls.has(el)) {
             el.removeAttribute("data-cd-shimmer-host");
             el.removeAttribute("data-cd-stage");
@@ -13230,6 +13553,7 @@
     requestAnimationFrame(() => {
       queued = false;
       sync();
+      if (_bus.runMetaKick) _bus.runMetaKick();
     });
   };
 
@@ -13285,6 +13609,293 @@
     decodedKeys.clear();
     predecoded.length = 0;
     delete window.__cdDots;
+  });
+})();
+(function initRunMeta() {
+  const num = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const fmtDur = (sec) => {
+    if (sec < 60) return sec + "s";
+    if (sec < 3600) return Math.floor(sec / 60) + "m " + (sec % 60) + "s";
+    return Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
+  };
+  const fmtTok = (n) => {
+    if (n < 1000) return String(n);
+    if (n < 100000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return Math.round(n / 1000) + "k";
+  };
+  const estTok = (s) => {
+    if (typeof s !== "string" || !s) return 0;
+    let a = 0;
+    let w = 0;
+    for (let i = 0; i < s.length; i++) {
+      if (s.charCodeAt(i) < 128) a++;
+      else w++;
+    }
+    return a / 4 + w;
+  };
+  const estStep = (v) => {
+    let t = estTok(v.thinking) + estTok(v.response) + estTok(v.modifiedResponse);
+    if (Array.isArray(v.toolCalls)) {
+      for (let i = 0; i < v.toolCalls.length; i++) {
+        const tc = v.toolCalls[i];
+        if (tc) t += estTok(tc.name || "") + estTok(tc.argumentsJson || tc.originalArgumentsJson || tc.arguments || "");
+      }
+    }
+    return t;
+  };
+
+  const CHASE_TICK_MS = 60;
+  const stepTokCache = new WeakMap();
+  const provUnsubs = new Map();
+  const sendSeen = new Map();
+  const shown = new Map();
+  const animShownKeyByCid = new Map();
+  let timer = 0;
+  let timerFast = false;
+
+  const isHostVisible = (host) =>
+    !!(host && host.isConnected && !host.hidden && !(host.closest && host.closest('[hidden], [style*="display: none"], [style*="display:none"]')));
+
+  const bindProviderLive = (cid, prov) => {
+    if (!cid || !prov || typeof prov.onDidChange !== "function") return;
+    const prev = provUnsubs.get(cid);
+    if (prev && prev.prov === prov) return;
+    if (prev && typeof prev.unsub === "function") {
+      try {
+        prev.unsub();
+      } catch {}
+    }
+    try {
+      const sub = prov.onDidChange(() => kick());
+      const unsub = typeof sub === "function" ? sub : sub && typeof sub.dispose === "function" ? () => sub.dispose() : null;
+      provUnsubs.set(cid, { prov, unsub });
+    } catch {}
+  };
+
+  const readTurn = (view, cid) => {
+    let st = null;
+    try {
+      const prov = _bus.resolveAgentState ? _bus.resolveAgentState(view, cid) : null;
+      if (prov) bindProviderLive(cid, prov);
+      st = prov && typeof prov.getState === "function" ? prov.getState() : null;
+    } catch {}
+    if (!st || !Array.isArray(st.turns) || !st.turns.length) return null;
+    const turn = st.turns[st.turns.length - 1];
+    const startIdx = num(turn.startStepIndex);
+    const startMs = num(turn.startTimeMs);
+    const steps = st.trajectorySlice && Array.isArray(st.trajectorySlice.stepsInSlice) ? st.trajectorySlice.stepsInSlice : [];
+    const lastIdx = steps.length - 1;
+    let tok = 0;
+    for (let i = lastIdx; i >= 0; i--) {
+      const s = steps[i];
+      const m = s && s.metadata;
+      const si = m && m.sourceTrajectoryStepInfo;
+      const idx = si && si.stepIndex != null ? num(si.stepIndex) : -1;
+      if (idx >= 0 && idx < startIdx) break;
+      if (m && m.modelUsage) {
+        tok += num(m.modelUsage.outputTokens);
+      } else if (s && s.step && s.step.case === "plannerResponse" && s.step.value) {
+        if (i < lastIdx && stepTokCache.has(s)) {
+          tok += stepTokCache.get(s);
+        } else {
+          const est = estStep(s.step.value);
+          if (i < lastIdx) stepTokCache.set(s, est);
+          tok += est;
+        }
+      }
+    }
+    return { startMs, tok: Math.round(tok), key: startIdx + ":" + startMs };
+  };
+
+  const advanceDisplayTok = (prevDisp, targetTok, dtMs) => {
+    if (prevDisp >= targetTok) return targetTok;
+    if (dtMs < 32) return prevDisp;
+    const gap = targetTok - prevDisp;
+    const ticks = Math.min(4, dtMs / CHASE_TICK_MS);
+    const frac = 1 - Math.pow(0.84, ticks);
+    const step = Math.max(1, Math.ceil(gap * frac));
+    return Math.min(targetTok, prevDisp + step);
+  };
+
+  const resolveViewMetaText = (view, cid, now) => {
+    const isInstant = !!view.querySelector("[data-cd-instant-loading]");
+    if (isInstant && !sendSeen.has(cid)) sendSeen.set(cid, now);
+    const turn = readTurn(view, cid);
+    const sent = sendSeen.get(cid) || 0;
+    let startMs = turn ? turn.startMs : 0;
+    let rawTok = turn ? turn.tok : 0;
+    let key = turn ? turn.key : "";
+    if (sent && (!startMs || startMs < sent - 3000)) {
+      startMs = sent;
+      rawTok = 0;
+      key = "s:" + sent;
+    } else if (sent && !isInstant) {
+      sendSeen.delete(cid);
+    }
+    if (!startMs || startMs > now + 5000) return null;
+    const prev = shown.get(cid);
+    const sameTurn = !!(prev && prev.key === key);
+    const targetTok = sameTurn ? Math.max(prev.targetTok, rawTok) : rawTok;
+    let dispTok = targetTok;
+    let chaseAt = now;
+    if (sameTurn) {
+      if (prev.dispTok < targetTok) {
+        const nextDisp = advanceDisplayTok(prev.dispTok, targetTok, now - prev.chaseAt);
+        dispTok = nextDisp;
+        chaseAt = nextDisp !== prev.dispTok ? now : prev.chaseAt;
+      } else {
+        dispTok = targetTok;
+      }
+    } else if (sent && now - sent < 4000 && targetTok > 12) {
+      dispTok = advanceDisplayTok(0, targetTok, CHASE_TICK_MS);
+    }
+    shown.set(cid, { key, targetTok, dispTok, chaseAt });
+    const tok = dispTok;
+    const sec = Math.max(0, Math.floor((now - startMs) / 1000));
+    return {
+      text: fmtDur(sec) + (tok > 0 ? " · " + fmtTok(tok) + " tokens" : "") + " ·",
+      key,
+      chasing: dispTok < targetTok
+    };
+  };
+
+  const ensureMeta = (host, dot, cid, key) => {
+    let meta = host.querySelector(":scope > .cd-run-meta");
+    if (!meta) {
+      meta = document.createElement("span");
+      meta.className = "cd-run-meta";
+      meta.setAttribute("data-ag-plugin-ui", "1");
+      meta.setAttribute("data-ag-no-i18n", "1");
+      meta.setAttribute("aria-hidden", "true");
+      if (cid && key && animShownKeyByCid.get(cid) !== key) {
+        animShownKeyByCid.set(cid, key);
+        meta.setAttribute("data-cd-run-meta-in", "1");
+      }
+      dot.after(meta);
+    } else if (meta.previousElementSibling !== dot) {
+      dot.after(meta);
+    }
+    if (host.getAttribute("data-cd-run-meta") !== "1") host.setAttribute("data-cd-run-meta", "1");
+    return meta;
+  };
+
+  const dropMeta = (host) => {
+    const meta = host.querySelector(":scope > .cd-run-meta");
+    if (meta) meta.remove();
+    if (host.hasAttribute("data-cd-run-meta")) host.removeAttribute("data-cd-run-meta");
+  };
+
+  const armNextTick = (fast) => {
+    if (document.hidden) return;
+    if (timer) {
+      if (fast && !timerFast) {
+        window.clearTimeout(timer);
+        timer = 0;
+      } else {
+        return;
+      }
+    }
+    timerFast = !!fast;
+    const delay = fast ? CHASE_TICK_MS : 1000 - (Date.now() % 1000) + 8;
+    timer = window.setTimeout(sync, delay);
+  };
+
+  const attachForHost = (host, dot) => {
+    if (!host || !dot || document.hidden || !isHostVisible(host)) return;
+    const view = host.closest && host.closest('[data-testid="conversation-view"]');
+    if (!view) return;
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    const res = resolveViewMetaText(view, cid, Date.now());
+    if (!res) return;
+    const meta = ensureMeta(host, dot, cid, res.key);
+    if (meta.textContent !== res.text) meta.textContent = res.text;
+    armNextTick(res.chasing);
+  };
+
+  const sync = () => {
+    if (timer) {
+      window.clearTimeout(timer);
+      timer = 0;
+      timerFast = false;
+    }
+    if (document.hidden) return;
+    const now = Date.now();
+    const jobs = [];
+    let anyChasing = false;
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    for (let v = 0; v < views.length; v++) {
+      const view = views[v];
+      const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+      const dots = view.querySelectorAll('.cd-dot-ind:not([data-cd-dot-stage="depart"])');
+      const live = [];
+      for (let i = 0; i < dots.length; i++) {
+        const host = dots[i].parentElement;
+        if (isHostVisible(host)) live.push([host, dots[i]]);
+      }
+      const stale = view.querySelectorAll("[data-cd-run-meta]");
+      for (let i = 0; i < stale.length; i++) {
+        if (!live.some((p) => p[0] === stale[i])) jobs.push(() => dropMeta(stale[i]));
+      }
+      if (!live.length) {
+        sendSeen.delete(cid);
+        continue;
+      }
+      const res = resolveViewMetaText(view, cid, now);
+      if (!res) continue;
+      if (res.chasing) anyChasing = true;
+      for (let i = 0; i < live.length; i++) {
+        const [host, dot] = live[i];
+        jobs.push(() => {
+          const meta = ensureMeta(host, dot, cid, res.key);
+          if (meta.textContent !== res.text) meta.textContent = res.text;
+        });
+      }
+    }
+    for (let i = 0; i < jobs.length; i++) jobs[i]();
+    if (document.querySelector("[data-cd-run-meta]")) {
+      armNextTick(anyChasing);
+    }
+  };
+
+  let queued = false;
+  const kick = () => {
+    if (queued || document.hidden) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      sync();
+    });
+  };
+
+  _bus.runMetaKick = kick;
+  _bus.runMetaAttach = attachForHost;
+  _bus.cascadeHandlers.push(kick);
+  _bus.visHandlers.push(kick);
+  kick();
+  const bootTimer = window.setTimeout(kick, 600);
+
+  onClean(() => {
+    window.clearTimeout(bootTimer);
+    if (timer) window.clearTimeout(timer);
+    timer = 0;
+    timerFast = false;
+    for (const rec of provUnsubs.values()) {
+      if (rec && typeof rec.unsub === "function") {
+        try {
+          rec.unsub();
+        } catch {}
+      }
+    }
+    provUnsubs.clear();
+    _bus.runMetaKick = null;
+    _bus.runMetaAttach = null;
+    document.querySelectorAll("[data-cd-run-meta]").forEach(dropMeta);
+    sendSeen.clear();
+    shown.clear();
+    animShownKeyByCid.clear();
   });
 })();
   const MODEL_TIP_RE = /^\s*(?:[Ss]elect [Mm]odel(?=$|[^a-z])|选择模型|切换模型|選擇模型|切換模型|モデルを選択|モデルを切り替え|모델 선택|모델 전환|Settings(?=$|\s*Ctrl)|设置(?=$|\s*Ctrl)|設定(?=$|\s*Ctrl)|설정(?=$|\s*Ctrl))/;
@@ -14156,7 +14767,7 @@
         activeCid = cid;
         activeEnteredAt = now;
         candidateCid = null;
-        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 220 } : null;
+        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 1400 } : null;
       } else {
         candidateCid = null;
       }
@@ -14174,8 +14785,15 @@
       }
 
       if (pendingCheck && pendingCheck.cid === cid) {
+        if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
+          if (now < pendingCheck.deadline) scheduleRecheck(60);
+          return;
+        }
         const col = collectBlocks(view);
-        if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) return;
+        if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) {
+          scheduleRecheck(80);
+          return;
+        }
         const firstNew = now <= pendingCheck.deadline ? findFirstNewItem(pendingCheck.base, col) : null;
         if (firstNew && firstNew.el.parentElement === firstNew.parent) {
           removeAllDividers(view, false);

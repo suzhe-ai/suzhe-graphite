@@ -543,9 +543,12 @@ html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"] {
   box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button:not(:disabled):not([aria-disabled="true"]) :is(*, svg, span, .google-symbols, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][data-cd-paste-ready="1"] :is(*, svg, span, .google-symbols, .text-primary-foreground, .text-muted-foreground) {
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:not(:disabled):not([aria-disabled="true"]) :is(.google-symbols, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button:not(:disabled):not([aria-disabled="true"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button:not(:disabled):not([aria-disabled="true"]) :is(.google-symbols, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][data-cd-paste-ready="1"] :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][data-cd-paste-ready="1"] :is(.google-symbols, .text-primary-foreground, .text-muted-foreground) {
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important;
   fill: currentColor !important;
@@ -574,10 +577,14 @@ html:is(#cd#cd#cd, *) body:not(.dark) button.agy-send-button[aria-disabled="true
   opacity: 1 !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button:disabled:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground),
-html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(*, svg, span, .google-symbols, .text-muted-foreground, .text-primary-foreground) {
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"]:disabled:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) [data-testid="send-button"][aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button:disabled:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button:disabled:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button[aria-disabled="true"]:not([data-cd-paste-ready="1"]) :is(.google-symbols, .text-muted-foreground, .text-primary-foreground) {
   color: #999999 !important;
   -webkit-text-fill-color: #999999 !important;
 }
@@ -596,7 +603,8 @@ html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"]
   box-shadow: none !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], button.agy-stop-button) :is(*, svg, span, .google-symbols) {
+html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], button.agy-stop-button) :is(svg, path, span),
+html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], button.agy-stop-button) .google-symbols {
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important;
   fill: currentColor !important;

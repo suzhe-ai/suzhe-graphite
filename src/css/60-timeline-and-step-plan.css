@@ -7,6 +7,8 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progr
   border-radius: 7px !important;
   transition: none !important;
   transform: none !important;
+  margin-top: 6px !important;
+  margin-bottom: 6px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="worked-for-collapsible"], [data-testid="tool-group-collapsible"], [data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="subagent-group-collapsible"], [data-testid="progress-updates-collapsible"]) svg {
@@ -255,10 +257,15 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-ask-list="1"] {
 
 @keyframes cd-epitaxy-check-draw {
   0% {
-    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  55% {
+    opacity: 1;
   }
   100% {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -466,7 +473,7 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-ask-kind="question"]:not([data-cd-ask-mul
   color: #191919 !important;
   font-weight: 600 !important;
   opacity: 1 !important;
-  animation: cd-epitaxy-check-draw 180ms cubic-bezier(0.165, 0.84, 0.44, 1) both !important;
+  animation: cd-epitaxy-check-draw 280ms cubic-bezier(0.34, 1.36, 0.64, 1) both !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark [data-cd-ask-kind="question"]:not([data-cd-ask-multi="1"]):not([data-cd-writein-active="1"]) [data-testid="ask-question-option"]:is(.bg-secondary, [aria-checked="true"], [data-selected="true"], [data-state="checked"], [data-cd-ask-sel="1"])::after,
@@ -1264,38 +1271,77 @@ html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="overla
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan"] {
-  background-color: #F3F3F3 !important;
-  border: 1px solid rgba(20, 20, 19, 0.08) !important;
+  background-color: transparent !important;
+  border: 1px solid #E6E6E6 !important;
   border-radius: 12px !important;
   box-shadow: none !important;
   padding: 12px 14px !important;
   box-sizing: border-box !important;
+  transition: border-color 260ms cubic-bezier(0.165, 0.84, 0.44, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"] {
-  background-color: #202020 !important;
-  border-color: rgba(255, 255, 255, 0.075) !important;
+  background-color: transparent !important;
+  border-color: #222222 !important;
   box-shadow: none !important;
 }
 
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-done="1"] {
+  border-color: #ECECEC !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"][data-cd-sp-done="1"] {
+  border-color: #202020 !important;
+}
+
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] {
-  animation: cd-step-card-in 200ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards !important;
+  overflow: clip !important;
+  animation: cd-step-card-grow 320ms cubic-bezier(0.32, 0.72, 0, 1) backwards !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"] {
+  animation: cd-step-row-in 240ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards !important;
+  animation-delay: calc(60ms + (sibling-index() - 1) * 32ms) !important;
+}
+
+@keyframes cd-step-card-grow {
+  0% {
+    max-height: 0;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    max-height: var(--cd-sp-h, 640px);
+  }
+}
+
+@keyframes cd-step-row-in {
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"] > ol {
+  gap: 0 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"] {
   position: relative !important;
   border-radius: 6px !important;
-  padding: 3px 6px !important;
+  padding: 4px 6px !important;
   margin: 0 -6px !important;
-  font-size: 14px !important;
+  font-size: 15px !important;
   line-height: 20px !important;
   transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1), transform 55ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"] > span:nth-child(2) {
-  font-size: 14px !important;
+  font-size: 15px !important;
   line-height: 20px !important;
-  transition: color 140ms cubic-bezier(0.165, 0.84, 0.44, 1) !important;
+  transition: color 280ms cubic-bezier(0.165, 0.84, 0.44, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"]:is([data-status="pending"], [data-status="failed"]) {
@@ -1386,11 +1432,11 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"]
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child {
-  color: rgba(0, 0, 0, 0.36) !important;
+  color: rgba(0, 0, 0, 0.56) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done"] > span:first-child {
-  color: rgba(255, 255, 255, 0.38) !important;
+  color: rgba(255, 255, 255, 0.57) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:first-child::before {
@@ -1399,7 +1445,7 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > 
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"][data-cd-check-draw="1"] > span:first-child::before {
-  animation: cd-epitaxy-check-draw 180ms cubic-bezier(0.165, 0.84, 0.44, 1) both !important;
+  animation: cd-epitaxy-check-draw 280ms cubic-bezier(0.34, 1.36, 0.64, 1) both !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1415,17 +1461,13 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"][da
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"] > span:nth-child(2) {
-  color: rgba(0, 0, 0, 0.52) !important;
-  text-decoration: line-through !important;
-  text-decoration-color: rgba(0, 0, 0, 0.32) !important;
-  text-decoration-thickness: 1px !important;
+  color: rgba(0, 0, 0, 0.56) !important;
+  text-decoration: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done"] > span:nth-child(2) {
-  color: rgba(255, 255, 255, 0.52) !important;
-  text-decoration: line-through !important;
-  text-decoration-color: rgba(255, 255, 255, 0.32) !important;
-  text-decoration-thickness: 1px !important;
+  color: rgba(255, 255, 255, 0.57) !important;
+  text-decoration: none !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="done"]:hover > span:nth-child(2) {
@@ -1439,11 +1481,11 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="done
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child {
-  color: rgba(0, 0, 0, 0.36) !important;
+  color: rgba(0, 0, 0, 0.56) !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="pending"] > span:first-child {
-  color: rgba(255, 255, 255, 0.38) !important;
+  color: rgba(255, 255, 255, 0.57) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="pending"] > span:first-child::before {

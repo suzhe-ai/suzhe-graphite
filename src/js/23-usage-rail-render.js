@@ -327,7 +327,23 @@
     const p = host.querySelector(':scope > .animate-overview-panel, [data-testid="overview-panel"]');
     return !!(p && p.offsetWidth > 0 && p.offsetHeight > 0);
   };
+  const OVERVIEW_MODES = {
+    "overview-panel-host-gutter": "gutter",
+    "overview-panel-host-sibling": "sibling",
+    "overview-panel-host-overlay": "overlay"
+  };
+  const syncOverviewMode = (host) => {
+    const p = host.querySelector(":scope > .animate-overview-panel");
+    let mode = p ? OVERVIEW_MODES[p.getAttribute("data-testid") || ""] || "" : "";
+    if (mode && (p.classList.contains("bg-transparent") || p.getAttribute("data-cards-overlay") === "true")) mode = "cards";
+    if (mode) {
+      if (host.getAttribute("data-cd-overview-mode") !== mode) host.setAttribute("data-cd-overview-mode", mode);
+    } else if (host.hasAttribute("data-cd-overview-mode")) {
+      host.removeAttribute("data-cd-overview-mode");
+    }
+  };
   const syncOverviewState = (host, state, preOv) => {
+    syncOverviewMode(host);
     const ov = typeof preOv === "boolean" ? preOv : hasOverviewPanel(host);
     if (ov === state.overviewOpen) return false;
     state.overviewOpen = ov;

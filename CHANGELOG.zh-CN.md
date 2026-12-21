@@ -4,6 +4,35 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.28] - 2026-12-21
+
+完成覆盖深浅双色的**桌面端精细质感、实时进度计数、动效衔接与热选择器提速全量升级**：新增**实时平滑递增的耗时与 token 计数（`61-run-meta.js`）**，统一 **15px / 21px 排印节奏、克制同明度加粗（`#EFEFEF` + `"wght" 580`）与三轴 0px 对齐的引用会话胶囊**，恢复**陶土波浪 `New` 曲线与冷切延时门控**，新增**三端系统自适应的输入框左下角目录菜单**，锁死 **320px Overview 贴边停靠（宽屏/中宽/浅色零缝隙）**，修复**状态切换入场误清与英文空格粘连**，实现**按下 0.4ms 即亮 + 松手 0ms 同步切且 100% 保留拖拽引用**，整页样式重算提速 **`-36%`**，并同步升级可选双语伴随提示词的克制排版规范。
+
+### 新增
+- **实时平滑递增耗时与 token 状态栏（`src/js/61-run-meta.js`、`src/css/30-motion-and-indicators.css`、`src/manifest.json`）**：
+  - 在工作状态指示器旁实时展示 `<耗时> · <数量> tokens ·`，直接订阅宿主 `provider.onDidChange()` 并结合 O(1) 增量步骤缓存（`stepTokCache`）与同步挂载（`_bus.runMetaAttach`）；引入按真实时钟节拍推进的 `60ms` 平滑追赶曲线，消除 `modelUsage.outputTokens` 整步到达时从 1 骤跳 300 的割裂感，同时保证绝不虚报超出真实总数。
+- **三端系统自适应的输入框左下角目录菜单（`src/js/33-layout-composer.js`、`src/css/70-composer-pill-and-home.css`）**：
+  - 点击左下角工作区文件夹按钮弹出与宿主原生一致的浮层菜单（深色 `#303030` / 浅色 `#FFFFFF`、`12px` 圆角、桌面默认光标、完整 `↑`/`↓`/`Enter`/`Esc` 键盘导航），按 Windows / macOS / Linux 自动切换文案（在资源管理器中显示 / 在访达中显示 / 在文件管理器中显示）、支持复制路径（带对勾回执）与打开项目，覆盖全部 5 语种。
+
+### 优化
+- **排印克制、同明度加粗与三轴 0px 对齐引用会话胶囊（`src/css/40-typography-and-markdown.css`、`src/css/70-composer-pill-and-home.css`、`src/css/80-titlebar-and-calibration.css`）**：
+  - 正文、列表、用户气泡与 Lexical 输入框统一 `15px / 21px`（编辑区最小高 `35px`）；深色加粗柔化为与正文同明度的 `#EFEFEF`（`"wght" 580`），浅色加粗收为 `#1A1A1A`；合并 4 条重复 `::selection` 规则为单条变量驱动规则。
+  - 重构用户消息气泡与输入框内的引用胶囊为 `20px` 高、1px 内描边、`13px / 18px`（深色 `"wght" 460`）精致芯片，补全原生无类 `<span>` 图标容器对齐，`[data-uri^="conversation:"]` 图标赋予克制冷蓝点缀（深色 `#7FB4EE` / 浅色 `#257DE0`），实机验证正文/胶囊/图标三轴中心 0px 对齐。
+- **全链路动效与完成态步骤卡片精修（`src/css/30-motion-and-indicators.css`、`src/css/60-timeline-and-step-plan.css`、`src/css/70-composer-pill-and-home.css`、`src/js/36-layout-card-actions.js`、`src/js/80-new-divider.js`）**：
+  - 恢复 `6px` 高陶土波浪 `New` 曲线 SVG 与 `420ms` 双向外扩 + `48px` 边缘柔隐遮罩；冷切检测窗口扩至 `1400ms` 并在 `data-cd-switching` / `data-cd-hydrating` 期间延后插入。
+  - 发送气泡入场收敛至 `220ms`；将 `@starting-style` `180ms` 缩略图微弹入场（`scale(0.92) translateY(4px)`）与 `interpolate-size: allow-keywords` 扩展覆盖至全部附件槽位；步骤卡完成时标记 `data-cd-sp-done="1"` 平滑过渡至柔和边框与无删除线灰字灰勾。
+- **Overview 零缝贴边停靠、按下 0.4ms 即亮侧栏切换与热选择器提速 `-36%`（`src/css/80-titlebar-and-calibration.css`、`src/css/00-base-and-settings.css`、`src/js/10-graphite-core.js`、`src/js/21-usage-rail-data.js`、`src/js/24-usage-rail-toolbar-and-loop.js`、`src/js/40-selector-optimizer.js`）**：
+  - 停靠态 Overview（宽屏 `gutter` 与中宽 `sibling`、深浅双色）统一切断残留动画与过渡，右缘 320px 零缝隙锁位。
+  - 侧栏点击改为按下瞬间 `0.4ms` 点亮目标行并预热缓存，拖动 `>= 5px` 或触发原生拖拽遮罩时立即撤回高亮、100% 保护拖入引用/分屏/排序，松手则 0ms 同步发起切换并放宽边缘容错至 `6px`。
+  - 全表清零 `:is(*` 通用通配符与 `[class*="antialiased"]`，修复选择器展开器复杂前缀误中止并保持 `MAX_VARIANTS = 36` 防后代爆炸；右侧栏 `resolveAgentStateProvider` 改为 O(1) 缓存优先，切会话期间微任务让渡至 rAF。
+- **伴随全局提示词克制排印规范升级（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`、`tests/theme-invariants.test.mjs`）**：
+  - 双语伴随提示词新增克制加粗、克制行内代码胶囊、清晰段落结构与无删除线步骤列表约定；源码扩展至 `24` 个 JS 模块，自动化回归测试增至 `78 / 78` 项全绿。
+
+### 修复
+- **修复状态栏兄弟元素空格粘连与入场动效被误清（`src/js/60-status-stages.js`）**：
+  - 升级 `readVisibleNodeText` 按 `gap-*` 容器类与英文词边界自动保留空格，根治 `Runningsend ...` 粘连现象。
+  - 过期宿主清理跳过 `.cd-shimmer-clone`（`[data-cd-morph-in]:not(.cd-shimmer-clone)`），确保 Thinking 切 Working 时 `150ms` 离场幽灵与 `240ms`（延迟 `40ms`）新文案入场完整衔接。
+
 ## [1.7.27] - 2026-12-21
 
 完成**三轮基于实机 Blink `invalidationTracking` 与 `0.1ms` V8 CPU 采样的深度渲染与切换性能优化**：`mainContent` DOM 插入耗时直降 **`-93%`**（`2.70 ms → 0.20 ms`）、`turnList` 直降 **`-73%`**（`1.10 ms → 0.30 ms`），未展开外层 `html:is(#cd…)` 规则清零（首启优化耗时 `-44%`），彻底消除切会话链路的强制同步布局（`scan()` `86.05 ms → < 4 ms`，`-95%`），并在 240Hz 空闲态实测达到 **`600/600` 满帧、`maxFrameMs 8.3 ms`、`0` Long Task 与 `0 ms` Layout/Paint**，零视觉与原生功能回归。

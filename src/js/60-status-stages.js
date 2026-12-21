@@ -654,6 +654,10 @@
       dot.setAttribute("data-cd-dot-mode", "wm-v18");
       dot.innerHTML = MARK_INNER;
     }
+    if (!host.hasAttribute("data-cd-run-meta")) {
+      if (_bus.runMetaAttach) _bus.runMetaAttach(host, dot);
+      else if (_bus.runMetaKick) _bus.runMetaKick();
+    }
     return dot;
   };
 
@@ -817,27 +821,50 @@
     return false;
   };
 
+  const SHIMMER_GAP_CLS_RE = /\b(?:gap|gap-x|space-x|mr|ml|me|ms|pr|pl)-/;
+  const SHIMMER_WORD_END_RE = /[A-Za-z0-9]$/;
+  const SHIMMER_WORD_START_RE = /^[A-Za-z0-9]/;
   const readVisibleNodeText = (root) => {
-    let out = "";
-    const stack = [root];
-    while (stack.length) {
-      const n = stack.pop();
-      if (!n) continue;
-      if (n.nodeType === 3) {
-        out += n.nodeValue || "";
-        continue;
-      }
-      if (n.nodeType !== 1) continue;
+    const walk = (n, parentHasGap) => {
+      if (!n) return "";
+      if (n.nodeType === 3) return n.nodeValue || "";
+      if (n.nodeType !== 1) return "";
       if (
         n.hasAttribute("data-slot-out") ||
         n.getAttribute("aria-hidden") === "true" ||
         (n.classList && n.classList.contains("cd-shimmer-clone"))
       ) {
-        continue;
+        return "";
       }
-      for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
-    }
-    return out;
+      const cls = typeof n.className === "string" ? n.className : "";
+      const hasGap = SHIMMER_GAP_CLS_RE.test(cls);
+      const isSlot = n.hasAttribute("data-slot") || n.hasAttribute("data-slot-in");
+      let out = "";
+      let prevWasEl = false;
+      for (let c = n.firstChild; c; c = c.nextSibling) {
+        const seg = walk(c, hasGap);
+        if (!seg) continue;
+        const curIsEl = c.nodeType === 1;
+        const curSlot = curIsEl && (c.hasAttribute("data-slot") || c.hasAttribute("data-slot-in"));
+        const curCls = curIsEl && typeof c.className === "string" ? c.className : "";
+        const needSpace =
+          out.length > 0 &&
+          !/\s$/.test(out) &&
+          !/^\s/.test(seg) &&
+          !isSlot &&
+          !curSlot &&
+          (prevWasEl || curIsEl) &&
+          (hasGap ||
+            parentHasGap ||
+            SHIMMER_GAP_CLS_RE.test(curCls) ||
+            (SHIMMER_WORD_END_RE.test(out) && SHIMMER_WORD_START_RE.test(seg)));
+        if (needSpace) out += " ";
+        out += seg;
+        prevWasEl = curIsEl;
+      }
+      return out;
+    };
+    return walk(root, false);
   };
 
   const ensureViewNoAnim = (view) => {
@@ -960,14 +987,14 @@
       el.appendChild(ghost);
       armTimer(() => {
         if (ghost.isConnected) ghost.remove();
-      }, 90);
+      }, 175);
     }
     const clone = el.querySelector(":scope > .cd-shimmer-clone");
     if (clone) {
       clone.setAttribute("data-cd-morph-in", "1");
       armTimer(() => {
         if (clone.isConnected) clone.removeAttribute("data-cd-morph-in");
-      }, 220);
+      }, 300);
     }
   };
 
@@ -1251,7 +1278,7 @@
             trackDot(wDot, "blocked", true);
           }
         }
-        view.querySelectorAll("[data-cd-shimmer-host], [data-cd-shimmer-ready], [data-cd-stage], [data-cd-morph], [data-cd-morph-in], [data-cd-shimmer-muted]").forEach((el) => {
+        view.querySelectorAll("[data-cd-shimmer-host], [data-cd-shimmer-ready], [data-cd-stage], [data-cd-morph], [data-cd-morph-in]:not(.cd-shimmer-clone), [data-cd-shimmer-muted]").forEach((el) => {
           if (!activeShimmerEls.has(el)) {
             el.removeAttribute("data-cd-shimmer-host");
             el.removeAttribute("data-cd-stage");
@@ -1366,6 +1393,7 @@
     requestAnimationFrame(() => {
       queued = false;
       sync();
+      if (_bus.runMetaKick) _bus.runMetaKick();
     });
   };
 

@@ -299,6 +299,7 @@
           resizeObserver.unobserve(host);
           host.removeAttribute("data-cd-rail-host");
           host.removeAttribute("data-cd-overview-open");
+          host.removeAttribute("data-cd-overview-mode");
           state.rail.remove();
           rails.delete(host);
           ovChanged = true;
@@ -318,12 +319,25 @@
     });
   };
   let microQueued = false;
+  let lastCascadeCid = "";
   const kickMicrotask = () => {
     if (microQueued || document.hidden) return;
-    if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) {
+    const pendingSw = _bus.pendingSwitchTarget;
+    if (pendingSw && performance.now() - pendingSw.at < 600) {
       kick();
       return;
     }
+    const view = document.querySelector('[data-testid="conversation-view"]');
+    if (view && view.getAttribute("data-cd-switching") === "1") {
+      kick();
+      return;
+    }
+    const curCid = view ? (view.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
+    if (curCid && curCid === lastCascadeCid) {
+      kick();
+      return;
+    }
+    lastCascadeCid = curCid;
     microQueued = true;
     queueMicrotask(() => {
       microQueued = false;
@@ -386,6 +400,7 @@
   tick(true);
   queueMicrotask(() => tick(true));
   wrapRender();
+  _bus.resolveAgentState = resolveAgentStateProvider;
   _bus.railKick = kick;
   _bus.railSyncOverview = syncOverviewImmediate;
   _bus.cascadeHandlers.push(kickMicrotask);
@@ -402,6 +417,7 @@
       state.rail.remove();
       host.removeAttribute("data-cd-rail-host");
       host.removeAttribute("data-cd-overview-open");
+      host.removeAttribute("data-cd-overview-mode");
     }
     rails.clear();
     parseCache.clear();

@@ -288,7 +288,7 @@
         activeCid = cid;
         activeEnteredAt = now;
         candidateCid = null;
-        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 220 } : null;
+        pendingCheck = cid && seenMap.has(cid) ? { cid, base: seenMap.get(cid), deadline: now + 1400 } : null;
       } else {
         candidateCid = null;
       }
@@ -306,8 +306,15 @@
       }
 
       if (pendingCheck && pendingCheck.cid === cid) {
+        if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
+          if (now < pendingCheck.deadline) scheduleRecheck(60);
+          return;
+        }
         const col = collectBlocks(view);
-        if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) return;
+        if (col.turnCount === 0 && col.fps.length === 0 && now < pendingCheck.deadline) {
+          scheduleRecheck(80);
+          return;
+        }
         const firstNew = now <= pendingCheck.deadline ? findFirstNewItem(pendingCheck.base, col) : null;
         if (firstNew && firstNew.el.parentElement === firstNew.parent) {
           removeAllDividers(view, false);

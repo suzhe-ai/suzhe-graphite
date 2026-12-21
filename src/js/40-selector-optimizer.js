@@ -154,7 +154,8 @@
       if (pre.trim()) {
         if (/[>+~]\s*$/.test(pre)) return null;
         const p = pre.trim();
-        if (isComplex(p) || !/^(html|body)(?![\w-])/i.test(p)) return null;
+        if (!/^(html|body)(?![\w-])/i.test(p)) return null;
+        if (args.some((a) => /^(html|body)(?![\w-])/i.test(a.trim()))) return null;
       }
     }
     const out = [];

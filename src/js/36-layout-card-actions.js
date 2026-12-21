@@ -658,10 +658,12 @@
       const total = items.length;
       let activeCount = 0;
       let pendingCount = 0;
+      let doneCount = 0;
       for (let i = 0; i < total; i++) {
         const s0 = items[i].getAttribute("data-status") || "";
         if (s0 === "in_progress") activeCount++;
         else if (s0 === "pending") pendingCount++;
+        else if (s0 === "done" || s0 === "skipped") doneCount++;
       }
       if (!plan._cdSpSeen) {
         plan._cdSpSeen = 1;
@@ -673,16 +675,25 @@
           (activeCount > 0 || pendingCount > 0) &&
           plan.closest('[data-turn-content="latest"]')
         ) {
+          const spH = plan.scrollHeight;
+          plan.style.setProperty("--cd-sp-h", Math.max(1, spH) + "px");
           plan.setAttribute("data-cd-sp-enter", "1");
           plan._cdSpEnterTimer = window.setTimeout(() => {
             plan._cdSpEnterTimer = 0;
-            if (plan.isConnected) plan.removeAttribute("data-cd-sp-enter");
-          }, 240);
+            if (!plan.isConnected) return;
+            plan.removeAttribute("data-cd-sp-enter");
+            plan.style.removeProperty("--cd-sp-h");
+          }, 60 + total * 32 + 320);
         }
       }
       const runningVal = activeCount > 0 ? "1" : "0";
       if (plan.getAttribute("data-cd-sp-running") !== runningVal) {
         plan.setAttribute("data-cd-sp-running", runningVal);
+      }
+      const allDoneVal = total > 0 && doneCount === total ? "1" : "0";
+      if (plan.getAttribute("data-cd-sp-done") !== allDoneVal) {
+        if (allDoneVal === "1") plan.setAttribute("data-cd-sp-done", "1");
+        else plan.removeAttribute("data-cd-sp-done");
       }
       for (let i = 0; i < total; i++) {
         const it = items[i];

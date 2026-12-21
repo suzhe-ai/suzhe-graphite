@@ -16,7 +16,7 @@ html[data-ag-os="win32"]:is(#cd#cd#cd#cd, *) body,
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *),
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *) body {
   --cd-sans: "Segoe UI Variable", "Segoe UI Variable Text", "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --cd-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+  --cd-mono: Consolas, "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "PingFang SC", "Microsoft YaHei", monospace;
 }
 
 html body button:active,
@@ -159,6 +159,7 @@ html:is(#cd#cd#cd, *) body:not(.dark) {
   --cd-warn: #98801F;
   --cd-bad: #CD2054;
   --cd-selection: rgba(37, 125, 224, 0.20);
+  --cd-sel-fg: #141414;
   --syntax-comment: #787878;
   --syntax-punctuation: #4A4A4A;
   --syntax-property: #C4383B;
@@ -291,6 +292,7 @@ html:is(#cd#cd#cd, *) body.dark {
   --cd-warn: #FFD014;
   --cd-bad: #FF4D6A;
   --cd-selection: rgba(37, 125, 224, 0.35);
+  --cd-sel-fg: #FFFFFF;
   --syntax-symbol: #61AEEE;
   --syntax-boolean: #D19A66;
   --cd-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -502,7 +504,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p {
   padding: 0 !important;
   margin: 0 !important;
   font-size: 15px !important;
-  line-height: 22px !important;
+  line-height: 21px !important;
   color: #EFEFEF !important;
 }
 
@@ -597,20 +599,25 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] strong,
 html:is(#cd#cd#cd, *) body [data-markdown-root] b,
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] strong,
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] b {
-  color: #0D0D0D !important;
+  color: #1A1A1A !important;
   font-weight: 600 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] strong,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] b,
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] strong,
-html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] b,
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] b {
+  color: #EFEFEF !important;
+  font-weight: 600 !important;
+  font-variation-settings: "wght" 580 !important;
+}
+
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] summary,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] dt,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .markdown-alert .markdown-alert-title {
-  color: #F5F5F5 !important;
+  color: #F3F3F3 !important;
   font-weight: 600 !important;
-  font-variation-settings: "wght" 550 !important;
+  font-variation-settings: "wght" 580 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .cd-rail .cd-sec-hd,
@@ -624,8 +631,8 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h2,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h3,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] h4,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] table th {
-  color: #F5F5F5 !important;
-  font-variation-settings: "wght" 550 !important;
+  color: #F4F4F4 !important;
+  font-variation-settings: "wght" 580 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] a {
@@ -891,7 +898,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote :not(pre):not(.code-b
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code,
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.055) !important;
+  background-color: rgba(255, 255, 255, 0.074) !important;
   color: #EFEFEF !important;
   border: 0 !important;
   font-weight: 400 !important;
@@ -1398,89 +1405,117 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="markdown-table-modal"] table.md-tabl
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention {
   display: inline-flex !important;
   align-items: center !important;
-  vertical-align: -4px !important;
-  height: 22px !important;
-  max-height: 22px !important;
-  margin: 0 3px 0 0 !important;
+  vertical-align: 0px !important;
+  height: 20px !important;
+  max-height: 20px !important;
+  margin: 0 2px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill {
   display: inline-flex !important;
   align-items: center !important;
   gap: 0 !important;
-  height: 22px !important;
-  min-height: 22px !important;
-  max-height: 22px !important;
-  padding: 0 7px 0 5px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  max-height: 20px !important;
+  padding: 0 7px 0 6px !important;
   border-radius: 6px !important;
   box-sizing: border-box !important;
-  background-color: rgba(20, 20, 19, 0.06) !important;
+  background-color: #FFFFFF !important;
   border: 0 !important;
-  box-shadow: none !important;
-  color: #191918 !important;
+  box-shadow: inset 0 0 0 1px rgba(20, 20, 19, 0.11), 0 1px 1px rgba(0, 0, 0, 0.03) !important;
+  color: #191919 !important;
   font-family: var(--cd-sans) !important;
-  font-size: 14px !important;
-  line-height: 20px !important;
-  font-weight: 500 !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  transition: background-color 60ms ease, box-shadow 60ms ease, color 60ms ease !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill:hover {
-  background-color: rgba(20, 20, 19, 0.10) !important;
+  background-color: #FFFFFF !important;
+  box-shadow: inset 0 0 0 1px rgba(20, 20, 19, 0.22), 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  color: #141414 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill {
-  background-color: rgba(255, 255, 255, 0.07) !important;
+  background-color: rgba(255, 255, 255, 0.065) !important;
   border: 0 !important;
-  box-shadow: none !important;
-  color: #EFEFEF !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
+  color: #ECECEC !important;
+  font-variation-settings: "wght" 460 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill:hover {
-  background-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22) !important;
+  color: #FFFFFF !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span.whitespace-nowrap {
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span:not(.select-text) {
   display: inline-flex !important;
   align-items: center !important;
+  line-height: 18px !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span.whitespace-nowrap > span:first-child,
-html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span:first-child:not(.whitespace-nowrap):not(.select-text) {
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span:not(.select-text) > span:first-child:not(.select-text),
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span.inline-flex.shrink-0:first-child {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: 12px !important;
+  height: 12px !important;
   margin: 0 4px 0 0 !important;
+  transform: none !important;
   flex-shrink: 0 !important;
   line-height: 1 !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill :is(svg, img, .google-symbols) {
-  width: 14px !important;
-  height: 14px !important;
-  font-size: 14px !important;
-  line-height: 14px !important;
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill :is(svg, img),
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill .google-symbols {
+  width: 12px !important;
+  height: 12px !important;
+  font-size: 12px !important;
+  line-height: 12px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  color: #676767 !important;
+  transform: translateY(1px) !important;
+  color: #6B6B6B !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill :is(svg, img, .google-symbols) {
-  color: #B8B8B8 !important;
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill :is(svg, img),
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill .google-symbols {
+  color: #9A9A9A !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill[data-uri^="conversation:"] :is(svg, img),
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill[data-uri^="conversation:"] .google-symbols {
+  color: #257DE0 !important;
+  opacity: 0.88 !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill[data-uri^="conversation:"] :is(svg, img),
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill[data-uri^="conversation:"] .google-symbols {
+  color: #7FB4EE !important;
+  opacity: 0.90 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill span.select-text {
   white-space: pre !important;
-  font-size: 14px !important;
-  line-height: 20px !important;
-  font-weight: 500 !important;
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 400 !important;
   color: inherit !important;
 }
 
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] .context-scope-mention .inline-pill span.select-text {
+  font-variation-settings: "wght" 460 !important;
+}
+
 html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] .context-scope-mention .inline-pill > span.select-text:last-child {
-  max-width: 260px !important;
+  max-width: 240px !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
@@ -1521,7 +1556,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] .inline-pill[data-quotable-inlin
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] .inline-pill[data-quotable-inline="true"] {
-  background-color: rgba(255, 255, 255, 0.055) !important;
+  background-color: rgba(255, 255, 255, 0.074) !important;
   border: 0 !important;
   box-shadow: none !important;
   color: #EFEFEF !important;
@@ -1769,16 +1804,6 @@ html:is(#cd#cd#cd, *) body mark {
 html:is(#cd#cd#cd, *) body.dark mark {
   background-color: rgba(251, 179, 21, 0.24) !important;
   color: #FFF8E6 !important;
-}
-
-html body:not(.dark) ::selection {
-  background-color: rgba(37, 125, 224, 0.20) !important;
-  color: #141414 !important;
-}
-
-html body.dark ::selection {
-  background-color: rgba(37, 125, 224, 0.35) !important;
-  color: #FFFFFF !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [id="antigravity.agentSidePanelInputBox"],
