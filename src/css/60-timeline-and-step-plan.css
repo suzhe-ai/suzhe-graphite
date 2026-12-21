@@ -32,13 +32,14 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="think
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="progress-updates-collapsible"]:not([data-cd-active-step="1"]) {
   font-family: var(--cd-sans) !important;
-  font-size: 15px !important;
-  line-height: 22px !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
   font-weight: 400 !important;
-  min-height: 30px !important;
+  min-height: 28px !important;
   padding: 4px 6px !important;
   border-radius: 7px !important;
   color: #9A9A9A !important;
+  cursor: default !important;
   transition: none !important;
 }
 
@@ -61,8 +62,8 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="tool-
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thought-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="thinking-collapsible-trigger"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"],
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subagent-group-collapsible"]:not([data-cd-active-step="1"]) [data-testid="tool-group-elapsed"] {
-  font-size: 14px !important;
-  line-height: 22px !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
   color: var(--cd-ink-4) !important;
   font-variant-numeric: tabular-nums !important;
 }
@@ -953,7 +954,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="permission-target-editor"]:focus-w
 html:is(#cd#cd#cd, *) body [data-testid="user-message-actions"],
 html:is(#cd#cd#cd, *) body [data-testid="message-actions"],
 html:is(#cd#cd#cd, *) body [data-testid="cascade-system-message-toolbar"] {
-  transition: opacity 90ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+  transition: opacity 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="cascade-system-message-toolbar"], [data-testid="message-actions"]) {
@@ -963,6 +964,7 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="c
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .scroll-mt-4:is(:hover, :focus-within) :is([data-testid="cascade-system-message-toolbar"], [data-testid="message-actions"]),
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] :is([data-testid="cascade-system-message-toolbar"], [data-testid="message-actions"]):is(:hover, :focus-within) {
   opacity: 1 !important;
+  transition: opacity 120ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -976,7 +978,8 @@ html:is(#cd#cd#cd, *) body [data-testid="message-actions"] button,
 html:is(#cd#cd#cd, *) body [data-testid="cascade-system-message-toolbar"] button {
   border-radius: 6px !important;
   color: #7D7970 !important;
-  transition: background-color 60ms cubic-bezier(0.32, 0.72, 0, 1), color 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+  cursor: default !important;
+  transition: transform 60ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="user-message-actions"] button:hover,
@@ -984,6 +987,14 @@ html:is(#cd#cd#cd, *) body [data-testid="message-actions"] button:hover,
 html:is(#cd#cd#cd, *) body [data-testid="cascade-system-message-toolbar"] button:hover {
   background-color: rgba(26, 25, 24, 0.06) !important;
   color: #1A1918 !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="user-message-actions"] button:not(:disabled):active,
+html:is(#cd#cd#cd, *) body [data-testid="message-actions"] button:not(:disabled):active,
+html:is(#cd#cd#cd, *) body [data-testid="cascade-system-message-toolbar"] button:not(:disabled):active {
+  background-color: rgba(26, 25, 24, 0.11) !important;
+  transform: scale(0.94) !important;
+  transition-duration: 30ms !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-actions"] button,
@@ -996,7 +1007,16 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-actions"] button:hove
 html:is(#cd#cd#cd, *) body.dark [data-testid="message-actions"] button:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="cascade-system-message-toolbar"] button:hover {
   background-color: rgba(255, 255, 255, 0.075) !important;
-  color: #F3F3F3 !important;
+  color: #EFEFEF !important;
+}
+
+html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-actions"] button:not(:disabled):active,
+html:is(#cd#cd#cd, *) body.dark [data-testid="message-actions"] button:not(:disabled):active,
+html:is(#cd#cd#cd, *) body.dark [data-testid="cascade-system-message-toolbar"] button:not(:disabled):active {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #FFFFFF !important;
+  transform: scale(0.94) !important;
+  transition-duration: 30ms !important;
 }
 
 /* ---------- 2. Composer refinement: zero focus jump (identical resting & focused frame) + uniform 28px baseline ---------- */
@@ -1159,9 +1179,8 @@ html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="conver
   background-color: var(--cd-surface-1, #1F1F1F) !important;
 }
 
-/* Bottom Settings bar: subtle 1px solid #2A2A2A top separator & matching hover capsule */
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot-sep="1"] {
-  background-color: #2A2A2A !important;
+  background-color: #242424 !important;
   opacity: 1 !important;
   height: 1px !important;
   margin: 0 !important;
@@ -1179,7 +1198,7 @@ html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="
 }
 
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a,
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button {
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:not(.cd-sb-usage-btn) {
   background-color: #1F1F1F !important;
   color: #EFEFEF !important;
   font-size: 14px !important;
@@ -1196,20 +1215,24 @@ html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-f
 }
 
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:hover,
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:hover {
-  background-color: #303030 !important;
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:not(.cd-sb-usage-btn):hover {
+  background-color: #2F2F2F !important;
   color: #FFFFFF !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:active,
-html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:active {
-  background-color: #383838 !important;
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:not(.cd-sb-usage-btn):active {
+  background-color: #363636 !important;
   transition-duration: 0ms !important;
 }
 
+html:is(#cd#cd#cd, *) body.dark .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] :is(a, button:not(.cd-sb-usage-btn)) svg {
+  color: inherit !important;
+}
+
 html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a,
-html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button {
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:not(.cd-sb-usage-btn) {
   background-color: #F2F0EA !important;
   color: #262522 !important;
   font-size: 14px !important;
@@ -1226,16 +1249,20 @@ html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-c
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:hover,
-html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:hover {
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:not(.cd-sb-usage-btn):hover {
   background-color: #EAE6DE !important;
   color: #1A1918 !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] a:active,
-html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:active {
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] button:not(.cd-sb-usage-btn):active {
   background-color: #DCD7CB !important;
   transition-duration: 0ms !important;
+}
+
+html:is(#cd#cd#cd, *) body:not(.dark) .bg-sidebar[data-cd-sb-host="1"] > [data-cd-sb-foot="1"] :is(a, button:not(.cd-sb-usage-btn)) svg {
+  color: inherit !important;
 }
 
 html:is(#cd#cd#cd, *) body .bg-sidebar[data-cd-sb-host="1"] [data-testid="overlay-scrollbar"] {
@@ -1446,7 +1473,7 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-running="1"
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"]:not([data-cd-sp-running="1"]) [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
-  color: #EDEDED !important;
+  color: #EFEFEF !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progress"] [data-testid="status-loading-spinner"] {
@@ -1470,7 +1497,7 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"][data-status="in_progre
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan-item"][data-status="in_progress"] > span:nth-child(2) {
-  color: #EDEDED !important;
+  color: #EFEFEF !important;
   font-weight: 400 !important;
 }
 

@@ -528,7 +528,7 @@ html:is(#cd#cd#cd, *) body.dark .settings-modal-container h3 {
 
 html:is(#cd#cd#cd, *) body.dark .settings-modal-container [data-testid="settings-sidebar"] {
   background-color: var(--cd-sidebar, #1F1F1F) !important;
-  border-right: 1px solid #2A2A2A !important;
+  border-right: 1px solid #242424 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .settings-modal-container [data-testid="settings-sidebar"] h2 {
@@ -878,8 +878,8 @@ html:is(#cd#cd#cd, *) body.dark {
   --cd-hover: rgba(255, 255, 255, 0.075);
   --cd-hover-strong: rgba(255, 255, 255, 0.11);
   --cd-selected: #404040;
-  --cd-line: #2B2B2B;
-  --cd-line-header: #2B2B2B;
+  --cd-line: #242424;
+  --cd-line-header: #242424;
   --cd-line-card: #222222;
   --cd-line-strong: #3A3A3A;
   --cd-fg: #EFEFEF;
@@ -1075,7 +1075,7 @@ html:is(#cd#cd#cd, *) body.dark [data-main-content-body]::after {
 
 html:is(#cd#cd#cd, *) body.dark [data-main-content-header] {
   background-color: var(--cd-canvas) !important;
-  border-bottom: 1px solid #292929 !important;
+  border-bottom: 1px solid #242424 !important;
   box-shadow: none !important;
 }
 
@@ -1133,7 +1133,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="window-controls-reserve"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="app-logo-menu-trigger"] {
   border-radius: 6px !important;
-  color: #D4D4D4 !important;
+  color: #EFEFEF !important;
   background-color: transparent !important;
   box-shadow: none !important;
   transition: background-color 50ms var(--cd-ease), color 50ms var(--cd-ease) !important;
@@ -1142,7 +1142,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="app-logo-menu-trigger"] {
 html:is(#cd#cd#cd, *) body.dark [data-testid="app-logo-menu-trigger"] svg:last-child {
   width: 12px !important;
   height: 12px !important;
-  opacity: 0.65 !important;
+  opacity: 0.78 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="app-logo-menu-trigger"]:is(:hover, [aria-expanded="true"], [data-popup-open]) {
@@ -1155,11 +1155,11 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="app-logo-menu-trigger"]:is(:hover,
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-side-panel-body] {
-  border-left: 1px solid #2B2B2B !important;
+  border-left: 1px solid #242424 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar {
-  border-right: 1px solid #2B2B2B !important;
+  border-right: 1px solid #242424 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar .bg-sidebar {
@@ -1205,7 +1205,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] button 
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] a:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] button:hover {
-  background-color: #303030 !important;
+  background-color: #2F2F2F !important;
   color: #FFFFFF !important;
   box-shadow: none !important;
 }
@@ -1297,7 +1297,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
   min-height: 34px !important;
   height: 34px !important;
   max-height: 34px !important;
-  padding: 7px 8px 7px 10px !important;
+  padding: 6px 8px 6px 10px !important;
   box-sizing: border-box !important;
   mask-image: none !important;
   -webkit-mask-image: none !important;
@@ -1306,9 +1306,9 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
-  background-color: #303030 !important;
-  --row-bg: #303030 !important;
-  color: #F7F7F5 !important;
+  background-color: #2F2F2F !important;
+  --row-bg: #2F2F2F !important;
+  color: #FFFFFF !important;
   font-weight: 400 !important;
   box-shadow: none !important;
 }
@@ -1347,8 +1347,8 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:not([da
 html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] a:active,
 html:is(#cd#cd#cd, *) body.dark [data-testid="sidebar-navigation-items"] button:active,
 html:is(#cd#cd#cd, *) body.dark [data-project-card="true"]:active {
-  background-color: #383838 !important;
-  --row-bg: #383838 !important;
+  background-color: #363636 !important;
+  --row-bg: #363636 !important;
   color: #F5F5F3 !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -1557,7 +1557,9 @@ html:is(#cd#cd#cd, *) body.dark .agy-user-bubble {
   background-color: #252525 !important;
   border: 0 !important;
   border-radius: 12px !important;
-  padding: 10px 16px !important;
+  padding: 12px 16px !important;
+  font-size: 15px !important;
+  line-height: 24px !important;
   gap: 6px !important;
   box-shadow: none !important;
 }
@@ -1610,7 +1612,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] {
   margin: 0 !important;
   box-shadow: none !important;
   font-size: 15px !important;
-  line-height: 22px !important;
+  line-height: 24px !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] > div,
@@ -1619,7 +1621,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p {
   padding: 0 !important;
   margin: 0 !important;
   font-size: 15px !important;
-  line-height: 22px !important;
+  line-height: 24px !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p + p {
@@ -1750,15 +1752,27 @@ html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:
 }
 
 html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) {
-  background-color: #383838 !important;
-  color: #F3F3F3 !important;
+  background-color: #EFEFEF !important;
+  color: #191919 !important;
   border: 0 !important;
   border-radius: 8px !important;
   box-shadow: none !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) :is(*, svg, span, .google-symbols) {
+  color: #191919 !important;
+  -webkit-text-fill-color: #191919 !important;
+  fill: currentColor !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) > span {
+  background-color: #191919 !important;
+  border-radius: 2px !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button):hover {
-  background-color: #444444 !important;
+  background-color: #D7D7D7 !important;
+  color: #191919 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .animate-overview-panel:not(.bg-transparent):not([data-cards-overlay="true"]),

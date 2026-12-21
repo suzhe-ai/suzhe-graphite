@@ -4,6 +4,28 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.24] - 2026-12-20
+
+完成**全套桌面级字体排印、纯白主字色与双层按压物理交互对齐**，新增**左下角实时账户与套餐底栏（含真头像/首字母回退、额度圆环与弹层）**与**输入框左下角工作区环境栏**，并实现**无损侧栏会话切换提速**（热切体感直降 `~126–139ms`、零闪黑零拖尾，100% 守住 `v1.7.23` 原生拖拽红线）。
+
+### 新增
+- **左下角实时账户与套餐底栏及圆形额度弹层（`src/js/20-usage-rail.js`、`src/css/10-usage-rail.css`、`tests/theme-invariants.test.mjs`）**：
+  - 直接复用宿主 Redux `_hostStore.getState().userStatus`（零额外网络请求，登录态/套餐变更自动同步），实时读取真实账户名（无名回退邮箱前缀）、`20×20` 圆形用户头像（缺失或加载失败自动回退为 `9px` 居中首字母圆标）以及精简套餐名（`Ultra` / `Pro` / `Team` / `Enterprise` / `Free`）。
+  - 以 React 无损覆层（`[data-cd-sb-acc="1"]`）挂载在原生 `[data-testid="settings-button"]` 之上，呈现 **`[20px 头像] 账户名 · 套餐名 ⌄`**（账户名 `14px` `#EFEFEF`/`#1A1918`，套餐名与 `12px` 展开箭头 `13px` `#8C8C8C`/`#73716A`），单击依然直达原生设置、卸载/热重载完整复原。
+  - 底栏右侧紧邻 `14px` 圆形额度环按钮，单击弹出 **`Plan usage limits · <套餐>`** 浮层（5 小时与每周横向进度条、重置时刻与 `See all →` 跳转右侧栏），右侧栏用量条同步精简为单行高对比度布局（5 语种各扩充至 `70` 键并由 CI 核验）。
+- **输入框左下角工作区环境栏（`src/js/30-layout-fixes.js`、`src/css/70-composer-pill-and-home.css`）**：
+  - 在悬浮输入框左下角展示当前项目工作区与 `Local` 运行环境条（`13px/17px`），同步打磨琥珀色 `Turbo` 权限胶囊与 `8px` 圆角 `Open IDE` 控件。
+
+### 优化
+- **全套桌面排印字阶、纯白主色与交互物理反馈对齐（`src/css/00-base-and-settings.css`、`10-usage-rail.css`、`20-composer-and-scroll.css`、`40-typography-and-markdown.css`、`50-light-theme.css`、`60-timeline-and-step-plan.css`、`70-composer-pill-and-home.css`、`80-titlebar-and-calibration.css`、`tests/theme-invariants.test.mjs`）**：
+  - 统一正文与标题字阶（中文正文 `15px/24px` 呼吸行高、`H1 26 / H2 21 / H3 17 / H4 15`、`14px` 行内代码、`14px/20px` 折叠 `worked-for`、`13px/17px` 底栏，以及可变字重 `wght 360/395` 校准）。
+  - 将顶栏、窗口三键（`— □ ×`）、侧栏导航与底栏图标、输入框 `+`/麦克风/语音、反白停止按钮及右侧栏图标主色全部对齐为纯白 `#EFEFEF`（深色）/ `#1A1918`（浅色）。
+  - 全桌面控件统一原生 `cursor: default`，彻底清掉残留的 `150ms` 网页悬停拖影，补齐 `0ms` 悬停 + 双层 `:active` 深压与 `30ms/60ms` 微弹反馈，消息操作栏对齐 `120ms/60ms` 显隐曲线。
+- **无损侧栏会话切换提速（`src/js/30-layout-fixes.js`、`src/js/70-tooltip-and-observer.js`、`src/js/20-usage-rail.js`、`src/js/10-graphite-core.js`、`tests/theme-invariants.test.mjs`）**：
+  - 新增 `isSwitchFastReady(view, curCid, vp)`：凡 `UEb` 内存池已预热且无未解码图片/未就绪尾卡的会话，首次点击直接首帧同步贴底显形，彻底砍掉多余的 `data-cd-hydrating="1"` 藏屏等待（`~67–83ms → 0ms`）；将 `cd-rows-fade-in` 严格限定为真正藏屏超过 `100ms`（`wasHydrating && waitMs >= 100`），根除热切时先闪黑再慢浮 `120ms` 的拖沓感。
+  - 预热池上限扩至 `36`（步进 `140ms → 80ms`、悬停防抖 `16ms → 8ms`），真冷切稳态门控压缩至 `COLD_SETTLE_STABLE_MS = 24` / `COLD_SETTLE_CAP_MS = 180`；去重 `MutationObserver` 单次刷新内最多 4 次的 `checkSwitchProgress()` 为 1 次；将右侧栏 `kickMicrotask` 与全量 `queueScan()` 在切会话期间延后至首帧绘制后的 `rAF`（`schedulePostSwitchPolish`）；阻止 `scheduleSidebarNudge` 在切入含 Markdown `<style>` 的会话时误发全窗口 `resize` 重排风暴。
+  - 活体稳态实测：534 节点常规对话点击到最终清晰帧由 `283.2ms` 降至 **`157.0ms`**，1,363 节点大对话由 `355.7ms` 降至 **`217.1ms`**（`Recalculate Style` 由 `32` 次 `120.2ms` 降至 `22` 次 `95.9ms`，脚本耗时 `130.7ms` 追平无皮肤裸奔基线，`0` 次假 `resize`，`0px` 跳动，`v1.7.23` 侧栏拖入引用/分屏/排序 100% 无损）。自动化回归测试扩充至 **75** 项全绿。
+
 ## [1.7.23] - 2026-12-20
 
 完整恢复 **Antigravity 侧栏全部原生指针拖拽手势**——包括按住未选中对话直接**拖入输入框引用（`hqe`）**、**拖入主区自动分屏（`kqe`）**与**侧栏排序/跨组移动（`lqe`）**，同时保留干脆的单击瞬切、对齐输入框胶囊的拖拽悬停高亮，并新增永久单测门禁确保任何 UI/交互优化绝不破坏原生功能。

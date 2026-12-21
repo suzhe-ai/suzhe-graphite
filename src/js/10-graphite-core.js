@@ -621,12 +621,16 @@
   };
   _bus.syncSbSpin = queueSidebarSpinRows;
   let sbNudgeTimer = 0;
+  let sbNudgedOnce = false;
   const nudgeSidebarVirtualizer = () => {
     const sc = document.querySelector('[data-sidebar-scroll-container="true"]');
     if (sc) sc.dispatchEvent(new Event("scroll"));
     window.dispatchEvent(new Event("resize"));
   };
-  const scheduleSidebarNudge = () => {
+  const scheduleSidebarNudge = (fromStyle) => {
+    if (fromStyle && sbNudgedOnce) return;
+    if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) return;
+    sbNudgedOnce = true;
     requestAnimationFrame(nudgeSidebarVirtualizer);
     if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
     sbNudgeTimer = window.setTimeout(() => {
@@ -634,7 +638,7 @@
       nudgeSidebarVirtualizer();
     }, 120);
   };
-  _bus.styleHandlers.push(scheduleSidebarNudge);
+  _bus.styleHandlers.push(() => scheduleSidebarNudge(true));
   const attachSidebar = () => {
     const sidebar = document.querySelector(".bg-sidebar");
     const bar = document.querySelector(".agy-shell > .shrink-0 > .min-w-0");
@@ -977,7 +981,7 @@
     hoverWarmTimer = window.setTimeout(() => {
       hoverWarmTimer = 0;
       if (!document.hidden && _bus.warmCascade) _bus.warmCascade(cid);
-    }, 16);
+    }, 8);
   };
 
   document.addEventListener("pointerdown", onInstantPointerDown, true);
@@ -992,6 +996,7 @@
     sbSpinRaf = 0;
     if (sbNudgeTimer) clearTimeout(sbNudgeTimer);
     sbNudgeTimer = 0;
+    sbNudgedOnce = false;
     clearOptimisticSidebarSel();
     document.removeEventListener("pointerdown", onInstantPointerDown, true);
     document.removeEventListener("pointerover", onSidebarHoverPrewarm, true);

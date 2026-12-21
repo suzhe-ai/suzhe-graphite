@@ -5,6 +5,28 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.24] - 2026-12-20
+
+Delivers **full desktop typography, pure-white primary ink, and interaction-physics parity**, adds a **live bottom-left account & plan footer with circular quota ring & popover**, introduces a **composer workspace environment bar**, and delivers **lossless sidebar conversation-switch acceleration** (cutting warm-switch latency by `~126–139ms` with `0ms` fade-flash and zero impact on `v1.7.23` native drag gestures).
+
+### Added
+- **Live bottom-left sidebar account & plan footer + circular quota ring (`src/js/20-usage-rail.js`, `src/css/10-usage-rail.css`, `tests/theme-invariants.test.mjs`)**:
+  - Reads the signed-in user's real display name (email-prefix fallback), profile avatar (`20×20` circular image with automatic `9px` neutral monogram fallback on error or missing photo), and normalized plan tier (`Ultra` / `Pro` / `Team` / `Enterprise` / `Free`) directly from Antigravity's live Redux `userStatus` store — zero extra network calls, automatically reactive to account or plan updates.
+  - Renders a non-destructive React-safe overlay (`[data-cd-sb-acc="1"]`) on native `[data-testid="settings-button"]` showing **`[20px avatar] <Account Name> · <Plan> ⌄`** (`14px` `#EFEFEF` / `#1A1918` name, `13px` `#8C8C8C` / `#73716A` plan & `12px` caret) while keeping single-click native Settings navigation and clean uninstall restoration intact.
+  - Pairs with a `14px` circular quota ring button on the footer's right edge opening an on-demand **`Plan usage limits · <Plan>`** popover (5-hour & weekly horizontal bars, reset timestamps, `See all →` rail jump), alongside single-line right-rail Usage bars (`70` keys across all 5 locales).
+- **Composer bottom-left workspace environment bar (`src/js/30-layout-fixes.js`, `src/css/70-composer-pill-and-home.css`)**:
+  - Displays the active project folder and `Local` runtime indicator cleanly beneath the floating composer pill (`13px/17px`), paired with an amber `Turbo` permission pill and `8px`-radius `Open IDE` control.
+
+### Improved
+- **Desktop typography scale, pure-white primary ink, and tactile physics (`src/css/00-base-and-settings.css`, `src/css/10-usage-rail.css`, `src/css/20-composer-and-scroll.css`, `src/css/40-typography-and-markdown.css`, `src/css/50-light-theme.css`, `src/css/60-timeline-and-step-plan.css`, `src/css/70-composer-pill-and-home.css`, `src/css/80-titlebar-and-calibration.css`, `tests/theme-invariants.test.mjs`)**:
+  - Calibrated prose and heading hierarchy (`15px/24px` CJK-friendly prose, `H1 26 / H2 21 / H3 17 / H4 15`, `14px` inline code, `14px/20px` collapsed `worked-for`, `13px/17px` composer bar, variable-weight `wght 360/395` tuning).
+  - Unified primary icon and label ink to crisp `#EFEFEF` (Dark) / `#1A1918` (Light) across topbar, Win/Linux window controls (`— □ ×`), sidebar nav & footer controls, composer `+`/mic/voice buttons, inverted white Stop pill, and right-rail controls.
+  - Unified desktop-native `cursor: default` across chrome controls, eliminated lingering `150ms` hover trails, added `0ms` hover + dual-layer `:active` wash/micro-press (`30ms`/`60ms`), and matched the `120ms/60ms` message-action reveal curve.
+- **Lossless sidebar thread-switch acceleration (`src/js/30-layout-fixes.js`, `src/js/70-tooltip-and-observer.js`, `src/js/20-usage-rail.js`, `src/js/10-graphite-core.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added `isSwitchFastReady(view, curCid, vp)` so first visits into already `UEb`-warmed threads with zero pending uncached images/embeds reveal on Frame 0 without entering `data-cd-hydrating="1"` (`0ms` hidden frames vs `~67–83ms` previously), and tightened `cd-rows-fade-in` strictly to genuinely hidden cold loads (`wasHydrating && waitMs >= 100`), eliminating the `120ms` blank-flash fade-in that previously triggered on warm switches.
+  - Raised `MAX_WARM_SUBS` from `28` to `36` (prewarm stagger `140ms → 80ms`, hover debounce `16ms → 8ms`), tightened true-cold stability gating (`COLD_SETTLE_STABLE_MS = 24`, `COLD_SETTLE_CAP_MS = 180`), deduplicated `MutationObserver` `checkSwitchProgress()` / `tagHome()` / `tagComposers()` flushes (from up to 4× per commit to 1×), deferred non-critical right-rail morphing (`kickMicrotask`) and duplicate `queueScan()` to post-paint `rAF` during active switches (`schedulePostSwitchPolish`), and stopped `scheduleSidebarNudge` from firing redundant full-window `resize` events when Markdown `<style>` elements mount during switches.
+  - Live steady-state verification: `534`-node thread switch cut from `283.2ms` (incl. fade) to **`157.0ms`**; `1,363`-node thread switch cut from `355.7ms` to **`217.1ms`** (`Recalculate Style` reduced from `32`× / `120.2ms` to `22`× / `95.9ms`; switch script time `130.7ms`, matching unstyled baseline; `0` false `resize` events; `0px` bottom jump; `v1.7.23` native drag gestures 100% preserved). Expanded automated verification to **75** `node:test` cases.
+
 ## [1.7.23] - 2026-12-20
 
 Restores **all native Antigravity sidebar pointer-drag gestures** — dragging any unselected conversation straight into the chat composer to mention/cite it (`hqe`), dragging into the main workspace to split-screen (`kqe`), and dragging to reorder/move across sections (`lqe`) — while preserving crisp click switching, pill-aligned composer drag highlights, and permanent regression guards ensuring UI optimizations never interfere with native functionality.

@@ -534,13 +534,20 @@
     if (sbSpinChanged && _bus.syncSbSpin) _bus.syncSbSpin();
     if (langChanged) for (let i = 0; i < _bus.langHandlers.length; i++) _bus.langHandlers[i]();
     if (splitChanged) for (let i = 0; i < _bus.splitHandlers.length; i++) _bus.splitHandlers[i]();
-    if (cascadeChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); for (let i = 0; i < _bus.cascadeHandlers.length; i++) _bus.cascadeHandlers[i](); }
+    if (cascadeChanged || layoutChanged) {
+      if (_bus.tagHome) _bus.tagHome();
+      if (_bus.tagComposers) _bus.tagComposers();
+    }
+    if (cascadeChanged || layoutChanged || statusChanged || settlePinChanged) {
+      if (_bus.checkSwitchProgress) _bus.checkSwitchProgress();
+    }
+    if (cascadeChanged) { for (let i = 0; i < _bus.cascadeHandlers.length; i++) _bus.cascadeHandlers[i](); }
     if (settingsChanged && _bus.settingsKick) _bus.settingsKick();
-    if (layoutChanged) { if (_bus.tagHome) _bus.tagHome(); if (_bus.tagComposers) _bus.tagComposers(); if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); if (_bus.layoutKick) _bus.layoutKick(); }
+    if (layoutChanged && _bus.layoutKick) _bus.layoutKick();
     if (railChanged && _bus.railKick) _bus.railKick();
-    if (statusChanged && _bus.statusKick) { if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); _bus.statusKick(); }
+    if (statusChanged && _bus.statusKick) _bus.statusKick();
     if ((statusChanged || layoutChanged || cascadeChanged) && _bus.dividerKick) _bus.dividerKick();
-    if (settlePinChanged) { if (_bus.checkSwitchProgress) _bus.checkSwitchProgress(); if (_bus.pinSettlingViews) _bus.pinSettlingViews(); }
+    if (settlePinChanged && _bus.pinSettlingViews) _bus.pinSettlingViews();
     if (stylesChanged) for (let i = 0; i < _bus.styleHandlers.length; i++) _bus.styleHandlers[i]();
   });
 

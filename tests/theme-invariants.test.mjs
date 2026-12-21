@@ -122,7 +122,7 @@ test("Graphite surface palette, split-pane top-right header reserve, and right-a
   assert.match(css, /body\.dark \[data-testid="send-button"\]\s*\{[^}]*background-color:\s*#C6613F\s*!important/);
   assert.match(css, /body\.dark \[data-markdown-root\][\s\S]*?color:\s*#EFEFEF\s*!important/);
   assert.match(css, /body\.dark \[data-testid="conversation-row-sidebar"\] \.truncate\s*\{[^}]*color:\s*#EFEFEF\s*!important/);
-  assert.match(css, /body\.dark \.bg-sidebar[\s\S]*?font-variation-settings:\s*"wght" 420\s*!important/);
+  assert.match(css, /body\.dark \.bg-sidebar[\s\S]*?font-variation-settings:\s*"wght" 395\s*!important/);
   assert.match(css, /\[data-tiling-pane="top"\]\[data-edge-right\]\) \[data-testid="pane-titlebar-toolbar"\]/);
   assert.match(css, /\[data-markdown-root\] :is\(td, th\) :not\(pre\):not\(\.code-block\) > code/);
   assert.match(css, /--cd-overshoot-ease:\s*cubic-bezier\(0\.34,\s*1\.3,\s*0\.64,\s*1\)/);
@@ -731,12 +731,12 @@ test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px pr
   assert.match(css, /"Segoe UI Variable",\s*"Segoe UI Variable Text",\s*"Inter",\s*"Segoe UI",\s*"PingFang SC",\s*"Microsoft YaHei"/);
   assert.doesNotMatch(css, /"Microsoft YaHei UI"/);
   assert.match(css, /--cd-mono:\s*"JetBrains Mono",\s*"SFMono-Regular",\s*Consolas/);
-  assert.match(css, /font-variation-settings:\s*"wght" 380\s*!important/);
-  assert.match(css, /font-variation-settings:\s*"wght" 420\s*!important/);
+  assert.match(css, /font-variation-settings:\s*"wght" 360\s*!important/);
+  assert.match(css, /font-variation-settings:\s*"wght" 395\s*!important/);
   assert.match(css, /font-variation-settings:\s*"wght" 550\s*!important/);
-  assert.match(css, /body \[data-markdown-root\]\s*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*23px\s*!important/);
+  assert.match(css, /body \[data-markdown-root\]\s*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*24px\s*!important/);
   assert.match(css, /\[data-testid="conversation-row-sidebar"\]\s*\{[^}]*clip-path:\s*inset\(1px 0 round 8px\)\s*!important;[^}]*cursor:\s*default\s*!important/);
-  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*10px 16px\s*!important/);
+  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important/);
   assert.doesNotMatch(js, /\[data-turn-content="latest"\] \.shimmer-text-mask/);
   assert.match(js, /primaryShimmer/);
   assert.match(js, /data-cd-shimmer-muted/);
@@ -758,7 +758,7 @@ test("zero-jump 15px status rows, timer-immune morph key, write-in mutual exclus
   assert.doesNotMatch(css, /@keyframes cd-status-morph-a\s*\{[^}]*translateY/);
   assert.match(css, /\[data-testid="conversation-view"\] \[data-slot-out\]\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\[data-testid="conversation-view"\] \[data-cd-active-step="1"\]\s*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*30px\s*!important/);
-  assert.match(css, /\[data-testid="tool-group-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,780}font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*30px\s*!important/);
+  assert.match(css, /\[data-testid="tool-group-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,780}font-size:\s*14px\s*!important;[^}]*line-height:\s*20px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*28px\s*!important/);
   assert.match(css, /body\.dark \[data-testid="interaction-continue-button"\]\s*\{[^}]*background-color:\s*#EFEFEF\s*!important;[^}]*color:\s*#191919\s*!important/);
   assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,360}box-shadow:\s*none\s*!important/);
 });
@@ -944,7 +944,7 @@ test("high-contrast Usage quota progress bars and zero-deadlock inline decision 
   assert.match(css, /--cdr-q-track:\s*rgba\(255,\s*255,\s*255,\s*0\.14\);/);
   assert.match(css, /--cdr-good:\s*#3ECF8E;/);
   assert.match(css, /html body:not\(\.dark\) \.cd-rail\s*\{[\s\S]{0,260}--cdr-good:\s*#168A4E;/);
-  assert.match(css, /html body \.cd-rail \.cd-q-bar\s*\{[\s\S]{0,180}height:\s*5px;[\s\S]{0,180}background-color:\s*var\(--cdr-q-track\);/);
+  assert.match(css, /html body \.cd-rail \.cd-q-bar\s*\{[\s\S]{0,180}height:\s*4px;[\s\S]{0,180}background-color:\s*var\(--cdr-q-track\);/);
   assert.match(css, /html body \.cd-rail \.cd-q-pct\.cd-q-warn\s*\{\s*color:\s*var\(--cdr-warn\);/);
   assert.match(css, /data-cd-embed-provisional="1"/);
   assert.match(js, /estimateEmbedFallbackHeight/);
@@ -1096,16 +1096,21 @@ test("1:1 Claude Desktop first-visit cold-switch parity: pinned overflow-anchor 
   assert.match(js, /releaseImgHold/);
   assert.match(js, /data-cd-img-hold/);
   assert.match(js, /const visitedCids = new Set\(\);/);
-  assert.match(js, /const MAX_WARM_SUBS = 28;/);
+  assert.match(js, /const MAX_WARM_SUBS = 36;/);
   assert.match(js, /isCascadeWarmInPool/);
+  assert.match(js, /isSwitchFastReady/);
+  assert.match(js, /schedulePostSwitchPolish/);
   assert.match(js, /hasRealTurnSteps/);
   assert.match(js, /bindSidebarPrewarmScroll/);
-  assert.match(js, /const COLD_SETTLE_STABLE_MS = 48;/);
-  assert.match(js, /const COLD_SETTLE_CAP_MS = 220;/);
+  assert.match(js, /const COLD_SETTLE_STABLE_MS = 24;/);
+  assert.match(js, /const COLD_SETTLE_CAP_MS = 180;/);
   assert.match(js, /const COLD_EMBED_CAP_MS = 480;/);
   assert.match(js, /hasPendingColdAssets/);
   assert.match(js, /prepareSwitchSilent/);
-  assert.match(js, /waitMs >= 100 \|\| hadColdGate/);
+  assert.match(js, /!isHome && !view\._cdNavDetached && wasHydrating && waitMs >= 100/);
+  assert.doesNotMatch(js, /waitMs >= 100 \|\| hadColdGate/);
+  assert.match(js, /if \(fromStyle && sbNudgedOnce\) return;/);
+  assert.match(js, /if \(cascadeChanged \|\| layoutChanged \|\| statusChanged \|\| settlePinChanged\) \{\s*if \(_bus\.checkSwitchProgress\) _bus\.checkSwitchProgress\(\);\s*\}/);
 });
 
 test("zero-oscillation markdown table inline-pill-wrap icon spacing and native data-md-table-measuring parity", () => {
@@ -1178,6 +1183,56 @@ test("native sidebar drag-to-mention/split/reorder preservation: zero pointerdow
     css,
     /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] > \[data-testid="input-card-drag-highlight"\]\s*\{\s*grid-row:\s*1 \/ 4\s*!important;/
   );
+});
+
+test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395), desktop cursor & dual-layer press physics, quota ring + popover, and composer bottom-left workspace bar", () => {
+  assert.match(css, /body \[data-testid="user-message-content"\] p\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*26px\s*!important;\s*line-height:\s*33px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*21px\s*!important;\s*line-height:\s*27px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*23px\s*!important;/);
+  assert.match(css, /body \[data-testid="conversation-view"\] \[data-testid="worked-for-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,900}font-size:\s*14px\s*!important;\s*line-height:\s*20px\s*!important;/);
+  assert.match(css, /body \[data-testid="open-editor-single"\]\s*\{\s*border-radius:\s*8px\s*!important;\s*font-size:\s*13px\s*!important;\s*line-height:\s*18px\s*!important;/);
+  assert.match(css, /transition:\s*opacity 120ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
+  assert.match(css, /\[data-testid="open-editor-single"\]\)\s*\{\s*cursor:\s*default\s*!important;\s*transition:\s*transform 60ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
+  assert.match(css, /body\.dark \.agy-user-bubble,[\s\S]{0,300}font-variation-settings:\s*"wght" 360\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="conversation-row-sidebar"\]:hover[\s\S]{0,120}background-color:\s*#2F2F2F\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="sidebar-navigation-items"\] svg\s*\{\s*color:\s*inherit\s*!important;/);
+  assert.match(css, /body\.dark \.bg-sidebar\[data-cd-sb-host="1"\] > \[data-cd-sb-foot="1"\] :is\(a, button:not\(\.cd-sb-usage-btn\)\) svg\s*\{\s*color:\s*inherit\s*!important;/);
+  assert.match(css, /body \[data-testid="custom-window-controls"\] button\s*\{[^}]*color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /body\.dark :is\(\[data-testid="input-cancel-button"\], button\.agy-stop-button\)\s*\{[^}]*background-color:\s*#EFEFEF\s*!important;[^}]*color:\s*#191919\s*!important;/);
+  assert.match(css, /body\.dark \.surface-composer-card\[data-cd-comp-card="1"\] \.cd-comp-env-btn,[\s\S]{0,160}color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /html body \.cd-rail \.cd-row-ic\s*\{[^}]*color:\s*var\(--cdr-fg\);/);
+  assert.match(css, /body\.dark \[data-testid="voice-live-pill"\]:not\(\.bg-red-600\)\s*\{[^}]*color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /body\.dark \.bg-sidebar\s*\{\s*border-right:\s*1px solid #242424\s*!important;/);
+  assert.match(css, /--cdr-q-accent:\s*#338CED;/);
+  assert.match(css, /html body:not\(\.dark\) \.cd-rail[\s\S]{0,200}--cdr-q-accent:\s*#257DE0;/);
+  assert.match(css, /html body \.cd-rail \.cd-q-rst\s*\{/);
+  assert.match(css, /\.bg-sidebar\[data-cd-sb-host="1"\] > \[data-cd-sb-foot="1"\] button:not\(\.cd-sb-usage-btn\)/);
+  assert.match(css, /html:is\(#cd#cd#cd#cd, \*\) body \.cd-sb-usage-btn,\s*html:is\(#cd#cd#cd#cd, \*\) body \.bg-sidebar \[data-cd-sb-foot="1"\] \.cd-sb-usage-btn\s*\{[^}]*padding:\s*0\s*!important;/);
+  assert.match(css, /\.cd-sb-usage-pop\s*\{/);
+  assert.match(css, /body\.dark \.cd-sb-usage-pop\s*\{[^}]*background-color:\s*#303030\s*!important;/);
+  assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] > \.cd-comp-env-bar\s*\{[^}]*grid-column:\s*1 \/ 3\s*!important;[^}]*grid-row:\s*3\s*!important;/);
+  assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] \.cd-comp-env-btn,[\s\S]{0,600}font-size:\s*13px\s*!important;\s*line-height:\s*17px\s*!important;/);
+  assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-testid="permissions-selector-trigger"\]\[data-cd-perm-turbo="1"\]\s*\{[^}]*background-color:\s*rgba\(251, 179, 21, 0\.11\)\s*!important;[^}]*color:\s*#E2A84B\s*!important;/);
+  assert.match(js, /ensureSidebarQuotaRing/);
+  assert.match(js, /readHostAccountInfo/);
+  assert.match(js, /normalizePlanLabel/);
+  assert.match(js, /ensureSidebarAccountFooter/);
+  assert.match(js, /data-cd-sb-acc-ui/);
+  assert.match(css, /\.bg-sidebar \[data-testid="settings-button"\]\[data-cd-sb-acc="1"\] > :not\(\[data-cd-sb-acc-ui="1"\]\)\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(css, /\.cd-sb-acc-av\s*\{[^}]*width:\s*20px\s*!important;[^}]*height:\s*20px\s*!important;[^}]*border-radius:\s*9999px\s*!important;/);
+  assert.match(css, /\.cd-sb-acc-name\s*\{[^}]*font-size:\s*14px\s*!important;[^}]*color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /\.cd-sb-acc-plan\s*\{[^}]*font-size:\s*13px\s*!important;[^}]*color:\s*#8C8C8C\s*!important;/);
+  assert.match(js, /renderSidebarQuotaPopover/);
+  assert.match(js, /fmtQuotaResetClock/);
+  assert.match(js, /syncComposerEnvBar/);
+  assert.match(js, /readComposerWorkspaceMeta/);
+  assert.match(js, /data-cd-sb-usage-btn/);
+  assert.match(js, /data-cd-sb-usage-pop/);
+  assert.match(js, /data-cd-comp-env/);
+  assert.match(js, /data-cd-perm-turbo/);
+  assert.match(js, /cd-q-rst/);
 });
 
 

@@ -24,7 +24,10 @@
       quota: "Usage", geminiModels: "Gemini Models", claudeGptModels: "Claude and GPT models",
       weeklyLimit: "Weekly limit", dailyLimit: "Daily limit", timedLimit: "{n}{u} limit",
       pctLeft: "{p}% left", resetsIn: "Resets in {t}", resetsSoon: "Resets in <1m",
-      unitD: "d", unitH: "h", unitM: "m", unitS: "s", compactedBadge: "Compacted"
+      unitD: "d", unitH: "h", unitM: "m", unitS: "s", compactedBadge: "Compacted",
+      planLimits: "Plan usage limits", seeAll: "See all", pctUsed: "{p}% used",
+      fiveHourLimit: "5-hour limit", weeklyAll: "Weekly · all models", resetsAt: "Resets {t}",
+      viewLimits: "View usage limits", noQuotaData: "Usage limits will appear once synced."
     },
     "zh-CN": {
       session: "会话", model: "模型", status: "状态", live: "生成中", idle: "空闲", turns: "轮次 / 调用",
@@ -41,7 +44,10 @@
       quota: "模型额度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 与 GPT 模型",
       weeklyLimit: "每周限额", dailyLimit: "每日限额", timedLimit: "{n} {u}限额",
       pctLeft: "剩余 {p}%", resetsIn: "{t}后重置", resetsSoon: "即将重置 (<1分)",
-      unitD: "天", unitH: "小时", unitM: "分", unitS: "秒", compactedBadge: "已压缩"
+      unitD: "天", unitH: "小时", unitM: "分", unitS: "秒", compactedBadge: "已压缩",
+      planLimits: "套餐使用限额", seeAll: "查看全部", pctUsed: "已用 {p}%",
+      fiveHourLimit: "5 小时限额", weeklyAll: "每周 · 全部模型", resetsAt: "{t} 重置",
+      viewLimits: "查看使用限额", noQuotaData: "同步后将显示使用限额。"
     },
     "zh-TW": {
       session: "工作階段", model: "模型", status: "狀態", live: "產生中", idle: "閒置", turns: "輪次 / 呼叫",
@@ -58,7 +64,10 @@
       quota: "模型額度", geminiModels: "Gemini 模型", claudeGptModels: "Claude 與 GPT 模型",
       weeklyLimit: "每週限額", dailyLimit: "每日限額", timedLimit: "{n} {u}限額",
       pctLeft: "剩餘 {p}%", resetsIn: "{t}後重置", resetsSoon: "即將重置 (<1分)",
-      unitD: "天", unitH: "小時", unitM: "分", unitS: "秒", compactedBadge: "已壓縮"
+      unitD: "天", unitH: "小時", unitM: "分", unitS: "秒", compactedBadge: "已壓縮",
+      planLimits: "方案使用限額", seeAll: "查看全部", pctUsed: "已用 {p}%",
+      fiveHourLimit: "5 小時限額", weeklyAll: "每週 · 全部模型", resetsAt: "{t} 重置",
+      viewLimits: "查看使用限額", noQuotaData: "同步後將顯示使用限額。"
     },
     ja: {
       session: "セッション", model: "モデル", status: "ステータス", live: "生成中", idle: "待機中", turns: "ターン / 呼出",
@@ -75,7 +84,10 @@
       quota: "利用枠", geminiModels: "Gemini モデル", claudeGptModels: "Claude & GPT モデル",
       weeklyLimit: "週間上限", dailyLimit: "日間上限", timedLimit: "{n}{u} 上限",
       pctLeft: "残り {p}%", resetsIn: "あと {t} でリセット", resetsSoon: "まもなくリセット",
-      unitD: "日", unitH: "時間", unitM: "分", unitS: "秒", compactedBadge: "圧縮済"
+      unitD: "日", unitH: "時間", unitM: "分", unitS: "秒", compactedBadge: "圧縮済",
+      planLimits: "プラン利用枠", seeAll: "すべて表示", pctUsed: "{p}% 使用",
+      fiveHourLimit: "5 時間上限", weeklyAll: "週間 · 全モデル", resetsAt: "{t} リセット",
+      viewLimits: "利用枠を表示", noQuotaData: "同期後に利用枠が表示されます。"
     },
     ko: {
       session: "세션", model: "모델", status: "상태", live: "생성 중", idle: "유휴", turns: "턴 / 호출",
@@ -92,7 +104,10 @@
       quota: "모델 한도", geminiModels: "Gemini 모델", claudeGptModels: "Claude 및 GPT 모델",
       weeklyLimit: "주간 한도", dailyLimit: "일간 한도", timedLimit: "{n}{u} 한도",
       pctLeft: "{p}% 남음", resetsIn: "{t} 후 초기화", resetsSoon: "곧 초기화 (<1분)",
-      unitD: "일", unitH: "시간", unitM: "분", unitS: "초", compactedBadge: "압축됨"
+      unitD: "일", unitH: "시간", unitM: "분", unitS: "초", compactedBadge: "압축됨",
+      planLimits: "요금제 사용 한도", seeAll: "모두 보기", pctUsed: "{p}% 사용",
+      fiveHourLimit: "5시간 한도", weeklyAll: "주간 · 전체 모델", resetsAt: "{t} 초기화",
+      viewLimits: "사용 한도 보기", noQuotaData: "동기화 후 사용 한도가 표시됩니다."
     }
   };
   const SUB_TERMS = {
@@ -854,17 +869,26 @@
     }
   };
 
+  let _lastUserStatusRef = null;
   const subscribeHostStore = (store) => {
     if (!store || _hostStoreUnsub || typeof store.subscribe !== "function") return;
     try {
-      _lastQueriesRef = store.getState()?.modelQuotaApi?.queries || null;
+      const initSt = store.getState();
+      _lastQueriesRef = initSt?.modelQuotaApi?.queries || null;
+      _lastUserStatusRef = initSt?.userStatus || null;
       _hostStoreUnsub = store.subscribe(() => {
-        let queries = null;
+        let st = null;
         try {
-          queries = store.getState()?.modelQuotaApi?.queries || null;
+          st = store.getState();
         } catch {
           return;
         }
+        const nextUser = st?.userStatus || null;
+        if (nextUser && nextUser !== _lastUserStatusRef) {
+          _lastUserStatusRef = nextUser;
+          kick();
+        }
+        const queries = st?.modelQuotaApi?.queries || null;
         if (!queries || queries === _lastQueriesRef) return;
         _lastQueriesRef = queries;
         const entry = readStoreQuotaEntry(store);
@@ -934,6 +958,111 @@
       .join(";");
   };
 
+  let sbUsageBtn = null;
+  let sbUsagePop = null;
+  let sbUsagePopOpen = false;
+  let sbUsagePopSig = "";
+  let sbAccSig = "";
+
+  const normalizePlanLabel = (u) => {
+    if (!u || typeof u !== "object") return "";
+    const tierName = String(u.userTier?.name || "").trim();
+    const tierId = String(u.userTier?.id || "").trim().toLowerCase();
+    const planInfo = u.planStatus?.planInfo;
+    const rawPlan = String(planInfo?.planName || "").trim();
+    const g1 = String(u.g1Tier || "").trim();
+    const combined = `${tierName} ${tierId} ${g1}`.toLowerCase();
+    if (combined.includes("ultra")) return "Ultra";
+    if (planInfo?.isEnterprise || combined.includes("enterprise")) return "Enterprise";
+    if (planInfo?.isTeams || combined.includes("team")) return "Team";
+    if (combined.includes("pro") || rawPlan.toLowerCase() === "pro" || u.pro === true) return "Pro";
+    if (combined.includes("free") || combined.includes("standard") || rawPlan.toLowerCase() === "free") return "Free";
+    const cleaned = (tierName || rawPlan || g1)
+      .replace(/^(?:google\s+ai|antigravity|gemini)\s+/i, "")
+      .replace(/\s+tier$/i, "")
+      .trim();
+    return cleaned.slice(0, 18);
+  };
+
+  const readHostAccountInfo = () => {
+    if (window.__cdMockAccount && typeof window.__cdMockAccount === "object") {
+      const m = window.__cdMockAccount;
+      const mName = String(m.name || "").trim();
+      const mPlan = String(m.plan || "").trim();
+      if (!mName && !mPlan) return null;
+      const mInitial = mName ? Array.from(mName)[0].toUpperCase() : "A";
+      return { name: mName, plan: mPlan, photo: String(m.photo || "").trim(), initial: mInitial };
+    }
+    ensureHostBridges();
+    if (!_hostStore || typeof _hostStore.getState !== "function") return null;
+    let u = null;
+    try {
+      u = _hostStore.getState()?.userStatus || null;
+    } catch {
+      return null;
+    }
+    if (!u || typeof u !== "object") return null;
+    let name = String(u.name || "").trim();
+    if (!name && u.email) {
+      const em = String(u.email).trim();
+      const at = em.indexOf("@");
+      name = at > 0 ? em.slice(0, at) : em;
+    }
+    const plan = normalizePlanLabel(u);
+    if (!name && !plan) return null;
+    const rawPhoto = String(u.profilePictureUrl || "").trim();
+    const photo = /^(?:data:image\/|https?:\/\/)/i.test(rawPhoto) ? rawPhoto : "";
+    const chars = Array.from(name || plan);
+    const initial = chars.length ? chars[0].toUpperCase() : "A";
+    return { name: name || plan, plan: name ? plan : "", photo, initial };
+  };
+
+  const ensureSidebarAccountFooter = (settingsBtn) => {
+    if (!settingsBtn) return;
+    const acc = readHostAccountInfo();
+    if (!acc) {
+      const oldUi = settingsBtn.querySelector('[data-cd-sb-acc-ui="1"]');
+      if (oldUi) oldUi.remove();
+      if (settingsBtn.hasAttribute("data-cd-sb-acc")) settingsBtn.removeAttribute("data-cd-sb-acc");
+      sbAccSig = "";
+      return;
+    }
+    const sig = `${acc.name}\x00${acc.plan}\x00${acc.initial}\x00${acc.photo ? acc.photo.length : 0}`;
+    let wrap = settingsBtn.querySelector('[data-cd-sb-acc-ui="1"]');
+    if (settingsBtn.getAttribute("data-cd-sb-acc") !== "1") settingsBtn.setAttribute("data-cd-sb-acc", "1");
+    if (wrap && sbAccSig === sig) return;
+    sbAccSig = sig;
+    if (!wrap) {
+      wrap = document.createElement("span");
+      wrap.className = "cd-sb-acc-wrap";
+      wrap.setAttribute("data-cd-sb-acc-ui", "1");
+      wrap.setAttribute("data-ag-plugin-ui", "1");
+      wrap.setAttribute("data-ag-no-i18n", "1");
+      settingsBtn.appendChild(wrap);
+    }
+    const avHtml = acc.photo
+      ? `<span class="cd-sb-acc-av" data-has-img="1"><img class="cd-sb-acc-img" src="${esc(acc.photo)}" alt="" draggable="false"></span>`
+      : `<span class="cd-sb-acc-av"><span class="cd-sb-acc-init">${esc(acc.initial)}</span></span>`;
+    const planHtml = acc.plan
+      ? `<span class="cd-sb-acc-dot" aria-hidden="true">·</span><span class="cd-sb-acc-plan">${esc(acc.plan)}</span>`
+      : "";
+    wrap.innerHTML = `${avHtml}<span class="cd-sb-acc-words"><span class="cd-sb-acc-name">${esc(acc.name)}</span>${planHtml}</span><svg class="cd-sb-acc-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const imgEl = wrap.querySelector(".cd-sb-acc-img");
+    if (imgEl) {
+      imgEl.addEventListener(
+        "error",
+        () => {
+          const av = imgEl.parentElement;
+          if (!av) return;
+          av.removeAttribute("data-has-img");
+          av.innerHTML = `<span class="cd-sb-acc-init">${esc(acc.initial)}</span>`;
+        },
+        { once: true }
+      );
+    }
+    const ariaTxt = acc.plan ? `${acc.name} · ${acc.plan}` : acc.name;
+    if (settingsBtn.getAttribute("aria-label") !== ariaTxt) settingsBtn.setAttribute("aria-label", ariaTxt);
+  };
   const refreshQuotaIfNeeded = (force) => {
     if (Array.isArray(window.__cdMockQuotaGroups)) {
       _localQuotaGroups = window.__cdMockQuotaGroups;
@@ -950,7 +1079,7 @@
     }
     const now = Date.now();
     const stale = !_localQuotaGroups || now - _localQuotaAt > (force ? 4000 : 45000);
-    if (open && stale && !_quotaInFlight && _hostQuotaFn) {
+    if ((open || sbUsagePopOpen || !_localQuotaGroups) && stale && !_quotaInFlight && _hostQuotaFn) {
       _quotaInFlight = true;
       Promise.resolve(_hostQuotaFn(false))
         .then((resp) => {
@@ -980,9 +1109,10 @@
     return s;
   };
 
-  const fmtQuotaBucketTitle = (bucket) => {
+  const fmtQuotaBucketTitle = (bucket, singleGroup) => {
     const w = String(bucket.window || "").trim().toLowerCase();
-    if (w === "weekly") return T.weeklyLimit;
+    if (w === "5h") return T.fiveHourLimit;
+    if (w === "weekly") return singleGroup ? T.weeklyAll : T.weeklyLimit;
     if (w === "daily") return T.dailyLimit;
     const m = w.match(/^(\d+)([smhd])$/);
     if (m) {
@@ -992,76 +1122,92 @@
     return bucket.displayName || w || "—";
   };
 
-  const fmtQuotaReset = (bucket) => {
+  const fmtQuotaResetClock = (bucket) => {
     if (bucket.disabled || !bucket.resetTime || bucket.resetTime.seconds == null) return "";
     const targetMs = Number(bucket.resetTime.seconds) * 1000;
     if (!Number.isFinite(targetMs)) return "";
-    const diffMs = targetMs - Date.now();
-    if (diffMs <= 60000) return T.resetsSoon;
-    const totalMins = Math.floor(diffMs / 60000);
-    const days = Math.floor(totalMins / 1440);
-    const hours = Math.floor((totalMins % 1440) / 60);
-    const mins = totalMins % 60;
-    const sp = lang === "en" ? "" : " ";
-    let span = "";
-    if (days > 0) {
-      span = hours > 0 ? `${days}${sp}${T.unitD} ${hours}${sp}${T.unitH}` : `${days}${sp}${T.unitD}`;
-    } else if (hours > 0) {
-      span = mins > 0 ? `${hours}${sp}${T.unitH} ${mins}${sp}${T.unitM}` : `${hours}${sp}${T.unitH}`;
-    } else {
-      span = `${mins}${sp}${T.unitM}`;
+    if (targetMs - Date.now() <= 60000) return T.resetsSoon;
+    try {
+      const d = new Date(targetMs);
+      const loc = lang === "en" ? "en-US" : lang;
+      const dayPart = d.toLocaleDateString(loc, { weekday: "short" });
+      const timePart = d.toLocaleTimeString(loc, {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: lang === "en"
+      });
+      return T.resetsAt.replace("{t}", `${dayPart} ${timePart}`);
+    } catch {
+      return fmtQuotaReset(bucket);
     }
-    return T.resetsIn.replace("{t}", span);
+  };
+
+  const collectQuotaBuckets = (groups, modelLabel) => {
+    if (!Array.isArray(groups) || !groups.length) return { valid: [], peakUsed: null, peakTier: "accent" };
+    const valid = groups.filter((g) => Array.isArray(g.buckets) && g.buckets.length > 0);
+    if (!valid.length) return { valid: [], peakUsed: null, peakTier: "accent" };
+    const isGemModel = /gemini/i.test(modelLabel || "");
+    let peakUsed = null;
+    valid.forEach((grp) => {
+      const grpIsGem = /gemini/i.test(grp.displayName || "");
+      (grp.buckets || []).forEach((b) => {
+        if (b.disabled) return;
+        const hasFrac = b.remaining && b.remaining.case === "remainingFraction" && Number.isFinite(Number(b.remaining.value));
+        if (!hasFrac) return;
+        const frac = Math.max(0, Math.min(1, Number(b.remaining.value)));
+        const used = Math.round((1 - frac) * 100);
+        if (peakUsed == null || (grpIsGem === isGemModel && used > peakUsed)) {
+          peakUsed = used;
+        }
+      });
+    });
+    const peakTier = peakUsed == null ? "accent" : peakUsed >= 90 ? "bad" : peakUsed >= 75 ? "warn" : "accent";
+    return { valid, peakUsed, peakTier };
   };
 
   const buildQuotaSection = (groups, modelLabel) => {
-    if (!Array.isArray(groups) || !groups.length) return null;
-    const valid = groups.filter((g) => Array.isArray(g.buckets) && g.buckets.length > 0);
+    const { valid, peakUsed, peakTier } = collectQuotaBuckets(groups, modelLabel);
     if (!valid.length) return null;
-    const isGemModel = /gemini/i.test(modelLabel || "");
-    let headlineFrac = null;
+    const singleGroup = valid.length === 1;
     let body = "";
     valid.forEach((grp) => {
       const grpName = fmtQuotaGroupTitle(grp.displayName);
       if (grpName) body += `<div class="cd-q-grp">${esc(grpName)}</div>`;
-      const grpIsGem = /gemini/i.test(grp.displayName || "");
-      (grp.buckets || []).forEach((b) => {
+      const sorted = [...(grp.buckets || [])].sort((a, b) => {
+        const aw = String(a.window || "").toLowerCase();
+        const bw = String(b.window || "").toLowerCase();
+        if (aw === "5h" && bw !== "5h") return -1;
+        if (bw === "5h" && aw !== "5h") return 1;
+        return 0;
+      });
+      sorted.forEach((b) => {
         const hasFrac = b.remaining && b.remaining.case === "remainingFraction" && Number.isFinite(Number(b.remaining.value));
         const frac = hasFrac ? Math.max(0, Math.min(1, Number(b.remaining.value))) : null;
-        const pct = frac == null ? null : Math.round(frac * 100);
+        const usedPct = frac == null ? null : Math.round((1 - frac) * 100);
         const disabled = !!b.disabled;
-        if (!disabled && frac != null) {
-          if (headlineFrac == null || grpIsGem === isGemModel) {
-            if (headlineFrac == null || String(b.window || "").toLowerCase() === "5h" || frac < headlineFrac) {
-              headlineFrac = frac;
-            }
-          }
-        }
-        const title = fmtQuotaBucketTitle(b);
-        const resetTxt = fmtQuotaReset(b);
-        const pctTxt = pct == null ? "—" : T.pctLeft.replace("{p}", String(pct));
-        const tier = disabled ? "dis" : frac == null ? "good" : frac < 0.1 ? "bad" : frac < 0.25 ? "warn" : "good";
-        const barPct = disabled ? 0 : pct == null ? 0 : pct > 0 ? Math.max(4, pct) : 0;
+        const title = fmtQuotaBucketTitle(b, singleGroup);
+        const resetTxt = fmtQuotaResetClock(b);
+        const pctCompact = usedPct == null ? "—" : `${usedPct}%`;
+        const pctFull = usedPct == null ? "—" : T.pctUsed.replace("{p}", String(usedPct));
+        const tip = resetTxt ? `${pctFull} · ${resetTxt}` : pctFull;
+        const tier = disabled ? "dis" : usedPct == null ? "accent" : usedPct >= 90 ? "bad" : usedPct >= 75 ? "warn" : "accent";
+        const barPct = disabled ? 0 : usedPct == null ? 0 : usedPct > 0 ? Math.max(2, usedPct) : 0;
         const valCls = disabled
           ? "cd-q-pct cd-q-dis"
-          : pct === 0
-            ? "cd-q-pct cd-q-zero"
-            : tier === "bad"
-              ? "cd-q-pct cd-q-bad"
-              : tier === "warn"
-                ? "cd-q-pct cd-q-warn"
-                : "cd-q-pct";
+          : tier === "bad"
+            ? "cd-q-pct cd-q-bad"
+            : tier === "warn"
+              ? "cd-q-pct cd-q-warn"
+              : "cd-q-pct";
         const barHtml = frac == null ? "" : `<div class="cd-q-bar cd-q-bar-${tier}"><i style="transform:scaleX(${sx(barPct)})"></i></div>`;
-        body += `<div class="cd-q-row${disabled ? " cd-q-row-dis" : ""}"><div class="cd-q-main"><span class="cd-q-lbl">${esc(title)}</span><span class="cd-q-right"><span class="${valCls}">${esc(pctTxt)}</span></span></div>${barHtml}${resetTxt ? `<div class="cd-q-sub">${esc(resetTxt)}</div>` : ""}</div>`;
+        body += `<div class="cd-q-row${disabled ? " cd-q-row-dis" : ""}" title="${esc(tip)}"><div class="cd-q-main"><span class="cd-q-lbl">${esc(title)}</span><span class="cd-q-right">${resetTxt ? `<span class="cd-q-rst">${esc(resetTxt)}</span>` : ""}<span class="${valCls}">${esc(pctCompact)}</span></span></div>${barHtml}</div>`;
       });
     });
-    const hPct = headlineFrac == null ? null : Math.round(headlineFrac * 100);
-    const hTier = headlineFrac == null ? "good" : headlineFrac < 0.1 ? "bad" : headlineFrac < 0.25 ? "warn" : "good";
-    const hTxtCls = hTier === "good" ? "cd-q-hd-pct" : `cd-q-hd-pct cd-tier-txt-${hTier}`;
+    const hTxtCls = peakTier === "accent" ? "cd-q-hd-pct" : `cd-q-hd-pct cd-tier-txt-${peakTier}`;
     const meta =
-      hPct == null
+      peakUsed == null
         ? ""
-        : `<span class="${hTxtCls}">${hPct}%</span><span class="cd-minibar cd-tier-${hTier}"><i style="transform:scaleX(${sx(hPct > 0 ? Math.max(4, hPct) : 0)})"></i></span>`;
+        : `<span class="${hTxtCls}">${peakUsed}%</span><span class="cd-minibar cd-tier-${peakTier}"><i style="transform:scaleX(${sx(peakUsed > 0 ? Math.max(4, peakUsed) : 0)})"></i></span>`;
     return { meta, body };
   };
 
@@ -1583,10 +1729,161 @@
     updateToolbarButtons();
   };
 
+  const SB_RING_CIRC = 2 * Math.PI * 6;
+  const sbRingOffset = (usedPct) => {
+    const p = Number.isFinite(usedPct) ? Math.max(0, Math.min(100, usedPct)) : 0;
+    return (SB_RING_CIRC * (1 - p / 100)).toFixed(2);
+  };
+  const closeSidebarQuotaPopover = () => {
+    sbUsagePopOpen = false;
+    sbUsagePopSig = "";
+    if (sbUsageBtn) sbUsageBtn.setAttribute("aria-expanded", "false");
+    if (sbUsagePop) {
+      sbUsagePop.remove();
+      sbUsagePop = null;
+    }
+    document.removeEventListener("pointerdown", onSbPopOutside, true);
+    window.removeEventListener("keydown", onSbPopKey, true);
+  };
+  function onSbPopOutside(ev) {
+    const t = ev && ev.target;
+    if (!t) return;
+    if (sbUsagePop && sbUsagePop.contains(t)) return;
+    if (sbUsageBtn && sbUsageBtn.contains(t)) return;
+    closeSidebarQuotaPopover();
+  }
+  function onSbPopKey(ev) {
+    if (ev && ev.key === "Escape") closeSidebarQuotaPopover();
+  }
+  const renderSidebarQuotaPopover = () => {
+    if (!sbUsagePopOpen || !sbUsageBtn || !sbUsageBtn.isConnected) return;
+    const modelEl = document.querySelector('[data-testid="model-selector-trigger"]');
+    const modelLabel = modelEl ? (modelEl.textContent || "").trim() : "";
+    const groups = refreshQuotaIfNeeded(false);
+    const { valid } = collectQuotaBuckets(groups, modelLabel);
+    const accInfo = readHostAccountInfo();
+    const popPlan = accInfo && accInfo.plan ? accInfo.plan : "";
+    const sig = `${lang}|${popPlan}|${_quotaSig}|${valid.length}`;
+    if (!sbUsagePop || !sbUsagePop.isConnected) {
+      sbUsagePop = document.createElement("div");
+      sbUsagePop.className = "cd-sb-usage-pop";
+      sbUsagePop.setAttribute("data-cd-sb-usage-pop", "1");
+      sbUsagePop.setAttribute("data-ag-no-i18n", "1");
+      sbUsagePop.setAttribute("role", "dialog");
+      sbUsagePop.setAttribute("aria-label", T.planLimits);
+      document.body.appendChild(sbUsagePop);
+      sbUsagePopSig = "";
+    }
+    const r = sbUsageBtn.getBoundingClientRect();
+    const sb = sbUsageBtn.closest(".bg-sidebar");
+    const sbRect = sb ? sb.getBoundingClientRect() : r;
+    sbUsagePop.style.left = `${Math.max(10, Math.round(sbRect.left + 10))}px`;
+    sbUsagePop.style.bottom = `${Math.max(46, Math.round(window.innerHeight - r.top + 8))}px`;
+    if (sbUsagePopSig === sig) return;
+    sbUsagePopSig = sig;
+    let rowsHtml = "";
+    if (!valid.length) {
+      rowsHtml = `<div class="cd-sb-pop-empty">${esc(T.noQuotaData)}</div>`;
+    } else {
+      const singleGroup = valid.length === 1;
+      valid.forEach((grp) => {
+        const grpName = fmtQuotaGroupTitle(grp.displayName);
+        if (!singleGroup && grpName) rowsHtml += `<div class="cd-sb-pop-grp">${esc(grpName)}</div>`;
+        const sorted = [...(grp.buckets || [])].sort((a, b) => {
+          const aw = String(a.window || "").toLowerCase();
+          const bw = String(b.window || "").toLowerCase();
+          if (aw === "5h" && bw !== "5h") return -1;
+          if (bw === "5h" && aw !== "5h") return 1;
+          return 0;
+        });
+        sorted.forEach((b) => {
+          const hasFrac = b.remaining && b.remaining.case === "remainingFraction" && Number.isFinite(Number(b.remaining.value));
+          const frac = hasFrac ? Math.max(0, Math.min(1, Number(b.remaining.value))) : null;
+          const usedPct = frac == null ? null : Math.round((1 - frac) * 100);
+          const disabled = !!b.disabled;
+          const title = fmtQuotaBucketTitle(b, singleGroup);
+          const resetTxt = fmtQuotaResetClock(b);
+          const pctTxt = usedPct == null ? "—" : `${usedPct}%`;
+          const tier = disabled ? "dis" : usedPct == null ? "accent" : usedPct >= 90 ? "bad" : usedPct >= 75 ? "warn" : "accent";
+          const pctCls = tier === "bad" ? "cd-sb-pop-pct cd-q-bad" : tier === "warn" ? "cd-sb-pop-pct cd-q-warn" : "cd-sb-pop-pct";
+          const barPct = disabled || usedPct == null ? 0 : usedPct > 0 ? Math.max(2, usedPct) : 0;
+          rowsHtml += `<div class="cd-sb-pop-row"><div class="cd-sb-pop-meta"><span class="cd-sb-pop-lbl">${esc(title)}</span><span class="cd-sb-pop-rhs">${resetTxt ? `<span class="cd-sb-pop-rst">${esc(resetTxt)}</span>` : ""}<span class="${pctCls}">${esc(pctTxt)}</span></span></div><div class="cd-sb-pop-bar cd-q-bar-${tier}"><i style="transform:scaleX(${sx(barPct)})"></i></div></div>`;
+        });
+      });
+    }
+    const popTitleHtml = popPlan ? `${esc(T.planLimits)} · ${esc(popPlan)}` : esc(T.planLimits);
+    sbUsagePop.innerHTML = `<div class="cd-sb-pop-hd"><span class="cd-sb-pop-title">${popTitleHtml}</span><button type="button" class="cd-sb-pop-all" data-cd-sb-see-all="1"><span>${esc(T.seeAll)}</span><span aria-hidden="true">→</span></button></div><div class="cd-sb-pop-bd">${rowsHtml}</div>`;
+    const seeAllBtn = sbUsagePop.querySelector('[data-cd-sb-see-all="1"]');
+    if (seeAllBtn) {
+      seeAllBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeSidebarQuotaPopover();
+        if (!open || anyOverviewOpen()) toggleRailOpen();
+      });
+    }
+  };
+  const ensureSidebarQuotaRing = () => {
+    const settingsBtn = document.querySelector('[data-cd-sb-foot="1"] [data-testid="settings-button"], .bg-sidebar [data-testid="settings-button"]');
+    const rowHost = settingsBtn && settingsBtn.parentElement;
+    if (!rowHost) return;
+    ensureSidebarAccountFooter(settingsBtn);
+    if (!sbUsageBtn || !sbUsageBtn.isConnected || sbUsageBtn.parentElement !== rowHost) {
+      const existing = rowHost.querySelector('[data-cd-sb-usage-btn="1"]');
+      if (existing) {
+        sbUsageBtn = existing;
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cd-sb-usage-btn";
+        btn.setAttribute("data-cd-sb-usage-btn", "1");
+        btn.setAttribute("data-ag-no-i18n", "1");
+        btn.setAttribute("aria-expanded", "false");
+        btn.setAttribute("aria-label", T.viewLimits);
+        btn.setAttribute("title", T.viewLimits);
+        btn.innerHTML = `<svg class="cd-sb-usage-svg" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle class="cd-sb-usage-trk" cx="7" cy="7" r="6"/><circle class="cd-sb-usage-arc" cx="7" cy="7" r="6" stroke-dasharray="${SB_RING_CIRC.toFixed(2)}" stroke-dashoffset="${SB_RING_CIRC.toFixed(2)}"/></svg>`;
+        btn.addEventListener("pointerenter", () => refreshQuotaIfNeeded(false), { passive: true });
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (sbUsagePopOpen) {
+            closeSidebarQuotaPopover();
+          } else {
+            sbUsagePopOpen = true;
+            btn.setAttribute("aria-expanded", "true");
+            refreshQuotaIfNeeded(true);
+            renderSidebarQuotaPopover();
+            document.addEventListener("pointerdown", onSbPopOutside, true);
+            window.addEventListener("keydown", onSbPopKey, true);
+          }
+        });
+        rowHost.appendChild(btn);
+        sbUsageBtn = btn;
+      }
+    }
+    const modelEl = document.querySelector('[data-testid="model-selector-trigger"]');
+    const modelLabel = modelEl ? (modelEl.textContent || "").trim() : "";
+    const groups = refreshQuotaIfNeeded(false);
+    const { peakUsed, peakTier } = collectQuotaBuckets(groups, modelLabel);
+    if (sbUsageBtn.getAttribute("data-tier") !== peakTier) sbUsageBtn.setAttribute("data-tier", peakTier);
+    const arc = sbUsageBtn.querySelector(".cd-sb-usage-arc");
+    if (arc) {
+      const off = sbRingOffset(peakUsed);
+      if (arc.getAttribute("stroke-dashoffset") !== off) arc.setAttribute("stroke-dashoffset", off);
+    }
+    const tip = peakUsed != null ? `${T.planLimits} · ${peakUsed}%` : T.viewLimits;
+    if (sbUsageBtn.getAttribute("title") !== tip) {
+      sbUsageBtn.setAttribute("title", tip);
+      sbUsageBtn.setAttribute("aria-label", tip);
+    }
+    if (sbUsagePopOpen) renderSidebarQuotaPopover();
+  };
+
   const tick = (force) => {
     if (document.hidden && force !== true) return;
     try {
       ensureToolbarButtons();
+      ensureSidebarQuotaRing();
     const hosts = document.querySelectorAll('[data-testid="overview-panel-host"]');
     const seen = new Set();
     let ovChanged = false;
@@ -1623,6 +1920,10 @@
   let microQueued = false;
   const kickMicrotask = () => {
     if (microQueued || document.hidden) return;
+    if (document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]')) {
+      kick();
+      return;
+    }
     microQueued = true;
     queueMicrotask(() => {
       microQueued = false;
@@ -1712,6 +2013,15 @@
     providerDisposers.length = 0;
     toolbarButtons.forEach((btn) => btn.remove());
     toolbarButtons.clear();
+    closeSidebarQuotaPopover();
+    if (sbUsageBtn) {
+      sbUsageBtn.remove();
+      sbUsageBtn = null;
+    }
+    document.querySelectorAll('[data-cd-sb-usage-btn="1"], [data-cd-sb-usage-pop="1"], [data-cd-sb-acc-ui="1"]').forEach((el) => el.remove());
+    document.querySelectorAll('[data-cd-sb-acc="1"]').forEach((el) => el.removeAttribute("data-cd-sb-acc"));
+    sbAccSig = "";
+    _lastUserStatusRef = null;
     document.documentElement.removeAttribute("data-cd-rail");
   });
 })();

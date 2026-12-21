@@ -284,14 +284,14 @@ html:is(#cd#cd#cd, *) body.dark {
   --cd-surface-selected: #404040;
   --cd-surface-split: #303030;
   --cd-ink-1: #F5F5F3;
-  --cd-ink-2: #EFEFEF;
-  --cd-ink-3: #9C9A96;
+  --cd-ink-2: #EDEDED;
+  --cd-ink-3: #9B9B9B;
   --cd-ink-4: #7A7975;
   --cd-ink-marker: #8E8D89;
   --cd-ink-quote: #BDBCB8;
-  --cd-border-subtle: rgba(255, 255, 255, 0.08);
-  --cd-border-default: #2B2B2B;
-  --cd-border-header: #2B2B2B;
+  --cd-border-subtle: rgba(255, 255, 255, 0.06);
+  --cd-border-default: #242424;
+  --cd-border-header: #242424;
   --cd-border-strong: #3A3A3A;
   --cd-border-quote: rgba(255, 255, 255, 0.18);
   --cd-good: #32D74B;
@@ -390,23 +390,25 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root],
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] p,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] li,
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] td,
+html:is(#cd#cd#cd, *) body.dark .agy-user-bubble,
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"],
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p,
 html:is(#cd#cd#cd, *) body.dark [data-lexical-editor="true"],
 html:is(#cd#cd#cd, *) body.dark [data-lexical-placeholder="true"] {
-  font-variation-settings: "wght" 380 !important;
+  font-variation-settings: "wght" 360 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark .bg-sidebar,
 html:is(#cd#cd#cd, *) body.dark .cd-rail,
 html:is(#cd#cd#cd, *) body.dark [data-main-content-header],
-html:is(#cd#cd#cd, *) body.dark .agy-composer-footer {
-  font-variation-settings: "wght" 420 !important;
+html:is(#cd#cd#cd, *) body.dark .agy-composer-footer,
+html:is(#cd#cd#cd, *) body.dark .cd-comp-env-bar {
+  font-variation-settings: "wght" 395 !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-project-card="true"],
 html:is(#cd#cd#cd, *) body.dark [data-project-card="true"] span {
-  font-variation-settings: "wght" 450 !important;
+  font-variation-settings: "wght" 480 !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] code,
@@ -526,12 +528,20 @@ html:is(#cd#cd#cd, *) body .agy-hover-label.opacity-70 {
 }
 
 /* ---------- 2. Publication-grade Markdown typography (dark + light, 3-tier ink) ---------- */
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"],
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] > div,
+html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] p {
+  font-size: 15px !important;
+  line-height: 24px !important;
+}
+
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"],
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] > div,
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p {
   padding: 0 !important;
   margin: 0 !important;
-  line-height: 22px !important;
+  font-size: 15px !important;
+  line-height: 24px !important;
   color: #EFEFEF !important;
 }
 
@@ -540,12 +550,12 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] p + p {
 }
 
 html:is(#cd#cd#cd, *) body [data-quotable-root="true"] > .gap-y-3 {
-  row-gap: 22px !important;
+  row-gap: 20px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] {
   font-size: 15px !important;
-  line-height: 23px !important;
+  line-height: 24px !important;
   color: var(--cd-ink-2) !important;
   font-weight: 400 !important;
   gap: 0 !important;
@@ -565,7 +575,7 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] li.task-checked > .task-checked-
 html:is(#cd#cd#cd, *) body [data-markdown-root] p,
 html:is(#cd#cd#cd, *) body [data-markdown-root] li {
   font-size: 15px !important;
-  line-height: 23px !important;
+  line-height: 24px !important;
   color: var(--cd-ink-2) !important;
 }
 
@@ -600,26 +610,26 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h1 {
-  font-size: 21px !important;
-  line-height: 29px !important;
-  margin: 22px 0 10px !important;
+  font-size: 26px !important;
+  line-height: 33px !important;
+  margin: 24px 0 10px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h2 {
-  font-size: 18px !important;
-  line-height: 26px !important;
-  margin: 18px 0 8px !important;
+  font-size: 21px !important;
+  line-height: 27px !important;
+  margin: 20px 0 8px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h3 {
-  font-size: 16px !important;
-  line-height: 24px !important;
+  font-size: 17px !important;
+  line-height: 23px !important;
   margin: 16px 0 6px !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] h4 {
   font-size: 15px !important;
-  line-height: 22px !important;
+  line-height: 21px !important;
   margin: 14px 0 5px !important;
 }
 
@@ -922,12 +932,12 @@ html:is(#cd#cd#cd, *) body [data-testid="user-message-content"] :not(pre):not(.c
   background-color: rgba(20, 20, 19, 0.06) !important;
   color: #181716 !important;
   border: 0 !important;
-  border-radius: 5px !important;
-  padding: 2px 5px !important;
+  border-radius: 4px !important;
+  padding: 1px 4px !important;
   margin: 0 1px !important;
-  font-size: 13px !important;
+  font-size: 14px !important;
   font-weight: 400 !important;
-  line-height: 18px !important;
+  line-height: 19px !important;
   box-shadow: none !important;
   -webkit-box-decoration-break: clone !important;
   box-decoration-break: clone !important;
