@@ -877,7 +877,7 @@ html:is(#cd#cd#cd, *) body.dark {
   --cd-inline-code: #2A2A2A;
   --cd-hover: rgba(255, 255, 255, 0.075);
   --cd-hover-strong: rgba(255, 255, 255, 0.11);
-  --cd-selected: #404040;
+  --cd-selected: #343434;
   --cd-line: #242424;
   --cd-line-header: #242424;
   --cd-line-card: #222222;
@@ -914,7 +914,7 @@ html:is(#cd#cd#cd, *) body.dark {
   --sidebar: #1F1F1F !important;
   --vscode-sideBar-background: #1F1F1F !important;
   --sidebar-strong: #1F1F1F !important;
-  --sidebar-secondary: #404040 !important;
+  --sidebar-secondary: #343434 !important;
   --sidebar-muted: #2A2A2A !important;
   --foreground: #EFEFEF !important;
   --vscode-foreground: #EFEFEF !important;
@@ -955,8 +955,8 @@ html:is(#cd#cd#cd, *) body.dark {
   --onyx-frame: #1F1F1F !important;
   --onyx-well: #191919 !important;
   --onyx-raised: #262626 !important;
-  --onyx-selected: #404040 !important;
-  --onyx-key: #404040 !important;
+  --onyx-selected: #343434 !important;
+  --onyx-key: #343434 !important;
   --ag-composer-tray-bg: #191919 !important;
   --ag-composer-tray-divider: #303030 !important;
   --ag-composer-card-bg: #303030 !important;
@@ -1306,8 +1306,8 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
-  background-color: #2F2F2F !important;
-  --row-bg: #2F2F2F !important;
+  background-color: #2A2A2A !important;
+  --row-bg: #2A2A2A !important;
   color: #FFFFFF !important;
   font-weight: 400 !important;
   box-shadow: none !important;
@@ -1316,8 +1316,8 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]),
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"],
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"] {
-  background-color: #404040 !important;
-  --row-bg: #404040 !important;
+  background-color: #343434 !important;
+  --row-bg: #343434 !important;
   color: #FFFFFF !important;
   font-weight: 400 !important;
   border: 0 !important;
@@ -1327,8 +1327,8 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]):hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]:hover {
-  background-color: #404040 !important;
-  --row-bg: #404040 !important;
+  background-color: #343434 !important;
+  --row-bg: #343434 !important;
   color: #FFFFFF !important;
   font-weight: 400 !important;
   border: 0 !important;
@@ -1754,6 +1754,12 @@ html:is(#cd#cd#cd#cd, *) body.dark button.agy-send-button[aria-disabled="true"]:
 html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) {
   background-color: #EFEFEF !important;
   color: #191919 !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
   border: 0 !important;
   border-radius: 8px !important;
   box-shadow: none !important;
@@ -1767,6 +1773,8 @@ html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], butt
 
 html:is(#cd#cd#cd#cd, *) body.dark :is([data-testid="input-cancel-button"], button.agy-stop-button) > span {
   background-color: #191919 !important;
+  width: 10px !important;
+  height: 10px !important;
   border-radius: 2px !important;
 }
 

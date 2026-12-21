@@ -3,7 +3,7 @@ html body .cd-rail {
   --cdr-fg-2: var(--cd-fg-2, var(--secondary-foreground));
   --cdr-fg-3: var(--cd-fg-3, var(--muted-foreground));
   --cdr-fg-4: var(--cd-fg-4, var(--muted-foreground));
-  --cdr-line: var(--cd-line, var(--border));
+  --cdr-line: rgba(26, 25, 24, 0.07);
   --cdr-hover: var(--cd-hover, rgba(127, 127, 127, 0.08));
   --cdr-track: rgba(255, 255, 255, 0.085);
   --cdr-q-track: rgba(255, 255, 255, 0.14);
@@ -32,6 +32,7 @@ html body .cd-rail {
 }
 
 html body.dark .cd-rail {
+  --cdr-line: rgba(255, 255, 255, 0.06);
   border-left-color: #242424;
 }
 
@@ -506,6 +507,7 @@ html:is(#cd#cd#cd#cd, *) body .cd-rail-btn.cd-rail-btn-on:hover {
 }
 
 html body.dark .cd-rail {
+  --cdr-line: rgba(255, 255, 255, 0.06);
   border-left-color: #242424;
 }
 
@@ -549,8 +551,8 @@ html body .cd-rail .cd-q-grp:first-child {
 html body .cd-rail .cd-q-row {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 6px 8px 7px;
+  gap: 8px;
+  padding: 7px 8px 8px;
   border-radius: 8px;
   transition: background-color var(--cd-dur-instant, 90ms) var(--cd-ease);
 }
@@ -687,23 +689,23 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"] {
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"]:hover {
-  --cd-row-fill: #2F2F2F;
+  --cd-row-fill: #2A2A2A;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]),
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"],
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"] {
-  --cd-row-fill: #404040;
+  --cd-row-fill: #343434;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-selected="true"]:not([data-cd-opt-desel="1"]):hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-history"][data-selected="true"]:hover,
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"][data-cd-opt-sel="1"]:hover {
-  --cd-row-fill: #404040;
+  --cd-row-fill: #343434;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-row-sidebar"]:not([data-selected="true"]):not([data-cd-opt-sel="1"]):is(:active, [data-cd-pressing="1"]) {
-  --cd-row-fill: #363636;
+  --cd-row-fill: #3A3A3A;
 }
 
 html:is(#cd#cd#cd#cd, *) body .bg-sidebar [data-testid="settings-button"][data-cd-sb-acc="1"] {

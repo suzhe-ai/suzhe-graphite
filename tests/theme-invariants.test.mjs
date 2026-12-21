@@ -332,11 +332,11 @@ test("drag-safe sidebar task switching, micro-3D keycap/bubble craft, and bottom
   assert.doesNotMatch(css, /conversation-row-sidebar[\s\S]{0,220}#3B3B3B/);
   assert.match(
     css,
-    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]\s*\{[^}]*background-color:\s*#404040\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
+    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]\s*\{[^}]*background-color:\s*#343434\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
   );
   assert.match(
     css,
-    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]:hover\s*\{[^}]*background-color:\s*#404040\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
+    /body\.dark \[data-testid="conversation-row-sidebar"\]\[data-cd-opt-sel="1"\]:hover\s*\{[^}]*background-color:\s*#343434\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*border:\s*0\s*!important;[^}]*box-shadow:\s*none\s*!important/
   );
   assert.match(
     css,
@@ -757,7 +757,7 @@ test("zero-jump 15px status rows, timer-immune morph key, write-in mutual exclus
   assert.match(js, /cd-ask-rec-pill/);
   assert.doesNotMatch(css, /@keyframes cd-status-morph-a\s*\{[^}]*translateY/);
   assert.match(css, /\[data-testid="conversation-view"\] \[data-slot-out\]\s*\{\s*display:\s*none\s*!important/);
-  assert.match(css, /\[data-testid="conversation-view"\] \[data-cd-active-step="1"\]\s*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*22px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*30px\s*!important/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-cd-active-step="1"\]\s*\{[^}]*font-size:\s*14px\s*!important;[^}]*line-height:\s*20px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*28px\s*!important/);
   assert.match(css, /\[data-testid="tool-group-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,780}font-size:\s*14px\s*!important;[^}]*line-height:\s*20px\s*!important;[^}]*font-weight:\s*400\s*!important;[^}]*min-height:\s*28px\s*!important/);
   assert.match(css, /body\.dark \[data-testid="interaction-continue-button"\]\s*\{[^}]*background-color:\s*#EFEFEF\s*!important;[^}]*color:\s*#191919\s*!important/);
   assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,360}box-shadow:\s*none\s*!important/);
@@ -1196,7 +1196,7 @@ test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395)
   assert.match(css, /transition:\s*opacity 120ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
   assert.match(css, /\[data-testid="open-editor-single"\]\)\s*\{\s*cursor:\s*default\s*!important;\s*transition:\s*transform 60ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
   assert.match(css, /body\.dark \.agy-user-bubble,[\s\S]{0,300}font-variation-settings:\s*"wght" 360\s*!important;/);
-  assert.match(css, /body\.dark \[data-testid="conversation-row-sidebar"\]:hover[\s\S]{0,120}background-color:\s*#2F2F2F\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="conversation-row-sidebar"\]:hover[\s\S]{0,120}background-color:\s*#2A2A2A\s*!important;/);
   assert.match(css, /body\.dark \[data-testid="sidebar-navigation-items"\] svg\s*\{\s*color:\s*inherit\s*!important;/);
   assert.match(css, /body\.dark \.bg-sidebar\[data-cd-sb-host="1"\] > \[data-cd-sb-foot="1"\] :is\(a, button:not\(\.cd-sb-usage-btn\)\) svg\s*\{\s*color:\s*inherit\s*!important;/);
   assert.match(css, /body \[data-testid="custom-window-controls"\] button\s*\{[^}]*color:\s*#EFEFEF\s*!important;/);
@@ -1224,6 +1224,14 @@ test("1:1 CDS 19.39161 typography scale (15/24px CJK prose, H1-H4, wght 360/395)
   assert.match(css, /\.cd-sb-acc-av\s*\{[^}]*width:\s*20px\s*!important;[^}]*height:\s*20px\s*!important;[^}]*border-radius:\s*9999px\s*!important;/);
   assert.match(css, /\.cd-sb-acc-name\s*\{[^}]*font-size:\s*14px\s*!important;[^}]*color:\s*#EFEFEF\s*!important;/);
   assert.match(css, /\.cd-sb-acc-plan\s*\{[^}]*font-size:\s*13px\s*!important;[^}]*color:\s*#8C8C8C\s*!important;/);
+  assert.match(css, /grid-template-columns:\s*38px minmax\(0, 1fr\) auto auto\s*!important;/);
+  assert.match(css, /grid-template-columns:\s*36px minmax\(0, 1fr\) auto auto\s*!important;/);
+  assert.doesNotMatch(css, /grid-template-columns:\s*36px minmax\(0, 1fr\) auto 36px\s*!important;/);
+  assert.doesNotMatch(css, /permissions-selector-trigger"\]\s*\{\s*margin-right:\s*16px\s*!important;/);
+  assert.match(css, /\.bg-sidebar \[data-testid="status-loading-spinner"\]\s*\{[^}]*width:\s*12px\s*!important;[^}]*height:\s*12px\s*!important;/);
+  assert.match(css, /body\.dark :is\(\[data-testid="input-cancel-button"\], button\.agy-stop-button\)\s*\{[^}]*width:\s*28px\s*!important;[^}]*height:\s*28px\s*!important;[^}]*border-radius:\s*8px\s*!important;/);
+  assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,180}background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.075\)\s*!important;\s*color:\s*#EFEFEF\s*!important;/);
+  assert.match(css, /body\.dark \[data-markdown-root\] blockquote\s*\{[^}]*border-inline-start:\s*4px solid rgba\(255,\s*255,\s*255,\s*0\.16\)\s*!important;/);
   assert.match(js, /renderSidebarQuotaPopover/);
   assert.match(js, /fmtQuotaResetClock/);
   assert.match(js, /syncComposerEnvBar/);

@@ -4,6 +4,25 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.25] - 2026-12-20
+
+完成覆盖深浅双色的 **6 处桌面端精细质感打磨**：输入框底栏右侧对称齐平、执行中步骤字阶统一、侧栏柔和选中色阶与 `12px` 旋转环、同心圆角 `28×28px` 停止键、纯中性行内代码与 `4px` 引用竖条，以及更轻盈的右侧栏发丝分隔线。
+
+### 优化
+- **输入框底栏右侧对称齐平（`src/css/70-composer-pill-and-home.css`、`src/css/80-titlebar-and-calibration.css`、`tests/theme-invariants.test.mjs`）**：
+  - 移除旧版写死末列 `36px` 与权限按钮 `margin-right: 16px` 的残留覆盖，改为 `36px minmax(0, 1fr) auto auto` 与左右对称 `2px` 外缩进，彻底消除底栏右侧 `~40px` 空缺，使模型与权限按钮保持清晰 `8px` 间距且右缘齐平（无权限按钮 `[data-cd-comp-perm="0"]` 时模型按钮自动贴齐右侧 `2px`，输入框内第二行操作键稳守 `8px` 边距）。
+- **执行中步骤字号统一（`src/css/60-timeline-and-step-plan.css`）**：
+  - 将正在运行态 `[data-cd-active-step="1"]` 从 `15px / 22px / 30px` 对齐为 `14px / 20px / 28px`，与已完成折叠行 `worked-for` / `tool-group-collapsible` 保持完全一致的字阶与行高。
+- **侧栏柔和选中色阶与 `12px` 运行旋转环（`src/css/00-base-and-settings.css`、`src/css/10-usage-rail.css`、`src/css/30-motion-and-indicators.css`、`src/css/40-typography-and-markdown.css`、`tests/theme-invariants.test.mjs`）**：
+  - 深色侧栏色阶收敛为 `#1F1F1F`（常态）→ `#2A2A2A`（悬停）→ `#343434`（选中）→ `#3A3A3A`（按下），同步统一 `--row-bg` 与 `--cd-row-fill`。
+  - 将 `.bg-sidebar [data-testid="status-loading-spinner"]` 收紧为 `12×12px`（`24px` 2 倍超采样），前端高光柔化至深色 `rgba(255, 255, 255, 0.56)` / 浅色 `rgba(28, 27, 25, 0.52)`。
+- **同心圆角 `28×28px` / `8px` 停止键（`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`tests/theme-invariants.test.mjs`）**：
+  - 深浅双色 `:is([data-testid="input-cancel-button"], button.agy-stop-button)` 统一锁定 `28×28px`、`8px` 圆角及居中 `10×10px`（`2px` 圆角）方块，与外层 `14px` 圆角输入舱形成同心圆角几何。
+- **纯中性行内代码与 `4px` 引用竖条（`src/css/40-typography-and-markdown.css`、`tests/theme-invariants.test.mjs`）**：
+  - 深色行内代码调为纯中性 `#EFEFEF` 字色 + `rgba(255, 255, 255, 0.075)` 底色（用户消息内 `#F5F5F5`）；深浅双色 `blockquote` 统一升级为 `4px` 左侧竖条与 `16px` 左内边距。
+- **右侧栏发丝分隔线与额度行呼吸感（`src/css/10-usage-rail.css`）**：
+  - 将 `--cdr-line` 柔化为深色 `rgba(255, 255, 255, 0.06)` / 浅色 `rgba(26, 25, 24, 0.07)`，并调整 `.cd-q-row` 间距为 `gap: 8px; padding: 7px 8px 8px;`。同步补齐防退化不变量单测（`75` 项全绿）。
+
 ## [1.7.24] - 2026-12-20
 
 完成**全套桌面级字体排印、纯白主字色与双层按压物理交互对齐**，新增**左下角实时账户与套餐底栏（含真头像/首字母回退、额度圆环与弹层）**与**输入框左下角工作区环境栏**，并实现**无损侧栏会话切换提速**（热切体感直降 `~126–139ms`、零闪黑零拖尾，100% 守住 `v1.7.23` 原生拖拽红线）。

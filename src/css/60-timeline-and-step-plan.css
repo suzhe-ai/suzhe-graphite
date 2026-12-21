@@ -70,10 +70,10 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="subag
 
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-cd-active-step="1"] {
   font-family: var(--cd-sans) !important;
-  font-size: 15px !important;
-  line-height: 22px !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
   font-weight: 400 !important;
-  min-height: 30px !important;
+  min-height: 28px !important;
   padding: 4px 6px !important;
 }
 

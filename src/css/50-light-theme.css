@@ -583,9 +583,15 @@ html:is(#cd#cd#cd#cd, *) body:not(.dark) button.agy-send-button[aria-disabled="t
   -webkit-text-fill-color: #9E998E !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], button.agy-stop-button) {
+html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], button.agy-stop-button) {
   background-color: #191919 !important;
   color: #FFFFFF !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
   border: 0 !important;
   border-radius: 8px !important;
   box-shadow: none !important;
@@ -599,6 +605,8 @@ html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"]
 
 html:is(#cd#cd#cd#cd, *) body:not(.dark) :is([data-testid="input-cancel-button"], button.agy-stop-button) > span {
   background-color: #FFFFFF !important;
+  width: 10px !important;
+  height: 10px !important;
   border-radius: 2px !important;
 }
 

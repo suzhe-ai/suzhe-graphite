@@ -5,6 +5,25 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.25] - 2026-12-20
+
+Applies a **6-point desktop micro-polish pass** across Dark and Light themes: flush right-aligned composer bottom bar, unified `14px/20px` active step typography, softer sidebar selection & `12px` running spinner, crisp concentric `28×28px` / `8px`-radius Stop button, pure neutral inline code & `4px` blockquotes, and finer right-rail hairline dividers.
+
+### Improved
+- **Flush right-aligned composer bottom bar (`src/css/70-composer-pill-and-home.css`, `src/css/80-titlebar-and-calibration.css`, `tests/theme-invariants.test.mjs`)**:
+  - Replaced the legacy fixed `36px` trailing grid track and `16px` permission right margin with `36px minmax(0, 1fr) auto auto` and `2px` symmetric outer inset, eliminating the `~40px` right-edge gap and locking `8px` spacing between `[data-testid="model-selector-trigger"]` and `[data-testid="permissions-selector-trigger"]` (while keeping `[data-cd-comp-perm="0"]` flush at `2px` right inset and Row 2 actions aligned at `8px`).
+- **Active step typography parity (`src/css/60-timeline-and-step-plan.css`)**:
+  - Aligned running `[data-cd-active-step="1"]` rows from `15px/22px/30px` to `14px/20px/28px`, matching completed `worked-for` and `tool-group-collapsible` rows.
+- **Softer sidebar selection hierarchy & `12px` running spinner (`src/css/00-base-and-settings.css`, `src/css/10-usage-rail.css`, `src/css/30-motion-and-indicators.css`, `src/css/40-typography-and-markdown.css`, `tests/theme-invariants.test.mjs`)**:
+  - Refined dark sidebar row steps to `#1F1F1F` (base) → `#2A2A2A` (hover) → `#343434` (selected) → `#3A3A3A` (active press) across both `--row-bg` and `--cd-row-fill`.
+  - Refined `.bg-sidebar [data-testid="status-loading-spinner"]` to `12×12px` (`24px` 2× supersampled) with softer `rgba(255, 255, 255, 0.56)` (Dark) / `rgba(28, 27, 25, 0.52)` (Light) head tint.
+- **Concentric `28×28px` / `8px`-radius Stop button (`src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `tests/theme-invariants.test.mjs`)**:
+  - Locked `:is([data-testid="input-cancel-button"], button.agy-stop-button)` in both Dark and Light themes to `28×28px`, `border-radius: 8px`, and a crisp `10×10px` centered inner square (`2px` radius) nested concentrically inside the `14px`-radius composer pill.
+- **Pure neutral inline code & `4px` blockquotes (`src/css/40-typography-and-markdown.css`, `tests/theme-invariants.test.mjs`)**:
+  - Neutralized dark inline `code` ink/fill to `#EFEFEF` on `rgba(255, 255, 255, 0.075)` (`#F5F5F5` inside user bubbles) and aligned `blockquote` across Dark and Light modes to `border-inline-start: 4px solid` with `16px` left inset padding.
+- **Finer right-rail hairlines & quota row rhythm (`src/css/10-usage-rail.css`)**:
+  - Softened `--cdr-line` to `rgba(255, 255, 255, 0.06)` (Dark) / `rgba(26, 25, 24, 0.07)` (Light) and gave `.cd-q-row` breathing room (`gap: 8px; padding: 7px 8px 8px`). Added regression guards covering all 6 adjustments (`75` `node:test` cases passing).
+
 ## [1.7.24] - 2026-12-20
 
 Delivers **full desktop typography, pure-white primary ink, and interaction-physics parity**, adds a **live bottom-left account & plan footer with circular quota ring & popover**, introduces a **composer workspace environment bar**, and delivers **lossless sidebar conversation-switch acceleration** (cutting warm-switch latency by `~126–139ms` with `0ms` fade-flash and zero impact on `v1.7.23` native drag gestures).

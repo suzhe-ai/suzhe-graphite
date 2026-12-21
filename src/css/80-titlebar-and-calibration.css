@@ -294,7 +294,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="voice-live-pill"]:not(.bg-red-600) s
 }
 
 html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
-  margin-right: 16px !important;
+  margin-right: 2px !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0 > .w-full {
@@ -308,7 +308,7 @@ html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[
   margin-left: 0 !important;
   margin-right: 0 !important;
   box-sizing: border-box !important;
-  grid-template-columns: 36px minmax(0, 1fr) auto 36px !important;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto !important;
   grid-template-rows: auto minmax(44px, auto) 30px !important;
 }
 

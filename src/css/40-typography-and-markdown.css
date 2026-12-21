@@ -281,7 +281,7 @@ html:is(#cd#cd#cd, *) body.dark {
   --cd-surface-code-inline: #282828;
   --cd-surface-hover: rgba(255, 255, 255, 0.075);
   --cd-surface-hover-strong: rgba(255, 255, 255, 0.11);
-  --cd-surface-selected: #404040;
+  --cd-surface-selected: #343434;
   --cd-surface-split: #303030;
   --cd-ink-1: #F5F5F3;
   --cd-ink-2: #EDEDED;
@@ -870,18 +870,18 @@ html:is(#cd#cd#cd, *) body.dark [data-markdown-root] hr {
 
 html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote {
   border: 0 !important;
-  border-inline-start: 3px solid #CFC9BC !important;
+  border-inline-start: 4px solid #CFC9BC !important;
   background-color: transparent !important;
   color: #524F49 !important;
   border-radius: 0 !important;
-  padding: 2px 0 2px 14px !important;
+  padding: 2px 0 2px 16px !important;
   margin: 14px 0 !important;
   box-shadow: none !important;
 }
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] blockquote {
   border: 0 !important;
-  border-inline-start: 3px solid #383838 !important;
+  border-inline-start: 4px solid rgba(255, 255, 255, 0.16) !important;
   background-color: transparent !important;
   color: #BDBDBD !important;
 }
@@ -955,8 +955,8 @@ html:is(#cd#cd#cd, *) body [data-markdown-root] blockquote :not(pre):not(.code-b
 
 html:is(#cd#cd#cd, *) body.dark [data-markdown-root] :not(pre):not(.code-block) > code,
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  color: #F0EFEA !important;
+  background-color: rgba(255, 255, 255, 0.075) !important;
+  color: #EFEFEF !important;
   border: 0 !important;
   font-weight: 400 !important;
   box-shadow: none !important;
@@ -964,7 +964,7 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):n
 
 html:is(#cd#cd#cd, *) body.dark [data-testid="user-message-content"] :not(pre):not(.code-block) > code {
   background-color: rgba(255, 255, 255, 0.10) !important;
-  color: #F5F4F1 !important;
+  color: #F5F5F5 !important;
   box-shadow: none !important;
 }
 
