@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.23] - 2026-12-20
+
+完整恢复 **Antigravity 侧栏全部原生指针拖拽手势**——包括按住未选中对话直接**拖入输入框引用（`hqe`）**、**拖入主区自动分屏（`kqe`）**与**侧栏排序/跨组移动（`lqe`）**，同时保留干脆的单击瞬切、对齐输入框胶囊的拖拽悬停高亮，并新增永久单测门禁确保任何 UI/交互优化绝不破坏原生功能。
+
+### 修复
+- **侧栏与折叠栏交互重构为“按下预热、拖拽让路、松手瞬切”（`src/js/10-graphite-core.js`、`tests/theme-invariants.test.mjs`）**：
+  - 彻底移除 `onInstantPointerDown` 在 `pointerdown` 捕获阶段抢先触发的 `anchor.click()`、`colBtn.click()` 与 `beginCascadeSwitch()`：此前按下瞬间立即切页导致 Antigravity 原生 `Kfe` `≥ 5px` 二维指针拖拽尚未启动就已把当前会话切成了被拖会话，使 `hqe` 拖入引用判定 `targetCid === draggedCid` 失效，并连带阻断未选中行拖入分屏（`kqe`）与拖拽排序（`lqe`）。
+  - 改为三段式拖拽安全链路：按下仅执行只读 `warmCascade()` 预热并挂载 `data-cd-pressing` 触感反馈 → 在 `window` 捕获层监听 `pointermove`，移动达到 `5px`（`DRAG_THRESHOLD_PX = 5`）或检测到原生 `[data-testid="pointer-drag-shield"]` 时立即清态无条件让路 → 仅在 `< 5px`、无修饰键且松手仍在行内时于 `pointerup` 同步瞬切、套用乐观高亮并抑制重复合成 `click`。
+  - 将历史对话链接（`[data-testid="conversation-row-history"] a[href^="/c/"]`）的 `beginCascadeSwitch()` 从 `pointerdown` 挪至真实 `click` 捕获阶段（按下仅保留只读预热），折叠触发器（`worked-for-collapsible`、`thought-collapsible`、`tool-group-collapsible` 等）同步接入 `< 5px` `pointerup` 守卫，不再干扰划词选字或拖出取消。
+  - 新增第 74 项自动化不变量单测，直接正则锁死 `onInstantPointerDown` 严禁出现 `.click(` 与 `beginCascadeSwitch(`。自动化回归测试扩充至 **74** 项全绿。
+- **对齐拖拽悬停到输入框时的原生高亮框（`src/css/70-composer-pill-and-home.css`、`tests/theme-invariants.test.mjs`）**：
+  - 将挂载在 `.surface-composer-card[data-cd-comp-card="1"]` 内的原生 `[data-testid="input-card-drag-highlight"]` 精准约束至 `grid-column: 1 / -1; grid-row: 1 / 3`（首页 `body[data-cd-page="home"]` 为 `1 / 4`）与 `border-radius: 14px`（深色 `#338CED` / 浅色 `#257DE0`），防止拖拽高亮向下溢出遮挡底部 28px 模型/权限工具栏或继承直角边。
+
 ## [1.7.22] - 2026-12-20
 
 重新设计**全屏图片灯箱（`media-modal`）顶栏避让与操作栏视觉**：彻底消除 Windows/Linux 下点击灯箱关闭 `×` 与顶栏最小化/窗口三键重叠误触的问题，并将顶部操作按钮统一收拢为与底部缩放栏一致的深浅双色浮岛胶囊。

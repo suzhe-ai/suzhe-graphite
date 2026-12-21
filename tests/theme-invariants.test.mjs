@@ -317,7 +317,7 @@ test("scroll-to-bottom button preserves translate(-50%) center lock on press and
   assert.match(css, /\.surface-composer-card\[data-cd-comp-card="1"\] \[data-testid="context-usage-indicator"\]\s*\{\s*display:\s*none\s*!important/);
 });
 
-test("0ms pointerdown task switching, micro-3D keycap/bubble craft, and bottom horizontal quota bars", () => {
+test("drag-safe sidebar task switching, micro-3D keycap/bubble craft, and bottom horizontal quota bars", () => {
   assert.match(js, /onInstantPointerDown/);
   assert.match(js, /onSidebarPressUp/);
   assert.match(js, /data-cd-pressing/);
@@ -745,7 +745,7 @@ test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px pr
   assert.doesNotMatch(css, /html\[data-cd-win-unfocused="1"\]\)\s*\.cd-dot-ind/);
   assert.match(css, /\[data-project-card="true"\]\[data-project-icon="folder"\] \[data-testid="project-header-icon"\]\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\.scroll-mt-4:is\(:hover,\s*:focus-within\) :is\(\[data-testid="cascade-system-message-toolbar"\],\s*\[data-testid="message-actions"\]\)/);
-  assert.match(js, /suppressClickUntil = performance\.now\(\) \+ 800;[\s\S]{0,120}anchor\.click\(\)/);
+  assert.match(js, /suppressClickUntil = performance\.now\(\) \+ 360;[\s\S]{0,120}anchor\.click\(\)/);
 });
 
 test("zero-jump 15px status rows, timer-immune morph key, write-in mutual exclusion, and Graphite monochrome/blue tokens", () => {
@@ -1147,6 +1147,36 @@ test("media-modal fullscreen header clears 44px Win/Linux window controls and un
   assert.match(
     css,
     /\[data-testid="media-modal"\]\[data-media-side-panel-open="false"\] \[data-testid="media-modal-header"\] > div > button\[data-testid="media-modal-close"\]:not\(:first-child\)::before/
+  );
+});
+
+test("native sidebar drag-to-mention/split/reorder preservation: zero pointerdown synthetic clicks, 5px drag yield, and pill-aligned composer drag highlight", () => {
+  const pdMatch = js.match(/const onInstantPointerDown = \(event\) => \{[\s\S]*?\n  \};/);
+  assert.ok(pdMatch, "onInstantPointerDown handler must exist in bundle");
+  assert.doesNotMatch(
+    pdMatch[0],
+    /\.click\s*\(/,
+    "onInstantPointerDown must NEVER fire synthetic .click() on pointerdown (breaks native Kfe >=5px drag-to-mention/split/reorder)"
+  );
+  assert.doesNotMatch(
+    pdMatch[0],
+    /beginCascadeSwitch\s*\(/,
+    "onInstantPointerDown must NOT begin cascade switch before pointerup confirms non-drag click"
+  );
+  assert.match(js, /const DRAG_THRESHOLD_PX = 5;/);
+  assert.match(js, /const hasNativeDragShield = \(\) => !!document\.querySelector\('\[data-testid="pointer-drag-shield"\]'\);/);
+  assert.match(js, /const isDragThresholdExceeded = \(ev, sx, sy\) =>/);
+  assert.match(
+    css,
+    /\.surface-composer-card\[data-cd-comp-card="1"\] > \[data-testid="input-card-drag-highlight"\]\s*\{[^}]*grid-column:\s*1 \/ -1\s*!important;[^}]*grid-row:\s*1 \/ 3\s*!important;[^}]*border-radius:\s*14px\s*!important;/
+  );
+  assert.match(
+    css,
+    /body\.dark \.surface-composer-card\[data-cd-comp-card="1"\] > \[data-testid="input-card-drag-highlight"\]\s*\{[^}]*border-color:\s*#338CED\s*!important;/
+  );
+  assert.match(
+    css,
+    /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] > \[data-testid="input-card-drag-highlight"\]\s*\{\s*grid-row:\s*1 \/ 4\s*!important;/
   );
 });
 

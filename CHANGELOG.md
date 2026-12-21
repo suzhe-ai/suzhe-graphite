@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.23] - 2026-12-20
+
+Restores **all native Antigravity sidebar pointer-drag gestures** — dragging any unselected conversation straight into the chat composer to mention/cite it (`hqe`), dragging into the main workspace to split-screen (`kqe`), and dragging to reorder/move across sections (`lqe`) — while preserving crisp click switching, pill-aligned composer drag highlights, and permanent regression guards ensuring UI optimizations never interfere with native functionality.
+
+### Fixed
+- **Drag-safe sidebar & collapsible pointer switching (`src/js/10-graphite-core.js`, `tests/theme-invariants.test.mjs`)**:
+  - Removed premature `anchor.click()`, `colBtn.click()`, and `beginCascadeSwitch()` calls from `onInstantPointerDown` (`pointerdown` capture): firing `anchor.click()` on mousedown immediately switched the active thread before Antigravity's native `Kfe` `>= 5px` 2D pointer-drag engine could start, causing drag-to-mention (`hqe`) to see `targetCid === draggedCid` and blocking drag-to-split (`kqe`) and unselected-row reorder (`lqe`).
+  - Rebuilt sidebar & collapsible press handling into a 3-stage drag-safe flow: read-only `warmCascade()` + `data-cd-pressing` feedback on `pointerdown` → `window`-capture `pointermove` immediately yields and clears press state at `>= 5px` (`DRAG_THRESHOLD_PX = 5`) or whenever `[data-testid="pointer-drag-shield"]` mounts → synchronous switch + optimistic highlight + duplicate-click suppression on `pointerup` only when unreleased drag movement stays `< 5px` inside the target with no modifier keys.
+  - Moved history link (`[data-testid="conversation-row-history"] a[href^="/c/"]`) `beginCascadeSwitch()` from `pointerdown` to real `click` capture (keeping read-only `warmCascade()` on `pointerdown`) and converted collapsible triggers (`worked-for-collapsible`, `thought-collapsible`, `tool-group-collapsible`, etc.) to the same `< 5px` `pointerup` guard so drag-selection and drag-to-cancel work natively.
+  - Added automated invariant test #74 explicitly asserting zero `.click(` and zero `beginCascadeSwitch(` calls inside `onInstantPointerDown`. Expanded automated verification to **74** `node:test` cases.
+- **Pill-aligned composer drag-over highlight (`src/css/70-composer-pill-and-home.css`, `tests/theme-invariants.test.mjs`)**:
+  - Aligned native `[data-testid="input-card-drag-highlight"]` inside `.surface-composer-card[data-cd-comp-card="1"]` to `grid-column: 1 / -1; grid-row: 1 / 3` (`1 / 4` on `body[data-cd-page="home"]`) with `border-radius: 14px` and Graphite blue tint (`#338CED` Dark / `#257DE0` Light), preventing the highlight box from bleeding down across the 28px bottom model/permissions toolbar or inheriting sharp `0px` corners.
+
 ## [1.7.22] - 2026-12-20
 
 Redesigns the **fullscreen image lightbox (`media-modal`) header and scrim** so Windows/Linux window caption controls (`— □ ×`) and lightbox close/copy/download actions never overlap or mis-trigger window minimization, unified into a cohesive floating pill toolbar matching the bottom zoom dock across Dark and Light modes.
