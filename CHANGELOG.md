@@ -5,6 +5,15 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.34] - 2026-12-22
+
+Fixes **oversized enclosed circled numbers & letters (`①②…⑳`, `Ⓐ`, `❶`) caused by full `InterVariable.ttf` glyph hijacking**, restoring exact `1:1` `15 × 15 px` CJK em-box alignment across main UI, embed cards, and loopback hot-load (`92 / 92` tests passing).
+
+### Fixed
+- **Enclosed circled symbol `unicode-range` isolation (`src/css/40-typography-and-markdown.css`, `src/js/30-layout-embed-cards.js`, `scripts/daemon.mjs`, `tests/theme-invariants.test.mjs`, `tests/installer.test.mjs`)**:
+  - Added a dedicated `GraphiteCircled` `@font-face` scoped strictly to `U+2460-24FF, U+2776-2793, U+3220-32FF` ahead of `"Inter"` in `--cd-sans` and `<agent-embed>` cards, routing circled numerals (`①②…`) to `PingFang SC` / `Noto Sans SC` (`15 × 15 px`, `wght 360`) instead of full `InterVariable.ttf`'s oversized `20.85 × 21 px` glyphs.
+  - Restricted the loopback `Inter` `@font-face` in `scripts/daemon.mjs` to `unicode-range: U+0000-245F, U+2500-2775, U+2794-10FFFF` and emitted a loopback `GraphiteCircled` fallback backed by `NotoSansSC-VF.ttf`, keeping all Latin letters and digits `100%` on `Inter` (`92 / 92` tests passing).
+
 ## [1.7.33] - 2026-12-22
 
 Delivers **out-of-the-box SIL OFL-1.1 variable font suite auto-provisioning (`Inter`, `Noto Sans SC`, `Google Sans Code`) with SHA-256 verification**, **zero-restart `127.0.0.1` loopback `@font-face` hot-loading**, **deterministic cross-platform `"Inter", "Noto Sans SC"` variable typography across every Windows/Linux locale**, and **clean uninstall font rollback & conflicting legacy loader cleanup** (`92 / 92` tests passing).

@@ -799,6 +799,8 @@ test("installer auto-provisions SIL-OFL variable fonts via --font-dir, daemon se
       assert.match(evaluated[0], /NotoSansSC-VF\.ttf/);
       assert.match(evaluated[0], /InterVariable\.ttf/);
       assert.match(evaluated[0], /GoogleSansCode-VF\.ttf/);
+      assert.match(evaluated[0], /GraphiteCircled/);
+      assert.match(evaluated[0], /U\+0000-245F,U\+2500-2775,U\+2794-10FFFF/);
       assert.equal(fetchedStatus, 200, "loopback font server must serve NotoSansSC-VF.ttf with HTTP 200");
 
       const cleanOut = await runNodeAsync(daemonScript, ["--home", home, "--port-file", portFile, "--cleanup"]);

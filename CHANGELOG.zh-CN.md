@@ -4,6 +4,15 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.34] - 2026-12-22
+
+修复**完整版 `InterVariable.ttf` 劫持带圈数字/字母（`①②…⑳`、`Ⓐ`、`❶`）导致字形异常偏大**的问题，恢复主界面、内嵌卡片与本地回环热加载下 `15 × 15 px` 与汉字 1:1 齐平（`92 / 92` 单测全绿）。
+
+### 修复
+- **带圈符号 `unicode-range` 隔离与回指（`src/css/40-typography-and-markdown.css`、`src/js/30-layout-embed-cards.js`、`scripts/daemon.mjs`、`tests/theme-invariants.test.mjs`、`tests/installer.test.mjs`）**：
+  - 在 `--cd-sans` 与 `<agent-embed>` 卡片字体栈首位新增限定 `unicode-range: U+2460-24FF, U+2776-2793, U+3220-32FF` 的 `@font-face`（`GraphiteCircled`），将 ①②… 等带圈符号统一交回 `PingFang SC` / `Noto Sans SC` 渲染（由 `InterVariable.ttf` 超大 `20.85 × 21 px` 恢复为 `15 × 15 px` 且同步响应 `"wght" 360`）。
+  - 在 `scripts/daemon.mjs` 为 `Inter` 回环 `@font-face` 限定 `unicode-range: U+0000-245F, U+2500-2775, U+2794-10FFFF` 并同步输出 `NotoSansSC-VF.ttf` 驱动的 `GraphiteCircled` 兜底规则，所有英文与数字继续 100% 走 `Inter`（`92 / 92` 单测全绿）。
+
 ## [1.7.33] - 2026-12-22
 
 带来 **安装与升级自动校验配齐三套 SIL OFL-1.1 开源可变字体（`Inter`、`Noto Sans SC`、`Google Sans Code`）**、**守护进程 `127.0.0.1` 本地回环 `@font-face` 零重启热加载**、**跨区域锁定的 `"Inter", "Noto Sans SC"` 可变排印栈**，以及**无损字体卸载回滚与旧版冲突守护进程清理**（`92 / 92` 单测全绿）。

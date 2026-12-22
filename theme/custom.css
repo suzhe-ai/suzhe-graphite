@@ -4952,9 +4952,17 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-run-meta="1"] > span.shrink-0.tabular-num
     opacity: 0;
   }
 }
+@font-face {
+  font-family: "GraphiteCircled";
+  font-style: normal;
+  font-weight: 100 900;
+  src: local("PingFang SC"), local("Noto Sans SC"), local("Microsoft YaHei UI"), local("Microsoft YaHei"), local("Hiragino Sans"), local("Apple SD Gothic Neo");
+  unicode-range: U+2460-24FF, U+2776-2793, U+3220-32FF;
+}
+
 :root {
   --max-conversation-width: 736px !important;
-  --cd-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --cd-sans: "GraphiteCircled", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans", "Apple SD Gothic Neo", system-ui, sans-serif;
   --cd-mono: "Google Sans Code", "SF Mono", "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Monaco, Consolas, "Cascadia Mono", "PingFang SC", "Hiragino Sans", monospace;
   --cd-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --cd-ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
@@ -4969,7 +4977,7 @@ html[data-ag-os="win32"]:is(#cd#cd#cd#cd, *),
 html[data-ag-os="win32"]:is(#cd#cd#cd#cd, *) body,
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *),
 html[data-cd-os="win"]:is(#cd#cd#cd#cd, *) body {
-  --cd-sans: "Inter", "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "PingFang TC", "Hiragino Sans", "Apple SD Gothic Neo", sans-serif;
+  --cd-sans: "GraphiteCircled", "Inter", "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "PingFang TC", "Hiragino Sans", "Apple SD Gothic Neo", sans-serif;
   --cd-mono: "Google Sans Code", "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
 }
 

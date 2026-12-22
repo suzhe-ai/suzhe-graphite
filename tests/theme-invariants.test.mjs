@@ -75,8 +75,8 @@ test("status dots use leak-free CSS keyframes with zero infinite WAAPI animation
 });
 
 test("cross-platform typography stack isolates Win32 fonts and avoids optimizeLegibility", () => {
-  assert.match(css, /:root\s*\{[^}]*--cd-sans:\s*-apple-system,\s*BlinkMacSystemFont/);
-  assert.match(css, /html\[data-ag-os="win32"\][^{]*\{[^}]*--cd-sans:\s*"Inter"/);
+  assert.match(css, /:root\s*\{[^}]*--cd-sans:\s*"GraphiteCircled",\s*-apple-system,\s*BlinkMacSystemFont/);
+  assert.match(css, /html\[data-ag-os="win32"\][^{]*\{[^}]*--cd-sans:\s*"GraphiteCircled",\s*"Inter"/);
   assert.doesNotMatch(css, /text-rendering\s*:\s*optimizeLegibility/i);
   assert.doesNotMatch(css, /\.bg-sidebar\s*\{[^}]*Segoe UI/);
   assert.doesNotMatch(js, /getClientRects\s*\(\)/);
@@ -730,8 +730,9 @@ test("Antigravity 2.41.0 update auto-heal daemon guards, multi-card Overview ove
 test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px precision scale, dark optical weight thinning, and 0ms sidebar switch", () => {
   assert.match(css, /--max-conversation-width:\s*736px\s*!important/);
   assert.match(css, /html\[data-ag-os="win32"\][\s\S]{0,600}-webkit-font-smoothing:\s*antialiased\s*!important/);
-  assert.match(css, /--cd-sans:\s*-apple-system,\s*BlinkMacSystemFont,\s*"SF Pro Text",\s*"Inter",\s*"PingFang SC",\s*"Noto Sans SC"/);
-  assert.match(css, /--cd-sans:\s*"Inter",\s*"Noto Sans SC",\s*ui-sans-serif,\s*system-ui,\s*-apple-system,\s*"Segoe UI",\s*Roboto,\s*Helvetica,\s*Arial,\s*"PingFang SC",\s*"PingFang TC",\s*"Hiragino Sans",\s*"Apple SD Gothic Neo",\s*sans-serif/);
+  assert.match(css, /@font-face\s*\{[^}]*font-family:\s*"GraphiteCircled";[^}]*unicode-range:\s*U\+2460-24FF,\s*U\+2776-2793,\s*U\+3220-32FF/);
+  assert.match(css, /--cd-sans:\s*"GraphiteCircled",\s*-apple-system,\s*BlinkMacSystemFont,\s*"SF Pro Text",\s*"Inter",\s*"PingFang SC",\s*"Noto Sans SC"/);
+  assert.match(css, /--cd-sans:\s*"GraphiteCircled",\s*"Inter",\s*"Noto Sans SC",\s*ui-sans-serif,\s*system-ui,\s*-apple-system,\s*"Segoe UI",\s*Roboto,\s*Helvetica,\s*Arial,\s*"PingFang SC",\s*"PingFang TC",\s*"Hiragino Sans",\s*"Apple SD Gothic Neo",\s*sans-serif/);
   assert.doesNotMatch(css, /--cd-sans:[^;]*"Microsoft YaHei/);
   assert.match(css, /--cd-mono:\s*"Google Sans Code",\s*"Cascadia Mono",\s*"JetBrains Mono",\s*Consolas,\s*ui-monospace,\s*monospace/);
   assert.match(css, /font-variation-settings:\s*"wght" 360\s*!important/);
@@ -1426,7 +1427,7 @@ test("zero tail-card reload while typing (generation-guarded listeners, decision
   assert.match(js, /const isStaleDraftTrackerFn = \(fn\) =>/);
   assert.match(js, /wrapped\._cdOrigFn = baseFn;/);
   assert.doesNotMatch(js, /font-family:[^;]*Microsoft YaHei/);
-  assert.match(js, /font-family:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC",ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,"PingFang TC","Hiragino Sans","Apple SD Gothic Neo",sans-serif!important/);
+  assert.match(js, /font-family:"GraphiteCircled","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC",ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,"PingFang TC","Hiragino Sans","Apple SD Gothic Neo",sans-serif!important/);
   assert.match(js, /window\.__suzheGraphiteFontCss/);
   assert.match(js, /html\[data-cd-theme="dark"\] body\{font-variation-settings:"wght" 360!important;\}/);
   assert.match(js, /font-synthesis:none!important;/);

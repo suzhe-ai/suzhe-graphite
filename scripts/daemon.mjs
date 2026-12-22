@@ -73,7 +73,13 @@ const launchProfilePath = path.join(runtimeDir, "launch-profile.json");
 const hostAutoHealEnabled = !explicitHome && !portFileOpt && !userDirOpt && !flag("--no-auto-heal");
 
 const LOCAL_FONT_SPECS = [
-  { file: "InterVariable.ttf", family: "Inter", weight: "100 900", locals: ["Inter", "Inter Variable"] },
+  {
+    file: "InterVariable.ttf",
+    family: "Inter",
+    weight: "100 900",
+    locals: ["Inter", "Inter Variable"],
+    unicodeRange: "U+0000-245F,U+2500-2775,U+2794-10FFFF"
+  },
   { file: "NotoSansSC-VF.ttf", family: "Noto Sans SC", weight: "100 900", locals: ["Noto Sans SC"] },
   { file: "GoogleSansCode-VF.ttf", family: "Google Sans Code", weight: "300 800", locals: ["Google Sans Code"] }
 ];
@@ -187,9 +193,16 @@ const buildFontFaceCss = (fonts, port) => {
     if (port > 0) {
       srcParts.push(`url("http://127.0.0.1:${port}/${f.file}") format("truetype")`);
     }
+    const ur = f.unicodeRange ? `unicode-range:${f.unicodeRange};` : "";
     rules.push(
-      `@font-face{font-family:${JSON.stringify(f.family)};font-style:normal;font-weight:${f.weight};font-display:swap;src:${srcParts.join(",")};}`
+      `@font-face{font-family:${JSON.stringify(f.family)};font-style:normal;font-weight:${f.weight};font-display:swap;src:${srcParts.join(",")};${ur}}`
     );
+    if (f.file === "NotoSansSC-VF.ttf") {
+      const cSrc = ['local("PingFang SC")', ...srcParts].join(",");
+      rules.push(
+        `@font-face{font-family:"GraphiteCircled";font-style:normal;font-weight:100 900;font-display:swap;src:${cSrc};unicode-range:U+2460-24FF,U+2776-2793,U+3220-32FF;}`
+      );
+    }
   }
   return rules.join("");
 };
