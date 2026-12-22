@@ -734,14 +734,13 @@ test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px pr
   assert.match(css, /--cd-sans:\s*"GraphiteCircled",\s*-apple-system,\s*BlinkMacSystemFont,\s*"SF Pro Text",\s*"Inter",\s*"PingFang SC",\s*"Noto Sans SC"/);
   assert.match(css, /--cd-sans:\s*"GraphiteCircled",\s*"Inter",\s*"Noto Sans SC",\s*ui-sans-serif,\s*system-ui,\s*-apple-system,\s*"Segoe UI",\s*Roboto,\s*Helvetica,\s*Arial,\s*"PingFang SC",\s*"PingFang TC",\s*"Hiragino Sans",\s*"Apple SD Gothic Neo",\s*sans-serif/);
   assert.doesNotMatch(css, /--cd-sans:[^;]*"Microsoft YaHei/);
-  assert.match(css, /--cd-mono:\s*"Google Sans Code",\s*"Cascadia Mono",\s*"JetBrains Mono",\s*Consolas,\s*ui-monospace,\s*monospace/);
+  assert.match(css, /--cd-mono:\s*"Google Sans Code",\s*"Cascadia Mono",\s*"JetBrains Mono",\s*Consolas,\s*"Noto Sans SC",\s*ui-monospace,\s*monospace/);
   assert.match(css, /font-variation-settings:\s*"wght" 360\s*!important/);
   assert.match(css, /font-variation-settings:\s*"wght" 435\s*!important/);
   assert.match(css, /font-variation-settings:\s*"wght" 460\s*!important/);
   assert.match(css, /font-variation-settings:\s*"wght" 520\s*!important/);
   assert.match(css, /font-variation-settings:\s*"wght" 540\s*!important/);
-  assert.match(css, /font-variation-settings:\s*"wght" 560\s*!important/);
-  assert.match(css, /body \[data-markdown-root\],\s*\n[^{]*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*21px\s*!important/);
+  assert.match(css, /body \[data-markdown-root\],\s*\n[^{]*\{[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*24px\s*!important/);
   assert.match(css, /\[data-testid="conversation-row-sidebar"\]\s*\{[^}]*clip-path:\s*inset\(1px 0 round 8px\)\s*!important;[^}]*cursor:\s*default\s*!important/);
   assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important/);
   assert.doesNotMatch(js, /\[data-turn-content="latest"\] \.shimmer-text-mask/);
@@ -774,8 +773,9 @@ test("zero-jump 15px status rows, timer-immune morph key, write-in mutual exclus
 });
 
 test("variable-weight monospace isolation, light-mode caret/switch/card parity, and originality hygiene", () => {
-  assert.match(css, /\[data-markdown-root\] code,[\s\S]{0,750}font-variation-settings:\s*normal\s*!important/);
-  assert.match(css, /body\.dark \[data-testid="user-message-content"\] strong[\s\S]{0,550}font-variation-settings:\s*"wght" 560\s*!important/);
+  assert.match(css, /\[data-markdown-root\] code,[\s\S]{0,420}font-variation-settings:\s*var\(--cd-prose-code-fvs,\s*normal\)\s*!important/);
+  assert.match(css, /\[data-markdown-root\] pre,[\s\S]{0,420}--cd-prose-code-fvs:\s*normal;[\s\S]{0,220}font-variation-settings:\s*normal\s*!important/);
+  assert.match(css, /body\.dark \[data-testid="user-message-content"\] strong[\s\S]{0,550}font-variation-settings:\s*"wght" 540\s*!important/);
   assert.match(css, /body:not\(\.dark\) :is\(\[data-lexical-editor="true"\][\s\S]{0,360}\[data-testid="ask-question-writein"\][\s\S]{0,240}caret-color:\s*#191919\s*!important/);
   assert.match(css, /body:not\(\.dark\) \[role="switch"\]\[aria-checked="true"\]:hover[\s\S]{0,160}background-color:\s*#1B64BE\s*!important/);
   assert.match(css, /\[data-cd-ask-card="1"\]:not\(\[data-cd-writein-active="1"\]\) \[data-testid="ask-question-option"\]/);
@@ -1206,12 +1206,12 @@ test("native sidebar drag-to-mention/split/reorder preservation: zero synchronou
   );
 });
 
-test("1:1 CDS 19.39161 typography scale (Inter + OS CJK fallback / 15/21px prose & bubble, H1-H6, wght 360/435/460/520/540/560), desktop cursor & dual-layer press physics, quota ring + popover, and composer bottom-left workspace bar", () => {
-  assert.match(css, /body \[data-testid="user-message-content"\] p\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;/);
-  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*21px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;/);
+test("1:1 CDS 19.39161 typography scale (Inter + OS CJK fallback / 15/24px CJK prose & bubble, H1-H6, wght 360/435/460/520/540), desktop cursor & dual-layer press physics, quota ring + popover, and composer bottom-left workspace bar", () => {
+  assert.match(css, /body \[data-testid="user-message-content"\] p\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body\.dark \.agy-user-bubble\s*\{[^}]*padding:\s*12px 16px\s*!important;[^}]*font-size:\s*15px\s*!important;[^}]*line-height:\s*24px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*27px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*27px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;/);
   assert.match(css, /body \[data-testid="conversation-view"\] \[data-testid="worked-for-collapsible"\]:not\(\[data-cd-active-step="1"\]\)[\s\S]{0,900}font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;/);
   assert.match(css, /body \[data-testid="open-editor-single"\]\s*\{\s*border-radius:\s*8px\s*!important;\s*font-size:\s*13px\s*!important;\s*line-height:\s*18px\s*!important;/);
   assert.match(css, /transition:\s*opacity 120ms cubic-bezier\(0\.32, 0\.72, 0, 1\)\s*!important;/);
@@ -1316,7 +1316,7 @@ test("v1.7.28-v1.7.29 Claude parity finish: O(1) sync run-meta, OS-aware folder 
 test("v1.7.28-v1.7.29 craftsmanship: calm #EFEFEF bold, atomic pre-reveal wavy New divider, 150ms/240ms status handover, O(1) rail cache, zero :is(* universal selectors, and zero-jump pre-pin sync", () => {
   assert.doesNotMatch(css, /:is\(\s*\*/);
   assert.doesNotMatch(css, /\[class\*="antialiased"\]/);
-  assert.match(css, /body\.dark \[data-markdown-root\] strong[\s\S]{0,240}color:\s*#EFEFEF\s*!important;[\s\S]{0,120}font-variation-settings:\s*"wght" 560\s*!important/);
+  assert.match(css, /body\.dark \[data-markdown-root\] strong[\s\S]{0,280}color:\s*#EFEFEF\s*!important;[\s\S]{0,120}font-variation-settings:\s*"wght" 540\s*!important/);
   assert.match(css, /\.cd-new-divider > \.cd-new-line\s*\{[^}]*height:\s*6px;[^}]*Q4 1\.1 8 3 T16 3/);
   assert.doesNotMatch(css, /@keyframes cd-new-line-draw/);
   assert.doesNotMatch(css, /@keyframes cd-new-label-in/);
@@ -1360,20 +1360,20 @@ test("v1.7.29 zero-reappear tail-embed moveBefore pooling and permanent 1:1 Clau
   const coldCheck = js.match(/const hasPendingColdAssets = \(view, vp\) => \{[\s\S]*?\n  \};/);
   assert.ok(coldCheck, "hasPendingColdAssets must exist");
   assert.doesNotMatch(coldCheck[0], /data-cd-embed-holding/, "hasPendingColdAssets must wait for holding tail embeds instead of revealing blank gap");
-  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;\s*margin:\s*34px 0 7px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*24px\s*!important;\s*margin:\s*28px 0 7px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;\s*margin:\s*22px 0 7px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] h4,[\s\S]{0,160}font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;\s*margin:\s*18px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h1\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*27px\s*!important;\s*margin:\s*34px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h2\s*\{\s*font-size:\s*17px\s*!important;\s*line-height:\s*27px\s*!important;\s*margin:\s*28px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h3\s*\{\s*font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;\s*margin:\s*22px 0 7px\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] h4,[\s\S]{0,160}font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;\s*margin:\s*18px 0 7px\s*!important;/);
   assert.match(css, /body \[data-markdown-root\] li\s*\{[^}]*padding-inline-start:\s*7px\s*!important;/);
   assert.match(css, /body \[data-markdown-root\] li \+ li\s*\{\s*margin-top:\s*4px\s*!important;/);
   assert.match(css, /body \[data-markdown-root\] > :not\(style\) \+ p,[\s\S]{0,600}margin-top:\s*11px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code,[\s\S]{0,360}border-radius:\s*4px\s*!important;\s*padding:\s*1px 4px\s*!important;[^}]*line-height:\s*1\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code,[\s\S]{0,360}border-radius:\s*4px\s*!important;\s*padding:\s*1px 4px\s*!important;[^}]*font-size:\s*0\.9em\s*!important;\s*font-weight:\s*inherit\s*!important;\s*line-height:\s*1\s*!important;/);
   assert.match(css, /body \[data-markdown-root\] blockquote\s*\{[^}]*padding:\s*0 0 0 15px\s*!important;\s*margin:\s*11px 0 0 7px\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] table th\s*\{[^}]*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;[^}]*padding:\s*8px 22px 8px 0\s*!important;/);
-  assert.match(css, /body \[data-markdown-root\] table td\s*\{[^}]*font-size:\s*15px\s*!important;\s*line-height:\s*21px\s*!important;[^}]*padding:\s*8px 22px 8px 0\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] table th\s*\{[^}]*font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;[^}]*padding:\s*8px 22px 8px 0\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] table td\s*\{[^}]*font-size:\s*15px\s*!important;\s*line-height:\s*24px\s*!important;[^}]*padding:\s*8px 22px 8px 0\s*!important;/);
   assert.match(css, /body \[data-markdown-root\] pre\s*\{[^}]*margin:\s*11px 0 0\s*!important;[^}]*line-height:\s*19px\s*!important;/);
-  assert.doesNotMatch(css, /body:not\(\.dark\) \.agy-user-bubble[^{]*\{[^}]*line-height:\s*24px/);
-  assert.doesNotMatch(css, /body\.dark \.agy-user-bubble[^{]*\{[^}]*line-height:\s*24px/);
+  assert.match(css, /body:not\(\.dark\) \.agy-user-bubble[^{]*\{[^}]*line-height:\s*24px/);
+  assert.match(css, /body\.dark \.agy-user-bubble[^{]*\{[^}]*line-height:\s*24px/);
   assert.match(js, /const READ_STAY_MS = 800;/);
   assert.match(js, /const HIDDEN_RETURN_MS = 15000;/);
   assert.match(js, /const extractProseText = \(el\) =>/);
@@ -1635,6 +1635,20 @@ test("terminal keep-as-is ask_question auto-stop with queue flush, Turn Wrap-Up 
   assert.match(pZh, /仅发 `\{type:"cd-embed-visibility",hidden:true\}` 本地收起/);
   assert.match(pEn, /mid-turn blocking pause only/);
   assert.match(pEn, /only dismiss locally via `\{type:"cd-embed-visibility",hidden:true\}`/);
+});
+
+test("1:1 Claude 19.39161.4.0 prose parity: 0.9em inline code with bold wght 540 inheritance, strong wght 540, Windows mono Noto Sans SC fallback, and 24px CJK prose leading", () => {
+  assert.match(css, /--cd-mono:\s*"Google Sans Code",\s*"SF Mono",[^;]+"PingFang SC",\s*"Noto Sans SC"/);
+  assert.match(css, /--cd-mono:\s*"Google Sans Code",\s*"Cascadia Mono",\s*"JetBrains Mono",\s*Consolas,\s*"Noto Sans SC",\s*ui-monospace,\s*monospace/);
+  assert.match(css, /body \[data-markdown-root\] code,[\s\S]{0,240}font-variation-settings:\s*var\(--cd-prose-code-fvs,\s*normal\)\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] pre,[\s\S]{0,460}--cd-prose-code-fvs:\s*normal;[\s\S]{0,180}font-variation-settings:\s*normal\s*!important;/);
+  assert.match(css, /body\.dark \[data-markdown-root\] strong,[\s\S]{0,220}--cd-prose-code-fvs:\s*"wght" 540;[\s\S]{0,120}font-variation-settings:\s*"wght" 540\s*!important;/);
+  assert.match(css, /body\.dark \[data-markdown-root\] h1,[\s\S]{0,450}--cd-prose-code-fvs:\s*"wght" 540;/);
+  assert.match(css, /body \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code,[\s\S]{0,320}font-size:\s*0\.9em\s*!important;\s*font-weight:\s*inherit\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] :is\(td, th\) :not\(pre\):not\(\.code-block\) > code\s*\{[\s\S]{0,220}font-size:\s*0\.9em\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] pre code,[\s\S]{0,280}font-size:\s*13px\s*!important;\s*font-weight:\s*400\s*!important;\s*font-variation-settings:\s*normal\s*!important;/);
+  assert.match(css, /body \[data-markdown-root\] \.inline-pill\[data-quotable-inline="true"\]\s*\{[\s\S]{0,220}font-size:\s*0\.9em\s*!important;/);
+  assert.doesNotMatch(css, /font-variation-settings:\s*"wght" 560/);
 });
 
 

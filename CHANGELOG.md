@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.35] - 2026-12-22
+
+Aligns **prose typography parity across inline code, dark-mode bold optical weight, Windows monospace CJK fallback, and `1.6×` CJK prose line-height**, eliminating visual size unevenness between prose, bold sentences, and inline code pills (`93 / 93` tests passing).
+
+### Improved
+- **`0.9em` inline code & bold weight-axis inheritance (`src/css/40-typography-and-markdown.css`, `tests/theme-invariants.test.mjs`)**:
+  - Updated inline `code`, table cell `code`, and `.inline-pill[data-quotable-inline="true"]` from hardcoded `13px` to `font-size: 0.9em` (`13.5px` inside `15px` prose, `15.3px` inside `17px` headings) and changed inline `code` `font-weight` from forced `400` to `inherit`.
+  - Introduced `--cd-prose-code-fvs` so inline `code` nested inside dark-mode `strong`, `b`, `h1`–`h6`, `th`, `summary`, and `dt` automatically tracks `"wght" 540` instead of collapsing back to thin regular strokes, while fenced `pre` / `.md-code-surface` code blocks stay strictly isolated at `13px / 19px / 400 / normal`.
+- **Calibrated dark-mode bold weight, Windows monospace CJK fallback & `24px` (`1.6×`) CJK prose leading (`src/css/40-typography-and-markdown.css`, `src/css/80-titlebar-and-calibration.css`, `src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`)**:
+  - Tuned dark-mode prose `strong` / `b` from `"wght" 560` to `"wght" 540` for a calmer optical step above `"wght" 360` body copy.
+  - Added `"Noto Sans SC"` to `--cd-mono` (after `Consolas` on Windows and after `"PingFang SC"` on `:root`) so Chinese text inside inline code pills and code-block comments always renders with variable `Noto Sans SC` instead of falling back to Windows `NSimSun`.
+  - Raised `15px` prose, lists, table cells, user bubbles, and `h3`–`h6` leading from `21px` to `24px` (`1.6×` CJK rhythm; `h1`/`h2` at `17px / 27px`), while keeping the composer input and single-line status rows at their exact compact heights (`93 / 93` tests passing).
+
 ## [1.7.34] - 2026-12-22
 
 Fixes **oversized enclosed circled numbers & letters (`①②…⑳`, `Ⓐ`, `❶`) caused by full `InterVariable.ttf` glyph hijacking**, restoring exact `1:1` `15 × 15 px` CJK em-box alignment across main UI, embed cards, and loopback hot-load (`92 / 92` tests passing).

@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.35] - 2026-12-22
+
+对齐**正文与行内代码排印体系（`0.9em` 跟随粗体行内代码、深色粗体 `"wght" 540`、Windows 等宽栈补 `"Noto Sans SC"` 与 `24px` 1.6 倍中文行高）**，根除正文中行内代码胶囊偏小、粗体行内代码变细及中文段落偏挤的视觉大小不一问题（`93 / 93` 单测全绿）。
+
+### 优化
+- **`0.9em` 行内代码与粗体字重轴继承（`src/css/40-typography-and-markdown.css`、`tests/theme-invariants.test.mjs`）**：
+  - 将行内 `code`、表格内 `code` 与 `.inline-pill[data-quotable-inline="true"]` 由写死 `13px` 升级为 `font-size: 0.9em`（15px 正文下实算 13.5px、17px 标题下实算 15.3px），并取消写死 `font-weight: 400` 改为 `inherit`。
+  - 引入 `--cd-prose-code-fvs` 变量，使深色模式下位于 `strong`、`b`、`h1`–`h6`、`th`、`summary`、`dt` 中的行内代码自动跟随 `"wght" 540` 同步加粗，而独立代码块 `pre` / `.md-code-surface` 保持 `13px / 19px / 400 / normal` 严格隔离。
+- **深色粗体校准、Windows 等宽中文回退与 `24px`（1.6 倍）中文行高（`src/css/40-typography-and-markdown.css`、`src/css/80-titlebar-and-calibration.css`、`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`）**：
+  - 将深色模式正文 `strong` / `b` 由 `"wght" 560` 收敛至 `"wght" 540`，柔化与 `"wght" 360` 普通正文同框时的体量反差。
+  - 在 `--cd-mono` 中补充 `"Noto Sans SC"`（Windows 置于 `Consolas` 之后、`:root` 置于 `"PingFang SC"` 之后），确保行内中文代码胶囊与代码块中文注释稳定渲染为可变思源黑体，不再回落至 Windows 默认 `NSimSun` 宋体。
+  - 将 15px 正文、列表、表格单元格、用户气泡与 `h3`–`h6` 行高由 `21px` 提升至 `24px`（1.6 倍中文行距，`h1`/`h2` 同步为 `17px / 27px`），同时保持输入框与单行状态栏紧凑高度不变（`93 / 93` 单测全绿）。
+
 ## [1.7.34] - 2026-12-22
 
 修复**完整版 `InterVariable.ttf` 劫持带圈数字/字母（`①②…⑳`、`Ⓐ`、`❶`）导致字形异常偏大**的问题，恢复主界面、内嵌卡片与本地回环热加载下 `15 × 15 px` 与汉字 1:1 齐平（`92 / 92` 单测全绿）。
