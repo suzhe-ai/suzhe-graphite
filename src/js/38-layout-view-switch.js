@@ -285,6 +285,7 @@
   const COLD_SETTLE_STABLE_MS = 16;
   const COLD_SETTLE_CAP_MS = 90;
   const COLD_EMBED_CAP_MS = 220;
+  const COLD_OLDER_FILL_CAP_MS = 240;
   const hasRealTurnSteps = (view) => {
     if (!view) return false;
     if (
@@ -305,6 +306,21 @@
   const hasPendingColdAssets = (view, vp) => {
     let pendingEmbed = false;
     let pendingImg = false;
+    let pendingOlderFill = false;
+    if (vp && vp.clientHeight > 120 && !view._cdNavDetached && hasOlderMessagesAvailable(view)) {
+      const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+      const naturalH = measureVpNaturalContentH(view, vp, gapEl);
+      const loadBtn = view.querySelector('[data-testid="load-older-messages-button"]');
+      const olderBusy =
+        !!(loadBtn && loadBtn.getAttribute("aria-busy") === "true") ||
+        !!view.querySelector('[data-testid="load-more-status-pill"]');
+      if (
+        naturalH <= vp.clientHeight + 24 &&
+        (olderBusy || !view._cdBodySeenAt || performance.now() - view._cdBodySeenAt < COLD_OLDER_FILL_CAP_MS)
+      ) {
+        pendingOlderFill = true;
+      }
+    }
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
     if (latestTurn) {
       const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
@@ -339,7 +355,7 @@
         }
       }
     }
-    return { pendingEmbed, pendingImg };
+    return { pendingEmbed, pendingImg, pendingOlderFill };
   };
   const schedulePostSwitchPolish = (view, cid) => {
     if (!view || !view.isConnected) return;
@@ -422,12 +438,17 @@
     }
     if (_bus.syncNewDividerImmediate) _bus.syncNewDividerImmediate(view);
     const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    if (firstForCid && vp) {
+      const refG = vp.querySelector(":scope > .mx-auto > div");
+      if (refG && refG.style && refG.style.minHeight) refG.style.minHeight = "";
+    }
     if (vp) {
       markAsyncImages(vp);
       if (vp.querySelector('[data-testid="agent-embed"]')) evalEmbeds(vp);
       syncEmbedLifecycleForView(view);
       if (!view._cdNavDetached) {
         vp._cdLastDomShiftAt = performance.now();
+        syncOlderUnderfillPad(view, vp);
         const content = getScrollContentEl(vp);
         const meta = content ? contentState.get(content) : null;
         pinBottomExact(vp, content, meta, false);
@@ -444,11 +465,12 @@
 
   const isSwitchFastReady = (view, curCid, vp) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
+    const pending = hasPendingColdAssets(view, vp);
+    if (pending.pendingOlderFill) return false;
     if (visitedCids.has(curCid)) {
       const latestTurn = view.querySelector('[data-turn-content="latest"]');
       if (!latestTurn || !latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) return true;
     }
-    const pending = hasPendingColdAssets(view, vp);
     return !pending.pendingEmbed && !pending.pendingImg;
   };
 
@@ -555,9 +577,13 @@
       const content = getScrollContentEl(vp);
       const curH = content ? Math.round(content.offsetHeight) : 0;
       const pending = hasPendingColdAssets(view, vp);
-      const hasPending = pending.pendingEmbed || pending.pendingImg;
+      const hasPending = pending.pendingEmbed || pending.pendingImg || pending.pendingOlderFill;
       const elapsedBody = now - view._cdBodySeenAt;
-      const capMs = pending.pendingEmbed ? COLD_EMBED_CAP_MS : COLD_SETTLE_CAP_MS;
+      const capMs = pending.pendingOlderFill
+        ? COLD_OLDER_FILL_CAP_MS
+        : pending.pendingEmbed
+          ? COLD_EMBED_CAP_MS
+          : COLD_SETTLE_CAP_MS;
       if (curH > 0) {
         if (curH !== view._cdLastSettleH) {
           view._cdLastSettleH = curH;

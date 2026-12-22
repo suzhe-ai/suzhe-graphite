@@ -880,9 +880,9 @@ html:is(#cd#cd#cd, *) body:not(.dark) .text-muted-foreground {
   color: var(--cd-ink-3) !important;
 }
 
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-view"] .animate-shimmer-text,
-html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-view"] .animate-shimmer-text.text-muted-foreground {
-  color: #6B6B6B !important;
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-view"] .animate-shimmer-text:not([data-cd-shimmer-ready="1"]),
+html:is(#cd#cd#cd, *) body:not(.dark) [data-testid="conversation-view"] .animate-shimmer-text[data-cd-shimmer-muted="1"] {
+  color: #666666 !important;
 }
 
 html:is(#cd#cd#cd, *) body:not(.dark) .agy-fastpick.surface-glass,

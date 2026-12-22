@@ -76,6 +76,30 @@
     } catch {}
   };
 
+  const USER_WAIT_TOOL_RE = /^(?:ask_question|ask_user|request_user|confirm)/i;
+  const USER_WAIT_CASE_RE = /askquestion|ask_question|userinteraction|interactiontakeover|permission|approval|waitforuser/i;
+  const stepHasUserWaitToolCall = (s) => {
+    const calls = s && s.step && s.step.case === "plannerResponse" && s.step.value && s.step.value.toolCalls;
+    if (!Array.isArray(calls)) return false;
+    for (let i = 0; i < calls.length; i++) {
+      if (calls[i] && USER_WAIT_TOOL_RE.test(calls[i].name || "")) return true;
+    }
+    return false;
+  };
+  const isUserWaitStepInSlice = (steps, idx) => {
+    const s = steps[idx];
+    const sc = (s && s.step && s.step.case) || "";
+    if (USER_WAIT_CASE_RE.test(sc)) return true;
+    if (sc === "plannerResponse" || sc === "userInput" || sc === "systemMessage") return false;
+    for (let p = idx - 1; p >= 0 && idx - p <= 6; p--) {
+      const ps = steps[p];
+      const pCase = (ps && ps.step && ps.step.case) || "";
+      if (pCase === "userInput") return false;
+      if (pCase === "plannerResponse") return stepHasUserWaitToolCall(ps);
+    }
+    return false;
+  };
+
   const readTurn = (view, cid, now) => {
     let st = null;
     try {
@@ -146,14 +170,22 @@
       }
       const sc = s && s.step ? s.step.case : "";
       if (sc !== "userInput" && sc !== "systemMessage") {
+        if (isUserWaitStepInSlice(steps, i)) {
+          if (execSteps.length > 0) execSteps[execSteps.length - 1].afterUserWait = true;
+          continue;
+        }
         const cMs = tsMs(m && m.createdAt);
         if (cMs > 0) {
           const eMs = tsMs((s && s.taskDetails && s.taskDetails.movedToBackgroundAt) || (m && (m.completedAt || m.createdAt)));
           execSteps.push({
             cMs,
             eMs: eMs >= cMs ? eMs : cMs,
-            execId: (m && m.executionId) || ""
+            execId: (m && m.executionId) || "",
+            afterUserWait: false
           });
+          if (stepHasUserWaitToolCall(s) && execSteps.length >= 2) {
+            execSteps[execSteps.length - 2].afterUserWait = true;
+          }
         }
       }
     }
@@ -177,7 +209,7 @@
           segStart = prevEndMs > 0 && es.cMs < prevEndMs ? prevEndMs : es.cMs;
           firstSegStart = segStart;
           segEnd = Math.max(segStart, es.eMs);
-        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
+        } else if (!es.afterUserWait && eid === segExecId && es.cMs <= segEnd + 5000) {
           if (es.eMs > segEnd) segEnd = es.eMs;
         } else {
           priorWorkMs += Math.max(0, segEnd - segStart);
@@ -209,7 +241,7 @@
           segExecId = eid;
           segStart = savedAnchor && savedAnchor.startMs > 0 && savedAnchor.startMs <= es.cMs ? savedAnchor.startMs : es.cMs;
           segEnd = Math.max(segStart, es.eMs);
-        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
+        } else if (!es.afterUserWait && eid === segExecId && es.cMs <= segEnd + 5000) {
           if (es.eMs > segEnd) segEnd = es.eMs;
         } else {
           priorWorkMs += Math.max(0, segEnd - segStart);

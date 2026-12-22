@@ -61,7 +61,7 @@ body:not([data-cd-page="home"]) .cd-composer-floor {
   contain: strict;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .gap-y-3 > div[style*="cqh"] {
+body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] div[style*="cqh"]:not([data-testid="hidden-slice-loading"]) {
   min-height: 0 !important;
 }
 

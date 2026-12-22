@@ -312,7 +312,7 @@
       if (parsed && Array.isArray(parsed.cids)) {
         for (let i = 0; i < parsed.cids.length; i++) {
           const entry = parsed.cids[i];
-          if (Array.isArray(entry) && typeof entry[0] === "string" && typeof entry[1] === "number" && entry[1] >= 24 && entry[1] <= 2400) {
+          if (Array.isArray(entry) && typeof entry[0] === "string" && typeof entry[1] === "number" && entry[1] >= 24 && entry[1] <= 420) {
             tailHeightByCid.set(entry[0], entry[1]);
           }
         }
@@ -363,12 +363,29 @@
   const EMBED_LOADING_PLACEHOLDER_SEL =
     '[data-turn-content="latest"] div.md-block-card.flex.items-center.justify-center[style*="height: 200px"]:not([data-testid])';
 
+  const isPlaceholderAtAgentRespTail = (agentResp, placeholder) => {
+    if (!agentResp || !placeholder) return false;
+    const nodes = agentResp.querySelectorAll(
+      '[data-markdown-root] > :not(style):not(script), [data-testid="tool-group-collapsible"], [data-testid="worked-for-collapsible"], [data-testid="step-plan"]'
+    );
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (!n || n === placeholder || n.contains(placeholder) || placeholder.contains(n)) continue;
+      if (n.offsetHeight <= 0) continue;
+      if (placeholder.compareDocumentPosition(n) & 4) return false;
+    }
+    return true;
+  };
+
   const syncPendingTailRoomHold = (view) => {
     if (!view || !view.isConnected) return;
     const cid = getCascadeScopeId(view);
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
-    const placeholder = latestTurn && latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL);
-    let agentResp = placeholder && placeholder.closest && placeholder.closest('[data-testid="agent-response"]');
+    const phs = latestTurn ? latestTurn.querySelectorAll(EMBED_LOADING_PLACEHOLDER_SEL) : [];
+    const rawPh = phs.length ? phs[phs.length - 1] : null;
+    const rawResp = rawPh && rawPh.closest && rawPh.closest('[data-testid="agent-response"]');
+    const placeholder = rawPh && isPlaceholderAtAgentRespTail(rawResp, rawPh) ? rawPh : null;
+    let agentResp = placeholder ? rawResp : null;
     if (!agentResp && latestTurn && cid && cid !== "global" && tailPoolByCid.has(cid)) {
       const resps = latestTurn.querySelectorAll('[data-testid="agent-response"]');
       if (resps.length) {
@@ -389,9 +406,7 @@
     }
     if (!placeholder && !agentResp) {
       view.querySelectorAll('.cd-turn-tail-slot[data-cd-room-hold="1"]').forEach((sl) => {
-        if (sl.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"], .cd-turn-tail-embed[data-cd-embed-holding="1"]')) {
-          clearSlotRoomHold(sl);
-        }
+        clearSlotRoomHold(sl);
       });
       return;
     }
@@ -440,9 +455,13 @@
       syncTailSlotState(slot);
       return;
     }
-    if (!placeholder) return;
+    if (!placeholder) {
+      const staleSlot = agentResp.querySelector(':scope > .cd-turn-tail-slot[data-cd-room-hold="1"]');
+      if (staleSlot) clearSlotRoomHold(staleSlot);
+      return;
+    }
     const heldH = (cid && tailHeightByCid.get(cid)) || 0;
-    if (heldH < 24) return;
+    if (heldH < 24 || heldH > 420) return;
     if (agentResp.getAttribute("data-cd-has-tail-slot") !== "1") {
       agentResp.setAttribute("data-cd-has-tail-slot", "1");
     }
@@ -454,7 +473,7 @@
       slot.setAttribute("data-ag-no-i18n", "1");
       agentResp.appendChild(slot);
     }
-    const px = Math.min(2400, Math.max(24, Math.ceil(heldH))) + "px";
+    const px = Math.min(420, Math.max(24, Math.ceil(heldH))) + "px";
     if (slot.style.getPropertyValue("--cd-room-h") !== px) slot.style.setProperty("--cd-room-h", px);
     if (slot.getAttribute("data-cd-room-hold") !== "1") slot.setAttribute("data-cd-room-hold", "1");
     syncTailSlotState(slot);
@@ -489,9 +508,14 @@
       const prevSigH = embedHeightCacheBySig.get(effSig);
       embedHeightCacheBySig.set(effSig, clamped);
       let dirtyCache = prevSigH !== clamped;
-      const scopeEl = tailHost || embed;
-      if (scopeEl && scopeEl.closest && scopeEl.closest('[data-turn-content="latest"]') && scopeEl.getAttribute("data-cd-embed-hidden") !== "1") {
-        const latestCid = getCascadeScopeId(scopeEl);
+      if (
+        tailHost &&
+        tailHost.closest &&
+        tailHost.closest('[data-turn-content="latest"]') &&
+        tailHost.getAttribute("data-cd-embed-hidden") !== "1" &&
+        clamped <= 420
+      ) {
+        const latestCid = getCascadeScopeId(tailHost);
         if (latestCid) {
           if (tailHeightByCid.get(latestCid) !== clamped) {
             if (tailHeightByCid.size > 90) {

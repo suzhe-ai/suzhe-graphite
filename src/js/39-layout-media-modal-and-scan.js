@@ -641,6 +641,18 @@
             if (!seenEmbeds.has(embed)) evalEmbeds(embed.parentElement || embedScope);
           });
           syncEmbedLifecycleForView(view);
+          if (!isSwitchingView && vp) {
+            const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+            const hadPad = !!(gapEl && (gapEl._cdUnderfillPad || 0) > 0);
+            const stillUnder = syncOlderUnderfillPad(view, vp);
+            const meta = content ? contentState.get(content) : null;
+            if (meta && content) {
+              meta.h = Math.round(content.offsetHeight);
+              if (hadPad && !stillUnder && meta.atBottom) {
+                pinBottomExact(vp, content, meta, false);
+              }
+            }
+          }
           continue;
         }
         if (st) {
@@ -673,6 +685,10 @@
         evalEmbeds(vp || view);
         if (!isSwitchingView) sanitizeEscapedCurrencyCodes(vp || view);
         syncEmbedLifecycleForView(view);
+        if (vp) {
+          syncOlderUnderfillPad(view, vp);
+          if (content) initContentH = Math.round(content.offsetHeight);
+        }
         viewState.set(view, st);
         regionObserver.observe(region);
         if (vp) viewportObserver.observe(vp);
@@ -886,6 +902,9 @@
       document.removeEventListener("pointerdown", onAskCardEvent, true);
       document.removeEventListener("focusin", onAskCardEvent, true);
       document.removeEventListener("focusout", onAskCardEvent, true);
+      document.removeEventListener("keydown", onAskCardKeydown, true);
+      for (const tid of pendingAskStopTimers) window.clearTimeout(tid);
+      pendingAskStopTimers.clear();
       document.removeEventListener("pointerdown", onModalPointerDownCapture, true);
       document.removeEventListener("pointermove", onModalPointerMoveCapture, true);
       document.removeEventListener("pointerup", onModalPointerUpCapture, true);
@@ -948,6 +967,7 @@
       delete el._cdPrevStatus;
       el.removeAttribute("data-cd-sp-cta");
       el.removeAttribute("data-cd-sp-filled");
+      el.removeAttribute("data-cd-sp-resumed");
       el.removeAttribute("data-cd-check-draw");
     });
     document.querySelectorAll('[data-testid="send-button"][data-cd-paste-ready="1"]').forEach((btn) => {
@@ -1072,6 +1092,8 @@
       delete view._cdPreparedCid;
       delete view._cdPostSwitchCid;
       delete view._cdPostSwitchRaf;
+      clearTerminalAskStop(view);
+      delete view._cdAskStopTimer;
     }
     if (scanRaf) {
       window.cancelAnimationFrame(scanRaf);
@@ -1098,6 +1120,12 @@
     tailHeightByCid.clear();
     imgDimCacheBySrc.clear();
     visitedCids.clear();
+    stepPlanTurnByCid.clear();
+    document.querySelectorAll('[data-cd-older-underfill="1"]').forEach((el) => {
+      el.style.paddingTop = "";
+      el._cdUnderfillPad = 0;
+      el.removeAttribute("data-cd-older-underfill");
+    });
     document.querySelectorAll('[data-cd-img-hold="1"]').forEach((im) => releaseImgHold(im));
     while (idleWarmTimers.length) {
       window.clearTimeout(idleWarmTimers.pop());

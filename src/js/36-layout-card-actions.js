@@ -638,6 +638,29 @@
     return true;
   };
 
+  const stepPlanTurnByCid = new Map();
+  const MAX_SP_TURN_CACHE = 96;
+  let nextSpTurnUid = 1;
+  const computeStepPlanTurnSig = (view) => {
+    if (!view) return "";
+    const uSteps = view.querySelectorAll('[data-testid="user-message"], [data-testid="user-input-step"]');
+    const lastU = uSteps.length ? uSteps[uSteps.length - 1] : null;
+    if (!lastU) return "0|";
+    if (!lastU._cdTurnUid) lastU._cdTurnUid = nextSpTurnUid++;
+    const uTxt = String(lastU.textContent || "").replace(/\s+/g, " ").trim().slice(0, 48);
+    return lastU._cdTurnUid + "|" + uTxt;
+  };
+  const isStepPlanViewActivelyRunning = (view) => {
+    if (!view || !view.isConnected) return false;
+    return !!view.querySelector(
+      '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="agent-loading"]:not([data-cd-loading-superseded="1"]), [data-testid="ephemeral-tool-status"], [data-turn-content="latest"] .animate-shimmer-text:not([data-cd-shimmer-muted="1"]), .cd-instant-row'
+    );
+  };
+  const readStepPlanItemTitle = (it) => {
+    const sp = it.children && it.children.length > 1 ? it.children[1] : it.querySelector("span:nth-child(2)");
+    return String((sp ? sp.textContent : it.textContent) || "").trim();
+  };
+
   const syncStepPlans = (root) => {
     const scope = root && root.nodeType === 1 ? root : document;
     const plans =
@@ -672,6 +695,16 @@
       const isInactiveTurn = !!(plan.closest && plan.closest('[data-turn-content]:not([data-turn-content="latest"])'));
       const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       const liveReady = !!(pView && !isInactiveTurn && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(pView));
+      const turnSig = pView && !isInactiveTurn && curCid ? computeStepPlanTurnSig(pView) : "";
+      const turnRec = turnSig ? stepPlanTurnByCid.get(curCid) : null;
+      const sameTurn = !!(turnRec && turnRec.turnSig === turnSig);
+      const canInitialUnfold = !!(
+        isFreshPlan &&
+        liveReady &&
+        doneCount === 0 &&
+        (activeCount > 0 || pendingCount > 0) &&
+        (!sameTurn || !turnRec.unfolded)
+      );
       if (isFreshPlan || cidChanged) {
         plan._cdSpSeen = 1;
         plan._cdSpCid = curCid;
@@ -690,7 +723,7 @@
         }
         const fullH = Math.round(plan.offsetHeight);
         plan._cdSpLastH = fullH;
-        if (isFreshPlan && liveReady && (activeCount > 0 || pendingCount > 0)) {
+        if (canInitialUnfold) {
           const cappedN = Math.min(total, 8);
           const stepMs = cappedN <= 5 ? 520 : Math.max(300, Math.round(2600 / cappedN));
           const rowGrowMs = Math.min(260, stepMs - 140);
@@ -770,11 +803,28 @@
           }, boxDur + 80);
         }
         for (let i = 0; i < total; i++) {
-          items[i]._cdSpItemSeen = 1;
+          const it = items[i];
+          it._cdSpItemSeen = 1;
           if (cidChanged) {
-            items[i]._cdPrevStatus = items[i].getAttribute("data-status") || "";
-            if (items[i].hasAttribute("data-cd-check-draw")) items[i].removeAttribute("data-cd-check-draw");
-            if (items[i].hasAttribute("data-cd-sp-item-in")) items[i].removeAttribute("data-cd-sp-item-in");
+            it._cdPrevStatus = it.getAttribute("data-status") || "";
+            if (it.hasAttribute("data-cd-check-draw")) it.removeAttribute("data-cd-check-draw");
+            if (it.hasAttribute("data-cd-sp-item-in")) it.removeAttribute("data-cd-sp-item-in");
+          } else if (!canInitialUnfold && sameTurn && turnRec && turnRec.unfolded) {
+            const titleKey = readStepPlanItemTitle(it);
+            const prevRecordedSt = turnRec.statusByTitle.has(titleKey)
+              ? turnRec.statusByTitle.get(titleKey)
+              : turnRec.statusByIdx[i];
+            if (prevRecordedSt !== undefined) {
+              it._cdPrevStatus = prevRecordedSt;
+            }
+            if (liveReady && i >= turnRec.itemCount && !turnRec.statusByTitle.has(titleKey)) {
+              it.setAttribute("data-cd-sp-item-in", "1");
+              if (it._cdSpItemTimer) window.clearTimeout(it._cdSpItemTimer);
+              it._cdSpItemTimer = window.setTimeout(() => {
+                it._cdSpItemTimer = 0;
+                if (it.isConnected) it.removeAttribute("data-cd-sp-item-in");
+              }, 280);
+            }
           }
         }
       } else {
@@ -811,9 +861,22 @@
           } catch {}
         }
       }
-      const runningVal = activeCount > 0 ? "1" : "0";
+      const viewPlans = pView ? pView.querySelectorAll('[data-testid="step-plan"]') : null;
+      const isLatestPlanInView = !viewPlans || !viewPlans.length || viewPlans[viewPlans.length - 1] === plan;
+      const viewRunning = !isInactiveTurn && isLatestPlanInView && isStepPlanViewActivelyRunning(pView);
+      const isPlanRunning = activeCount > 0 || (viewRunning && pendingCount > 0);
+      const runningVal = isPlanRunning ? "1" : "0";
       if (plan.getAttribute("data-cd-sp-running") !== runningVal) {
         plan.setAttribute("data-cd-sp-running", runningVal);
+      }
+      let firstPendingIdx = -1;
+      if (activeCount === 0 && viewRunning && pendingCount > 0) {
+        for (let i = 0; i < total; i++) {
+          if ((items[i].getAttribute("data-status") || "") === "pending") {
+            firstPendingIdx = i;
+            break;
+          }
+        }
       }
       const allDoneVal = total > 0 && doneCount === total ? "1" : "0";
       if (plan.getAttribute("data-cd-sp-done") !== allDoneVal) {
@@ -824,6 +887,11 @@
         const it = items[i];
         const st = it.getAttribute("data-status") || "";
         const prevSt = it._cdPrevStatus;
+        if (i === firstPendingIdx) {
+          if (it.getAttribute("data-cd-sp-resumed") !== "1") it.setAttribute("data-cd-sp-resumed", "1");
+        } else if (it.hasAttribute("data-cd-sp-resumed")) {
+          it.removeAttribute("data-cd-sp-resumed");
+        }
         if (!cidChanged && prevSt !== undefined && prevSt !== "done" && st === "done") {
           if (liveReady) {
             it.setAttribute("data-cd-check-draw", "1");
@@ -832,11 +900,33 @@
           it.removeAttribute("data-cd-check-draw");
         }
         it._cdPrevStatus = st;
-        if (activeCount > 0 || st === "done" || st === "skipped" || st === "in_progress") {
+        if (isPlanRunning || st === "done" || st === "skipped" || st === "in_progress") {
           if (it.hasAttribute("data-cd-sp-cta")) it.removeAttribute("data-cd-sp-cta");
           if (it.hasAttribute("data-cd-sp-filled")) it.removeAttribute("data-cd-sp-filled");
         } else if (it.getAttribute("data-cd-sp-filled") !== "1" && it.getAttribute("data-cd-sp-cta") !== spCopy.cta) {
           it.setAttribute("data-cd-sp-cta", spCopy.cta);
+        }
+      }
+      if (turnSig) {
+        const statusByTitle = new Map();
+        const statusByIdx = [];
+        for (let i = 0; i < total; i++) {
+          const stNow = items[i].getAttribute("data-status") || "";
+          statusByIdx.push(stNow);
+          const tk = readStepPlanItemTitle(items[i]);
+          if (tk) statusByTitle.set(tk, stNow);
+        }
+        if (stepPlanTurnByCid.has(curCid)) stepPlanTurnByCid.delete(curCid);
+        stepPlanTurnByCid.set(curCid, {
+          turnSig,
+          unfolded: true,
+          itemCount: total,
+          statusByTitle,
+          statusByIdx
+        });
+        if (stepPlanTurnByCid.size > MAX_SP_TURN_CACHE) {
+          const oldest = stepPlanTurnByCid.keys().next().value;
+          if (oldest !== undefined) stepPlanTurnByCid.delete(oldest);
         }
       }
     }
@@ -906,6 +996,21 @@
       }, 1300);
     }
   };
+
+  const TERMINAL_NOOP_CHOICE_RE =
+    /(?:保持现状|维持现状|保留现状|不动现状|先不改|暂不改|暂不修改|不做修改|不作修改|不用改|无需修改|暂不处理|暂不执行|暂不操作|停止当前步骤|终止执行|取消操作|取消执行|先停下|到此为止|\bkeep\s+(?:it\s+|things\s+|current\s+state\s+)?as[- ]?is\b|\bleave\s+(?:it\s+)?(?:as[- ]?is|unchanged|alone)\b|\bdo\s+nothing\b|\bno\s+changes?\s+needed\b|\bdon'?t\s+(?:change|modify)\b|\bstop\s+(?:here|current\s+step)\b|\bcancel\s+and\s+stop\b)/i;
+  const TERMINAL_ACTION_EXCLUDE_RE =
+    /(?:先改好|改好备份|完成验证|立即修复|现在修复|按这个方案改|继续执行|重新刷新|切换账号|改为|改成|替换|部署|上线|重启|提交|推送|回滚|\bfix\s+now\b|\bapply\b|\bdeploy\b|\brestart\b|\bcontinue\b|\bproceed\b|\bcommit\b|\bpush\b)/i;
+  const isTerminalNoOpChoice = (rawText) => {
+    const t = String(rawText || "")
+      .replace(/^\s*(?:\(Recommended\)|（推荐）|\[Recommended\]|推荐)\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!t || t.length > 96) return false;
+    if (TERMINAL_ACTION_EXCLUDE_RE.test(t)) return false;
+    return TERMINAL_NOOP_CHOICE_RE.test(t);
+  };
+  _bus.isTerminalNoOpChoice = isTerminalNoOpChoice;
 
   const clearPendingEmbedFallback = (frameEl) => {
     if (!frameEl || !frameEl._cdPendingFallback) return;
@@ -1069,6 +1174,27 @@
         hostEmbed._cdForceHidden = true;
         setEmbedHidden(hostEmbed, true);
         if (embedSig) recordHandledKey(embedSig);
+      }
+      if (data.mode === "send" && hostEmbed && isTurnWrapUpOnlyHtml(rawDoc) && isTerminalNoOpChoice(cleanPrompt)) {
+        if (replyTargetWin) {
+          try {
+            replyTargetWin.postMessage(
+              {
+                type: "cd-fill-composer-ack",
+                ok: true,
+                mode: "dismissed",
+                id: data.id || "",
+                subGroup,
+                activeSubGroups: [],
+                activeSlots: [],
+                composerText: "",
+                promptPrefix: normPromptPrefix(cleanPrompt)
+              },
+              "*"
+            );
+          } catch {}
+        }
+        return;
       }
     }
     if (data.mode === "new-conversation") {

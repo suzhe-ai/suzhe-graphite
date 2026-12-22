@@ -5612,7 +5612,7 @@
       if (parsed && Array.isArray(parsed.cids)) {
         for (let i = 0; i < parsed.cids.length; i++) {
           const entry = parsed.cids[i];
-          if (Array.isArray(entry) && typeof entry[0] === "string" && typeof entry[1] === "number" && entry[1] >= 24 && entry[1] <= 2400) {
+          if (Array.isArray(entry) && typeof entry[0] === "string" && typeof entry[1] === "number" && entry[1] >= 24 && entry[1] <= 420) {
             tailHeightByCid.set(entry[0], entry[1]);
           }
         }
@@ -5663,12 +5663,29 @@
   const EMBED_LOADING_PLACEHOLDER_SEL =
     '[data-turn-content="latest"] div.md-block-card.flex.items-center.justify-center[style*="height: 200px"]:not([data-testid])';
 
+  const isPlaceholderAtAgentRespTail = (agentResp, placeholder) => {
+    if (!agentResp || !placeholder) return false;
+    const nodes = agentResp.querySelectorAll(
+      '[data-markdown-root] > :not(style):not(script), [data-testid="tool-group-collapsible"], [data-testid="worked-for-collapsible"], [data-testid="step-plan"]'
+    );
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (!n || n === placeholder || n.contains(placeholder) || placeholder.contains(n)) continue;
+      if (n.offsetHeight <= 0) continue;
+      if (placeholder.compareDocumentPosition(n) & 4) return false;
+    }
+    return true;
+  };
+
   const syncPendingTailRoomHold = (view) => {
     if (!view || !view.isConnected) return;
     const cid = getCascadeScopeId(view);
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
-    const placeholder = latestTurn && latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL);
-    let agentResp = placeholder && placeholder.closest && placeholder.closest('[data-testid="agent-response"]');
+    const phs = latestTurn ? latestTurn.querySelectorAll(EMBED_LOADING_PLACEHOLDER_SEL) : [];
+    const rawPh = phs.length ? phs[phs.length - 1] : null;
+    const rawResp = rawPh && rawPh.closest && rawPh.closest('[data-testid="agent-response"]');
+    const placeholder = rawPh && isPlaceholderAtAgentRespTail(rawResp, rawPh) ? rawPh : null;
+    let agentResp = placeholder ? rawResp : null;
     if (!agentResp && latestTurn && cid && cid !== "global" && tailPoolByCid.has(cid)) {
       const resps = latestTurn.querySelectorAll('[data-testid="agent-response"]');
       if (resps.length) {
@@ -5689,9 +5706,7 @@
     }
     if (!placeholder && !agentResp) {
       view.querySelectorAll('.cd-turn-tail-slot[data-cd-room-hold="1"]').forEach((sl) => {
-        if (sl.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"], .cd-turn-tail-embed[data-cd-embed-holding="1"]')) {
-          clearSlotRoomHold(sl);
-        }
+        clearSlotRoomHold(sl);
       });
       return;
     }
@@ -5740,9 +5755,13 @@
       syncTailSlotState(slot);
       return;
     }
-    if (!placeholder) return;
+    if (!placeholder) {
+      const staleSlot = agentResp.querySelector(':scope > .cd-turn-tail-slot[data-cd-room-hold="1"]');
+      if (staleSlot) clearSlotRoomHold(staleSlot);
+      return;
+    }
     const heldH = (cid && tailHeightByCid.get(cid)) || 0;
-    if (heldH < 24) return;
+    if (heldH < 24 || heldH > 420) return;
     if (agentResp.getAttribute("data-cd-has-tail-slot") !== "1") {
       agentResp.setAttribute("data-cd-has-tail-slot", "1");
     }
@@ -5754,7 +5773,7 @@
       slot.setAttribute("data-ag-no-i18n", "1");
       agentResp.appendChild(slot);
     }
-    const px = Math.min(2400, Math.max(24, Math.ceil(heldH))) + "px";
+    const px = Math.min(420, Math.max(24, Math.ceil(heldH))) + "px";
     if (slot.style.getPropertyValue("--cd-room-h") !== px) slot.style.setProperty("--cd-room-h", px);
     if (slot.getAttribute("data-cd-room-hold") !== "1") slot.setAttribute("data-cd-room-hold", "1");
     syncTailSlotState(slot);
@@ -5789,9 +5808,14 @@
       const prevSigH = embedHeightCacheBySig.get(effSig);
       embedHeightCacheBySig.set(effSig, clamped);
       let dirtyCache = prevSigH !== clamped;
-      const scopeEl = tailHost || embed;
-      if (scopeEl && scopeEl.closest && scopeEl.closest('[data-turn-content="latest"]') && scopeEl.getAttribute("data-cd-embed-hidden") !== "1") {
-        const latestCid = getCascadeScopeId(scopeEl);
+      if (
+        tailHost &&
+        tailHost.closest &&
+        tailHost.closest('[data-turn-content="latest"]') &&
+        tailHost.getAttribute("data-cd-embed-hidden") !== "1" &&
+        clamped <= 420
+      ) {
+        const latestCid = getCascadeScopeId(tailHost);
         if (latestCid) {
           if (tailHeightByCid.get(latestCid) !== clamped) {
             if (tailHeightByCid.size > 90) {
@@ -6663,6 +6687,56 @@
       img.style.aspectRatio = cached.natW + " / " + cached.natH;
     }
   };
+  const hasOlderMessagesAvailable = (view) => {
+    if (!view) return false;
+    const btn = view.querySelector('[data-testid="load-older-messages-button"]');
+    return !!(btn && btn.getAttribute("aria-disabled") !== "true" && !btn.disabled);
+  };
+  const measureVpNaturalContentH = (view, vp, gapEl) => {
+    const g = gapEl || (view && view.querySelector('[data-quotable-root="true"] > .gap-y-3'));
+    if (!vp || !g) return vp ? vp.scrollHeight || 0 : 0;
+    const qr = (g.parentElement && g.parentElement.hasAttribute("data-quotable-root") && g.parentElement) || g;
+    const curPad = g._cdUnderfillPad || 0;
+    const vpRect = vp.getBoundingClientRect();
+    const qrRect = qr.getBoundingClientRect();
+    const vpCs = getComputedStyle(vp);
+    const borderTop = parseFloat(vpCs.borderTopWidth) || 0;
+    const topOffset = Math.max(0, Math.round(qrRect.top - vpRect.top - borderTop + (vp.scrollTop || 0)));
+    const qrNaturalH = Math.max(0, Math.round((qr.offsetHeight || 0) - curPad));
+    const floor = vp.querySelector(".cd-composer-floor");
+    const floorH = floor ? Math.round(floor.offsetHeight || 0) : 0;
+    const mx = vp.querySelector(":scope > .mx-auto");
+    const bottomPad = Math.round(
+      (parseFloat(vpCs.paddingBottom) || 0) + (mx ? parseFloat(getComputedStyle(mx).paddingBottom) || 0 : 0)
+    );
+    return topOffset + qrNaturalH + floorH + bottomPad;
+  };
+  const syncOlderUnderfillPad = (view, vp) => {
+    const gapEl = view && view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+    if (!gapEl || !vp || !vp.isConnected) return false;
+    const curPad = gapEl._cdUnderfillPad || 0;
+    const vpH = vp.clientHeight || 0;
+    if (vpH <= 120) return curPad > 0;
+    const naturalScrollH = measureVpNaturalContentH(view, vp, gapEl);
+    const hasOlder = !view._cdNavDetached && hasOlderMessagesAvailable(view);
+    const deficit = hasOlder ? Math.round(vpH - naturalScrollH) : 0;
+    if (deficit > 16) {
+      if (Math.abs(deficit - curPad) > 1) {
+        gapEl._cdUnderfillPad = deficit;
+        gapEl.style.paddingTop = deficit + "px";
+      }
+      if (gapEl.getAttribute("data-cd-older-underfill") !== "1") {
+        gapEl.setAttribute("data-cd-older-underfill", "1");
+      }
+      return true;
+    }
+    if (curPad > 0 || gapEl.hasAttribute("data-cd-older-underfill")) {
+      gapEl._cdUnderfillPad = 0;
+      gapEl.style.paddingTop = "";
+      gapEl.removeAttribute("data-cd-older-underfill");
+    }
+    return false;
+  };
   const pinBottomExact = (vp, content, meta, respectBudget) => {
     if (!vp || !vp.isConnected) return false;
     const now = performance.now();
@@ -6700,6 +6774,7 @@
     if (!view) return;
     view._cdNavDetached = true;
     settlingViews.delete(view);
+    syncOlderUnderfillPad(view, vp);
     if (meta) meta.atBottom = false;
     syncVpPinned(vp, false);
     if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
@@ -7058,6 +7133,7 @@
       markAsyncImages(vp);
       const content = getScrollContentEl(vp);
       const meta = content ? contentState.get(content) : null;
+      syncOlderUnderfillPad(view, vp);
       pinBottomExact(vp, content, meta, true);
     }
   }
@@ -7090,6 +7166,19 @@
           }
         }
         continue;
+      }
+      if (!navLocked && !recentUser) {
+        const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+        const hadPad = !!(gapEl && (gapEl._cdUnderfillPad || 0) > 0);
+        const stillUnderfill = syncOlderUnderfillPad(view, vp);
+        if (hadPad && !stillUnderfill) {
+          meta.h = Math.round(content.offsetHeight);
+          vp._cdLastDomShiftAt = now;
+          if (settlingViews.has(view) || meta.atBottom) {
+            pinBottomExact(vp, content, meta, false);
+          }
+          continue;
+        }
       }
       const cooling = recordVpResizeOsc(vp, view, dh, now);
       if (cooling) {
@@ -9766,6 +9855,29 @@
     return true;
   };
 
+  const stepPlanTurnByCid = new Map();
+  const MAX_SP_TURN_CACHE = 96;
+  let nextSpTurnUid = 1;
+  const computeStepPlanTurnSig = (view) => {
+    if (!view) return "";
+    const uSteps = view.querySelectorAll('[data-testid="user-message"], [data-testid="user-input-step"]');
+    const lastU = uSteps.length ? uSteps[uSteps.length - 1] : null;
+    if (!lastU) return "0|";
+    if (!lastU._cdTurnUid) lastU._cdTurnUid = nextSpTurnUid++;
+    const uTxt = String(lastU.textContent || "").replace(/\s+/g, " ").trim().slice(0, 48);
+    return lastU._cdTurnUid + "|" + uTxt;
+  };
+  const isStepPlanViewActivelyRunning = (view) => {
+    if (!view || !view.isConnected) return false;
+    return !!view.querySelector(
+      '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="agent-loading"]:not([data-cd-loading-superseded="1"]), [data-testid="ephemeral-tool-status"], [data-turn-content="latest"] .animate-shimmer-text:not([data-cd-shimmer-muted="1"]), .cd-instant-row'
+    );
+  };
+  const readStepPlanItemTitle = (it) => {
+    const sp = it.children && it.children.length > 1 ? it.children[1] : it.querySelector("span:nth-child(2)");
+    return String((sp ? sp.textContent : it.textContent) || "").trim();
+  };
+
   const syncStepPlans = (root) => {
     const scope = root && root.nodeType === 1 ? root : document;
     const plans =
@@ -9800,6 +9912,16 @@
       const isInactiveTurn = !!(plan.closest && plan.closest('[data-turn-content]:not([data-turn-content="latest"])'));
       const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       const liveReady = !!(pView && !isInactiveTurn && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(pView));
+      const turnSig = pView && !isInactiveTurn && curCid ? computeStepPlanTurnSig(pView) : "";
+      const turnRec = turnSig ? stepPlanTurnByCid.get(curCid) : null;
+      const sameTurn = !!(turnRec && turnRec.turnSig === turnSig);
+      const canInitialUnfold = !!(
+        isFreshPlan &&
+        liveReady &&
+        doneCount === 0 &&
+        (activeCount > 0 || pendingCount > 0) &&
+        (!sameTurn || !turnRec.unfolded)
+      );
       if (isFreshPlan || cidChanged) {
         plan._cdSpSeen = 1;
         plan._cdSpCid = curCid;
@@ -9818,7 +9940,7 @@
         }
         const fullH = Math.round(plan.offsetHeight);
         plan._cdSpLastH = fullH;
-        if (isFreshPlan && liveReady && (activeCount > 0 || pendingCount > 0)) {
+        if (canInitialUnfold) {
           const cappedN = Math.min(total, 8);
           const stepMs = cappedN <= 5 ? 520 : Math.max(300, Math.round(2600 / cappedN));
           const rowGrowMs = Math.min(260, stepMs - 140);
@@ -9898,11 +10020,28 @@
           }, boxDur + 80);
         }
         for (let i = 0; i < total; i++) {
-          items[i]._cdSpItemSeen = 1;
+          const it = items[i];
+          it._cdSpItemSeen = 1;
           if (cidChanged) {
-            items[i]._cdPrevStatus = items[i].getAttribute("data-status") || "";
-            if (items[i].hasAttribute("data-cd-check-draw")) items[i].removeAttribute("data-cd-check-draw");
-            if (items[i].hasAttribute("data-cd-sp-item-in")) items[i].removeAttribute("data-cd-sp-item-in");
+            it._cdPrevStatus = it.getAttribute("data-status") || "";
+            if (it.hasAttribute("data-cd-check-draw")) it.removeAttribute("data-cd-check-draw");
+            if (it.hasAttribute("data-cd-sp-item-in")) it.removeAttribute("data-cd-sp-item-in");
+          } else if (!canInitialUnfold && sameTurn && turnRec && turnRec.unfolded) {
+            const titleKey = readStepPlanItemTitle(it);
+            const prevRecordedSt = turnRec.statusByTitle.has(titleKey)
+              ? turnRec.statusByTitle.get(titleKey)
+              : turnRec.statusByIdx[i];
+            if (prevRecordedSt !== undefined) {
+              it._cdPrevStatus = prevRecordedSt;
+            }
+            if (liveReady && i >= turnRec.itemCount && !turnRec.statusByTitle.has(titleKey)) {
+              it.setAttribute("data-cd-sp-item-in", "1");
+              if (it._cdSpItemTimer) window.clearTimeout(it._cdSpItemTimer);
+              it._cdSpItemTimer = window.setTimeout(() => {
+                it._cdSpItemTimer = 0;
+                if (it.isConnected) it.removeAttribute("data-cd-sp-item-in");
+              }, 280);
+            }
           }
         }
       } else {
@@ -9939,9 +10078,22 @@
           } catch {}
         }
       }
-      const runningVal = activeCount > 0 ? "1" : "0";
+      const viewPlans = pView ? pView.querySelectorAll('[data-testid="step-plan"]') : null;
+      const isLatestPlanInView = !viewPlans || !viewPlans.length || viewPlans[viewPlans.length - 1] === plan;
+      const viewRunning = !isInactiveTurn && isLatestPlanInView && isStepPlanViewActivelyRunning(pView);
+      const isPlanRunning = activeCount > 0 || (viewRunning && pendingCount > 0);
+      const runningVal = isPlanRunning ? "1" : "0";
       if (plan.getAttribute("data-cd-sp-running") !== runningVal) {
         plan.setAttribute("data-cd-sp-running", runningVal);
+      }
+      let firstPendingIdx = -1;
+      if (activeCount === 0 && viewRunning && pendingCount > 0) {
+        for (let i = 0; i < total; i++) {
+          if ((items[i].getAttribute("data-status") || "") === "pending") {
+            firstPendingIdx = i;
+            break;
+          }
+        }
       }
       const allDoneVal = total > 0 && doneCount === total ? "1" : "0";
       if (plan.getAttribute("data-cd-sp-done") !== allDoneVal) {
@@ -9952,6 +10104,11 @@
         const it = items[i];
         const st = it.getAttribute("data-status") || "";
         const prevSt = it._cdPrevStatus;
+        if (i === firstPendingIdx) {
+          if (it.getAttribute("data-cd-sp-resumed") !== "1") it.setAttribute("data-cd-sp-resumed", "1");
+        } else if (it.hasAttribute("data-cd-sp-resumed")) {
+          it.removeAttribute("data-cd-sp-resumed");
+        }
         if (!cidChanged && prevSt !== undefined && prevSt !== "done" && st === "done") {
           if (liveReady) {
             it.setAttribute("data-cd-check-draw", "1");
@@ -9960,11 +10117,33 @@
           it.removeAttribute("data-cd-check-draw");
         }
         it._cdPrevStatus = st;
-        if (activeCount > 0 || st === "done" || st === "skipped" || st === "in_progress") {
+        if (isPlanRunning || st === "done" || st === "skipped" || st === "in_progress") {
           if (it.hasAttribute("data-cd-sp-cta")) it.removeAttribute("data-cd-sp-cta");
           if (it.hasAttribute("data-cd-sp-filled")) it.removeAttribute("data-cd-sp-filled");
         } else if (it.getAttribute("data-cd-sp-filled") !== "1" && it.getAttribute("data-cd-sp-cta") !== spCopy.cta) {
           it.setAttribute("data-cd-sp-cta", spCopy.cta);
+        }
+      }
+      if (turnSig) {
+        const statusByTitle = new Map();
+        const statusByIdx = [];
+        for (let i = 0; i < total; i++) {
+          const stNow = items[i].getAttribute("data-status") || "";
+          statusByIdx.push(stNow);
+          const tk = readStepPlanItemTitle(items[i]);
+          if (tk) statusByTitle.set(tk, stNow);
+        }
+        if (stepPlanTurnByCid.has(curCid)) stepPlanTurnByCid.delete(curCid);
+        stepPlanTurnByCid.set(curCid, {
+          turnSig,
+          unfolded: true,
+          itemCount: total,
+          statusByTitle,
+          statusByIdx
+        });
+        if (stepPlanTurnByCid.size > MAX_SP_TURN_CACHE) {
+          const oldest = stepPlanTurnByCid.keys().next().value;
+          if (oldest !== undefined) stepPlanTurnByCid.delete(oldest);
         }
       }
     }
@@ -10034,6 +10213,21 @@
       }, 1300);
     }
   };
+
+  const TERMINAL_NOOP_CHOICE_RE =
+    /(?:保持现状|维持现状|保留现状|不动现状|先不改|暂不改|暂不修改|不做修改|不作修改|不用改|无需修改|暂不处理|暂不执行|暂不操作|停止当前步骤|终止执行|取消操作|取消执行|先停下|到此为止|\bkeep\s+(?:it\s+|things\s+|current\s+state\s+)?as[- ]?is\b|\bleave\s+(?:it\s+)?(?:as[- ]?is|unchanged|alone)\b|\bdo\s+nothing\b|\bno\s+changes?\s+needed\b|\bdon'?t\s+(?:change|modify)\b|\bstop\s+(?:here|current\s+step)\b|\bcancel\s+and\s+stop\b)/i;
+  const TERMINAL_ACTION_EXCLUDE_RE =
+    /(?:先改好|改好备份|完成验证|立即修复|现在修复|按这个方案改|继续执行|重新刷新|切换账号|改为|改成|替换|部署|上线|重启|提交|推送|回滚|\bfix\s+now\b|\bapply\b|\bdeploy\b|\brestart\b|\bcontinue\b|\bproceed\b|\bcommit\b|\bpush\b)/i;
+  const isTerminalNoOpChoice = (rawText) => {
+    const t = String(rawText || "")
+      .replace(/^\s*(?:\(Recommended\)|（推荐）|\[Recommended\]|推荐)\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!t || t.length > 96) return false;
+    if (TERMINAL_ACTION_EXCLUDE_RE.test(t)) return false;
+    return TERMINAL_NOOP_CHOICE_RE.test(t);
+  };
+  _bus.isTerminalNoOpChoice = isTerminalNoOpChoice;
 
   const clearPendingEmbedFallback = (frameEl) => {
     if (!frameEl || !frameEl._cdPendingFallback) return;
@@ -10197,6 +10391,27 @@
         hostEmbed._cdForceHidden = true;
         setEmbedHidden(hostEmbed, true);
         if (embedSig) recordHandledKey(embedSig);
+      }
+      if (data.mode === "send" && hostEmbed && isTurnWrapUpOnlyHtml(rawDoc) && isTerminalNoOpChoice(cleanPrompt)) {
+        if (replyTargetWin) {
+          try {
+            replyTargetWin.postMessage(
+              {
+                type: "cd-fill-composer-ack",
+                ok: true,
+                mode: "dismissed",
+                id: data.id || "",
+                subGroup,
+                activeSubGroups: [],
+                activeSlots: [],
+                composerText: "",
+                promptPrefix: normPromptPrefix(cleanPrompt)
+              },
+              "*"
+            );
+          } catch {}
+        }
+        return;
       }
     }
     if (data.mode === "new-conversation") {
@@ -10890,6 +11105,112 @@
     }
   };
 
+  const pendingAskStopTimers = new Set();
+  const clearTerminalAskStop = (view) => {
+    if (!view || !view._cdAskStopTimer) return;
+    window.clearTimeout(view._cdAskStopTimer);
+    pendingAskStopTimers.delete(view._cdAskStopTimer);
+    view._cdAskStopTimer = 0;
+  };
+  const isSingleQuestionAskCard = (card) => {
+    if (!card || card.getAttribute("data-cd-ask-multi") === "1") return false;
+    if (card.querySelector('[data-testid="permission-target-editor"]')) return false;
+    if (card.querySelectorAll('[data-cd-ask-list="1"]').length > 1) return false;
+    const hdr = card.querySelector('[data-testid="ask-question-header-text"]');
+    if (hdr && /^[2-9]\d*\s*questions?/i.test((hdr.textContent || "").trim())) return false;
+    return true;
+  };
+  const readAskOptionCleanText = (optEl) => {
+    if (!optEl) return "";
+    const holder = optEl.querySelector('[data-testid="ask-question-option-text"]') || optEl;
+    const cl = holder.cloneNode(true);
+    cl.querySelectorAll(".cd-ask-rec-pill").forEach((p) => p.remove());
+    return String(cl.textContent || "").replace(/\s+/g, " ").trim();
+  };
+  const armTerminalAskStop = (view) => {
+    if (!view || !view.isConnected) return;
+    clearTerminalAskStop(view);
+    const scope0 = view.querySelector('[data-turn-content="latest"]') || view;
+    const baseReceipts = scope0.querySelectorAll('[data-testid="ask-question-entry-readonly"]').length;
+    const armedAt = performance.now();
+    let receiptSeenAt = 0;
+    const scheduleNext = () => {
+      const tid = window.setTimeout(() => {
+        pendingAskStopTimers.delete(tid);
+        if (view._cdAskStopTimer === tid) view._cdAskStopTimer = 0;
+        poll();
+      }, 45);
+      pendingAskStopTimers.add(tid);
+      view._cdAskStopTimer = tid;
+    };
+    const poll = () => {
+      if (!view.isConnected || performance.now() - armedAt > 4200) {
+        clearTerminalAskStop(view);
+        return;
+      }
+      const scope = view.querySelector('[data-turn-content="latest"]') || view;
+      const liveOpt = scope.querySelector(
+        '[data-testid="ask-question-option"]:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed)'
+      );
+      if (liveOpt) {
+        if (performance.now() - armedAt > 900) {
+          clearTerminalAskStop(view);
+          return;
+        }
+        scheduleNext();
+        return;
+      }
+      const receipts = scope.querySelectorAll('[data-testid="ask-question-entry-readonly"]');
+      if (receipts.length > baseReceipts) {
+        const lastR = receipts[receipts.length - 1];
+        const ansEl = lastR && lastR.lastElementChild;
+        const ansTxt = ansEl && ansEl !== lastR.firstElementChild ? String(ansEl.textContent || "").trim() : "";
+        if (ansTxt && (/\(write-in\)/i.test(ansTxt) || (_bus.isTerminalNoOpChoice && !_bus.isTerminalNoOpChoice(ansTxt)))) {
+          clearTerminalAskStop(view);
+          return;
+        }
+        if (!receiptSeenAt) receiptSeenAt = performance.now();
+      } else if (!receiptSeenAt && performance.now() - armedAt >= 180) {
+        receiptSeenAt = performance.now();
+      }
+      const cancelBtn = view.querySelector(
+        '[data-testid="input-cancel-button"], button.agy-stop-button, button[data-tooltip-id="input-send-button-cancel-tooltip"]'
+      );
+      const hasDoneBar = !!scope.querySelector('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]');
+      if (hasDoneBar && !cancelBtn) {
+        clearTerminalAskStop(view);
+        return;
+      }
+      if (receiptSeenAt > 0 && performance.now() - receiptSeenAt >= 65 && cancelBtn) {
+        clearTerminalAskStop(view);
+        try {
+          cancelBtn.click();
+        } catch {}
+        const flushTid = window.setTimeout(() => {
+          pendingAskStopTimers.delete(flushTid);
+          if (!view.isConnected) return;
+          if (_bus.statusKick) _bus.statusKick();
+          if (_bus.syncStepPlans) _bus.syncStepPlans(view);
+          const qCard = view.querySelector('[data-testid="queued-messages-card"]');
+          if (qCard) {
+            const sendNow = qCard.querySelector(
+              'button[aria-label*="send" i], button[aria-label*="发送"], button[data-testid*="send" i], button[data-tooltip-id*="send" i]'
+            );
+            if (sendNow && !sendNow.disabled) {
+              try {
+                sendNow.click();
+              } catch {}
+            }
+          }
+        }, 180);
+        pendingAskStopTimers.add(flushTid);
+        return;
+      }
+      scheduleNext();
+    };
+    scheduleNext();
+  };
+
   const onAskCardEvent = (event) => {
     const tgt = event && event.target;
     if (!tgt || !tgt.closest) return;
@@ -10899,6 +11220,7 @@
     if (!isMulti) {
       if (tgt.closest('[data-cd-ask-writein-row="1"], [data-testid="ask-question-writein"]')) {
         card._cdWriteInSuppressedByOption = false;
+        card._cdPickedNoOp = false;
       } else if (
         (event.type === "pointerdown" || event.type === "click" || event.type === "change") &&
         tgt.closest('[data-testid="ask-question-option"]')
@@ -10909,7 +11231,35 @@
         card.removeAttribute("data-cd-writein-active");
       }
     }
+    if (event.type === "click" && isSingleQuestionAskCard(card) && card.getAttribute("data-cd-writein-active") !== "1") {
+      const optEl = tgt.closest('[data-testid="ask-question-option"]');
+      if (optEl) {
+        const optTxt = readAskOptionCleanText(optEl);
+        card._cdPickedNoOp = !!(_bus.isTerminalNoOpChoice && _bus.isTerminalNoOpChoice(optTxt));
+        if (card._cdPickedNoOp && !card.querySelector('[data-testid="interaction-continue-button"]')) {
+          armTerminalAskStop(card.closest('[data-testid="conversation-view"]'));
+        }
+      } else if (tgt.closest('[data-testid="interaction-continue-button"]')) {
+        const selOpt = card.querySelector('[data-testid="ask-question-option"][data-cd-ask-sel="1"]');
+        const selTxt = selOpt ? readAskOptionCleanText(selOpt) : "";
+        if ((selTxt && _bus.isTerminalNoOpChoice && _bus.isTerminalNoOpChoice(selTxt)) || (!selOpt && card._cdPickedNoOp)) {
+          armTerminalAskStop(card.closest('[data-testid="conversation-view"]'));
+        }
+      }
+    }
     scheduleAskCardSync(card);
+  };
+  const onAskCardKeydown = (event) => {
+    if (!event || event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    const tgt = event.target;
+    if (!tgt || !tgt.closest || tgt.closest('[data-testid="ask-question-writein"]')) return;
+    const card = tgt.closest('[data-cd-ask-card="1"], [data-cd-ask-frame="1"]');
+    if (!card || !isSingleQuestionAskCard(card) || card.getAttribute("data-cd-writein-active") === "1") return;
+    const selOpt = card.querySelector('[data-testid="ask-question-option"][data-cd-ask-sel="1"]');
+    const selTxt = selOpt ? readAskOptionCleanText(selOpt) : "";
+    if ((selTxt && _bus.isTerminalNoOpChoice && _bus.isTerminalNoOpChoice(selTxt)) || (!selOpt && card._cdPickedNoOp)) {
+      armTerminalAskStop(card.closest('[data-testid="conversation-view"]'));
+    }
   };
   document.addEventListener("change", onAskCardEvent, true);
   document.addEventListener("input", onAskCardEvent, true);
@@ -10917,6 +11267,7 @@
   document.addEventListener("pointerdown", onAskCardEvent, true);
   document.addEventListener("focusin", onAskCardEvent, true);
   document.addEventListener("focusout", onAskCardEvent, true);
+  document.addEventListener("keydown", onAskCardKeydown, true);
   _bus.classHandlers.push((el) => {
     const tid = el.getAttribute("data-testid") || "";
     if (tid === "ask-question-option" || el.hasAttribute("data-cd-ask-writein-row")) {
@@ -11211,6 +11562,7 @@
   const COLD_SETTLE_STABLE_MS = 16;
   const COLD_SETTLE_CAP_MS = 90;
   const COLD_EMBED_CAP_MS = 220;
+  const COLD_OLDER_FILL_CAP_MS = 240;
   const hasRealTurnSteps = (view) => {
     if (!view) return false;
     if (
@@ -11231,6 +11583,21 @@
   const hasPendingColdAssets = (view, vp) => {
     let pendingEmbed = false;
     let pendingImg = false;
+    let pendingOlderFill = false;
+    if (vp && vp.clientHeight > 120 && !view._cdNavDetached && hasOlderMessagesAvailable(view)) {
+      const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+      const naturalH = measureVpNaturalContentH(view, vp, gapEl);
+      const loadBtn = view.querySelector('[data-testid="load-older-messages-button"]');
+      const olderBusy =
+        !!(loadBtn && loadBtn.getAttribute("aria-busy") === "true") ||
+        !!view.querySelector('[data-testid="load-more-status-pill"]');
+      if (
+        naturalH <= vp.clientHeight + 24 &&
+        (olderBusy || !view._cdBodySeenAt || performance.now() - view._cdBodySeenAt < COLD_OLDER_FILL_CAP_MS)
+      ) {
+        pendingOlderFill = true;
+      }
+    }
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
     if (latestTurn) {
       const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
@@ -11265,7 +11632,7 @@
         }
       }
     }
-    return { pendingEmbed, pendingImg };
+    return { pendingEmbed, pendingImg, pendingOlderFill };
   };
   const schedulePostSwitchPolish = (view, cid) => {
     if (!view || !view.isConnected) return;
@@ -11348,12 +11715,17 @@
     }
     if (_bus.syncNewDividerImmediate) _bus.syncNewDividerImmediate(view);
     const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    if (firstForCid && vp) {
+      const refG = vp.querySelector(":scope > .mx-auto > div");
+      if (refG && refG.style && refG.style.minHeight) refG.style.minHeight = "";
+    }
     if (vp) {
       markAsyncImages(vp);
       if (vp.querySelector('[data-testid="agent-embed"]')) evalEmbeds(vp);
       syncEmbedLifecycleForView(view);
       if (!view._cdNavDetached) {
         vp._cdLastDomShiftAt = performance.now();
+        syncOlderUnderfillPad(view, vp);
         const content = getScrollContentEl(vp);
         const meta = content ? contentState.get(content) : null;
         pinBottomExact(vp, content, meta, false);
@@ -11370,11 +11742,12 @@
 
   const isSwitchFastReady = (view, curCid, vp) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
+    const pending = hasPendingColdAssets(view, vp);
+    if (pending.pendingOlderFill) return false;
     if (visitedCids.has(curCid)) {
       const latestTurn = view.querySelector('[data-turn-content="latest"]');
       if (!latestTurn || !latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) return true;
     }
-    const pending = hasPendingColdAssets(view, vp);
     return !pending.pendingEmbed && !pending.pendingImg;
   };
 
@@ -11481,9 +11854,13 @@
       const content = getScrollContentEl(vp);
       const curH = content ? Math.round(content.offsetHeight) : 0;
       const pending = hasPendingColdAssets(view, vp);
-      const hasPending = pending.pendingEmbed || pending.pendingImg;
+      const hasPending = pending.pendingEmbed || pending.pendingImg || pending.pendingOlderFill;
       const elapsedBody = now - view._cdBodySeenAt;
-      const capMs = pending.pendingEmbed ? COLD_EMBED_CAP_MS : COLD_SETTLE_CAP_MS;
+      const capMs = pending.pendingOlderFill
+        ? COLD_OLDER_FILL_CAP_MS
+        : pending.pendingEmbed
+          ? COLD_EMBED_CAP_MS
+          : COLD_SETTLE_CAP_MS;
       if (curH > 0) {
         if (curH !== view._cdLastSettleH) {
           view._cdLastSettleH = curH;
@@ -12304,6 +12681,18 @@
             if (!seenEmbeds.has(embed)) evalEmbeds(embed.parentElement || embedScope);
           });
           syncEmbedLifecycleForView(view);
+          if (!isSwitchingView && vp) {
+            const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+            const hadPad = !!(gapEl && (gapEl._cdUnderfillPad || 0) > 0);
+            const stillUnder = syncOlderUnderfillPad(view, vp);
+            const meta = content ? contentState.get(content) : null;
+            if (meta && content) {
+              meta.h = Math.round(content.offsetHeight);
+              if (hadPad && !stillUnder && meta.atBottom) {
+                pinBottomExact(vp, content, meta, false);
+              }
+            }
+          }
           continue;
         }
         if (st) {
@@ -12336,6 +12725,10 @@
         evalEmbeds(vp || view);
         if (!isSwitchingView) sanitizeEscapedCurrencyCodes(vp || view);
         syncEmbedLifecycleForView(view);
+        if (vp) {
+          syncOlderUnderfillPad(view, vp);
+          if (content) initContentH = Math.round(content.offsetHeight);
+        }
         viewState.set(view, st);
         regionObserver.observe(region);
         if (vp) viewportObserver.observe(vp);
@@ -12549,6 +12942,9 @@
       document.removeEventListener("pointerdown", onAskCardEvent, true);
       document.removeEventListener("focusin", onAskCardEvent, true);
       document.removeEventListener("focusout", onAskCardEvent, true);
+      document.removeEventListener("keydown", onAskCardKeydown, true);
+      for (const tid of pendingAskStopTimers) window.clearTimeout(tid);
+      pendingAskStopTimers.clear();
       document.removeEventListener("pointerdown", onModalPointerDownCapture, true);
       document.removeEventListener("pointermove", onModalPointerMoveCapture, true);
       document.removeEventListener("pointerup", onModalPointerUpCapture, true);
@@ -12611,6 +13007,7 @@
       delete el._cdPrevStatus;
       el.removeAttribute("data-cd-sp-cta");
       el.removeAttribute("data-cd-sp-filled");
+      el.removeAttribute("data-cd-sp-resumed");
       el.removeAttribute("data-cd-check-draw");
     });
     document.querySelectorAll('[data-testid="send-button"][data-cd-paste-ready="1"]').forEach((btn) => {
@@ -12735,6 +13132,8 @@
       delete view._cdPreparedCid;
       delete view._cdPostSwitchCid;
       delete view._cdPostSwitchRaf;
+      clearTerminalAskStop(view);
+      delete view._cdAskStopTimer;
     }
     if (scanRaf) {
       window.cancelAnimationFrame(scanRaf);
@@ -12761,6 +13160,12 @@
     tailHeightByCid.clear();
     imgDimCacheBySrc.clear();
     visitedCids.clear();
+    stepPlanTurnByCid.clear();
+    document.querySelectorAll('[data-cd-older-underfill="1"]').forEach((el) => {
+      el.style.paddingTop = "";
+      el._cdUnderfillPad = 0;
+      el.removeAttribute("data-cd-older-underfill");
+    });
     document.querySelectorAll('[data-cd-img-hold="1"]').forEach((im) => releaseImgHold(im));
     while (idleWarmTimers.length) {
       window.clearTimeout(idleWarmTimers.pop());
@@ -13233,7 +13638,7 @@
   const DEPART_MS = 260;
   const HANDOVER_MS = 900;
   const SHIMMER_PERIOD_MS = 3000;
-  const SHIMMER_INITIAL_PHASE_MS = 820;
+  const SHIMMER_INITIAL_PHASE_MS = 450;
   const SHIMMER_HANDOVER_MS = 2400;
   const MIN_TAIL_ELAPSED_MS = 1800;
   const TAIL_REMAIN_THRESHOLD_MS = 1500;
@@ -13927,18 +14332,18 @@
       .replace(/[.…·\s]+/g, " ")
       .trim()
       .toLowerCase();
-  const makeInstantEl = (cid, now) => {
+  const makeInstantEl = (cid, now, isHandover) => {
     const wrap = document.createElement("div");
     wrap.className = "cd-instant-wrap";
     wrap.setAttribute("data-cd-instant-loading", "1");
     wrap.setAttribute("data-ag-plugin-ui", "1");
     wrap.setAttribute("data-ag-no-i18n", "1");
     const lbl = readWorkingLabel();
-    const m = computeShimmerMetrics(null, lbl);
-    const delayCss = resolveShimmerDelayCss(cid, now || performance.now(), m.durMs);
+    const delayCss = resolveShimmerDelayCss(cid, now || performance.now(), SHIMMER_PERIOD_MS);
     const safeAttr = lbl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     wrap.innerHTML =
-      '<div class="cd-instant-row" data-cd-instant-enter="1">' +
+      '<div class="cd-instant-row"' +
+      (isHandover ? ">" : ' data-cd-instant-enter="1">') +
       '<span class="cd-dot-ind" data-cd-dot-mode="wm-v18" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
       MARK_INNER +
       "</span>" +
@@ -13946,13 +14351,7 @@
       lbl +
       '</span></span></span><span class="cd-shimmer-clone" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true" data-cd-shimmer-text="' +
       safeAttr +
-      '" style="--cd-sh-w:' +
-      m.w +
-      'px;--cd-sh-from:' +
-      m.fromPx +
-      'px;--cd-sh-dur:' +
-      m.durMs +
-      'ms;--cd-shimmer-delay:' +
+      '" style="--cd-shimmer-delay:' +
       delayCss +
       '">' +
       lbl +
@@ -13997,15 +14396,25 @@
   };
 
   let instantWatchTimer = 0;
+  let instantWatchDue = 0;
   const armInstantWatch = (delayMs) => {
-    if (instantWatchTimer) return;
+    const ms = delayMs || 320;
+    const due = performance.now() + ms;
+    if (instantWatchTimer && instantWatchDue <= due + 4) return;
+    if (instantWatchTimer) {
+      window.clearTimeout(instantWatchTimer);
+      timers.delete(instantWatchTimer);
+      instantWatchTimer = 0;
+    }
+    instantWatchDue = due;
     instantWatchTimer = window.setTimeout(() => {
       timers.delete(instantWatchTimer);
       instantWatchTimer = 0;
-      if (!document.hidden && (tracked.size > 0 || document.querySelector("[data-cd-instant-loading]"))) {
+      instantWatchDue = 0;
+      if (!document.hidden && (tracked.size > 0 || gapHoldByCid.size > 0 || document.querySelector("[data-cd-instant-loading]"))) {
         sync();
       }
-    }, delayMs || 320);
+    }, ms);
     timers.add(instantWatchTimer);
   };
 
@@ -14092,7 +14501,7 @@
       if (
         n.hasAttribute("data-slot-out") ||
         n.getAttribute("aria-hidden") === "true" ||
-        (n.classList && n.classList.contains("cd-shimmer-clone"))
+        (n.classList && (n.classList.contains("cd-shimmer-clone") || n.classList.contains("cd-shimmer-base")))
       ) {
         return "";
       }
@@ -14186,7 +14595,13 @@
     if (content) return readVisibleNodeText(content).trim();
     let out = "";
     for (let n = el.firstChild; n; n = n.nextSibling) {
-      if (n.nodeType === 1 && n.classList && (n.classList.contains("cd-shimmer-clone") || n.classList.contains("cd-morph-ghost"))) continue;
+      if (
+        n.nodeType === 1 &&
+        n.classList &&
+        (n.classList.contains("cd-shimmer-clone") || n.classList.contains("cd-shimmer-base") || n.classList.contains("cd-morph-ghost"))
+      ) {
+        continue;
+      }
       out += readVisibleNodeText(n);
     }
     return (out || el.getAttribute("title") || "").trim();
@@ -14211,20 +14626,20 @@
     if (el.hasAttribute("data-cd-shimmer-compact")) el.removeAttribute("data-cd-shimmer-compact");
     if (el.hasAttribute("data-cd-morph-in")) el.removeAttribute("data-cd-morph-in");
     clearMorphGhosts(el);
-    const stale = el.querySelectorAll(":scope > .cd-shimmer-clone");
+    const stale = el.querySelectorAll(":scope > .cd-shimmer-clone, :scope > .cd-shimmer-base");
     for (let i = 0; i < stale.length; i++) stale[i].remove();
   };
 
-  const ACTIVE_THINK_EN_RE = /^Thinking(?:\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?\d+(?:\.\d+)?\s*(?:ms|s|m|h))?[.…\s]*$/i;
-  const ACTIVE_THINK_ZH_RE = /^(?:正在)?思考(?:中|了)?(?:\s*(?:\d+\s*(?:小时|分钟?|秒|毫秒|h|m|s)\s*)+)?[.…\s]*$/i;
+  const ACTIVE_THINK_EN_RE = /^Thinking(?:\s+for(?:\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?(?:<?\d+(?:\.\d+)?\s*(?:ms|s|m|h))?)?)?[.…\s]*$/i;
+  const ACTIVE_THINK_ZH_RE = /^(?:正在)?思考(?:中|了)?(?:\s*(?:<?\d+\s*(?:小时|分钟?|秒|毫秒|h|m|s)\s*)*)?[.…\s]*$/i;
   const ACTIVE_WAIT_USER_RE = /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i;
-  const ACTIVE_TRAILING_FOR_DUR_RE = /\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?\d+(?:\.\d+)?\s*(?:ms|s|m|h)[.…\s]*$/i;
+  const ACTIVE_TRAILING_FOR_DUR_RE = /\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?<?\d+(?:\.\d+)?\s*(?:ms|s|m|h)[.…\s]*$/i;
   const formatActiveShimmerText = (rawTxt, hostEl) => {
     const t = (rawTxt || "").trim();
-    if (!t || !hostEl || hostEl.getAttribute("data-cd-run-meta") !== "1") return t;
+    if (!t) return t;
     if (ACTIVE_THINK_EN_RE.test(t)) return "Thinking…";
     if (ACTIVE_THINK_ZH_RE.test(t)) return "思考中…";
-    if (!ACTIVE_WAIT_USER_RE.test(t) && ACTIVE_TRAILING_FOR_DUR_RE.test(t)) {
+    if (hostEl && hostEl.getAttribute("data-cd-run-meta") === "1" && !ACTIVE_WAIT_USER_RE.test(t) && ACTIVE_TRAILING_FOR_DUR_RE.test(t)) {
       return t.replace(ACTIVE_TRAILING_FOR_DUR_RE, "").trim() + "…";
     }
     return t;
@@ -14265,57 +14680,38 @@
         if (ghost.isConnected) ghost.remove();
       }, 175);
     }
-    const clone = el.querySelector(":scope > .cd-shimmer-clone");
-    if (clone) {
-      clone.setAttribute("data-cd-morph-in", "1");
-      armTimer(() => {
-        if (clone.isConnected) clone.removeAttribute("data-cd-morph-in");
-      }, 300);
-    }
+    el.setAttribute("data-cd-morph-in", "1");
+    armTimer(() => {
+      if (el.isConnected) el.removeAttribute("data-cd-morph-in");
+    }, 300);
   };
 
-  const SHIMMER_SPEED_PX_S = 240;
-  const computeShimmerMetrics = (el, txt) => {
-    let w = el && el.offsetWidth ? Math.round(el.offsetWidth) : 0;
-    if (w < 40) {
-      const len = (txt || "").length;
-      w = Math.max(64, Math.min(480, len * 11));
-    }
-    const clampedW = Math.max(64, Math.min(680, w));
-    const travel = clampedW + 150;
-    const durMs = Math.max(1550, Math.min(3800, Math.round((travel / SHIMMER_SPEED_PX_S / 0.7) * 1000)));
-    return { w: clampedW, fromPx: -(clampedW + 215), durMs };
-  };
-
-  const applyShimmerMetrics = (clone, m) => {
-    const wVal = m.w + "px";
-    const fromVal = m.fromPx + "px";
-    const durVal = m.durMs + "ms";
-    if (clone.style.getPropertyValue("--cd-sh-w") !== wVal) clone.style.setProperty("--cd-sh-w", wVal);
-    if (clone.style.getPropertyValue("--cd-sh-from") !== fromVal) clone.style.setProperty("--cd-sh-from", fromVal);
-    if (clone.style.getPropertyValue("--cd-sh-dur") !== durVal) clone.style.setProperty("--cd-sh-dur", durVal);
-  };
-
-  const readCloneShimmerState = (clone) => {
+  const findCloneBandAnim = (clone) => {
     if (!clone || typeof clone.getAnimations !== "function") return null;
     try {
       const anims = clone.getAnimations({ subtree: true });
       for (let i = 0; i < anims.length; i++) {
-        const a = anims[i];
-        if (a && a.animationName === "cd-shimmer-band") {
-          const ct = Number(a.currentTime);
-          const comp = a.effect && typeof a.effect.getComputedTiming === "function" ? a.effect.getComputedTiming() : null;
-          if (comp && typeof comp.progress === "number" && Number.isFinite(comp.progress)) {
-            return { progress: comp.progress, currentTime: Number.isFinite(ct) ? ct : 0 };
-          }
-          const timing = a.effect && typeof a.effect.getTiming === "function" ? a.effect.getTiming() : null;
-          const dur = timing ? Number(timing.duration) : 0;
-          const delay = timing ? Number(timing.delay) || 0 : 0;
-          if (Number.isFinite(ct) && dur > 0) {
-            const active = ct - delay;
-            return { progress: (((active % dur) + dur) % dur) / dur, currentTime: ct };
-          }
-        }
+        if (anims[i] && anims[i].animationName === "cd-shimmer-band") return anims[i];
+      }
+    } catch {}
+    return null;
+  };
+
+  const readCloneShimmerState = (clone) => {
+    const a = findCloneBandAnim(clone);
+    if (!a) return null;
+    try {
+      const ct = Number(a.currentTime);
+      const comp = a.effect && typeof a.effect.getComputedTiming === "function" ? a.effect.getComputedTiming() : null;
+      if (comp && typeof comp.progress === "number" && Number.isFinite(comp.progress)) {
+        return { progress: comp.progress, currentTime: Number.isFinite(ct) ? ct : 0 };
+      }
+      const timing = a.effect && typeof a.effect.getTiming === "function" ? a.effect.getTiming() : null;
+      const dur = timing ? Number(timing.duration) : 0;
+      const delay = timing ? Number(timing.delay) || 0 : 0;
+      if (Number.isFinite(ct) && dur > 0) {
+        const active = ct - delay;
+        return { progress: (((active % dur) + dur) % dur) / dur, currentTime: ct };
       }
     } catch {}
     return null;
@@ -14329,53 +14725,65 @@
   const snapshotShimmerPhase = (clone, cid, now) => {
     const prog = readCloneShimmerProgress(clone);
     if (typeof prog !== "number") return;
-    const dur = (clone && clone._cdShDur) || SHIMMER_PERIOD_MS;
     const key = cid || "__global__";
-    shimmerClockByCid.set(key, { epoch: now - prog * dur, seenAt: now });
+    shimmerClockByCid.set(key, { epoch: now - prog * SHIMMER_PERIOD_MS, seenAt: now });
   };
 
   const syncShimmerClone = (el, txt, cid, now, isCompact) => {
     const clones = el.querySelectorAll(":scope > .cd-shimmer-clone");
     let clone = clones[0] || null;
     for (let i = 1; i < clones.length; i++) clones[i].remove();
+    const bases = el.querySelectorAll(":scope > .cd-shimmer-base");
+    let base = bases[0] || null;
+    for (let i = 1; i < bases.length; i++) bases[i].remove();
     if (!txt) {
       clearShimmerClone(el);
       return;
     }
     if (isCompact) {
       if (el.getAttribute("data-cd-shimmer-compact") !== "1") el.setAttribute("data-cd-shimmer-compact", "1");
-    } else if (el.hasAttribute("data-cd-shimmer-compact")) {
-      el.removeAttribute("data-cd-shimmer-compact");
+      if (!base) {
+        base = document.createElement("span");
+        base.className = "cd-shimmer-base";
+        base.setAttribute("data-ag-plugin-ui", "1");
+        base.setAttribute("data-ag-no-i18n", "1");
+        base.setAttribute("aria-hidden", "true");
+        base.textContent = txt;
+        if (clone && clone.parentNode === el) el.insertBefore(base, clone);
+        else el.appendChild(base);
+      } else if (base.textContent !== txt) {
+        base.textContent = txt;
+      }
+    } else {
+      if (el.hasAttribute("data-cd-shimmer-compact")) el.removeAttribute("data-cd-shimmer-compact");
+      if (base) base.remove();
     }
     const ts = now || performance.now();
-    const measureEl = isCompact ? (clone && clone.offsetWidth >= 40 ? clone : null) : el;
-    const m = computeShimmerMetrics(measureEl, txt);
     if (clone) {
       touchShimmerClock(cid, ts);
-      if (clone.getAttribute("data-cd-shimmer-text") !== txt || clone.textContent !== txt) {
-        const st = readCloneShimmerState(clone);
+      const sameTxt = clone.getAttribute("data-cd-shimmer-text") === txt && clone.textContent === txt;
+      if (!sameTxt) {
+        const prevAnim = findCloneBandAnim(clone);
+        const savedStart =
+          prevAnim && prevAnim.playState === "running" && typeof prevAnim.startTime === "number"
+            ? prevAnim.startTime
+            : null;
+        const st = savedStart === null ? readCloneShimmerState(clone) : null;
         clone.setAttribute("data-cd-shimmer-text", txt);
         clone.textContent = txt;
-        if (!clone._cdShW || Math.abs(m.w - clone._cdShW) >= 8) {
-          clone.style.setProperty("--cd-sh-w", m.w + "px");
-          clone.style.setProperty("--cd-sh-from", m.fromPx + "px");
-          clone._cdShW = m.w;
-        }
-        if (!clone._cdShDur || Math.abs(m.durMs - clone._cdShDur) >= 48) {
-          clone.style.setProperty("--cd-sh-dur", m.durMs + "ms");
-          clone._cdShDur = m.durMs;
-          if (st && typeof st.progress === "number") {
-            const ctMod = ((st.currentTime % m.durMs) + m.durMs) % m.durMs;
-            const phaseMs = (((st.progress * m.durMs - ctMod) % m.durMs) + m.durMs) % m.durMs;
-            clone.style.setProperty("--cd-shimmer-delay", "-" + Math.round(phaseMs) + "ms");
-          } else {
-            clone.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, m.durMs));
+        if (clone.parentNode === el) {
+          el.appendChild(clone);
+          if (typeof savedStart === "number") {
+            const nextAnim = findCloneBandAnim(clone);
+            if (nextAnim) {
+              try {
+                nextAnim.startTime = savedStart;
+              } catch {}
+            }
+          } else if (st && typeof st.progress === "number") {
+            clone.style.setProperty("--cd-shimmer-delay", "-" + Math.round(st.progress * SHIMMER_PERIOD_MS) + "ms");
           }
         }
-      } else if (!clone._cdShW || Math.abs(m.w - clone._cdShW) >= 12) {
-        clone.style.setProperty("--cd-sh-w", m.w + "px");
-        clone.style.setProperty("--cd-sh-from", m.fromPx + "px");
-        clone._cdShW = m.w;
       }
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
     } else {
@@ -14385,10 +14793,7 @@
       fresh.setAttribute("data-ag-no-i18n", "1");
       fresh.setAttribute("aria-hidden", "true");
       fresh.setAttribute("data-cd-shimmer-text", txt);
-      applyShimmerMetrics(fresh, m);
-      fresh._cdShW = m.w;
-      fresh._cdShDur = m.durMs;
-      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, m.durMs));
+      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, SHIMMER_PERIOD_MS));
       fresh.textContent = txt;
       el.appendChild(fresh);
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
@@ -14406,7 +14811,10 @@
       if (host && host.closest && host.closest("[data-cd-instant-loading]") && !winner) continue;
       c.remove();
       if (host && host.nodeType === 1) {
+        const staleBases = host.querySelectorAll(":scope > .cd-shimmer-base");
+        for (let j = 0; j < staleBases.length; j++) staleBases[j].remove();
         host.removeAttribute("data-cd-shimmer-ready");
+        host.removeAttribute("data-cd-shimmer-compact");
         if (host.classList.contains("animate-shimmer-text")) {
           host.removeAttribute("data-cd-shimmer-host");
           if (host.getAttribute("data-cd-shimmer-muted") !== "1") host.setAttribute("data-cd-shimmer-muted", "1");
@@ -14477,6 +14885,8 @@
     markCompactStatusRow(el.parentElement);
     const col = el.closest('[data-testid$="-collapsible"], [data-testid="thinking-collapsible-trigger"]');
     if (col && col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
+    if (col && col.getAttribute("data-cd-live-in") === "block") col.removeAttribute("data-cd-live-in");
+    if (el.parentElement && el.parentElement.getAttribute("data-cd-live-in") === "block") el.parentElement.removeAttribute("data-cd-live-in");
     const rawTxt = readShimmerText(el);
     const dot = ensureDot(el.parentElement);
     const displayTxt = formatActiveShimmerText(rawTxt, el.parentElement);
@@ -14588,6 +14998,13 @@
       if (tid === "planner-response-text" || tid === "progress-update-response-text") {
         applyLiveEnter(t, "prose", 320);
       } else {
+        if (
+          t.getAttribute("data-cd-active-step") === "1" ||
+          (t.querySelector && t.querySelector(".animate-shimmer-text, [data-cd-shimmer-host], .cd-dot-ind"))
+        ) {
+          t._cdLiveInDone = 1;
+          continue;
+        }
         applyLiveEnter(t, "block", 470);
       }
     }
@@ -14718,6 +15135,10 @@
           if (col) {
             activeCols.add(col);
             if (col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
+            if (col.getAttribute("data-cd-live-in") === "block") col.removeAttribute("data-cd-live-in");
+          }
+          if (el.parentElement && el.parentElement.getAttribute("data-cd-live-in") === "block") {
+            el.parentElement.removeAttribute("data-cd-live-in");
           }
         });
         if (waitRow) {
@@ -14806,9 +15227,9 @@
             gapStart = now;
             gapHoldByCid.set(cid, gapStart);
           }
-          if (now - gapStart < 380) {
+          if (now - gapStart < 48) {
             gapHold = true;
-            armInstantWatch(390 - Math.floor(now - gapStart));
+            armInstantWatch(56 - Math.floor(now - gapStart));
           }
         } else {
           gapHoldByCid.delete(cid);
@@ -14818,8 +15239,14 @@
           anyInstantLive = true;
           const floorSp = instantHost.querySelector(":scope > .cd-composer-floor");
           if (!existing) {
-            if (floorSp) instantHost.insertBefore(makeInstantEl(cid, now), floorSp);
-            else instantHost.appendChild(makeInstantEl(cid, now));
+            const prevLeft = lastLeftByCid.get(cid);
+            const isInstantHandover = !!(prevLeft && now - prevLeft.leftAt <= HANDOVER_MS);
+            const freshInst = makeInstantEl(cid, now, isInstantHandover);
+            if (floorSp) instantHost.insertBefore(freshInst, floorSp);
+            else instantHost.appendChild(freshInst);
+            const iRow = freshInst.querySelector(".cd-instant-row");
+            const iDot = iRow && iRow.querySelector(".cd-dot-ind");
+            if (iRow && iDot && _bus.runMetaAttach) _bus.runMetaAttach(iRow, iDot);
           } else {
             touchShimmerClock(cid, now);
             if (floorSp) {
@@ -14844,12 +15271,13 @@
         if (instDot) trackDot(instDot, "think", false);
       });
       pruneTracked();
-      if (anyInstantLive || tracked.size > 0) {
-        armInstantWatch(tracked.size > 0 ? 280 : 600);
+      if (anyInstantLive || tracked.size > 0 || gapHoldByCid.size > 0) {
+        armInstantWatch(gapHoldByCid.size > 0 ? 56 : tracked.size > 0 ? 280 : 600);
       } else if (instantWatchTimer) {
         window.clearTimeout(instantWatchTimer);
         timers.delete(instantWatchTimer);
         instantWatchTimer = 0;
+        instantWatchDue = 0;
       }
       for (const k of streamTrack.keys()) if (!activeCids.has(k)) streamTrack.delete(k);
       for (const k of lastLeftByCid.keys()) if (!activeCids.has(k)) lastLeftByCid.delete(k);
@@ -14898,7 +15326,7 @@
     for (const id of timers) window.clearTimeout(id);
     timers.clear();
     document.querySelectorAll("[data-cd-instant-loading]").forEach((el) => el.remove());
-    document.querySelectorAll(".cd-shimmer-clone, .cd-morph-ghost").forEach((el) => el.remove());
+    document.querySelectorAll(".cd-shimmer-clone, .cd-shimmer-base, .cd-morph-ghost").forEach((el) => el.remove());
     document.querySelectorAll("[data-cd-shimmer-ready]").forEach((el) => el.removeAttribute("data-cd-shimmer-ready"));
     document.querySelectorAll("[data-cd-shimmer-compact]").forEach((el) => el.removeAttribute("data-cd-shimmer-compact"));
     document.querySelectorAll("[data-cd-morph-in]").forEach((el) => el.removeAttribute("data-cd-morph-in"));
@@ -15009,6 +15437,30 @@
     } catch {}
   };
 
+  const USER_WAIT_TOOL_RE = /^(?:ask_question|ask_user|request_user|confirm)/i;
+  const USER_WAIT_CASE_RE = /askquestion|ask_question|userinteraction|interactiontakeover|permission|approval|waitforuser/i;
+  const stepHasUserWaitToolCall = (s) => {
+    const calls = s && s.step && s.step.case === "plannerResponse" && s.step.value && s.step.value.toolCalls;
+    if (!Array.isArray(calls)) return false;
+    for (let i = 0; i < calls.length; i++) {
+      if (calls[i] && USER_WAIT_TOOL_RE.test(calls[i].name || "")) return true;
+    }
+    return false;
+  };
+  const isUserWaitStepInSlice = (steps, idx) => {
+    const s = steps[idx];
+    const sc = (s && s.step && s.step.case) || "";
+    if (USER_WAIT_CASE_RE.test(sc)) return true;
+    if (sc === "plannerResponse" || sc === "userInput" || sc === "systemMessage") return false;
+    for (let p = idx - 1; p >= 0 && idx - p <= 6; p--) {
+      const ps = steps[p];
+      const pCase = (ps && ps.step && ps.step.case) || "";
+      if (pCase === "userInput") return false;
+      if (pCase === "plannerResponse") return stepHasUserWaitToolCall(ps);
+    }
+    return false;
+  };
+
   const readTurn = (view, cid, now) => {
     let st = null;
     try {
@@ -15079,14 +15531,22 @@
       }
       const sc = s && s.step ? s.step.case : "";
       if (sc !== "userInput" && sc !== "systemMessage") {
+        if (isUserWaitStepInSlice(steps, i)) {
+          if (execSteps.length > 0) execSteps[execSteps.length - 1].afterUserWait = true;
+          continue;
+        }
         const cMs = tsMs(m && m.createdAt);
         if (cMs > 0) {
           const eMs = tsMs((s && s.taskDetails && s.taskDetails.movedToBackgroundAt) || (m && (m.completedAt || m.createdAt)));
           execSteps.push({
             cMs,
             eMs: eMs >= cMs ? eMs : cMs,
-            execId: (m && m.executionId) || ""
+            execId: (m && m.executionId) || "",
+            afterUserWait: false
           });
+          if (stepHasUserWaitToolCall(s) && execSteps.length >= 2) {
+            execSteps[execSteps.length - 2].afterUserWait = true;
+          }
         }
       }
     }
@@ -15110,7 +15570,7 @@
           segStart = prevEndMs > 0 && es.cMs < prevEndMs ? prevEndMs : es.cMs;
           firstSegStart = segStart;
           segEnd = Math.max(segStart, es.eMs);
-        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
+        } else if (!es.afterUserWait && eid === segExecId && es.cMs <= segEnd + 5000) {
           if (es.eMs > segEnd) segEnd = es.eMs;
         } else {
           priorWorkMs += Math.max(0, segEnd - segStart);
@@ -15142,7 +15602,7 @@
           segExecId = eid;
           segStart = savedAnchor && savedAnchor.startMs > 0 && savedAnchor.startMs <= es.cMs ? savedAnchor.startMs : es.cMs;
           segEnd = Math.max(segStart, es.eMs);
-        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
+        } else if (!es.afterUserWait && eid === segExecId && es.cMs <= segEnd + 5000) {
           if (es.eMs > segEnd) segEnd = es.eMs;
         } else {
           priorWorkMs += Math.max(0, segEnd - segStart);
@@ -15938,7 +16398,7 @@
           _bus.checkPendingResponse && _bus.checkPendingResponse(node);
         }
       }
-      if (!inMd && !statusChanged && r.removedNodes && r.removedNodes.length > 0) {
+      if (!inMd && !(statusChanged && layoutChanged && railChanged) && r.removedNodes && r.removedNodes.length > 0) {
         for (let k = 0; k < r.removedNodes.length; k++) {
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
@@ -16043,6 +16503,7 @@
     if (layoutChanged && _bus.layoutKick) _bus.layoutKick();
     if (railChanged && _bus.railKick) _bus.railKick();
     if (statusChanged && _bus.statusKick) _bus.statusKick();
+    if ((statusChanged || cascadeChanged) && !layoutChanged && _bus.syncStepPlans) _bus.syncStepPlans(document);
     if ((statusChanged || layoutChanged || cascadeChanged) && _bus.dividerKick) _bus.dividerKick();
     if (settlePinChanged && _bus.pinSettlingViews) _bus.pinSettlingViews();
     if (stylesChanged) for (let i = 0; i < _bus.styleHandlers.length; i++) _bus.styleHandlers[i]();

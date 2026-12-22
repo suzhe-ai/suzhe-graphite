@@ -144,7 +144,7 @@ test("28-dimension Graphite desktop visual craft preserves colorful Gemini icon 
   assert.match(css, /\[data-testid="user-message-media-scroll"\] img[\s\S]*?outline:\s*1px solid rgba\(255,\s*255,\s*255,\s*0\.10\)\s*!important/);
   assert.match(css, /body\.dark \.agy-takeover-card,[\s\S]*?background-color:\s*#242424\s*!important/);
   assert.match(css, /body\.dark :is\(\[data-testid="ask-question-option"\],\s*\[data-cd-ask-writein-row="1"\]\)\s*\{[^}]*background-color:\s*transparent\s*!important/);
-  assert.match(css, /cubic-bezier\(0\.35,\s*0,\s*0\.65,\s*1\)/);
+  assert.match(css, /animation:\s*cd-shimmer-band 3000ms linear infinite !important/);
   assert.match(css, /--syntax-keyword:\s*#C678DD\s*!important/);
   assert.match(css, /--syntax-string:\s*#98C379\s*!important/);
   assert.match(css, /--syntax-function:\s*#61AEEE\s*!important/);
@@ -421,7 +421,7 @@ test("navigator dot jump guards, 25-sheet multi-state WorkingMark, zero main-thr
   );
   assert.match(
     css,
-    /\.cd-shimmer-clone\s*\{[\s\S]*?-webkit-mask-clip:\s*text\s*!important;[\s\S]*?\.cd-shimmer-clone::after\s*\{[\s\S]*?width:\s*calc\(var\(--cd-sh-w, 240px\) \* 2 \+ 280px\)\s*!important;[\s\S]*?animation:\s*cd-shimmer-band var\(--cd-sh-dur, 2320ms\) linear infinite\s*!important/
+    /\.cd-shimmer-clone\s*\{[\s\S]*?-webkit-mask-clip:\s*text\s*!important;[\s\S]*?\.cd-shimmer-clone::after\s*\{[\s\S]*?right:\s*-300%\s*!important;[\s\S]*?120deg in srgb,\s*transparent 37\.5%,[\s\S]*?animation:\s*cd-shimmer-band 3000ms linear infinite\s*!important/
   );
   assert.match(js, /syncShimmerClone/);
   assert.match(js, /observeShimmerText/);
@@ -872,11 +872,11 @@ test("first-send shimmer continuity: shared phase clock, immediate microtask pro
 test("zero-ghosting single-rasterization shimmer with clone remount and Claude Desktop card/selection/send tactile physics", () => {
   assert.match(
     css,
-    /\.animate-shimmer-text\[data-cd-shimmer-ready="1"\]:not\(\[data-cd-shimmer-muted="1"\]\) \.shimmer-text-content,[\s\S]*?opacity:\s*0\s*!important;/
+    /\.animate-shimmer-text\[data-cd-shimmer-ready="1"\]:not\(\[data-cd-shimmer-muted="1"\]\),[\s\S]{0,220}--cd-shimmer-ink:\s*#515151;\s*--cd-shimmer-peak:\s*color-mix\(in srgb,\s*#515151 30%,\s*#FFFFFF\);/
   );
   assert.match(
     css,
-    /body\.dark \[data-testid="conversation-view"\] \.cd-shimmer-clone::after\s*\{[\s\S]*?#9A9A9A calc\(50% - 75px\),[\s\S]*?#EDEDED 50%,[\s\S]*?#9A9A9A calc\(50% \+ 75px\)/
+    /body\.dark \[data-testid="conversation-view"\] \.animate-shimmer-text\[data-cd-shimmer-ready="1"\]:not\(\[data-cd-shimmer-muted="1"\]\),[\s\S]{0,240}--cd-shimmer-ink:\s*#C2C2C2;\s*--cd-shimmer-peak:\s*color-mix\(in srgb,\s*#C2C2C2 30%,\s*#FFFFFF\);/
   );
   assert.match(css, /\[data-testid="agent-loading"\]\[data-cd-loading-superseded="1"\]\s*\{\s*display:\s*none\s*!important;/);
   assert.match(js, /ensureViewNoAnim/);
@@ -1524,7 +1524,7 @@ test("zero-flash dual step-plan switch, cold-switch liveReady gate, constant-vel
   assert.match(js, /const isViewReadyForLiveAnims = \(view\) =>/);
   assert.match(js, /_bus\.isViewReadyForLiveAnims = isViewReadyForLiveAnims;/);
   assert.match(js, /plan\._cdSpCid !== curCid/);
-  assert.match(js, /const SHIMMER_SPEED_PX_S = 240;/);
+  assert.match(js, /const SHIMMER_PERIOD_MS = 3000;/);
   assert.match(js, /enforceSingleShimmerInView\(view, el\)/);
   assert.match(css, /html:is\(#cd#cd#cd#cd, \*\) body \.animate-shimmer-text \.shimmer-text-mask,/);
   assert.match(css, /body \.agy-layout-vars,\s*html:is\(#cd#cd#cd, \*\) body \[data-testid="overview-panel-host"\]\s*\{\s*transition:\s*none\s*!important;/);
@@ -1564,13 +1564,76 @@ test("continuous shimmer phase across 1Hz mutations, single active thinking time
   assert.match(js, /ACTIVE_THINK_EN_RE\.test\(t\)\) return "Thinking…";/);
   assert.match(js, /ACTIVE_THINK_ZH_RE\.test\(t\)\) return "思考中…";/);
   assert.match(css, /\[data-cd-shimmer-ready="1"\]\[data-cd-shimmer-compact="1"\]:not\(\[data-cd-shimmer-muted="1"\]\) \.shimmer-text-content\s*\{[\s\S]{0,180}position:\s*absolute\s*!important;[\s\S]{0,180}width:\s*0\s*!important;/);
-  assert.match(css, /\[data-cd-shimmer-ready="1"\]\[data-cd-shimmer-compact="1"\]:not\(\[data-cd-shimmer-muted="1"\]\) > \.cd-shimmer-clone\s*\{\s*position:\s*relative\s*!important;\s*inset:\s*auto\s*!important;/);
+  assert.match(css, /\[data-testid="conversation-view"\] \.cd-shimmer-base\s*\{\s*display:\s*block\s*!important;/);
   assert.match(js, /eid === segExecId && es\.cMs <= segEnd \+ 5000/);
   assert.match(js, /const turnAnchorByKey = new Map\(\);/);
   assert.match(js, /const blockedPauseByCid = new Map\(\);/);
   assert.match(js, /data-cd-wm-held="1"/);
   assert.match(css, /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] \[data-lexical-placeholder="true"\][\s\S]{0,260}margin:\s*0\s*!important;\s*padding:\s*0\s*!important;/);
   assert.match(css, /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] > \[data-cd-comp-editor="1"\] > :is\(\[data-cd-comp-lex="1"\], \.rounded-lg\) > \[data-lexical-placeholder="true"\]\s*\{\s*top:\s*14px\s*!important;\s*left:\s*16px\s*!important;\s*right:\s*16px\s*!important;/);
+});
+
+test("1:1 Graphite S-curve 3000ms composited shimmer parity and zero-blink active status row handovers", () => {
+  assert.match(
+    css,
+    /@keyframes cd-shimmer-band\s*\{\s*0%,\s*15%\s*\{\s*animation-timing-function:\s*cubic-bezier\(0\.714, 0\.121, 0\.211, 0\.888\);\s*transform:\s*translate3d\(-62\.5%, 0, 0\);\s*\}\s*85%,\s*100%\s*\{\s*transform:\s*translate3d\(-12\.5%, 0, 0\);/
+  );
+  assert.match(js, /const findCloneBandAnim = \(clone\) =>/);
+  assert.match(js, /nextAnim\.startTime = savedStart;/);
+  assert.match(js, /cd-shimmer-base/);
+  assert.match(js, /t\.querySelector && t\.querySelector\("\.animate-shimmer-text, \[data-cd-shimmer-host\], \.cd-dot-ind"\)/);
+  assert.match(js, /if \(now - gapStart < 48\)/);
+  assert.match(js, /const makeInstantEl = \(cid, now, isHandover\) =>/);
+  assert.match(js, /if \(iRow && iDot && _bus\.runMetaAttach\) _bus\.runMetaAttach\(iRow, iDot\);/);
+  assert.match(js, /gapHoldByCid\.size > 0/);
+});
+
+test("zero-jump paginated underfill anchoring, nested 75cqh & inline patrol tail-hold guards, overflow-free status rows, and single-unfold step-plan per turn", () => {
+  assert.match(css, /\[data-quotable-root="true"\] div\[style\*="cqh"\]:not\(\[data-testid="hidden-slice-loading"\]\)/);
+  assert.match(css, /\.bleed-contain\.overflow-y-auto\s*\{\s*overflow-x:\s*hidden\s*!important;/);
+  assert.match(css, /\[data-testid="conversation-view"\] \.animate-shimmer-text,[\s\S]{0,700}min-width:\s*0\s*!important;\s*flex:\s*0 1 auto\s*!important;/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-testid="ephemeral-tool-status"\],\s*html:is\(#cd#cd#cd, \*\) body \[data-testid="conversation-view"\] \[data-testid="agent-loading"\]/);
+  assert.match(js, /isPlaceholderAtAgentRespTail/);
+  assert.match(js, /tailHost &&\s*tailHost\.closest/);
+  assert.match(js, /clamped <= 420/);
+  assert.match(js, /measureVpNaturalContentH/);
+  assert.match(js, /syncOlderUnderfillPad/);
+  assert.match(js, /pendingOlderFill/);
+  assert.match(js, /refG\.style\.minHeight = ""/);
+  assert.match(js, /stepPlanTurnByCid/);
+  assert.match(js, /doneCount === 0/);
+  assert.match(js, /canInitialUnfold/);
+});
+
+test("zero subpixel shimmer bottom bar leak and live step-plan resume spinner after ask_question", () => {
+  assert.match(css, /\[data-testid="conversation-view"\] \.cd-shimmer-clone::after\s*\{[\s\S]{0,140}top:\s*1px\s*!important;\s*bottom:\s*1px\s*!important;/);
+  assert.match(css, /\[data-testid="step-plan-item"\]\[data-status="pending"\]\[data-cd-sp-resumed="1"\] > span:first-child::before/);
+  assert.match(css, /\[data-testid="step-plan-item"\]\[data-status="skipped"\] > span:nth-child\(2\)/);
+  assert.match(js, /isStepPlanViewActivelyRunning/);
+  assert.match(js, /data-cd-sp-resumed/);
+  assert.match(js, /lastU\._cdTurnUid/);
+  assert.match(js, /!\(statusChanged && layoutChanged && railChanged\) && r\.removedNodes/);
+  assert.match(js, /\(statusChanged \|\| cascadeChanged\) && !layoutChanged && _bus\.syncStepPlans/);
+});
+
+test("terminal keep-as-is ask_question auto-stop with queue flush, Turn Wrap-Up local dismiss, user-wait timer isolation, and turn-end card routing", () => {
+  assert.match(js, /const isTerminalNoOpChoice = \(rawText\) =>/);
+  assert.match(js, /_bus\.isTerminalNoOpChoice = isTerminalNoOpChoice;/);
+  assert.match(js, /data\.mode === "send" && hostEmbed && isTurnWrapUpOnlyHtml\(rawDoc\) && isTerminalNoOpChoice\(cleanPrompt\)/);
+  assert.match(js, /mode:\s*"dismissed"/);
+  assert.match(js, /const armTerminalAskStop = \(view\) =>/);
+  assert.match(js, /isSingleQuestionAskCard/);
+  assert.match(js, /document\.addEventListener\("keydown", onAskCardKeydown, true\)/);
+  assert.match(js, /document\.removeEventListener\("keydown", onAskCardKeydown, true\)/);
+  assert.match(js, /const isUserWaitStepInSlice = \(steps, idx\) =>/);
+  assert.match(js, /!es\.afterUserWait && eid === segExecId && es\.cMs <= segEnd \+ 5000/);
+
+  const pZh = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.md"), "utf8");
+  const pEn = fs.readFileSync(path.join(repoRoot, "prompts", "GEMINI.en.md"), "utf8");
+  assert.match(pZh, /仅限回合中段挂起续跑/);
+  assert.match(pZh, /仅发 `\{type:"cd-embed-visibility",hidden:true\}` 本地收起/);
+  assert.match(pEn, /mid-turn blocking pause only/);
+  assert.match(pEn, /only dismiss locally via `\{type:"cd-embed-visibility",hidden:true\}`/);
 });
 
 

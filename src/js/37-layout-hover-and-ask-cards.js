@@ -437,6 +437,112 @@
     }
   };
 
+  const pendingAskStopTimers = new Set();
+  const clearTerminalAskStop = (view) => {
+    if (!view || !view._cdAskStopTimer) return;
+    window.clearTimeout(view._cdAskStopTimer);
+    pendingAskStopTimers.delete(view._cdAskStopTimer);
+    view._cdAskStopTimer = 0;
+  };
+  const isSingleQuestionAskCard = (card) => {
+    if (!card || card.getAttribute("data-cd-ask-multi") === "1") return false;
+    if (card.querySelector('[data-testid="permission-target-editor"]')) return false;
+    if (card.querySelectorAll('[data-cd-ask-list="1"]').length > 1) return false;
+    const hdr = card.querySelector('[data-testid="ask-question-header-text"]');
+    if (hdr && /^[2-9]\d*\s*questions?/i.test((hdr.textContent || "").trim())) return false;
+    return true;
+  };
+  const readAskOptionCleanText = (optEl) => {
+    if (!optEl) return "";
+    const holder = optEl.querySelector('[data-testid="ask-question-option-text"]') || optEl;
+    const cl = holder.cloneNode(true);
+    cl.querySelectorAll(".cd-ask-rec-pill").forEach((p) => p.remove());
+    return String(cl.textContent || "").replace(/\s+/g, " ").trim();
+  };
+  const armTerminalAskStop = (view) => {
+    if (!view || !view.isConnected) return;
+    clearTerminalAskStop(view);
+    const scope0 = view.querySelector('[data-turn-content="latest"]') || view;
+    const baseReceipts = scope0.querySelectorAll('[data-testid="ask-question-entry-readonly"]').length;
+    const armedAt = performance.now();
+    let receiptSeenAt = 0;
+    const scheduleNext = () => {
+      const tid = window.setTimeout(() => {
+        pendingAskStopTimers.delete(tid);
+        if (view._cdAskStopTimer === tid) view._cdAskStopTimer = 0;
+        poll();
+      }, 45);
+      pendingAskStopTimers.add(tid);
+      view._cdAskStopTimer = tid;
+    };
+    const poll = () => {
+      if (!view.isConnected || performance.now() - armedAt > 4200) {
+        clearTerminalAskStop(view);
+        return;
+      }
+      const scope = view.querySelector('[data-turn-content="latest"]') || view;
+      const liveOpt = scope.querySelector(
+        '[data-testid="ask-question-option"]:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed)'
+      );
+      if (liveOpt) {
+        if (performance.now() - armedAt > 900) {
+          clearTerminalAskStop(view);
+          return;
+        }
+        scheduleNext();
+        return;
+      }
+      const receipts = scope.querySelectorAll('[data-testid="ask-question-entry-readonly"]');
+      if (receipts.length > baseReceipts) {
+        const lastR = receipts[receipts.length - 1];
+        const ansEl = lastR && lastR.lastElementChild;
+        const ansTxt = ansEl && ansEl !== lastR.firstElementChild ? String(ansEl.textContent || "").trim() : "";
+        if (ansTxt && (/\(write-in\)/i.test(ansTxt) || (_bus.isTerminalNoOpChoice && !_bus.isTerminalNoOpChoice(ansTxt)))) {
+          clearTerminalAskStop(view);
+          return;
+        }
+        if (!receiptSeenAt) receiptSeenAt = performance.now();
+      } else if (!receiptSeenAt && performance.now() - armedAt >= 180) {
+        receiptSeenAt = performance.now();
+      }
+      const cancelBtn = view.querySelector(
+        '[data-testid="input-cancel-button"], button.agy-stop-button, button[data-tooltip-id="input-send-button-cancel-tooltip"]'
+      );
+      const hasDoneBar = !!scope.querySelector('[data-testid="cascade-system-message-toolbar"], fieldset[aria-label="Response actions"]');
+      if (hasDoneBar && !cancelBtn) {
+        clearTerminalAskStop(view);
+        return;
+      }
+      if (receiptSeenAt > 0 && performance.now() - receiptSeenAt >= 65 && cancelBtn) {
+        clearTerminalAskStop(view);
+        try {
+          cancelBtn.click();
+        } catch {}
+        const flushTid = window.setTimeout(() => {
+          pendingAskStopTimers.delete(flushTid);
+          if (!view.isConnected) return;
+          if (_bus.statusKick) _bus.statusKick();
+          if (_bus.syncStepPlans) _bus.syncStepPlans(view);
+          const qCard = view.querySelector('[data-testid="queued-messages-card"]');
+          if (qCard) {
+            const sendNow = qCard.querySelector(
+              'button[aria-label*="send" i], button[aria-label*="发送"], button[data-testid*="send" i], button[data-tooltip-id*="send" i]'
+            );
+            if (sendNow && !sendNow.disabled) {
+              try {
+                sendNow.click();
+              } catch {}
+            }
+          }
+        }, 180);
+        pendingAskStopTimers.add(flushTid);
+        return;
+      }
+      scheduleNext();
+    };
+    scheduleNext();
+  };
+
   const onAskCardEvent = (event) => {
     const tgt = event && event.target;
     if (!tgt || !tgt.closest) return;
@@ -446,6 +552,7 @@
     if (!isMulti) {
       if (tgt.closest('[data-cd-ask-writein-row="1"], [data-testid="ask-question-writein"]')) {
         card._cdWriteInSuppressedByOption = false;
+        card._cdPickedNoOp = false;
       } else if (
         (event.type === "pointerdown" || event.type === "click" || event.type === "change") &&
         tgt.closest('[data-testid="ask-question-option"]')
@@ -456,7 +563,35 @@
         card.removeAttribute("data-cd-writein-active");
       }
     }
+    if (event.type === "click" && isSingleQuestionAskCard(card) && card.getAttribute("data-cd-writein-active") !== "1") {
+      const optEl = tgt.closest('[data-testid="ask-question-option"]');
+      if (optEl) {
+        const optTxt = readAskOptionCleanText(optEl);
+        card._cdPickedNoOp = !!(_bus.isTerminalNoOpChoice && _bus.isTerminalNoOpChoice(optTxt));
+        if (card._cdPickedNoOp && !card.querySelector('[data-testid="interaction-continue-button"]')) {
+          armTerminalAskStop(card.closest('[data-testid="conversation-view"]'));
+        }
+      } else if (tgt.closest('[data-testid="interaction-continue-button"]')) {
+        const selOpt = card.querySelector('[data-testid="ask-question-option"][data-cd-ask-sel="1"]');
+        const selTxt = selOpt ? readAskOptionCleanText(selOpt) : "";
+        if ((selTxt && _bus.isTerminalNoOpChoice && _bus.isTerminalNoOpChoice(selTxt)) || (!selOpt && card._cdPickedNoOp)) {
+          armTerminalAskStop(card.closest('[data-testid="conversation-view"]'));
+        }
+      }
+    }
     scheduleAskCardSync(card);
+  };
+  const onAskCardKeydown = (event) => {
+    if (!event || event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    const tgt = event.target;
+    if (!tgt || !tgt.closest || tgt.closest('[data-testid="ask-question-writein"]')) return;
+    const card = tgt.closest('[data-cd-ask-card="1"], [data-cd-ask-frame="1"]');
+    if (!card || !isSingleQuestionAskCard(card) || card.getAttribute("data-cd-writein-active") === "1") return;
+    const selOpt = card.querySelector('[data-testid="ask-question-option"][data-cd-ask-sel="1"]');
+    const selTxt = selOpt ? readAskOptionCleanText(selOpt) : "";
+    if ((selTxt && _bus.isTerminalNoOpChoice && _bus.isTerminalNoOpChoice(selTxt)) || (!selOpt && card._cdPickedNoOp)) {
+      armTerminalAskStop(card.closest('[data-testid="conversation-view"]'));
+    }
   };
   document.addEventListener("change", onAskCardEvent, true);
   document.addEventListener("input", onAskCardEvent, true);
@@ -464,6 +599,7 @@
   document.addEventListener("pointerdown", onAskCardEvent, true);
   document.addEventListener("focusin", onAskCardEvent, true);
   document.addEventListener("focusout", onAskCardEvent, true);
+  document.addEventListener("keydown", onAskCardKeydown, true);
   _bus.classHandlers.push((el) => {
     const tid = el.getAttribute("data-testid") || "";
     if (tid === "ask-question-option" || el.hasAttribute("data-cd-ask-writein-row")) {

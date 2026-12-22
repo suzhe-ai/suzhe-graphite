@@ -532,7 +532,7 @@
           _bus.checkPendingResponse && _bus.checkPendingResponse(node);
         }
       }
-      if (!inMd && !statusChanged && r.removedNodes && r.removedNodes.length > 0) {
+      if (!inMd && !(statusChanged && layoutChanged && railChanged) && r.removedNodes && r.removedNodes.length > 0) {
         for (let k = 0; k < r.removedNodes.length; k++) {
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
@@ -637,6 +637,7 @@
     if (layoutChanged && _bus.layoutKick) _bus.layoutKick();
     if (railChanged && _bus.railKick) _bus.railKick();
     if (statusChanged && _bus.statusKick) _bus.statusKick();
+    if ((statusChanged || cascadeChanged) && !layoutChanged && _bus.syncStepPlans) _bus.syncStepPlans(document);
     if ((statusChanged || layoutChanged || cascadeChanged) && _bus.dividerKick) _bus.dividerKick();
     if (settlePinChanged && _bus.pinSettlingViews) _bus.pinSettlingViews();
     if (stylesChanged) for (let i = 0; i < _bus.styleHandlers.length; i++) _bus.styleHandlers[i]();

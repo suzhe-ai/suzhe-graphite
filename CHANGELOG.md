@@ -5,6 +5,28 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.32] - 2026-12-22
+
+Delivers **3000ms S-curve dual-layer composited GPU shimmer with zero subpixel bottom-edge leak & 48ms zero-blink status handover**, **post-receipt `"Keep as-is"` auto-stop with queued-message flush, local Turn Wrap-Up dismiss & user-wait timer isolation**, and **paginated underfill bottom-anchoring, nested `75cqh` / inline-chip tail-hold guards, overflow-free status rows & single-unfold resumed step-plan** (`91 / 91` tests passing).
+
+### Improved
+- **3000ms S-curve dual-layer composited shimmer & zero-blink status handover (`src/css/30-motion-and-indicators.css`, `src/css/50-light-theme.css`, `src/js/60-status-stages.js`)**:
+  - Upgraded the shimmer sweep to a `3000ms` cycle moving from `0%, 15%` (`translate3d(-62.5%, 0, 0)`) to `85%, 100%` (`translate3d(-12.5%, 0, 0)`) along `cubic-bezier(0.714, 0.121, 0.211, 0.888)` with a `900ms` resting breath.
+  - Separated rendering into an unmasked base ink layer (`#C2C2C2` dark / `#515151` light via `.cd-shimmer-base` for compact `"Thinking…"` rows and `.shimmer-text-content` for long rows, guarded by 4-tier `#cd` specificity over `.shimmer-text-mask` and light-mode `.text-muted-foreground`) plus a masked `.cd-shimmer-clone::after` sheen (`top: 1px; bottom: 1px; right: -300%; left: 0`, `120deg in srgb`, `transparent 37.5% → var(--cd-shimmer-peak) 50% → transparent 62.5%`, peaking at `#EDEDED` dark / `#CBCBCB` light with `0.000` bottom-edge subpixel mask bleed across fractional DPR).
+  - Flushed Blink/Skia `-webkit-mask-clip: text` cache cleanly on real text mutations via `findCloneBandAnim` + `el.appendChild(clone)` while preserving `nextAnim.startTime = savedStart` (leaving 1Hz `"Thinking for Ns"` mutations untouched), tightened `gapHold` from `380ms` to `48ms`, attached `.cd-run-meta` at Frame-0 on `.cd-instant-row`, and excluded active status rows from `data-cd-live-in="block"` opacity/blur entrance.
+- **Terminal `"Keep as-is"` auto-stop, Turn Wrap-Up local dismiss, user-wait timer isolation & prompt routing (`src/js/36-layout-card-actions.js`, `src/js/37-layout-hover-and-ask-cards.js`, `src/js/39-layout-media-modal-and-scan.js`, `src/js/61-run-meta.js`, `prompts/GEMINI.md`, `prompts/GEMINI.en.md`)**:
+  - Added `isTerminalNoOpChoice` & `armTerminalAskStop` to recognize pure no-op/stop single-question selections (`Keep as-is`, `Do nothing`, `保持现状`, `先不改`, `暂不修改`, etc., strictly excluding action choices and `write-in`), wait for `[data-testid="ask-question-entry-readonly"]` receipt commit (`+65ms`), click `[data-testid="input-cancel-button"]` once to abort redundant throwaway LLM turns, and flush `[data-testid="queued-messages-card"]` send-now after `180ms`.
+  - Updated Turn Wrap-Up cards (`isTurnWrapUpOnlyHtml`) to dismiss no-op chips locally (`mode: "dismissed"`, `0` composer sends) and updated companion prompts to keep blocking `ask_question` strictly for mid-turn continuations while routing turn-end `"Fix now vs Keep as-is"` choices to idle Turn Wrap-Up cards.
+  - Added `stepHasUserWaitToolCall` & `isUserWaitStepInSlice` in `src/js/61-run-meta.js` so `ask_question` and user-approval wait steps are excluded from active elapsed runtime with clean `afterUserWait` segment boundaries.
+
+### Fixed
+- **Paginated underfill bottom-anchoring & nested `75cqh` / inline-chip blank tail gaps (`src/js/31-layout-embed-lifecycle.js`, `src/js/32-layout-viewport-and-images.js`, `src/js/38-layout-view-switch.js`, `src/js/39-layout-media-modal-and-scan.js`, `src/css/20-composer-and-scroll.css`)**:
+  - Added `measureVpNaturalContentH` & `syncOlderUnderfillPad` (`data-cd-older-underfill="1"`) to anchor underfilled paginated views (`[data-testid="older-steps-ScrollAnchor"]`) near the bottom with `0px` jump when older slices prepend, and cleared `refG.style.minHeight` on conversation switch.
+  - Collapsed nested `div[style*="cqh"]:not([data-testid="hidden-slice-loading"])`, capped `tailHeightByCid` at `<= 420px`, and added `isPlaceholderAtAgentRespTail` so inline `{}` JSON chips inside patrol turns never trigger `868px` blank tail-room holds.
+- **Overflow-free transparent status rows & single-unfold resumed `step-plan` (`src/css/60-timeline-and-step-plan.css`, `src/css/30-motion-and-indicators.css`, `src/js/36-layout-card-actions.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Locked `.bleed-contain.overflow-y-auto` to `overflow-x: hidden !important`, stripped pill borders from status rows, and set `min-width: 0; flex: 0 1 auto; text-overflow: ellipsis` to eliminate horizontal scrollbar flashes on long command status lines.
+  - Scoped step-plan unfold playback per turn (`stepPlanTurnByCid` + `doneCount === 0` gate) so mid-task updates never replay initial unfold animations, and added `isStepPlanViewActivelyRunning` + `data-cd-sp-resumed="1"` to render the rotating spinner on the first `pending` step when execution resumes after `ask_question` (with muted `skipped` styling and observer sync on `statusChanged` / `removedNodes`; `91 / 91` tests passing).
+
 ## [1.7.31] - 2026-12-21
 
 Fixes **continuous GPU shimmer phase across 1Hz status text mutations**, **single authoritative active thinking timer & intra-`executionId` idle-gap hardening**, **non-overlapping Home/Toolbar composer budgets & flush `"Ask anything…"` placeholder alignment**, and **pure-CSS 4-color star icons for `Orchestrator` and Gemini model menu rows** (`87 / 87` tests passing).

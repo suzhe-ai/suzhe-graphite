@@ -4,7 +4,7 @@
   const DEPART_MS = 260;
   const HANDOVER_MS = 900;
   const SHIMMER_PERIOD_MS = 3000;
-  const SHIMMER_INITIAL_PHASE_MS = 820;
+  const SHIMMER_INITIAL_PHASE_MS = 450;
   const SHIMMER_HANDOVER_MS = 2400;
   const MIN_TAIL_ELAPSED_MS = 1800;
   const TAIL_REMAIN_THRESHOLD_MS = 1500;
@@ -698,18 +698,18 @@
       .replace(/[.…·\s]+/g, " ")
       .trim()
       .toLowerCase();
-  const makeInstantEl = (cid, now) => {
+  const makeInstantEl = (cid, now, isHandover) => {
     const wrap = document.createElement("div");
     wrap.className = "cd-instant-wrap";
     wrap.setAttribute("data-cd-instant-loading", "1");
     wrap.setAttribute("data-ag-plugin-ui", "1");
     wrap.setAttribute("data-ag-no-i18n", "1");
     const lbl = readWorkingLabel();
-    const m = computeShimmerMetrics(null, lbl);
-    const delayCss = resolveShimmerDelayCss(cid, now || performance.now(), m.durMs);
+    const delayCss = resolveShimmerDelayCss(cid, now || performance.now(), SHIMMER_PERIOD_MS);
     const safeAttr = lbl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     wrap.innerHTML =
-      '<div class="cd-instant-row" data-cd-instant-enter="1">' +
+      '<div class="cd-instant-row"' +
+      (isHandover ? ">" : ' data-cd-instant-enter="1">') +
       '<span class="cd-dot-ind" data-cd-dot-mode="wm-v18" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true">' +
       MARK_INNER +
       "</span>" +
@@ -717,13 +717,7 @@
       lbl +
       '</span></span></span><span class="cd-shimmer-clone" data-ag-plugin-ui="1" data-ag-no-i18n="1" aria-hidden="true" data-cd-shimmer-text="' +
       safeAttr +
-      '" style="--cd-sh-w:' +
-      m.w +
-      'px;--cd-sh-from:' +
-      m.fromPx +
-      'px;--cd-sh-dur:' +
-      m.durMs +
-      'ms;--cd-shimmer-delay:' +
+      '" style="--cd-shimmer-delay:' +
       delayCss +
       '">' +
       lbl +
@@ -768,15 +762,25 @@
   };
 
   let instantWatchTimer = 0;
+  let instantWatchDue = 0;
   const armInstantWatch = (delayMs) => {
-    if (instantWatchTimer) return;
+    const ms = delayMs || 320;
+    const due = performance.now() + ms;
+    if (instantWatchTimer && instantWatchDue <= due + 4) return;
+    if (instantWatchTimer) {
+      window.clearTimeout(instantWatchTimer);
+      timers.delete(instantWatchTimer);
+      instantWatchTimer = 0;
+    }
+    instantWatchDue = due;
     instantWatchTimer = window.setTimeout(() => {
       timers.delete(instantWatchTimer);
       instantWatchTimer = 0;
-      if (!document.hidden && (tracked.size > 0 || document.querySelector("[data-cd-instant-loading]"))) {
+      instantWatchDue = 0;
+      if (!document.hidden && (tracked.size > 0 || gapHoldByCid.size > 0 || document.querySelector("[data-cd-instant-loading]"))) {
         sync();
       }
-    }, delayMs || 320);
+    }, ms);
     timers.add(instantWatchTimer);
   };
 
@@ -863,7 +867,7 @@
       if (
         n.hasAttribute("data-slot-out") ||
         n.getAttribute("aria-hidden") === "true" ||
-        (n.classList && n.classList.contains("cd-shimmer-clone"))
+        (n.classList && (n.classList.contains("cd-shimmer-clone") || n.classList.contains("cd-shimmer-base")))
       ) {
         return "";
       }
@@ -957,7 +961,13 @@
     if (content) return readVisibleNodeText(content).trim();
     let out = "";
     for (let n = el.firstChild; n; n = n.nextSibling) {
-      if (n.nodeType === 1 && n.classList && (n.classList.contains("cd-shimmer-clone") || n.classList.contains("cd-morph-ghost"))) continue;
+      if (
+        n.nodeType === 1 &&
+        n.classList &&
+        (n.classList.contains("cd-shimmer-clone") || n.classList.contains("cd-shimmer-base") || n.classList.contains("cd-morph-ghost"))
+      ) {
+        continue;
+      }
       out += readVisibleNodeText(n);
     }
     return (out || el.getAttribute("title") || "").trim();
@@ -982,20 +992,20 @@
     if (el.hasAttribute("data-cd-shimmer-compact")) el.removeAttribute("data-cd-shimmer-compact");
     if (el.hasAttribute("data-cd-morph-in")) el.removeAttribute("data-cd-morph-in");
     clearMorphGhosts(el);
-    const stale = el.querySelectorAll(":scope > .cd-shimmer-clone");
+    const stale = el.querySelectorAll(":scope > .cd-shimmer-clone, :scope > .cd-shimmer-base");
     for (let i = 0; i < stale.length; i++) stale[i].remove();
   };
 
-  const ACTIVE_THINK_EN_RE = /^Thinking(?:\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?\d+(?:\.\d+)?\s*(?:ms|s|m|h))?[.…\s]*$/i;
-  const ACTIVE_THINK_ZH_RE = /^(?:正在)?思考(?:中|了)?(?:\s*(?:\d+\s*(?:小时|分钟?|秒|毫秒|h|m|s)\s*)+)?[.…\s]*$/i;
+  const ACTIVE_THINK_EN_RE = /^Thinking(?:\s+for(?:\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?(?:<?\d+(?:\.\d+)?\s*(?:ms|s|m|h))?)?)?[.…\s]*$/i;
+  const ACTIVE_THINK_ZH_RE = /^(?:正在)?思考(?:中|了)?(?:\s*(?:<?\d+\s*(?:小时|分钟?|秒|毫秒|h|m|s)\s*)*)?[.…\s]*$/i;
   const ACTIVE_WAIT_USER_RE = /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i;
-  const ACTIVE_TRAILING_FOR_DUR_RE = /\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?\d+(?:\.\d+)?\s*(?:ms|s|m|h)[.…\s]*$/i;
+  const ACTIVE_TRAILING_FOR_DUR_RE = /\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?<?\d+(?:\.\d+)?\s*(?:ms|s|m|h)[.…\s]*$/i;
   const formatActiveShimmerText = (rawTxt, hostEl) => {
     const t = (rawTxt || "").trim();
-    if (!t || !hostEl || hostEl.getAttribute("data-cd-run-meta") !== "1") return t;
+    if (!t) return t;
     if (ACTIVE_THINK_EN_RE.test(t)) return "Thinking…";
     if (ACTIVE_THINK_ZH_RE.test(t)) return "思考中…";
-    if (!ACTIVE_WAIT_USER_RE.test(t) && ACTIVE_TRAILING_FOR_DUR_RE.test(t)) {
+    if (hostEl && hostEl.getAttribute("data-cd-run-meta") === "1" && !ACTIVE_WAIT_USER_RE.test(t) && ACTIVE_TRAILING_FOR_DUR_RE.test(t)) {
       return t.replace(ACTIVE_TRAILING_FOR_DUR_RE, "").trim() + "…";
     }
     return t;
@@ -1036,57 +1046,38 @@
         if (ghost.isConnected) ghost.remove();
       }, 175);
     }
-    const clone = el.querySelector(":scope > .cd-shimmer-clone");
-    if (clone) {
-      clone.setAttribute("data-cd-morph-in", "1");
-      armTimer(() => {
-        if (clone.isConnected) clone.removeAttribute("data-cd-morph-in");
-      }, 300);
-    }
+    el.setAttribute("data-cd-morph-in", "1");
+    armTimer(() => {
+      if (el.isConnected) el.removeAttribute("data-cd-morph-in");
+    }, 300);
   };
 
-  const SHIMMER_SPEED_PX_S = 240;
-  const computeShimmerMetrics = (el, txt) => {
-    let w = el && el.offsetWidth ? Math.round(el.offsetWidth) : 0;
-    if (w < 40) {
-      const len = (txt || "").length;
-      w = Math.max(64, Math.min(480, len * 11));
-    }
-    const clampedW = Math.max(64, Math.min(680, w));
-    const travel = clampedW + 150;
-    const durMs = Math.max(1550, Math.min(3800, Math.round((travel / SHIMMER_SPEED_PX_S / 0.7) * 1000)));
-    return { w: clampedW, fromPx: -(clampedW + 215), durMs };
-  };
-
-  const applyShimmerMetrics = (clone, m) => {
-    const wVal = m.w + "px";
-    const fromVal = m.fromPx + "px";
-    const durVal = m.durMs + "ms";
-    if (clone.style.getPropertyValue("--cd-sh-w") !== wVal) clone.style.setProperty("--cd-sh-w", wVal);
-    if (clone.style.getPropertyValue("--cd-sh-from") !== fromVal) clone.style.setProperty("--cd-sh-from", fromVal);
-    if (clone.style.getPropertyValue("--cd-sh-dur") !== durVal) clone.style.setProperty("--cd-sh-dur", durVal);
-  };
-
-  const readCloneShimmerState = (clone) => {
+  const findCloneBandAnim = (clone) => {
     if (!clone || typeof clone.getAnimations !== "function") return null;
     try {
       const anims = clone.getAnimations({ subtree: true });
       for (let i = 0; i < anims.length; i++) {
-        const a = anims[i];
-        if (a && a.animationName === "cd-shimmer-band") {
-          const ct = Number(a.currentTime);
-          const comp = a.effect && typeof a.effect.getComputedTiming === "function" ? a.effect.getComputedTiming() : null;
-          if (comp && typeof comp.progress === "number" && Number.isFinite(comp.progress)) {
-            return { progress: comp.progress, currentTime: Number.isFinite(ct) ? ct : 0 };
-          }
-          const timing = a.effect && typeof a.effect.getTiming === "function" ? a.effect.getTiming() : null;
-          const dur = timing ? Number(timing.duration) : 0;
-          const delay = timing ? Number(timing.delay) || 0 : 0;
-          if (Number.isFinite(ct) && dur > 0) {
-            const active = ct - delay;
-            return { progress: (((active % dur) + dur) % dur) / dur, currentTime: ct };
-          }
-        }
+        if (anims[i] && anims[i].animationName === "cd-shimmer-band") return anims[i];
+      }
+    } catch {}
+    return null;
+  };
+
+  const readCloneShimmerState = (clone) => {
+    const a = findCloneBandAnim(clone);
+    if (!a) return null;
+    try {
+      const ct = Number(a.currentTime);
+      const comp = a.effect && typeof a.effect.getComputedTiming === "function" ? a.effect.getComputedTiming() : null;
+      if (comp && typeof comp.progress === "number" && Number.isFinite(comp.progress)) {
+        return { progress: comp.progress, currentTime: Number.isFinite(ct) ? ct : 0 };
+      }
+      const timing = a.effect && typeof a.effect.getTiming === "function" ? a.effect.getTiming() : null;
+      const dur = timing ? Number(timing.duration) : 0;
+      const delay = timing ? Number(timing.delay) || 0 : 0;
+      if (Number.isFinite(ct) && dur > 0) {
+        const active = ct - delay;
+        return { progress: (((active % dur) + dur) % dur) / dur, currentTime: ct };
       }
     } catch {}
     return null;
@@ -1100,53 +1091,65 @@
   const snapshotShimmerPhase = (clone, cid, now) => {
     const prog = readCloneShimmerProgress(clone);
     if (typeof prog !== "number") return;
-    const dur = (clone && clone._cdShDur) || SHIMMER_PERIOD_MS;
     const key = cid || "__global__";
-    shimmerClockByCid.set(key, { epoch: now - prog * dur, seenAt: now });
+    shimmerClockByCid.set(key, { epoch: now - prog * SHIMMER_PERIOD_MS, seenAt: now });
   };
 
   const syncShimmerClone = (el, txt, cid, now, isCompact) => {
     const clones = el.querySelectorAll(":scope > .cd-shimmer-clone");
     let clone = clones[0] || null;
     for (let i = 1; i < clones.length; i++) clones[i].remove();
+    const bases = el.querySelectorAll(":scope > .cd-shimmer-base");
+    let base = bases[0] || null;
+    for (let i = 1; i < bases.length; i++) bases[i].remove();
     if (!txt) {
       clearShimmerClone(el);
       return;
     }
     if (isCompact) {
       if (el.getAttribute("data-cd-shimmer-compact") !== "1") el.setAttribute("data-cd-shimmer-compact", "1");
-    } else if (el.hasAttribute("data-cd-shimmer-compact")) {
-      el.removeAttribute("data-cd-shimmer-compact");
+      if (!base) {
+        base = document.createElement("span");
+        base.className = "cd-shimmer-base";
+        base.setAttribute("data-ag-plugin-ui", "1");
+        base.setAttribute("data-ag-no-i18n", "1");
+        base.setAttribute("aria-hidden", "true");
+        base.textContent = txt;
+        if (clone && clone.parentNode === el) el.insertBefore(base, clone);
+        else el.appendChild(base);
+      } else if (base.textContent !== txt) {
+        base.textContent = txt;
+      }
+    } else {
+      if (el.hasAttribute("data-cd-shimmer-compact")) el.removeAttribute("data-cd-shimmer-compact");
+      if (base) base.remove();
     }
     const ts = now || performance.now();
-    const measureEl = isCompact ? (clone && clone.offsetWidth >= 40 ? clone : null) : el;
-    const m = computeShimmerMetrics(measureEl, txt);
     if (clone) {
       touchShimmerClock(cid, ts);
-      if (clone.getAttribute("data-cd-shimmer-text") !== txt || clone.textContent !== txt) {
-        const st = readCloneShimmerState(clone);
+      const sameTxt = clone.getAttribute("data-cd-shimmer-text") === txt && clone.textContent === txt;
+      if (!sameTxt) {
+        const prevAnim = findCloneBandAnim(clone);
+        const savedStart =
+          prevAnim && prevAnim.playState === "running" && typeof prevAnim.startTime === "number"
+            ? prevAnim.startTime
+            : null;
+        const st = savedStart === null ? readCloneShimmerState(clone) : null;
         clone.setAttribute("data-cd-shimmer-text", txt);
         clone.textContent = txt;
-        if (!clone._cdShW || Math.abs(m.w - clone._cdShW) >= 8) {
-          clone.style.setProperty("--cd-sh-w", m.w + "px");
-          clone.style.setProperty("--cd-sh-from", m.fromPx + "px");
-          clone._cdShW = m.w;
-        }
-        if (!clone._cdShDur || Math.abs(m.durMs - clone._cdShDur) >= 48) {
-          clone.style.setProperty("--cd-sh-dur", m.durMs + "ms");
-          clone._cdShDur = m.durMs;
-          if (st && typeof st.progress === "number") {
-            const ctMod = ((st.currentTime % m.durMs) + m.durMs) % m.durMs;
-            const phaseMs = (((st.progress * m.durMs - ctMod) % m.durMs) + m.durMs) % m.durMs;
-            clone.style.setProperty("--cd-shimmer-delay", "-" + Math.round(phaseMs) + "ms");
-          } else {
-            clone.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, m.durMs));
+        if (clone.parentNode === el) {
+          el.appendChild(clone);
+          if (typeof savedStart === "number") {
+            const nextAnim = findCloneBandAnim(clone);
+            if (nextAnim) {
+              try {
+                nextAnim.startTime = savedStart;
+              } catch {}
+            }
+          } else if (st && typeof st.progress === "number") {
+            clone.style.setProperty("--cd-shimmer-delay", "-" + Math.round(st.progress * SHIMMER_PERIOD_MS) + "ms");
           }
         }
-      } else if (!clone._cdShW || Math.abs(m.w - clone._cdShW) >= 12) {
-        clone.style.setProperty("--cd-sh-w", m.w + "px");
-        clone.style.setProperty("--cd-sh-from", m.fromPx + "px");
-        clone._cdShW = m.w;
       }
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
     } else {
@@ -1156,10 +1159,7 @@
       fresh.setAttribute("data-ag-no-i18n", "1");
       fresh.setAttribute("aria-hidden", "true");
       fresh.setAttribute("data-cd-shimmer-text", txt);
-      applyShimmerMetrics(fresh, m);
-      fresh._cdShW = m.w;
-      fresh._cdShDur = m.durMs;
-      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, m.durMs));
+      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, SHIMMER_PERIOD_MS));
       fresh.textContent = txt;
       el.appendChild(fresh);
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
@@ -1177,7 +1177,10 @@
       if (host && host.closest && host.closest("[data-cd-instant-loading]") && !winner) continue;
       c.remove();
       if (host && host.nodeType === 1) {
+        const staleBases = host.querySelectorAll(":scope > .cd-shimmer-base");
+        for (let j = 0; j < staleBases.length; j++) staleBases[j].remove();
         host.removeAttribute("data-cd-shimmer-ready");
+        host.removeAttribute("data-cd-shimmer-compact");
         if (host.classList.contains("animate-shimmer-text")) {
           host.removeAttribute("data-cd-shimmer-host");
           if (host.getAttribute("data-cd-shimmer-muted") !== "1") host.setAttribute("data-cd-shimmer-muted", "1");
@@ -1248,6 +1251,8 @@
     markCompactStatusRow(el.parentElement);
     const col = el.closest('[data-testid$="-collapsible"], [data-testid="thinking-collapsible-trigger"]');
     if (col && col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
+    if (col && col.getAttribute("data-cd-live-in") === "block") col.removeAttribute("data-cd-live-in");
+    if (el.parentElement && el.parentElement.getAttribute("data-cd-live-in") === "block") el.parentElement.removeAttribute("data-cd-live-in");
     const rawTxt = readShimmerText(el);
     const dot = ensureDot(el.parentElement);
     const displayTxt = formatActiveShimmerText(rawTxt, el.parentElement);
@@ -1359,6 +1364,13 @@
       if (tid === "planner-response-text" || tid === "progress-update-response-text") {
         applyLiveEnter(t, "prose", 320);
       } else {
+        if (
+          t.getAttribute("data-cd-active-step") === "1" ||
+          (t.querySelector && t.querySelector(".animate-shimmer-text, [data-cd-shimmer-host], .cd-dot-ind"))
+        ) {
+          t._cdLiveInDone = 1;
+          continue;
+        }
         applyLiveEnter(t, "block", 470);
       }
     }
@@ -1489,6 +1501,10 @@
           if (col) {
             activeCols.add(col);
             if (col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
+            if (col.getAttribute("data-cd-live-in") === "block") col.removeAttribute("data-cd-live-in");
+          }
+          if (el.parentElement && el.parentElement.getAttribute("data-cd-live-in") === "block") {
+            el.parentElement.removeAttribute("data-cd-live-in");
           }
         });
         if (waitRow) {
@@ -1577,9 +1593,9 @@
             gapStart = now;
             gapHoldByCid.set(cid, gapStart);
           }
-          if (now - gapStart < 380) {
+          if (now - gapStart < 48) {
             gapHold = true;
-            armInstantWatch(390 - Math.floor(now - gapStart));
+            armInstantWatch(56 - Math.floor(now - gapStart));
           }
         } else {
           gapHoldByCid.delete(cid);
@@ -1589,8 +1605,14 @@
           anyInstantLive = true;
           const floorSp = instantHost.querySelector(":scope > .cd-composer-floor");
           if (!existing) {
-            if (floorSp) instantHost.insertBefore(makeInstantEl(cid, now), floorSp);
-            else instantHost.appendChild(makeInstantEl(cid, now));
+            const prevLeft = lastLeftByCid.get(cid);
+            const isInstantHandover = !!(prevLeft && now - prevLeft.leftAt <= HANDOVER_MS);
+            const freshInst = makeInstantEl(cid, now, isInstantHandover);
+            if (floorSp) instantHost.insertBefore(freshInst, floorSp);
+            else instantHost.appendChild(freshInst);
+            const iRow = freshInst.querySelector(".cd-instant-row");
+            const iDot = iRow && iRow.querySelector(".cd-dot-ind");
+            if (iRow && iDot && _bus.runMetaAttach) _bus.runMetaAttach(iRow, iDot);
           } else {
             touchShimmerClock(cid, now);
             if (floorSp) {
@@ -1615,12 +1637,13 @@
         if (instDot) trackDot(instDot, "think", false);
       });
       pruneTracked();
-      if (anyInstantLive || tracked.size > 0) {
-        armInstantWatch(tracked.size > 0 ? 280 : 600);
+      if (anyInstantLive || tracked.size > 0 || gapHoldByCid.size > 0) {
+        armInstantWatch(gapHoldByCid.size > 0 ? 56 : tracked.size > 0 ? 280 : 600);
       } else if (instantWatchTimer) {
         window.clearTimeout(instantWatchTimer);
         timers.delete(instantWatchTimer);
         instantWatchTimer = 0;
+        instantWatchDue = 0;
       }
       for (const k of streamTrack.keys()) if (!activeCids.has(k)) streamTrack.delete(k);
       for (const k of lastLeftByCid.keys()) if (!activeCids.has(k)) lastLeftByCid.delete(k);
@@ -1669,7 +1692,7 @@
     for (const id of timers) window.clearTimeout(id);
     timers.clear();
     document.querySelectorAll("[data-cd-instant-loading]").forEach((el) => el.remove());
-    document.querySelectorAll(".cd-shimmer-clone, .cd-morph-ghost").forEach((el) => el.remove());
+    document.querySelectorAll(".cd-shimmer-clone, .cd-shimmer-base, .cd-morph-ghost").forEach((el) => el.remove());
     document.querySelectorAll("[data-cd-shimmer-ready]").forEach((el) => el.removeAttribute("data-cd-shimmer-ready"));
     document.querySelectorAll("[data-cd-shimmer-compact]").forEach((el) => el.removeAttribute("data-cd-shimmer-compact"));
     document.querySelectorAll("[data-cd-morph-in]").forEach((el) => el.removeAttribute("data-cd-morph-in"));

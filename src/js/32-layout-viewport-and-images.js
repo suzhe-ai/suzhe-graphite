@@ -316,6 +316,56 @@
       img.style.aspectRatio = cached.natW + " / " + cached.natH;
     }
   };
+  const hasOlderMessagesAvailable = (view) => {
+    if (!view) return false;
+    const btn = view.querySelector('[data-testid="load-older-messages-button"]');
+    return !!(btn && btn.getAttribute("aria-disabled") !== "true" && !btn.disabled);
+  };
+  const measureVpNaturalContentH = (view, vp, gapEl) => {
+    const g = gapEl || (view && view.querySelector('[data-quotable-root="true"] > .gap-y-3'));
+    if (!vp || !g) return vp ? vp.scrollHeight || 0 : 0;
+    const qr = (g.parentElement && g.parentElement.hasAttribute("data-quotable-root") && g.parentElement) || g;
+    const curPad = g._cdUnderfillPad || 0;
+    const vpRect = vp.getBoundingClientRect();
+    const qrRect = qr.getBoundingClientRect();
+    const vpCs = getComputedStyle(vp);
+    const borderTop = parseFloat(vpCs.borderTopWidth) || 0;
+    const topOffset = Math.max(0, Math.round(qrRect.top - vpRect.top - borderTop + (vp.scrollTop || 0)));
+    const qrNaturalH = Math.max(0, Math.round((qr.offsetHeight || 0) - curPad));
+    const floor = vp.querySelector(".cd-composer-floor");
+    const floorH = floor ? Math.round(floor.offsetHeight || 0) : 0;
+    const mx = vp.querySelector(":scope > .mx-auto");
+    const bottomPad = Math.round(
+      (parseFloat(vpCs.paddingBottom) || 0) + (mx ? parseFloat(getComputedStyle(mx).paddingBottom) || 0 : 0)
+    );
+    return topOffset + qrNaturalH + floorH + bottomPad;
+  };
+  const syncOlderUnderfillPad = (view, vp) => {
+    const gapEl = view && view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+    if (!gapEl || !vp || !vp.isConnected) return false;
+    const curPad = gapEl._cdUnderfillPad || 0;
+    const vpH = vp.clientHeight || 0;
+    if (vpH <= 120) return curPad > 0;
+    const naturalScrollH = measureVpNaturalContentH(view, vp, gapEl);
+    const hasOlder = !view._cdNavDetached && hasOlderMessagesAvailable(view);
+    const deficit = hasOlder ? Math.round(vpH - naturalScrollH) : 0;
+    if (deficit > 16) {
+      if (Math.abs(deficit - curPad) > 1) {
+        gapEl._cdUnderfillPad = deficit;
+        gapEl.style.paddingTop = deficit + "px";
+      }
+      if (gapEl.getAttribute("data-cd-older-underfill") !== "1") {
+        gapEl.setAttribute("data-cd-older-underfill", "1");
+      }
+      return true;
+    }
+    if (curPad > 0 || gapEl.hasAttribute("data-cd-older-underfill")) {
+      gapEl._cdUnderfillPad = 0;
+      gapEl.style.paddingTop = "";
+      gapEl.removeAttribute("data-cd-older-underfill");
+    }
+    return false;
+  };
   const pinBottomExact = (vp, content, meta, respectBudget) => {
     if (!vp || !vp.isConnected) return false;
     const now = performance.now();
@@ -353,6 +403,7 @@
     if (!view) return;
     view._cdNavDetached = true;
     settlingViews.delete(view);
+    syncOlderUnderfillPad(view, vp);
     if (meta) meta.atBottom = false;
     syncVpPinned(vp, false);
     if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) {
@@ -711,6 +762,7 @@
       markAsyncImages(vp);
       const content = getScrollContentEl(vp);
       const meta = content ? contentState.get(content) : null;
+      syncOlderUnderfillPad(view, vp);
       pinBottomExact(vp, content, meta, true);
     }
   }
@@ -743,6 +795,19 @@
           }
         }
         continue;
+      }
+      if (!navLocked && !recentUser) {
+        const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+        const hadPad = !!(gapEl && (gapEl._cdUnderfillPad || 0) > 0);
+        const stillUnderfill = syncOlderUnderfillPad(view, vp);
+        if (hadPad && !stillUnderfill) {
+          meta.h = Math.round(content.offsetHeight);
+          vp._cdLastDomShiftAt = now;
+          if (settlingViews.has(view) || meta.atBottom) {
+            pinBottomExact(vp, content, meta, false);
+          }
+          continue;
+        }
       }
       const cooling = recordVpResizeOsc(vp, view, dh, now);
       if (cooling) {

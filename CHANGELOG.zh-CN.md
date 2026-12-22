@@ -4,6 +4,28 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.32] - 2026-12-22
+
+带来 **3000ms S 曲线双层合成器 GPU 扫光（零底边 1px 漏条与 48ms 零闪烁交接）**、**问答「保持现状」回执后自动止停并放行排队消息、收尾卡本地收起与问答等待计时隔离**，以及**分页欠满贴底稳态、嵌套 `75cqh` 与行内芯片尾空防错判、零横滚状态行与步骤卡单次展开恢复转圈**（`91 / 91` 单测全绿）。
+
+### 优化
+- **3000ms S 曲线双层合成器扫光与零闪烁状态交接（`src/css/30-motion-and-indicators.css`、`src/css/50-light-theme.css`、`src/js/60-status-stages.js`）**：
+  - 将扫光周期升级为 `3000ms`：`0%, 15%`（`translate3d(-62.5%, 0, 0)`）至 `85%, 100%`（`translate3d(-12.5%, 0, 0)`），配合 `cubic-bezier(0.714, 0.121, 0.211, 0.888)` S 曲线与总计 `900ms` 的静息呼吸。
+  - 拆分为无遮罩清晰底字层（深色 `#C2C2C2` / 浅色 `#515151`，短态 `Thinking…` 走 `.cd-shimmer-base`、长态走 `.shimmer-text-content`，通过 4 级 `#cd` 优先级压制 `.shimmer-text-mask` 与浅色 `.text-muted-foreground` 防发暗）与遮罩高光层 `.cd-shimmer-clone::after`（`top: 1px; bottom: 1px; right: -300%; left: 0`，`120deg in srgb`，`transparent 37.5% → var(--cd-shimmer-peak) 50% → transparent 62.5%`，峰值深色 `#EDEDED` / 浅色 `#CBCBCB`，全 DPR 缩放下底边亚像素漏条率 `0.000`）。
+  - 真实文案变化时通过 `findCloneBandAnim` + `el.appendChild(clone)` 刷新 Blink/Skia `-webkit-mask-clip: text` 缓存并同步回写 `nextAnim.startTime = savedStart`（保持亚毫秒相位连续，1Hz `Thinking for Ns` 刷新不触碰），将状态交接 `gapHold` 由 `380ms` 收紧至 `48ms`，`.cd-instant-row` 第 0 帧即挂 `.cd-run-meta`，并将活跃状态行排除出 `data-cd-live-in="block"` 模糊淡入。
+- **「保持现状」回执后自动止停、收尾卡本地收起、等待计时隔离与提示词分流（`src/js/36-layout-card-actions.js`、`src/js/37-layout-hover-and-ask-cards.js`、`src/js/39-layout-media-modal-and-scan.js`、`src/js/61-run-meta.js`、`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 新增 `isTerminalNoOpChoice` 与 `armTerminalAskStop`，精准识别单题 `ask_question` 中的纯不做事/止停选项（`保持现状`、`先不改`、`暂不修改`、`暂不处理`、`Keep as-is`、`Do nothing` 等，严格排除动作项与 `write-in` 手输），在 `[data-testid="ask-question-entry-readonly"]` 回执落盘 `+65ms` 后自动触发一次 `[data-testid="input-cancel-button"]` 省去多余空转回复，并在 `180ms` 后自动放行 `[data-testid="queued-messages-card"]` 中的排队消息。
+  - 收尾卡（`isTurnWrapUpOnlyHtml`）点击不做事次级项改为纯本地收起（`mode: "dismissed"`，`0` 次发送）；同步更新双语伴随提示词，将阻塞 `ask_question` 严格限定在回合中段续跑，回合末尾「立即修复 vs 保持现状」一律走空闲态收尾卡。
+  - `src/js/61-run-meta.js` 新增 `stepHasUserWaitToolCall` 与 `isUserWaitStepInSlice`，将 `ask_question` 与人工审批等待步骤从活跃耗时统计中剔除并设置 `afterUserWait` 分段，防止阅读等待撑爆运行秒表。
+
+### 修复
+- **分页欠满会话贴底稳态与嵌套 `75cqh` / 行内芯片大片尾空（`src/js/31-layout-embed-lifecycle.js`、`src/js/32-layout-viewport-and-images.js`、`src/js/38-layout-view-switch.js`、`src/js/39-layout-media-modal-and-scan.js`、`src/css/20-composer-and-scroll.css`）**：
+  - 新增 `measureVpNaturalContentH` 与 `syncOlderUnderfillPad`（`data-cd-older-underfill="1"`），令欠满一屏的分页会话（`[data-testid="older-steps-ScrollAnchor"]`）首帧即贴底落位，历史切片前置加载时 `0px` 零跳动，并在切换会话时清理 `refG.style.minHeight`。
+  - 压平嵌套 `div[style*="cqh"]:not([data-testid="hidden-slice-loading"])`、将 `tailHeightByCid` 封顶至 `<= 420px`，并新增 `isPlaceholderAtAgentRespTail`，根治巡检对话正文中的行内 `{}` JSON 芯片被误判成尾卡占位并撑出 `868px` 大片空白的问题。
+- **零横滚透明状态行与步骤卡单次展开恢复转圈（`src/css/60-timeline-and-step-plan.css`、`src/css/30-motion-and-indicators.css`、`src/js/36-layout-card-actions.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 为 `.bleed-contain.overflow-y-auto` 锁定 `overflow-x: hidden !important`，剥离状态行胶囊边框并配合 `min-width: 0; flex: 0 1 auto; text-overflow: ellipsis`，根除长命令状态行闪出横向滚动条。
+  - 通过轮次级 `stepPlanTurnByCid`（`doneCount === 0` 门控）保证 `step-plan` 仅在轮次初现展开一次、执行中不再重播入场动画；新增 `isStepPlanViewActivelyRunning` 与 `data-cd-sp-resumed="1"`，在 `ask_question` 恢复执行时自动在首个 `pending` 步骤显示旋转环（补齐 `skipped` 灰显与 `statusChanged` / `removedNodes` 同步；`91 / 91` 单测全绿）。
+
 ## [1.7.31] - 2026-12-21
 
 修复 **1Hz 状态文本刷新导致的 GPU 扫光相位跳丢**、**活跃思考行双计时器冲突与同段审批空等计时**、**首页与底栏左右防撞预算及 `Ask` 占位 0px 对齐**，以及 **`Orchestrator` / Gemini 模型菜单空图标位缺失**（`87 / 87` 单测全绿）。
