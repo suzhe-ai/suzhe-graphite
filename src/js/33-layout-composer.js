@@ -165,7 +165,8 @@
 
   const readComposerWorkspaceMeta = (card) => {
     const view = card.closest && card.closest('[data-testid="conversation-view"]');
-    if (!view || document.body.getAttribute("data-cd-page") === "home") return null;
+    const shell = card.parentElement;
+    if (!view || document.body.getAttribute("data-cd-page") === "home" || (shell && shell.getAttribute("data-cd-has-toolbar") === "1")) return null;
     const pane = card.closest('[data-testid="overview-panel-host"]') || card.closest("[data-pane-id]") || document;
     const bar =
       pane.querySelector('[data-testid="pane-title-bar"]') ||
@@ -390,8 +391,9 @@
 
   const syncComposerEnvBar = (card) => {
     let bar = card.querySelector(':scope > [data-cd-comp-env="1"]');
+    const shell0 = card.parentElement;
     if (bar) {
-      if (document.body.getAttribute("data-cd-page") === "home") {
+      if (document.body.getAttribute("data-cd-page") === "home" || (shell0 && shell0.getAttribute("data-cd-has-toolbar") === "1")) {
         bar.remove();
         return;
       }

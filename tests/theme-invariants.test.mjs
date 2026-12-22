@@ -1545,6 +1545,34 @@ test("run-meta isolates queued-turn timers from previous-turn wait and sums acti
   assert.match(js, /idleKeyByCid\.clear\(\);/);
 });
 
+test("home/toolbar composer prevents left-right overlap and fills empty Orchestrator/Gemini model menu icon slots", () => {
+  assert.match(css, /\[data-testid="model-selector-orchestrator"\],\s*\[data-testid="orchestrator-picker-default"[\s\S]{0,420}span\[data-icon\]:empty\s*\{[\s\S]{0,360}background-image:\s*url\("data:image\/svg\+xml,/);
+  assert.match(js, /\/gemini\|orchestrator\/i\.test\(label\)/);
+  assert.match(css, /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] \[data-cd-comp-model="1"\]\s*\{[\s\S]{0,260}grid-column:\s*1 \/ 3\s*!important;[\s\S]{0,260}max-width:\s*calc\(51% - 44px\)\s*!important;/);
+  assert.match(css, /\[data-cd-comp-toolbar="1"\][\s\S]{0,420}max-width:\s*47%\s*!important;\s*min-width:\s*0\s*!important;\s*overflow:\s*hidden\s*!important;/);
+  assert.match(css, /\[data-cd-comp-toolbar="1"\] a\s*\{[\s\S]{0,650}background-color:\s*transparent\s*!important;/);
+  assert.match(js, /shell && shell\.getAttribute\("data-cd-has-toolbar"\) === "1"/);
+  assert.match(js, /shell0 && shell0\.getAttribute\("data-cd-has-toolbar"\) === "1"/);
+});
+
+test("continuous shimmer phase across 1Hz mutations, single active thinking timer without duplicate duration, idle-gap run-meta split, and flush home placeholder alignment", () => {
+  assert.match(js, /const readCloneShimmerState = \(clone\) =>/);
+  assert.match(js, /a\.effect\.getComputedTiming\(\)/);
+  assert.match(js, /const active = ct - delay;/);
+  assert.doesNotMatch(js, /clone\.style\.setProperty\("--cd-shimmer-delay", delayCss\);\s*el\.appendChild\(clone\);/);
+  assert.match(js, /const formatActiveShimmerText = \(rawTxt, hostEl\) =>/);
+  assert.match(js, /ACTIVE_THINK_EN_RE\.test\(t\)\) return "Thinking…";/);
+  assert.match(js, /ACTIVE_THINK_ZH_RE\.test\(t\)\) return "思考中…";/);
+  assert.match(css, /\[data-cd-shimmer-ready="1"\]\[data-cd-shimmer-compact="1"\]:not\(\[data-cd-shimmer-muted="1"\]\) \.shimmer-text-content\s*\{[\s\S]{0,180}position:\s*absolute\s*!important;[\s\S]{0,180}width:\s*0\s*!important;/);
+  assert.match(css, /\[data-cd-shimmer-ready="1"\]\[data-cd-shimmer-compact="1"\]:not\(\[data-cd-shimmer-muted="1"\]\) > \.cd-shimmer-clone\s*\{\s*position:\s*relative\s*!important;\s*inset:\s*auto\s*!important;/);
+  assert.match(js, /eid === segExecId && es\.cMs <= segEnd \+ 5000/);
+  assert.match(js, /const turnAnchorByKey = new Map\(\);/);
+  assert.match(js, /const blockedPauseByCid = new Map\(\);/);
+  assert.match(js, /data-cd-wm-held="1"/);
+  assert.match(css, /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] \[data-lexical-placeholder="true"\][\s\S]{0,260}margin:\s*0\s*!important;\s*padding:\s*0\s*!important;/);
+  assert.match(css, /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] > \[data-cd-comp-editor="1"\] > :is\(\[data-cd-comp-lex="1"\], \.rounded-lg\) > \[data-lexical-placeholder="true"\]\s*\{\s*top:\s*14px\s*!important;\s*left:\s*16px\s*!important;\s*right:\s*16px\s*!important;/);
+});
+
 
 
 

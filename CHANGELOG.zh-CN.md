@@ -4,6 +4,21 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.31] - 2026-12-21
+
+修复 **1Hz 状态文本刷新导致的 GPU 扫光相位跳丢**、**活跃思考行双计时器冲突与同段审批空等计时**、**首页与底栏左右防撞预算及 `Ask` 占位 0px 对齐**，以及 **`Orchestrator` / Gemini 模型菜单空图标位缺失**（`87 / 87` 单测全绿）。
+
+### 修复
+- **跨 1Hz 文本刷新的连续恒速扫光（`src/js/60-status-stages.js`）**：
+  - `readCloneShimmerState` / `readCloneShimmerProgress` 改为优先读取 `effect.getComputedTiming().progress`（兜底 `ct - delay` 补齐负向 `--cd-shimmer-delay`），根治 `Thinking for Ns` 每秒刷新把光带直接瞬移跳过整段文字的问题。
+  - 已有 `.cd-shimmer-clone` 原地改字而不再重复 `el.appendChild(clone)` 插拔 DOM，并对 `--cd-sh-w`（变化 `>= 8px`）与 `--cd-sh-dur`（变化 `>= 48ms`）设更新门槛防止数字跳动重启合成层动画；切换宿主前同步快照当前扫光相位（`snapshotShimmerPhase`）。
+- **单一思考计时器与审批空等分段隔离（`src/js/60-status-stages.js`、`src/css/30-motion-and-indicators.css`、`src/js/61-run-meta.js`）**：
+  - 在 `ensureDot` 挂载 `data-cd-run-meta="1"` 后再执行文案格式化，将活跃思考行的 `Thinking for Ns` / `思考了 N 秒` 收敛为 `Thinking…` / `思考中…`（通过 `[data-cd-shimmer-compact="1"]` 做自然流宽切换，不改 React 文本节点，历史已完成行 `Thought for Ns` 保持原样）。
+  - 同 `executionId` 内超过 `5s` 的审批或空等间隔按段切分不计入耗时，`.cd-dot-ind[data-cd-wm-held="1"]` 暂停态冻结秒表（`blockedPauseByCid`），长对话超切片通过 `turnAnchorByKey` 保留首段锚点，并将 `resolveAgentState` 参数修正为 `view.parentElement || document`，确保右侧栏关闭或冷启首帧也能稳定挂载计时器。
+- **首页与工具栏底栏防撞预算、`Ask` 占位对齐与 `Orchestrator` 菜单图标（`src/css/70-composer-pill-and-home.css`、`src/css/80-titlebar-and-calibration.css`、`src/js/33-layout-composer.js`、`src/js/37-layout-hover-and-ask-cards.js`、`tests/theme-invariants.test.mjs`）**：
+  - 为 `[data-cd-comp-toolbar="1"]`（`47%`）与 `[data-cd-comp-model="1"]`（`calc(51% - 44px)`）划定互斥水平预算、清除静息态底栏按钮底色、在原生底栏挂载时抑制重复 `.cd-comp-env-bar`，并将首页 `[data-lexical-placeholder="true"]` 移去多余 `3px` 左内距、与光标及编辑区 0px 对齐（`16px, 14px`）并补直接子级定位防护。
+  - 为 `[data-testid="model-selector-orchestrator"]`、`[data-testid="orchestrator-picker-default"]` 及 Gemini 菜单空 `span[data-icon]` 补齐纯 CSS 四色星标 SVG，`syncModelIconFallback` 匹配范围扩展至 `/gemini|orchestrator/i`（`87 / 87` 单测全绿）。
+
 ## [1.7.30] - 2026-12-21
 
 带来**520ms 非阻塞逐条步进步骤卡与柔和外框汇聚**、**排队任务与多段 `executionId` 真实耗时隔离**、**丝滑双栏分屏拖拽/关闭与稳定一致的侧栏瞬切**、**严格单条 `240 px/s` 恒定光速纯 GPU 扫光**、**零卡顿传图与打字零重载尾卡**、**全套可变字体与明度/阴影精修**、**状态行与变更卡片间距修复**，以及**升级版先交物再问策伴随提示词**（`85 / 85` 单测全绿）。

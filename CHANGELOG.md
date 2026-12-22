@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.31] - 2026-12-21
+
+Fixes **continuous GPU shimmer phase across 1Hz status text mutations**, **single authoritative active thinking timer & intra-`executionId` idle-gap hardening**, **non-overlapping Home/Toolbar composer budgets & flush `"Ask anything…"` placeholder alignment**, and **pure-CSS 4-color star icons for `Orchestrator` and Gemini model menu rows** (`87 / 87` tests passing).
+
+### Fixed
+- **Continuous shimmer phase across 1Hz status mutations (`src/js/60-status-stages.js`)**:
+  - Updated `readCloneShimmerState` / `readCloneShimmerProgress` to read `effect.getComputedTiming().progress` (with `ct - delay` fallback accounting for negative `--cd-shimmer-delay`), eliminating the 1s phase reset that teleported the light band past `"Thinking for Ns"` on every tick.
+  - Updated `.cd-shimmer-clone` text in place without re-inserting `el.appendChild(clone)`, gated `--cd-sh-w` (`>= 8px`) and `--cd-sh-dur` (`>= 48ms`) updates so minor digit changes never restart compositor animations, and snapshotted sweep phase (`snapshotShimmerPhase`) across retiring shimmer hosts.
+- **Single authoritative active thinking timer & idle-gap run-meta hardening (`src/js/60-status-stages.js`, `src/css/30-motion-and-indicators.css`, `src/js/61-run-meta.js`)**:
+  - Attached `.cd-run-meta` via `ensureDot` before formatting active shimmer labels, normalizing active `"Thinking for Ns"` / `"思考了 N 秒"` to `"Thinking…"` / `"思考中…"` using `[data-cd-shimmer-compact="1"]` flow swap whenever `data-cd-run-meta="1"` is active (leaving React's text node untouched and preserving settled historical `"Thought for Ns"` rows).
+  - Split `> 5s` intra-`executionId` approval/idle gaps out of active runtime, froze ticking while `.cd-dot-ind` is held (`data-cd-wm-held="1"` / `blockedPauseByCid`), persisted long-turn initial anchors via `turnAnchorByKey`, and passed `view.parentElement || document` to `resolveAgentState` so Frame-0 run-meta attaches reliably even when the right rail is closed.
+- **Home/Toolbar bottom-bar non-overlap budgets, flush Ask placeholder & `Orchestrator` model icon (`src/css/70-composer-pill-and-home.css`, `src/css/80-titlebar-and-calibration.css`, `src/js/33-layout-composer.js`, `src/js/37-layout-hover-and-ask-cards.js`, `tests/theme-invariants.test.mjs`)**:
+  - Established mutually-exclusive horizontal budgets between `[data-cd-comp-toolbar="1"]` (`47%`) and `[data-cd-comp-model="1"]` (`calc(51% - 44px)`), removed resting toolbar button backgrounds, suppressed duplicate `.cd-comp-env-bar` when the native bottom toolbar is mounted, and aligned Home `[data-lexical-placeholder="true"]` 0px with the editor (`16px, 14px`) plus a direct-child offset safety guard.
+  - Added pure-CSS 4-color star SVG fallback for empty `span[data-icon]` slots inside `[data-testid="model-selector-orchestrator"]`, `[data-testid="orchestrator-picker-default"]`, and Gemini menu rows, and extended `syncModelIconFallback` to match `/gemini|orchestrator/i` (`87 / 87` tests passing).
+
 ## [1.7.30] - 2026-12-21
 
 Delivers **deliberate non-blocking 520ms stepped step-plan emergence & frame convergence**, **queued-turn & `executionId`-segmented run-meta timer isolation**, **silky split-pane drag/close and consistent sidebar switching**, **strictly single `240 px/s` constant-velocity GPU shimmer**, **zero-jank composer image paste & zero tail-card reload while typing**, **unified variable typography & calibrated elevation/hover craft**, **status & card spacing fixes**, and **upgraded opt-in Deliver-Before-Decide companion prompts** (`85 / 85` tests passing).

@@ -19,7 +19,7 @@
       return;
     }
     const label = (trigger.getAttribute("data-model-label") || trigger.textContent || "").trim();
-    const kind = /gemini/i.test(label) ? "gemini" : "";
+    const kind = /gemini|orchestrator/i.test(label) ? "gemini" : "";
     if (kind) {
       if (trigger.getAttribute("data-cd-model-fallback") !== kind) trigger.setAttribute("data-cd-model-fallback", kind);
     } else if (trigger.hasAttribute("data-cd-model-fallback")) {

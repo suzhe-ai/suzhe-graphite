@@ -51,6 +51,8 @@
   const shown = new Map();
   const animShownKeyByCid = new Map();
   const queuedAnchorByKey = new Map();
+  const turnAnchorByKey = new Map();
+  const blockedPauseByCid = new Map();
   const idleKeyByCid = new Map();
   let timer = 0;
   let timerFast = false;
@@ -77,7 +79,7 @@
   const readTurn = (view, cid, now) => {
     let st = null;
     try {
-      const prov = _bus.resolveAgentState ? _bus.resolveAgentState(view, cid) : null;
+      const prov = _bus.resolveAgentState ? _bus.resolveAgentState(view.parentElement || document, cid) : null;
       if (prov) bindProviderLive(cid, prov);
       st = prov && typeof prov.getState === "function" ? prov.getState() : null;
     } catch {}
@@ -164,6 +166,7 @@
       let segExecId = "";
       let segStart = 0;
       let segEnd = 0;
+      let firstSegStart = 0;
       let segStarted = false;
       for (let k = execSteps.length - 1; k >= 0; k--) {
         const es = execSteps[k];
@@ -172,8 +175,41 @@
           segStarted = true;
           segExecId = eid;
           segStart = prevEndMs > 0 && es.cMs < prevEndMs ? prevEndMs : es.cMs;
+          firstSegStart = segStart;
           segEnd = Math.max(segStart, es.eMs);
-        } else if (eid === segExecId) {
+        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
+          if (es.eMs > segEnd) segEnd = es.eMs;
+        } else {
+          priorWorkMs += Math.max(0, segEnd - segStart);
+          segExecId = eid;
+          segStart = es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        }
+      }
+      if (firstSegStart > 0) {
+        const tKey = cid + ":" + startIdx;
+        if (turnAnchorByKey.size > 64) turnAnchorByKey.clear();
+        turnAnchorByKey.set(tKey, { startMs: firstSegStart });
+      }
+      liveSegStartMs = segStart;
+      latestMs = Math.max(execSteps[0].eMs, execSteps[0].cMs);
+      elapsedMs = priorWorkMs + Math.max(0, now - segStart);
+    } else if (!sliceHasTurnStart && execSteps.length > 0 && turnAnchorByKey.has(cid + ":" + startIdx)) {
+      const savedAnchor = turnAnchorByKey.get(cid + ":" + startIdx);
+      let priorWorkMs = 0;
+      let segExecId = "";
+      let segStart = 0;
+      let segEnd = 0;
+      let segStarted = false;
+      for (let k = execSteps.length - 1; k >= 0; k--) {
+        const es = execSteps[k];
+        const eid = es.execId || segExecId;
+        if (!segStarted) {
+          segStarted = true;
+          segExecId = eid;
+          segStart = savedAnchor && savedAnchor.startMs > 0 && savedAnchor.startMs <= es.cMs ? savedAnchor.startMs : es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
           if (es.eMs > segEnd) segEnd = es.eMs;
         } else {
           priorWorkMs += Math.max(0, segEnd - segStart);
@@ -246,6 +282,19 @@
     }
     if (turn && idleKey && turn.key !== idleKey) idleKeyByCid.delete(cid);
     if (elapsedMs < 0) return null;
+    const isBlockedHold =
+      !!view.querySelector('.cd-dot-ind[data-cd-wm-held="1"]:not([data-cd-dot-stage="depart"])') &&
+      !view.querySelector('.cd-dot-ind:not([data-cd-wm-held="1"]):not([data-cd-dot-stage="depart"])');
+    if (isBlockedHold) {
+      let frozen = blockedPauseByCid.get(cid);
+      if (!frozen || frozen.key !== key) {
+        frozen = { key, frozenElapsedMs: elapsedMs };
+        blockedPauseByCid.set(cid, frozen);
+      }
+      elapsedMs = frozen.frozenElapsedMs;
+    } else {
+      blockedPauseByCid.delete(cid);
+    }
     const prev = shown.get(cid);
     const sameTurn = !!(prev && prev.key === key);
     const targetTok = sameTurn ? Math.max(prev.targetTok, rawTok) : rawTok;
@@ -290,7 +339,10 @@
     } else if (meta.previousElementSibling !== dot) {
       dot.after(meta);
     }
-    if (host.getAttribute("data-cd-run-meta") !== "1") host.setAttribute("data-cd-run-meta", "1");
+    if (host.getAttribute("data-cd-run-meta") !== "1") {
+      host.setAttribute("data-cd-run-meta", "1");
+      if (_bus.statusKick) _bus.statusKick();
+    }
     return meta;
   };
 
@@ -357,6 +409,7 @@
           idleKeyByCid.set(cid, prevShown.key);
         }
         sendSeen.delete(cid);
+        blockedPauseByCid.delete(cid);
         continue;
       }
       const res = resolveViewMetaText(view, cid, now);
@@ -413,6 +466,8 @@
     shown.clear();
     animShownKeyByCid.clear();
     queuedAnchorByKey.clear();
+    turnAnchorByKey.clear();
+    blockedPauseByCid.clear();
     idleKeyByCid.clear();
   });
 })();

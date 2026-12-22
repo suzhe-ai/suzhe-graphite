@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.42+" src="https://img.shields.io/badge/Antigravity-2.34--2.42%2B-1d1d1f">
-  <img alt="Version 1.7.30" src="https://img.shields.io/badge/version-1.7.30-6e6e73">
+  <img alt="Version 1.7.31" src="https://img.shields.io/badge/version-1.7.31-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -40,7 +40,7 @@
 
 <p align="center">
   <img src="docs/compare.png" alt="Same app, same conversation. Left: Antigravity default. Right: with suzhe-graphite." width="100%">
-  <br><sub>Same app, same conversation (left: Antigravity default; right: suzhe-graphite v1.7.30 Windows dark showcase — single-row 44px title bar, bottom-left account &amp; circular quota ring, variable Inter + YaHei UI editorial typography, zero-reload pooled tail cards, stepped step-plan convergence, constant-velocity single GPU shimmer, queued-turn isolated run-meta timer, workspace folder menu, and high-contrast single-row Usage &amp; Context rail).</sub>
+  <br><sub>Same app, same conversation (left: Antigravity default; right: suzhe-graphite v1.7.31 Windows dark showcase — single-row 44px title bar, bottom-left account &amp; circular quota ring, variable Inter + YaHei UI editorial typography, zero-reload pooled tail cards, stepped step-plan convergence, continuous 1Hz-safe GPU shimmer, single active thinking timer, non-overlapping home toolbar &amp; flush Ask placeholder, workspace folder menu, and high-contrast single-row Usage &amp; Context rail).</sub>
 </p>
 
 > [!NOTE]
@@ -54,19 +54,19 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 |---|---|---|
 | **Title bar geometry** | **Single-row `44px` · `cy = 22.0px`** | Platform-aware (`data-cd-os` / `data-cd-win-controls`): collapses menu row on Win/Linux across all 5 shell tracks (`±0.0px` across 15 controls); preserves native traffic-light safe-area and surface fill on macOS |
 | **Windows ClearType coverage** | **`76.3% – 91.4%` across 5 regions** | Composer lifted from `14.1%` to `90.6%` (placeholder `91.4%`, typed text `80.5%`, model bar `87.4%–91.8%`) |
-| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size · `0` dead overrides** | `12,496` lines (`474.2 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, `0` overridden declarations (`scripts/css-parse.mjs`), `0` global `:last-child` descendant invalidators, `0` `:is(*` universal wildcards |
+| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size · `0` dead overrides** | `12,548` lines (`477.2 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, `0` overridden declarations (`scripts/css-parse.mjs`), `0` global `:last-child` descendant invalidators, `0` `:is(*` universal wildcards |
 | **DOM insertion latency** | **`0.0 – 0.2 ms` across all 7 regions** | `body 0.0ms`, `sidebar 0.0ms`, `mainContent 0.1ms`, `conversation 0.2ms`, `turnList 0.2ms`, `markdown 0.2ms`, `composer 0.2ms` (budget `< 4ms`) |
 | **Status &amp; shimmer fluidity** | **`0%` still frames · `240 px/s` single shimmer · isolated turn clock** | Strictly single `150px` optical-width GPU shimmer at constant `240 px/s` velocity (`-94%` shimmer CPU) + `60ms` progressive token roll + queued-turn &amp; `executionId`-segmented work timer |
-| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `16,654` lines (`900.3 KB`, 24 modules in `src/js/`) housing **8 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); FastDOM batched read→write pipelines |
+| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `16,769` lines (`906.4 KB`, 24 modules in `src/js/`) housing **8 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); FastDOM batched read→write pipelines |
 | **Localization parity (Graphite UI)** | **5 locales · `70` keys each** | Auto-detects `en`, `zh-CN`, `zh-TW`, `ja`, `ko` across usage &amp; model-quota rail, sidebar quota popover, composer folder menu, `/compact` receipt, unread divider, `.txt` cards, status placeholders, tooltip suppression &amp; settings filter — parity checked by CI |
-| **Automated verification** | **85 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), 65 theme-invariant &amp; 20 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
-| **Injection tradeoff (transparent)** | **`5,188` `!important` · `8` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `2,184` 3-tier &amp; `972` 4-tier `#cd` specificity prefixes and `8` hairline border/mask `.5px` values — all tracked by `npm run lint` |
+| **Automated verification** | **87 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity), 67 theme-invariant &amp; 20 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
+| **Injection tradeoff (transparent)** | **`5,221` `!important` · `8` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `2,187` 3-tier &amp; `975` 4-tier `#cd` specificity prefixes and `8` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
 
 Typical theme snippets only swap colours and corner radii — often degrading font clarity, triggering style-recalculation spikes, or breaking virtualized scroll containers. `suzhe-graphite` addresses **8 recurring practical issues**:
 
-| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.30` |
+| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.31` |
 |---|---|---|
 | **"Double-forehead" header &amp; macOS bar** | Stacked menu bar + title bar; naïve collapse causes a top black strip on macOS | **Platform-aware `44px` header**: Win/Linux unified 5-track drag row (`cy = 22.0px`, `±0.0px`) with docked `min / max / close`; macOS keeps native safe-area, blends `var(--cd-surface-0)`, and drops the `104px` right reserve when no custom controls exist |
 | **Missing model icon offline / blocked network** | Remote `gstatic.com` icon silently unmounts on React `onError`, leaving blank text | **Offline geometric SVG fallback**: original inline 4-point star (`data:image/svg+xml`) activates only when the native `<img>` fails to load or is missing (`naturalWidth === 0`) |
@@ -82,7 +82,7 @@ Typical theme snippets only swap colours and corner radii — often degrading fo
 ### 01 · Design System & Dual-Theme Parity
 
 - **Neutral graphite dark**: `#191919` canvas, `#1F1F1F` sidebar, `#262626` borderless user bubbles, `#202020` task/approval cards, `#2C2C2C` floating composer with `#C6613F` terracotta send CTA, and high-contrast `#ECECEC` / `#FFFFFF` prose (`14.88:1 – 17.58:1` WCAG AAA). Hierarchy comes solely from opaque lightness steps — zero translucent glass layering and zero `backdrop-filter: blur()`.
-- **Pure-neutral light parity**: `346` dedicated `body:not(.dark)` override blocks calibrated around `#FFFFFF` canvas, `#FAFAFA` sidebar, `#E8E8E8` selection, and `#EBEBEB` borders across the header, sidebar, usage rail, composer, blockquotes, syntax highlighting, alerts, lightbox, and step-plan cards.
+- **Pure-neutral light parity**: `345` dedicated `body:not(.dark)` override blocks calibrated around `#FFFFFF` canvas, `#FAFAFA` sidebar, `#E8E8E8` selection, and `#EBEBEB` borders across the header, sidebar, usage rail, composer, blockquotes, syntax highlighting, alerts, lightbox, and step-plan cards.
 - **Component details**: `1px` top inset highlights on key dark surfaces; single-surface code blocks (no nested double boxes); blockquote micro-cards (`#1F1F1F` + `2px` left bar); upright muted CJK italics (`#B8B8B8`); inline widget `Open in tab` actions parked in the outer gutter; Settings stripped of non-effective options.
 - **Scroll-locked long user bubbles**: Long prompts clamp to `max-height: 360px` with internal scroll and `0px` layout jump on click/blur; single-line bubbles stay at `42px`.
 

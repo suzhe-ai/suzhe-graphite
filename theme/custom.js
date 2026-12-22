@@ -7310,7 +7310,8 @@
 
   const readComposerWorkspaceMeta = (card) => {
     const view = card.closest && card.closest('[data-testid="conversation-view"]');
-    if (!view || document.body.getAttribute("data-cd-page") === "home") return null;
+    const shell = card.parentElement;
+    if (!view || document.body.getAttribute("data-cd-page") === "home" || (shell && shell.getAttribute("data-cd-has-toolbar") === "1")) return null;
     const pane = card.closest('[data-testid="overview-panel-host"]') || card.closest("[data-pane-id]") || document;
     const bar =
       pane.querySelector('[data-testid="pane-title-bar"]') ||
@@ -7535,8 +7536,9 @@
 
   const syncComposerEnvBar = (card) => {
     let bar = card.querySelector(':scope > [data-cd-comp-env="1"]');
+    const shell0 = card.parentElement;
     if (bar) {
-      if (document.body.getAttribute("data-cd-page") === "home") {
+      if (document.body.getAttribute("data-cd-page") === "home" || (shell0 && shell0.getAttribute("data-cd-has-toolbar") === "1")) {
         bar.remove();
         return;
       }
@@ -10470,7 +10472,7 @@
       return;
     }
     const label = (trigger.getAttribute("data-model-label") || trigger.textContent || "").trim();
-    const kind = /gemini/i.test(label) ? "gemini" : "";
+    const kind = /gemini|orchestrator/i.test(label) ? "gemini" : "";
     if (kind) {
       if (trigger.getAttribute("data-cd-model-fallback") !== kind) trigger.setAttribute("data-cd-model-fallback", kind);
     } else if (trigger.hasAttribute("data-cd-model-fallback")) {
@@ -14206,10 +14208,26 @@
   const clearShimmerClone = (el) => {
     if (!el || el.nodeType !== 1) return;
     if (el.hasAttribute("data-cd-shimmer-ready")) el.removeAttribute("data-cd-shimmer-ready");
+    if (el.hasAttribute("data-cd-shimmer-compact")) el.removeAttribute("data-cd-shimmer-compact");
     if (el.hasAttribute("data-cd-morph-in")) el.removeAttribute("data-cd-morph-in");
     clearMorphGhosts(el);
     const stale = el.querySelectorAll(":scope > .cd-shimmer-clone");
     for (let i = 0; i < stale.length; i++) stale[i].remove();
+  };
+
+  const ACTIVE_THINK_EN_RE = /^Thinking(?:\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?\d+(?:\.\d+)?\s*(?:ms|s|m|h))?[.…\s]*$/i;
+  const ACTIVE_THINK_ZH_RE = /^(?:正在)?思考(?:中|了)?(?:\s*(?:\d+\s*(?:小时|分钟?|秒|毫秒|h|m|s)\s*)+)?[.…\s]*$/i;
+  const ACTIVE_WAIT_USER_RE = /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i;
+  const ACTIVE_TRAILING_FOR_DUR_RE = /\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?\d+(?:\.\d+)?\s*(?:ms|s|m|h)[.…\s]*$/i;
+  const formatActiveShimmerText = (rawTxt, hostEl) => {
+    const t = (rawTxt || "").trim();
+    if (!t || !hostEl || hostEl.getAttribute("data-cd-run-meta") !== "1") return t;
+    if (ACTIVE_THINK_EN_RE.test(t)) return "Thinking…";
+    if (ACTIVE_THINK_ZH_RE.test(t)) return "思考中…";
+    if (!ACTIVE_WAIT_USER_RE.test(t) && ACTIVE_TRAILING_FOR_DUR_RE.test(t)) {
+      return t.replace(ACTIVE_TRAILING_FOR_DUR_RE, "").trim() + "…";
+    }
+    return t;
   };
 
   const triggerStatusMorph = (el, rawTxt, cid, now) => {
@@ -14278,7 +14296,7 @@
     if (clone.style.getPropertyValue("--cd-sh-dur") !== durVal) clone.style.setProperty("--cd-sh-dur", durVal);
   };
 
-  const readCloneShimmerProgress = (clone) => {
+  const readCloneShimmerState = (clone) => {
     if (!clone || typeof clone.getAnimations !== "function") return null;
     try {
       const anims = clone.getAnimations({ subtree: true });
@@ -14286,13 +14304,16 @@
         const a = anims[i];
         if (a && a.animationName === "cd-shimmer-band") {
           const ct = Number(a.currentTime);
+          const comp = a.effect && typeof a.effect.getComputedTiming === "function" ? a.effect.getComputedTiming() : null;
+          if (comp && typeof comp.progress === "number" && Number.isFinite(comp.progress)) {
+            return { progress: comp.progress, currentTime: Number.isFinite(ct) ? ct : 0 };
+          }
           const timing = a.effect && typeof a.effect.getTiming === "function" ? a.effect.getTiming() : null;
           const dur = timing ? Number(timing.duration) : 0;
+          const delay = timing ? Number(timing.delay) || 0 : 0;
           if (Number.isFinite(ct) && dur > 0) {
-            return (((ct % dur) + dur) % dur) / dur;
-          }
-          if (typeof a.startTime === "number" && Number.isFinite(a.startTime)) {
-            return { startTime: a.startTime };
+            const active = ct - delay;
+            return { progress: (((active % dur) + dur) % dur) / dur, currentTime: ct };
           }
         }
       }
@@ -14300,7 +14321,20 @@
     return null;
   };
 
-  const syncShimmerClone = (el, txt, cid, now) => {
+  const readCloneShimmerProgress = (clone) => {
+    const st = readCloneShimmerState(clone);
+    return st ? st.progress : null;
+  };
+
+  const snapshotShimmerPhase = (clone, cid, now) => {
+    const prog = readCloneShimmerProgress(clone);
+    if (typeof prog !== "number") return;
+    const dur = (clone && clone._cdShDur) || SHIMMER_PERIOD_MS;
+    const key = cid || "__global__";
+    shimmerClockByCid.set(key, { epoch: now - prog * dur, seenAt: now });
+  };
+
+  const syncShimmerClone = (el, txt, cid, now, isCompact) => {
     const clones = el.querySelectorAll(":scope > .cd-shimmer-clone");
     let clone = clones[0] || null;
     for (let i = 1; i < clones.length; i++) clones[i].remove();
@@ -14308,36 +14342,55 @@
       clearShimmerClone(el);
       return;
     }
+    if (isCompact) {
+      if (el.getAttribute("data-cd-shimmer-compact") !== "1") el.setAttribute("data-cd-shimmer-compact", "1");
+    } else if (el.hasAttribute("data-cd-shimmer-compact")) {
+      el.removeAttribute("data-cd-shimmer-compact");
+    }
     const ts = now || performance.now();
-    const m = computeShimmerMetrics(el, txt);
-    if (clone && clone.getAttribute("data-cd-shimmer-text") === txt && clone.textContent === txt) {
+    const measureEl = isCompact ? (clone && clone.offsetWidth >= 40 ? clone : null) : el;
+    const m = computeShimmerMetrics(measureEl, txt);
+    if (clone) {
       touchShimmerClock(cid, ts);
-      applyShimmerMetrics(clone, m);
-      if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
-    } else {
-      const prevProg = clone ? readCloneShimmerProgress(clone) : null;
-      const delayCss =
-        typeof prevProg === "number"
-          ? "-" + Math.round(prevProg * m.durMs) + "ms"
-          : resolveShimmerDelayCss(cid, ts, m.durMs);
-      if (clone) {
+      if (clone.getAttribute("data-cd-shimmer-text") !== txt || clone.textContent !== txt) {
+        const st = readCloneShimmerState(clone);
         clone.setAttribute("data-cd-shimmer-text", txt);
         clone.textContent = txt;
-        applyShimmerMetrics(clone, m);
-        clone.style.setProperty("--cd-shimmer-delay", delayCss);
-        el.appendChild(clone);
-      } else {
-        const fresh = document.createElement("span");
-        fresh.className = "cd-shimmer-clone";
-        fresh.setAttribute("data-ag-plugin-ui", "1");
-        fresh.setAttribute("data-ag-no-i18n", "1");
-        fresh.setAttribute("aria-hidden", "true");
-        fresh.setAttribute("data-cd-shimmer-text", txt);
-        applyShimmerMetrics(fresh, m);
-        fresh.style.setProperty("--cd-shimmer-delay", delayCss);
-        fresh.textContent = txt;
-        el.appendChild(fresh);
+        if (!clone._cdShW || Math.abs(m.w - clone._cdShW) >= 8) {
+          clone.style.setProperty("--cd-sh-w", m.w + "px");
+          clone.style.setProperty("--cd-sh-from", m.fromPx + "px");
+          clone._cdShW = m.w;
+        }
+        if (!clone._cdShDur || Math.abs(m.durMs - clone._cdShDur) >= 48) {
+          clone.style.setProperty("--cd-sh-dur", m.durMs + "ms");
+          clone._cdShDur = m.durMs;
+          if (st && typeof st.progress === "number") {
+            const ctMod = ((st.currentTime % m.durMs) + m.durMs) % m.durMs;
+            const phaseMs = (((st.progress * m.durMs - ctMod) % m.durMs) + m.durMs) % m.durMs;
+            clone.style.setProperty("--cd-shimmer-delay", "-" + Math.round(phaseMs) + "ms");
+          } else {
+            clone.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, m.durMs));
+          }
+        }
+      } else if (!clone._cdShW || Math.abs(m.w - clone._cdShW) >= 12) {
+        clone.style.setProperty("--cd-sh-w", m.w + "px");
+        clone.style.setProperty("--cd-sh-from", m.fromPx + "px");
+        clone._cdShW = m.w;
       }
+      if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
+    } else {
+      const fresh = document.createElement("span");
+      fresh.className = "cd-shimmer-clone";
+      fresh.setAttribute("data-ag-plugin-ui", "1");
+      fresh.setAttribute("data-ag-no-i18n", "1");
+      fresh.setAttribute("aria-hidden", "true");
+      fresh.setAttribute("data-cd-shimmer-text", txt);
+      applyShimmerMetrics(fresh, m);
+      fresh._cdShW = m.w;
+      fresh._cdShDur = m.durMs;
+      fresh.style.setProperty("--cd-shimmer-delay", resolveShimmerDelayCss(cid, ts, m.durMs));
+      fresh.textContent = txt;
+      el.appendChild(fresh);
       if (el.getAttribute("data-cd-shimmer-ready") !== "1") el.setAttribute("data-cd-shimmer-ready", "1");
     }
     if (_bus.observeShimmerText) _bus.observeShimmerText(el);
@@ -14413,6 +14466,7 @@
       }
       other.removeAttribute("data-cd-shimmer-host");
       if (other.getAttribute("data-cd-shimmer-muted") !== "1") other.setAttribute("data-cd-shimmer-muted", "1");
+      snapshotShimmerPhase(other.querySelector(":scope > .cd-shimmer-clone"), cid, now);
       clearShimmerClone(other);
       if (other.parentElement && other.parentElement !== el.parentElement) {
         other.parentElement.querySelectorAll(":scope > .cd-dot-ind").forEach((d) => departDot(d, true));
@@ -14424,10 +14478,12 @@
     const col = el.closest('[data-testid$="-collapsible"], [data-testid="thinking-collapsible-trigger"]');
     if (col && col.getAttribute("data-cd-active-step") !== "1") col.setAttribute("data-cd-active-step", "1");
     const rawTxt = readShimmerText(el);
-    syncShimmerClone(el, rawTxt, cid, now);
-    enforceSingleShimmerInView(view, el);
-    triggerStatusMorph(el, rawTxt, cid, now);
     const dot = ensureDot(el.parentElement);
+    const displayTxt = formatActiveShimmerText(rawTxt, el.parentElement);
+    const isCompact = displayTxt !== rawTxt;
+    syncShimmerClone(el, displayTxt, cid, now, isCompact);
+    enforceSingleShimmerInView(view, el);
+    triggerStatusMorph(el, displayTxt, cid, now);
     if (dot) {
       trackDot(dot, classifyActivity(rawTxt, el), false);
     }
@@ -14607,6 +14663,7 @@
             if (foundShimmers[i].getAttribute("data-cd-shimmer-muted") !== "1") {
               foundShimmers[i].setAttribute("data-cd-shimmer-muted", "1");
             }
+            snapshotShimmerPhase(foundShimmers[i].querySelector(":scope > .cd-shimmer-clone"), viewCid, now);
             clearShimmerClone(foundShimmers[i]);
           }
         }
@@ -14642,15 +14699,17 @@
             if (el.parentElement.getAttribute("data-cd-status-row") === "1") activeStatusRows.add(el.parentElement);
           }
           const rawTxt = readShimmerText(el);
-          syncShimmerClone(el, rawTxt, viewCid, now);
-          enforceSingleShimmerInView(view, el);
-          triggerStatusMorph(el, rawTxt, viewCid, now);
           const isExplicitWaitRow =
             hasApprovalInView && /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i.test(rawTxt);
           const activity = classifyActivity(rawTxt, el);
           const stageTag = isExplicitWaitRow ? "blocked" : activity;
           if (el.getAttribute("data-cd-stage") !== stageTag) el.setAttribute("data-cd-stage", stageTag);
           const dot = ensureDot(el.parentElement);
+          const displayTxt = formatActiveShimmerText(rawTxt, el.parentElement);
+          const isCompact = displayTxt !== rawTxt;
+          syncShimmerClone(el, displayTxt, viewCid, now, isCompact);
+          enforceSingleShimmerInView(view, el);
+          triggerStatusMorph(el, displayTxt, viewCid, now);
           if (dot) {
             activeDots.add(dot);
             trackDot(dot, activity, isExplicitWaitRow);
@@ -14841,6 +14900,7 @@
     document.querySelectorAll("[data-cd-instant-loading]").forEach((el) => el.remove());
     document.querySelectorAll(".cd-shimmer-clone, .cd-morph-ghost").forEach((el) => el.remove());
     document.querySelectorAll("[data-cd-shimmer-ready]").forEach((el) => el.removeAttribute("data-cd-shimmer-ready"));
+    document.querySelectorAll("[data-cd-shimmer-compact]").forEach((el) => el.removeAttribute("data-cd-shimmer-compact"));
     document.querySelectorAll("[data-cd-morph-in]").forEach((el) => el.removeAttribute("data-cd-morph-in"));
     document.querySelectorAll("[data-cd-loading-superseded]").forEach((el) => el.removeAttribute("data-cd-loading-superseded"));
     document.querySelectorAll(".cd-dot-ind").forEach((el) => el.remove());
@@ -14924,6 +14984,8 @@
   const shown = new Map();
   const animShownKeyByCid = new Map();
   const queuedAnchorByKey = new Map();
+  const turnAnchorByKey = new Map();
+  const blockedPauseByCid = new Map();
   const idleKeyByCid = new Map();
   let timer = 0;
   let timerFast = false;
@@ -14950,7 +15012,7 @@
   const readTurn = (view, cid, now) => {
     let st = null;
     try {
-      const prov = _bus.resolveAgentState ? _bus.resolveAgentState(view, cid) : null;
+      const prov = _bus.resolveAgentState ? _bus.resolveAgentState(view.parentElement || document, cid) : null;
       if (prov) bindProviderLive(cid, prov);
       st = prov && typeof prov.getState === "function" ? prov.getState() : null;
     } catch {}
@@ -15037,6 +15099,7 @@
       let segExecId = "";
       let segStart = 0;
       let segEnd = 0;
+      let firstSegStart = 0;
       let segStarted = false;
       for (let k = execSteps.length - 1; k >= 0; k--) {
         const es = execSteps[k];
@@ -15045,8 +15108,41 @@
           segStarted = true;
           segExecId = eid;
           segStart = prevEndMs > 0 && es.cMs < prevEndMs ? prevEndMs : es.cMs;
+          firstSegStart = segStart;
           segEnd = Math.max(segStart, es.eMs);
-        } else if (eid === segExecId) {
+        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
+          if (es.eMs > segEnd) segEnd = es.eMs;
+        } else {
+          priorWorkMs += Math.max(0, segEnd - segStart);
+          segExecId = eid;
+          segStart = es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        }
+      }
+      if (firstSegStart > 0) {
+        const tKey = cid + ":" + startIdx;
+        if (turnAnchorByKey.size > 64) turnAnchorByKey.clear();
+        turnAnchorByKey.set(tKey, { startMs: firstSegStart });
+      }
+      liveSegStartMs = segStart;
+      latestMs = Math.max(execSteps[0].eMs, execSteps[0].cMs);
+      elapsedMs = priorWorkMs + Math.max(0, now - segStart);
+    } else if (!sliceHasTurnStart && execSteps.length > 0 && turnAnchorByKey.has(cid + ":" + startIdx)) {
+      const savedAnchor = turnAnchorByKey.get(cid + ":" + startIdx);
+      let priorWorkMs = 0;
+      let segExecId = "";
+      let segStart = 0;
+      let segEnd = 0;
+      let segStarted = false;
+      for (let k = execSteps.length - 1; k >= 0; k--) {
+        const es = execSteps[k];
+        const eid = es.execId || segExecId;
+        if (!segStarted) {
+          segStarted = true;
+          segExecId = eid;
+          segStart = savedAnchor && savedAnchor.startMs > 0 && savedAnchor.startMs <= es.cMs ? savedAnchor.startMs : es.cMs;
+          segEnd = Math.max(segStart, es.eMs);
+        } else if (eid === segExecId && es.cMs <= segEnd + 5000) {
           if (es.eMs > segEnd) segEnd = es.eMs;
         } else {
           priorWorkMs += Math.max(0, segEnd - segStart);
@@ -15119,6 +15215,19 @@
     }
     if (turn && idleKey && turn.key !== idleKey) idleKeyByCid.delete(cid);
     if (elapsedMs < 0) return null;
+    const isBlockedHold =
+      !!view.querySelector('.cd-dot-ind[data-cd-wm-held="1"]:not([data-cd-dot-stage="depart"])') &&
+      !view.querySelector('.cd-dot-ind:not([data-cd-wm-held="1"]):not([data-cd-dot-stage="depart"])');
+    if (isBlockedHold) {
+      let frozen = blockedPauseByCid.get(cid);
+      if (!frozen || frozen.key !== key) {
+        frozen = { key, frozenElapsedMs: elapsedMs };
+        blockedPauseByCid.set(cid, frozen);
+      }
+      elapsedMs = frozen.frozenElapsedMs;
+    } else {
+      blockedPauseByCid.delete(cid);
+    }
     const prev = shown.get(cid);
     const sameTurn = !!(prev && prev.key === key);
     const targetTok = sameTurn ? Math.max(prev.targetTok, rawTok) : rawTok;
@@ -15163,7 +15272,10 @@
     } else if (meta.previousElementSibling !== dot) {
       dot.after(meta);
     }
-    if (host.getAttribute("data-cd-run-meta") !== "1") host.setAttribute("data-cd-run-meta", "1");
+    if (host.getAttribute("data-cd-run-meta") !== "1") {
+      host.setAttribute("data-cd-run-meta", "1");
+      if (_bus.statusKick) _bus.statusKick();
+    }
     return meta;
   };
 
@@ -15230,6 +15342,7 @@
           idleKeyByCid.set(cid, prevShown.key);
         }
         sendSeen.delete(cid);
+        blockedPauseByCid.delete(cid);
         continue;
       }
       const res = resolveViewMetaText(view, cid, now);
@@ -15286,6 +15399,8 @@
     shown.clear();
     animShownKeyByCid.clear();
     queuedAnchorByKey.clear();
+    turnAnchorByKey.clear();
+    blockedPauseByCid.clear();
     idleKeyByCid.clear();
   });
 })();
