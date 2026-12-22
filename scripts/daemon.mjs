@@ -67,9 +67,132 @@ const userDir = path.resolve(
   userDirOpt || path.join(home, ".gemini", "antigravity", "theme-patch", "user")
 );
 const runtimeDir = path.join(home, ".gemini", "antigravity", "graphite");
+const fontsDir = path.join(runtimeDir, "fonts");
 const pidFile = path.join(runtimeDir, "daemon.pid");
 const launchProfilePath = path.join(runtimeDir, "launch-profile.json");
 const hostAutoHealEnabled = !explicitHome && !portFileOpt && !userDirOpt && !flag("--no-auto-heal");
+
+const LOCAL_FONT_SPECS = [
+  { file: "InterVariable.ttf", family: "Inter", weight: "100 900", locals: ["Inter", "Inter Variable"] },
+  { file: "NotoSansSC-VF.ttf", family: "Noto Sans SC", weight: "100 900", locals: ["Noto Sans SC"] },
+  { file: "GoogleSansCode-VF.ttf", family: "Google Sans Code", weight: "300 800", locals: ["Google Sans Code"] }
+];
+const ALLOWED_FONT_FILES = new Map(LOCAL_FONT_SPECS.map((s) => [s.file, s]));
+let fontServer = null;
+let fontServerPort = 0;
+
+const listAvailableLocalFonts = () => {
+  const out = [];
+  if (!fs.existsSync(fontsDir)) return out;
+  for (const spec of LOCAL_FONT_SPECS) {
+    const full = path.join(fontsDir, spec.file);
+    try {
+      const st = fs.statSync(full);
+      if (st.isFile() && st.size >= 28) {
+        out.push({ ...spec, full, size: st.size, mtimeMs: st.mtimeMs });
+      }
+    } catch {}
+  }
+  return out;
+};
+
+const ensureFontServer = async () => {
+  if (fontServer && fontServerPort > 0) return fontServerPort;
+  const srv = http.createServer((req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405);
+      res.end();
+      return;
+    }
+    const cleanPath = String(req.url || "/").split("?")[0];
+    const base = cleanPath.startsWith("/") ? cleanPath.slice(1) : cleanPath;
+    if (!ALLOWED_FONT_FILES.has(base)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const full = path.join(fontsDir, base);
+    try {
+      const st = fs.statSync(full);
+      if (!st.isFile()) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, {
+        "Content-Type": "font/ttf",
+        "Content-Length": String(st.size),
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=31536000, immutable"
+      });
+      if (req.method === "HEAD") {
+        res.end();
+        return;
+      }
+      fs.createReadStream(full).pipe(res);
+    } catch {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  await new Promise((resolve, reject) => {
+    srv.once("error", reject);
+    srv.listen(0, "127.0.0.1", resolve);
+  });
+  fontServer = srv;
+  const addr = srv.address();
+  fontServerPort = addr && typeof addr === "object" ? addr.port : 0;
+  return fontServerPort;
+};
+
+const closeFontServer = () => {
+  if (!fontServer) return;
+  try {
+    fontServer.close();
+  } catch {}
+  fontServer = null;
+  fontServerPort = 0;
+};
+
+const probeRunningFontPort = (sampleFile) =>
+  new Promise((resolve) => {
+    try {
+      if (!fs.existsSync(pidFile)) return resolve(0);
+      const data = JSON.parse(fs.readFileSync(pidFile, "utf8"));
+      const port = Number(data && data.fontPort);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) return resolve(0);
+      const req = http.request(
+        { host: "127.0.0.1", port, method: "HEAD", path: `/${sampleFile}`, timeout: 400 },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode === 200 ? port : 0);
+        }
+      );
+      req.on("timeout", () => {
+        req.destroy();
+        resolve(0);
+      });
+      req.on("error", () => resolve(0));
+      req.end();
+    } catch {
+      resolve(0);
+    }
+  });
+
+const buildFontFaceCss = (fonts, port) => {
+  if (!fonts.length) return "";
+  const rules = [];
+  for (const f of fonts) {
+    const srcParts = f.locals.map((loc) => `local(${JSON.stringify(loc)})`);
+    if (port > 0) {
+      srcParts.push(`url("http://127.0.0.1:${port}/${f.file}") format("truetype")`);
+    }
+    rules.push(
+      `@font-face{font-family:${JSON.stringify(f.family)};font-style:normal;font-weight:${f.weight};font-display:swap;src:${srcParts.join(",")};}`
+    );
+  }
+  return rules.join("");
+};
 
 const CDP_ARGS = ["--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1"];
 const SAFE_PROXY_RE = /^--(?:proxy-server|proxy-bypass-list|proxy-pac-url|no-proxy-server|proxy-auto-detect)(?:=[^\s"]+|="[^"]*")?$/i;
@@ -495,7 +618,7 @@ const readPortInfo = () => {
   return { port, wsPath, key: `${port}:${wsPath}` };
 };
 
-const readUserBundle = () => {
+const readUserBundle = (overrideFontPort = 0) => {
   const cfgPath = path.join(userDir, "config.json");
   const cssPath = path.join(userDir, "custom.css");
   const jsPath = path.join(userDir, "custom.js");
@@ -504,7 +627,7 @@ const readUserBundle = () => {
     if (fs.existsSync(cfgPath)) config = JSON.parse(fs.readFileSync(cfgPath, "utf8")) || {};
   } catch {}
   if (config && config.enabled === false) {
-    return { enabled: false, css: "", js: "", config, rev: "disabled" };
+    return { enabled: false, css: "", js: "", fontCss: "", fontFamilies: [], config, rev: "disabled" };
   }
   const modules = (config && typeof config.modules === "object" && config.modules) || {};
   const cssEnabled = modules.customCss !== false;
@@ -523,16 +646,22 @@ const readUserBundle = () => {
   } catch (err) {
     log(`Skipped invalid custom.js syntax: ${err.message}`);
   }
+  const availFonts = listAvailableLocalFonts();
+  const activeFontPort = overrideFontPort > 0 ? overrideFontPort : fontServerPort;
+  const fontCss = buildFontFaceCss(availFonts, activeFontPort);
+  const fontFamilies = availFonts.map((f) => f.family);
   const rev = crypto
     .createHash("sha256")
     .update(css)
     .update("\0")
     .update(js)
     .update("\0")
+    .update(fontCss)
+    .update("\0")
     .update(JSON.stringify(config))
     .digest("hex")
     .slice(0, 16);
-  return { enabled: true, css, js, config, rev };
+  return { enabled: true, css, js, fontCss, fontFamilies, config, rev };
 };
 
 const buildCleanupExpression = () => `(() => {
@@ -554,7 +683,8 @@ const buildCleanupExpression = () => `(() => {
     }
   }
   window.__suzheGraphiteRev = "";
-  const ids = ["suzhe-graphite-style", "antigravity-user-custom-style", "cd-md-shared"];
+  window.__suzheGraphiteFontCss = "";
+  const ids = ["suzhe-graphite-fonts", "suzhe-graphite-style", "antigravity-user-custom-style", "cd-md-shared"];
   for (let i = 0; i < ids.length; i++) {
     const el = document.getElementById(ids[i]);
     if (el) el.remove();
@@ -568,9 +698,11 @@ const buildCleanupExpression = () => `(() => {
   return { cleaned: true };
 })()`;
 
-const buildInjectExpression = (bundle) => {
+const buildInjectExpression = (bundle, waitForFonts = false) => {
   if (!bundle.enabled) return buildCleanupExpression();
   const cssLit = JSON.stringify(bundle.css);
+  const fontCssLit = JSON.stringify(bundle.fontCss || "");
+  const fontFamsLit = JSON.stringify(bundle.fontFamilies || []);
   const cfgLit = JSON.stringify(bundle.config || {});
   const revLit = JSON.stringify(bundle.rev);
   const hasJs = Boolean(bundle.js && bundle.js.trim());
@@ -599,12 +731,29 @@ ${bundle.js}
     document.addEventListener("DOMContentLoaded", runJs, { once: true });
   }`
     : `window.__suzheGraphiteJsRev = REV;`;
+  const fontWarmBlock = waitForFonts
+    ? `const waitFonts = () => {
+    if (!FONT_CSS || !FONT_FAMS.length || !document.fonts || !document.fonts.load) return Promise.resolve({ ok: true, rev: REV, cached: false });
+    const reqs = FONT_FAMS.map((fam) => document.fonts.load('400 15px "' + fam + '"').catch(() => null));
+    const cap = new Promise((r) => setTimeout(r, 1200));
+    return Promise.race([Promise.all(reqs), cap]).then(() => ({ ok: true, rev: REV, cached: false }));
+  };
+  return waitFonts();`
+    : `if (FONT_CSS && FONT_FAMS.length && document.fonts && document.fonts.load) {
+    for (let i = 0; i < FONT_FAMS.length; i++) {
+      document.fonts.load('400 15px "' + FONT_FAMS[i] + '"').catch(() => {});
+    }
+  }
+  return { ok: true, rev: REV, cached: false };`;
 
   return `(() => {
   const REV = ${revLit};
   const CSS_TEXT = ${cssLit};
+  const FONT_CSS = ${fontCssLit};
+  const FONT_FAMS = ${fontFamsLit};
   const CFG = ${cfgLit};
   const STYLE_ID = "suzhe-graphite-style";
+  const FONT_STYLE_ID = "suzhe-graphite-fonts";
   const LEGACY_IDS = [
     "antigravity-user-custom-style",
     "ag-font-faces",
@@ -706,6 +855,19 @@ ${bundle.js}
   }
   window.__suzheGraphiteCleanups = [];
 
+  window.__suzheGraphiteFontCss = FONT_CSS;
+  let fontEl = document.getElementById(FONT_STYLE_ID);
+  if (FONT_CSS) {
+    if (!fontEl) {
+      fontEl = document.createElement("style");
+      fontEl.id = FONT_STYLE_ID;
+      mountTarget.appendChild(fontEl);
+    }
+    if (fontEl.textContent !== FONT_CSS) fontEl.textContent = FONT_CSS;
+  } else if (fontEl) {
+    fontEl.remove();
+  }
+
   let styleEl = document.getElementById(STYLE_ID);
   if (CSS_TEXT) {
     if (!styleEl) {
@@ -719,7 +881,7 @@ ${bundle.js}
   }
   window.__suzheGraphiteCssRev = REV;
   ${jsRunner}
-  return { ok: true, rev: REV, cached: false };
+  ${fontWarmBlock}
 })()`;
 };
 
@@ -861,55 +1023,75 @@ class CdpRpc {
 const runOneShot = async (mode) => {
   const info = readPortInfo();
   if (!info) return { connected: false, touched: 0 };
-  const expression = mode === "cleanup" ? buildCleanupExpression() : buildInjectExpression(readUserBundle());
-  let touched = 0;
-
-  if (info.wsPath) {
-    let rpc = null;
-    try {
-      const ws = await openCdpSocket(`ws://127.0.0.1:${info.port}${info.wsPath}`);
-      rpc = new CdpRpc(ws);
-      const { targetInfos = [] } = await rpc.call("Target.getTargets", {});
-      const pages = targetInfos.filter((t) => t && t.type === "page" && isAntigravityPageUrl(t.url));
-      for (const page of pages) {
+  let tempServerStarted = false;
+  let oneShotFontPort = 0;
+  if (mode !== "cleanup") {
+    const availFonts = listAvailableLocalFonts();
+    if (availFonts.length > 0) {
+      oneShotFontPort = await probeRunningFontPort(availFonts[0].file);
+      if (!oneShotFontPort) {
         try {
-          const { sessionId } = await rpc.call("Target.attachToTarget", {
-            targetId: page.targetId,
-            flatten: true
-          });
-          await rpc.call("Runtime.evaluate", { expression, returnByValue: true }, sessionId);
-          touched++;
+          oneShotFontPort = await ensureFontServer();
+          tempServerStarted = true;
         } catch {}
       }
-      rpc.close();
-      return { connected: true, touched };
-    } catch {
-      if (rpc) rpc.close();
     }
   }
+  const bundle = mode === "cleanup" ? null : readUserBundle(oneShotFontPort);
+  const expression = mode === "cleanup" ? buildCleanupExpression() : buildInjectExpression(bundle, tempServerStarted);
+  const evalParams = tempServerStarted ? { expression, returnByValue: true, awaitPromise: true } : { expression, returnByValue: true };
+  let touched = 0;
 
   try {
-    const list = await fetchLoopbackJson(info.port, "/json/list");
-    const pages = Array.isArray(list)
-      ? list.filter((t) => t && t.type === "page" && isAntigravityPageUrl(t.url) && t.webSocketDebuggerUrl)
-      : [];
-    for (const page of pages) {
+    if (info.wsPath) {
       let rpc = null;
       try {
-        const u = new URL(page.webSocketDebuggerUrl);
-        const safeWs = `ws://127.0.0.1:${info.port}${u.pathname}${u.search}`;
-        const ws = await openCdpSocket(safeWs);
+        const ws = await openCdpSocket(`ws://127.0.0.1:${info.port}${info.wsPath}`);
         rpc = new CdpRpc(ws);
-        await rpc.call("Runtime.evaluate", { expression, returnByValue: true });
-        touched++;
+        const { targetInfos = [] } = await rpc.call("Target.getTargets", {});
+        const pages = targetInfos.filter((t) => t && t.type === "page" && isAntigravityPageUrl(t.url));
+        for (const page of pages) {
+          try {
+            const { sessionId } = await rpc.call("Target.attachToTarget", {
+              targetId: page.targetId,
+              flatten: true
+            });
+            await rpc.call("Runtime.evaluate", evalParams, sessionId);
+            touched++;
+          } catch {}
+        }
+        rpc.close();
+        return { connected: true, touched };
       } catch {
-      } finally {
         if (rpc) rpc.close();
       }
     }
-    return { connected: true, touched };
-  } catch {
-    return { connected: false, touched: 0 };
+
+    try {
+      const list = await fetchLoopbackJson(info.port, "/json/list");
+      const pages = Array.isArray(list)
+        ? list.filter((t) => t && t.type === "page" && isAntigravityPageUrl(t.url) && t.webSocketDebuggerUrl)
+        : [];
+      for (const page of pages) {
+        let rpc = null;
+        try {
+          const u = new URL(page.webSocketDebuggerUrl);
+          const safeWs = `ws://127.0.0.1:${info.port}${u.pathname}${u.search}`;
+          const ws = await openCdpSocket(safeWs);
+          rpc = new CdpRpc(ws);
+          await rpc.call("Runtime.evaluate", evalParams);
+          touched++;
+        } catch {
+        } finally {
+          if (rpc) rpc.close();
+        }
+      }
+      return { connected: true, touched };
+    } catch {
+      return { connected: false, touched: 0 };
+    }
+  } finally {
+    if (tempServerStarted) closeFontServer();
   }
 };
 
@@ -920,6 +1102,16 @@ if (onceMode || cleanupMode) {
   }
   process.exit(0);
 }
+
+const writePidMetadata = () => {
+  try {
+    fs.mkdirSync(runtimeDir, { recursive: true });
+    fs.writeFileSync(
+      pidFile,
+      JSON.stringify({ pid: process.pid, fontPort: fontServerPort || 0, startedAt: new Date().toISOString() }, null, 2) + "\n"
+    );
+  } catch {}
+};
 
 const claimPidLock = () => {
   try {
@@ -933,11 +1125,12 @@ const claimPidLock = () => {
         } catch {}
       }
     }
-    fs.writeFileSync(pidFile, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }, null, 2) + "\n");
+    writePidMetadata();
   } catch {}
 };
 
 const releasePidLock = () => {
+  closeFontServer();
   try {
     if (fs.existsSync(pidFile)) {
       const cur = JSON.parse(fs.readFileSync(pidFile, "utf8"));
@@ -946,6 +1139,11 @@ const releasePidLock = () => {
   } catch {}
 };
 
+if (listAvailableLocalFonts().length > 0) {
+  try {
+    await ensureFontServer();
+  } catch {}
+}
 claimPidLock();
 process.on("exit", releasePidLock);
 process.on("SIGINT", () => {
@@ -1076,6 +1274,12 @@ const connectBrowserSession = async (info) => {
 };
 
 const reloadUserBundleAndPush = async () => {
+  if (!fontServer && listAvailableLocalFonts().length > 0) {
+    try {
+      await ensureFontServer();
+      writePidMetadata();
+    } catch {}
+  }
   const next = readUserBundle();
   if (next.rev === currentBundle.rev) return;
   currentBundle = next;

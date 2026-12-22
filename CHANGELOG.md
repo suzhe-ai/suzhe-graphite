@@ -5,6 +5,23 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.33] - 2026-12-22
+
+Delivers **out-of-the-box SIL OFL-1.1 variable font suite auto-provisioning (`Inter`, `Noto Sans SC`, `Google Sans Code`) with SHA-256 verification**, **zero-restart `127.0.0.1` loopback `@font-face` hot-loading**, **deterministic cross-platform `"Inter", "Noto Sans SC"` variable typography across every Windows/Linux locale**, and **clean uninstall font rollback & conflicting legacy loader cleanup** (`92 / 92` tests passing).
+
+### Added
+- **Automatic SIL OFL-1.1 variable font provisioning (`scripts/install.mjs`, `scripts/update.mjs`, `scripts/uninstall.mjs`)**:
+  - Automatically provisions SHA-256 verified upstream variable fonts pinned to `google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9` (`InterVariable.ttf`, `GoogleSansCode-VF.ttf`, plus `NotoSansSC-VF.ttf` on Windows/Linux while keeping native `PingFang SC` on macOS) into `~/.gemini/antigravity/graphite/fonts/` alongside `OFL-1.1.txt` attribution — keeping zero font binaries committed to git.
+  - Reuses matching local OS fonts at `0 B` download when already present, falls back cleanly across jsDelivr / Fastly / GitHub Raw mirrors with automatic local proxy discovery, registers per-user OS fonts with zero UAC/admin prompts (`%LOCALAPPDATA%\Microsoft\Windows\Fonts` + `HKCU` registry + non-blocking `SendNotifyMessageW(WM_FONTCHANGE)` on Windows, `~/.local/share/fonts/suzhe-graphite` on Linux, `~/Library/Fonts` on macOS), and adds `--skip-fonts` opt-out plus `--font-dir <dir>` offline loading.
+  - Records newly installed per-user OS font files in `manifest.json` (`installedOsFonts`) so `scripts/uninstall.mjs` cleanly removes only Graphite-installed fonts and registry entries, and stops conflicting legacy loader daemons during `install.mjs` without touching native user plugins.
+- **Zero-restart loopback `@font-face` hot-serve (`scripts/daemon.mjs`)**:
+  - Starts a lightweight read-only `127.0.0.1` allowlisted font server serving the cached `.ttf` files and injects `<style id="suzhe-graphite-fonts">` (`local(...)` first, loopback `http://127.0.0.1:<port>/*.ttf` fallback) + `window.__suzheGraphiteFontCss` with eager `document.fonts.load(...)` warmup. Even live Antigravity windows upgraded via an in-app AI Agent switch immediately to variable `wght 360 / 435 / 460 / 500 / 560` without restarting, while future startups hit OS DirectWrite/FreeType `local(...)` at `0ms` with `100%` offline runtime.
+
+### Improved
+- **Deterministic `"Inter", "Noto Sans SC"` stack across main UI & `<agent-embed>` cards (`src/css/40-typography-and-markdown.css`, `src/js/30-layout-embed-cards.js`, `tests/theme-invariants.test.mjs`, `tests/installer.test.mjs`)**:
+  - Placed `"Noto Sans SC"` explicitly after `"Inter"` on Windows (and after `"PingFang SC"` on `:root` / `<agent-embed>` iframes) and propagated `window.__suzheGraphiteFontCss` into embed card stylesheets so Chinese prose and UI labels never fall back to static `Microsoft YaHei` ignoring `font-variation-settings: "wght" 360`.
+  - Expanded automated regression suite to `92 / 92` passing tests covering offline `--font-dir` provisioning, loopback HTTP 200 `@font-face` serving, `--skip-fonts`, and clean uninstall rollback.
+
 ## [1.7.32] - 2026-12-22
 
 Delivers **3000ms S-curve dual-layer composited GPU shimmer with zero subpixel bottom-edge leak & 48ms zero-blink status handover**, **post-receipt `"Keep as-is"` auto-stop with queued-message flush, local Turn Wrap-Up dismiss & user-wait timer isolation**, and **paginated underfill bottom-anchoring, nested `75cqh` / inline-chip tail-hold guards, overflow-free status rows & single-unfold resumed step-plan** (`91 / 91` tests passing).

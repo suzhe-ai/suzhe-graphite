@@ -4,6 +4,23 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.33] - 2026-12-22
+
+带来 **安装与升级自动校验配齐三套 SIL OFL-1.1 开源可变字体（`Inter`、`Noto Sans SC`、`Google Sans Code`）**、**守护进程 `127.0.0.1` 本地回环 `@font-face` 零重启热加载**、**跨区域锁定的 `"Inter", "Noto Sans SC"` 可变排印栈**，以及**无损字体卸载回滚与旧版冲突守护进程清理**（`92 / 92` 单测全绿）。
+
+### 新增
+- **安装与升级自动配齐 SIL OFL-1.1 可变字体套件（`scripts/install.mjs`、`scripts/update.mjs`、`scripts/uninstall.mjs`）**：
+  - 安装与升级时默认自动校验并安装锁定于 `google/fonts@ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9` 的开源可变字体（`InterVariable.ttf`、`GoogleSansCode-VF.ttf`，Windows/Linux 同步配齐 `NotoSansSC-VF.ttf`，macOS 保留原生 `PingFang SC`）至 `~/.gemini/antigravity/graphite/fonts/` 并附带 `OFL-1.1.txt` 许可声明，仓库源码继续保持零字体二进制提交。
+  - 若系统字体目录已存在同哈希文件则 `0 B` 流量本地复用，否则按 jsDelivr / Fastly / GitHub Raw 多源回退（支持自动探测本地代理）并强制校验 64 位 SHA-256；免管理员/零 UAC 注册至用户级字体目录（Windows 写 `%LOCALAPPDATA%\Microsoft\Windows\Fonts` + `HKCU` 注册表 + 非阻塞 `SendNotifyMessageW(WM_FONTCHANGE)`，Linux 写 `~/.local/share/fonts/suzhe-graphite`，macOS 写 `~/Library/Fonts`），并提供 `--skip-fonts` 跳过与 `--font-dir <dir>` 离线目录参数。
+  - 将新增的用户级系统字体记录进 `manifest.json`（`installedOsFonts`）供 `scripts/uninstall.mjs` 无损卸载回滚，并在安装时自动停止冲突的旧版主题守护进程（不触碰用户自行安装的 Antigravity 原生插件）。
+- **守护进程本地回环 `@font-face` 零重启热加载（`scripts/daemon.mjs`）**：
+  - 守护进程在 `127.0.0.1` 启轻量只读白名单字体服务，注入 `<style id="suzhe-graphite-fonts">`（`local(...)` 优先、`http://127.0.0.1:<port>/*.ttf` 兜底）与 `window.__suzheGraphiteFontCss` 并预热 `document.fonts.load(...)`；即便用户在已打开的 Antigravity 内直接让 Agent 升级，也能零重启立刻切到可变字重 `wght 360 / 435 / 460 / 500 / 560`，后续启动直接走系统字体零 HTTP 开销、运行时 100% 离线。
+
+### 优化
+- **主界面与 `<agent-embed>` 卡片显式 `"Inter", "Noto Sans SC"` 字体栈（`src/css/40-typography-and-markdown.css`、`src/js/30-layout-embed-cards.js`、`tests/theme-invariants.test.mjs`、`tests/installer.test.mjs`）**：
+  - 在 Windows 字体栈中将 `"Noto Sans SC"` 显式置于 `"Inter"` 之后（`:root` 与 `<agent-embed>` 卡片置于 `"PingFang SC"` 之后），并将 `window.__suzheGraphiteFontCss` 同步注入内嵌卡片样式，彻底杜绝原装 Windows 回退至静态微软雅黑导致 `"wght" 360` 失效的问题。
+  - 自动化回归测试扩展至 `92 / 92` 项全绿，完整覆盖 `--font-dir` 离线配齐、回环 HTTP 200 `@font-face` 热加载、`--skip-fonts` 与卸载清理。
+
 ## [1.7.32] - 2026-12-22
 
 带来 **3000ms S 曲线双层合成器 GPU 扫光（零底边 1px 漏条与 48ms 零闪烁交接）**、**问答「保持现状」回执后自动止停并放行排队消息、收尾卡本地收起与问答等待计时隔离**，以及**分页欠满贴底稳态、嵌套 `75cqh` 与行内芯片尾空防错判、零横滚状态行与步骤卡单次展开恢复转圈**（`91 / 91` 单测全绿）。

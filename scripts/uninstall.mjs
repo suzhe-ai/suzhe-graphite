@@ -136,6 +136,50 @@ if (fs.existsSync(runtimeDir)) {
   } catch {}
 }
 
+if (Array.isArray(manifest.installedOsFonts) && manifest.installedOsFonts.length > 0) {
+  const winRemoved = [];
+  for (const item of manifest.installedOsFonts) {
+    if (!item || typeof item.path !== "string") continue;
+    if (process.platform === "win32" && !explicitHome) {
+      winRemoved.push({ path: item.path, regName: item.winRegName || null });
+    } else if (fs.existsSync(item.path)) {
+      try {
+        fs.rmSync(item.path, { force: true });
+      } catch {}
+    }
+  }
+  if (winRemoved.length > 0) {
+    try {
+      const ps = [
+        "$items = ConvertFrom-Json $env:GRAPHITE_FONT_REM",
+        "$regPath = 'HKCU:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts'",
+        "$sig = '[DllImport(\"gdi32.dll\", CharSet = CharSet.Unicode)] public static extern bool RemoveFontResourceW(string lpFileName); [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)] public static extern bool SendNotifyMessageW(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);'",
+        "$native = Add-Type -MemberDefinition $sig -Name GraphiteFontRemApi -Namespace SuzheGraphite -PassThru",
+        "foreach ($it in $items) {",
+        "  if ($it.path) { $null = $native::RemoveFontResourceW($it.path) }",
+        "  if ($it.regName) { Remove-ItemProperty -LiteralPath $regPath -Name $it.regName -ErrorAction SilentlyContinue }",
+        "  if ($it.path -and (Test-Path -LiteralPath $it.path)) { Remove-Item -LiteralPath $it.path -Force -ErrorAction SilentlyContinue }",
+        "}",
+        "$null = $native::SendNotifyMessageW([IntPtr]0xffff, [uint32]0x001D, [IntPtr]::Zero, [IntPtr]::Zero)"
+      ].join("\n");
+      execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], {
+        env: { ...process.env, GRAPHITE_FONT_REM: JSON.stringify(winRemoved) },
+        stdio: "ignore",
+        timeout: 10000
+      });
+    } catch {}
+  }
+  if (process.platform === "linux") {
+    const linuxFontDir = path.join(home, ".local", "share", "fonts", "suzhe-graphite");
+    try {
+      if (fs.existsSync(linuxFontDir) && fs.readdirSync(linuxFontDir).length === 0) {
+        fs.rmdirSync(linuxFontDir);
+      }
+      if (!explicitHome) execFileSync("fc-cache", ["-f"], { stdio: "ignore", timeout: 5000 });
+    } catch {}
+  }
+}
+
 for (const name of managedFiles) {
   const target = path.join(userDir, name);
   const saved = path.join(backupDir, name);

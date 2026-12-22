@@ -730,8 +730,8 @@ test("Antigravity 2.41.0 update auto-heal daemon guards, multi-card Overview ove
 test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px precision scale, dark optical weight thinning, and 0ms sidebar switch", () => {
   assert.match(css, /--max-conversation-width:\s*736px\s*!important/);
   assert.match(css, /html\[data-ag-os="win32"\][\s\S]{0,600}-webkit-font-smoothing:\s*antialiased\s*!important/);
-  assert.match(css, /--cd-sans:\s*"Inter",\s*ui-sans-serif,\s*system-ui,\s*-apple-system,\s*"Segoe UI",\s*Roboto,\s*Helvetica,\s*Arial,\s*"PingFang SC",\s*"PingFang TC",\s*"Hiragino Sans",\s*"Apple SD Gothic Neo",\s*sans-serif/);
-  assert.doesNotMatch(css, /--cd-sans:[^;]*"Noto Sans SC"/);
+  assert.match(css, /--cd-sans:\s*-apple-system,\s*BlinkMacSystemFont,\s*"SF Pro Text",\s*"Inter",\s*"PingFang SC",\s*"Noto Sans SC"/);
+  assert.match(css, /--cd-sans:\s*"Inter",\s*"Noto Sans SC",\s*ui-sans-serif,\s*system-ui,\s*-apple-system,\s*"Segoe UI",\s*Roboto,\s*Helvetica,\s*Arial,\s*"PingFang SC",\s*"PingFang TC",\s*"Hiragino Sans",\s*"Apple SD Gothic Neo",\s*sans-serif/);
   assert.doesNotMatch(css, /--cd-sans:[^;]*"Microsoft YaHei/);
   assert.match(css, /--cd-mono:\s*"Google Sans Code",\s*"Cascadia Mono",\s*"JetBrains Mono",\s*Consolas,\s*ui-monospace,\s*monospace/);
   assert.match(css, /font-variation-settings:\s*"wght" 360\s*!important/);
@@ -1425,9 +1425,9 @@ test("zero tail-card reload while typing (generation-guarded listeners, decision
   assert.match(js, /Number\(curRevM\[1\]\) >= Number\(EMBED_ALIGN_REV\)/);
   assert.match(js, /const isStaleDraftTrackerFn = \(fn\) =>/);
   assert.match(js, /wrapped\._cdOrigFn = baseFn;/);
-  assert.doesNotMatch(js, /font-family:"Noto Sans SC"/);
   assert.doesNotMatch(js, /font-family:[^;]*Microsoft YaHei/);
-  assert.match(js, /font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,"PingFang SC","PingFang TC","Hiragino Sans","Apple SD Gothic Neo",sans-serif!important/);
+  assert.match(js, /font-family:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC",ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,"PingFang TC","Hiragino Sans","Apple SD Gothic Neo",sans-serif!important/);
+  assert.match(js, /window\.__suzheGraphiteFontCss/);
   assert.match(js, /html\[data-cd-theme="dark"\] body\{font-variation-settings:"wght" 360!important;\}/);
   assert.match(js, /font-synthesis:none!important;/);
   assert.match(css, /\[data-testid="model-selector-trigger"\],\s*\n[^{]*\[data-testid="permissions-selector-trigger"\]\s*\{\s*font-variation-settings:\s*"wght" 460\s*!important;/);

@@ -664,3 +664,159 @@ test("launch-antigravity.mjs --dry-run preserves saved proxy flags, appends loop
     assert.equal(/TargetPath\s*=\s*"\$env:WINDIR\\\\System32\\\\cmd\.exe"/i.test(src), false, `${rel} must never set shortcut TargetPath to cmd.exe`);
   }
 });
+
+test("installer auto-provisions SIL-OFL variable fonts via --font-dir, daemon serves loopback @font-face hot-load, --skip-fonts opts out, and uninstall restores clean state", async () => {
+  const buildFakeVariableTtf = (tag) => {
+    const buf = Buffer.alloc(64);
+    buf.writeUInt32BE(0x00010000, 0);
+    buf.writeUInt16BE(2, 4);
+    buf.write("head", 12, 4, "ascii");
+    buf.write("fvar", 28, 4, "ascii");
+    buf.write(tag, 44, Math.min(20, tag.length), "ascii");
+    return buf;
+  };
+  const encodeWsText = (str) => {
+    const payload = Buffer.from(str, "utf8");
+    if (payload.length < 126) return Buffer.concat([Buffer.from([0x81, payload.length]), payload]);
+    if (payload.length < 65536) {
+      const hdr = Buffer.alloc(4);
+      hdr[0] = 0x81;
+      hdr[1] = 126;
+      hdr.writeUInt16BE(payload.length, 2);
+      return Buffer.concat([hdr, payload]);
+    }
+    const hdr = Buffer.alloc(10);
+    hdr[0] = 0x81;
+    hdr[1] = 127;
+    hdr.writeBigUInt64BE(BigInt(payload.length), 2);
+    return Buffer.concat([hdr, payload]);
+  };
+
+  await withSandbox(async ({ home }) => {
+    const fontSrcDir = path.join(home, "mock-vf-src");
+    fs.mkdirSync(fontSrcDir, { recursive: true });
+    fs.writeFileSync(path.join(fontSrcDir, "InterVariable.ttf"), buildFakeVariableTtf("INTER-VF"));
+    fs.writeFileSync(path.join(fontSrcDir, "NotoSansSC-VF.ttf"), buildFakeVariableTtf("NOTOSC-VF"));
+    fs.writeFileSync(path.join(fontSrcDir, "GoogleSansCode-VF.ttf"), buildFakeVariableTtf("GSCODE-VF"));
+
+    const skipOut = runNode(installScript, ["--home", home, "--font-dir", fontSrcDir, "--skip-fonts"]);
+    const fontsRuntime = path.join(home, ".gemini", "antigravity", "graphite", "fonts");
+    assert.equal(fs.existsSync(path.join(fontsRuntime, "NotoSansSC-VF.ttf")), false, "--skip-fonts must skip font provisioning");
+    assert.match(skipOut, /Theme user folder/);
+
+    const instOut = runNode(installScript, ["--home", home, "--font-dir", fontSrcDir]);
+    assert.match(instOut, /Variable font suite: Inter \/ Google Sans Code \/ Noto Sans SC/);
+    assert.equal(fs.existsSync(path.join(fontsRuntime, "InterVariable.ttf")), true);
+    assert.equal(fs.existsSync(path.join(fontsRuntime, "NotoSansSC-VF.ttf")), true);
+    assert.equal(fs.existsSync(path.join(fontsRuntime, "GoogleSansCode-VF.ttf")), true);
+    assert.equal(fs.existsSync(path.join(fontsRuntime, "OFL-1.1.txt")), true);
+
+    const evaluated = [];
+    let fetchedStatus = 0;
+    const cdpServer = http.createServer((_req, res) => {
+      res.writeHead(404);
+      res.end();
+    });
+    const openSockets = new Set();
+    cdpServer.on("upgrade", (req, socket) => {
+      openSockets.add(socket);
+      socket.on("error", () => {});
+      socket.on("close", () => openSockets.delete(socket));
+      const accept = crypto
+        .createHash("sha1")
+        .update(String(req.headers["sec-websocket-key"]) + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+        .digest("base64");
+      socket.write(
+        [
+          "HTTP/1.1 101 Switching Protocols",
+          "Upgrade: websocket",
+          "Connection: Upgrade",
+          `Sec-WebSocket-Accept: ${accept}`,
+          "\r\n"
+        ].join("\r\n")
+      );
+      let rx = Buffer.alloc(0);
+      socket.on("data", async (chunk) => {
+        rx = Buffer.concat([rx, chunk]);
+        while (rx.length >= 2) {
+          const opcode = rx[0] & 0x0f;
+          const masked = (rx[1] & 0x80) !== 0;
+          let len = rx[1] & 0x7f;
+          let off = 2;
+          if (len === 126) {
+            if (rx.length < 4) return;
+            len = rx.readUInt16BE(2);
+            off = 4;
+          } else if (len === 127) {
+            if (rx.length < 10) return;
+            len = Number(rx.readBigUInt64BE(2));
+            off = 10;
+          }
+          const maskLen = masked ? 4 : 0;
+          if (rx.length < off + maskLen + len) return;
+          const body = Buffer.from(rx.subarray(off + maskLen, off + maskLen + len));
+          if (masked) {
+            const mask = rx.subarray(off, off + 4);
+            for (let i = 0; i < body.length; i++) body[i] ^= mask[i & 3];
+          }
+          rx = rx.subarray(off + maskLen + len);
+          if (opcode === 0x08) {
+            socket.end();
+            return;
+          }
+          if (opcode !== 0x01) continue;
+          const msg = JSON.parse(body.toString("utf8"));
+          let result = {};
+          if (msg.method === "Target.getTargets") {
+            result = { targetInfos: [{ targetId: "page-f1", type: "page", url: "http://127.0.0.1:52172/index.html" }] };
+          } else if (msg.method === "Target.attachToTarget") {
+            result = { sessionId: "sess-page-f1" };
+          } else if (msg.method === "Runtime.evaluate") {
+            evaluated.push(msg.params.expression);
+            const urlMatch = msg.params.expression.match(/http:\/\/127\.0\.0\.1:(\d+)\/NotoSansSC-VF\.ttf/);
+            if (urlMatch && !fetchedStatus) {
+              try {
+                const r = await fetch(`http://127.0.0.1:${urlMatch[1]}/NotoSansSC-VF.ttf`);
+                fetchedStatus = r.status;
+              } catch {}
+            }
+            result = { result: { type: "object", value: { ok: true } } };
+          }
+          const reply = msg.sessionId ? { id: msg.id, sessionId: msg.sessionId, result } : { id: msg.id, result };
+          socket.write(encodeWsText(JSON.stringify(reply)));
+        }
+      });
+    });
+    await new Promise((resolve) => cdpServer.listen(0, "127.0.0.1", resolve));
+    const { port } = cdpServer.address();
+    try {
+      const portFile = path.join(home, "DevToolsActivePort");
+      fs.writeFileSync(portFile, `${port}\n/devtools/browser/mock-font-ag\n`);
+      const injOut = await runNodeAsync(daemonScript, ["--home", home, "--port-file", portFile, "--once"]);
+      assert.equal(injOut.status, 0, injOut.stderr);
+      assert.equal(evaluated.length, 1);
+      assert.match(evaluated[0], /suzhe-graphite-fonts/);
+      assert.match(evaluated[0], /NotoSansSC-VF\.ttf/);
+      assert.match(evaluated[0], /InterVariable\.ttf/);
+      assert.match(evaluated[0], /GoogleSansCode-VF\.ttf/);
+      assert.equal(fetchedStatus, 200, "loopback font server must serve NotoSansSC-VF.ttf with HTTP 200");
+
+      const cleanOut = await runNodeAsync(daemonScript, ["--home", home, "--port-file", portFile, "--cleanup"]);
+      assert.equal(cleanOut.status, 0, cleanOut.stderr);
+      assert.match(evaluated[1], /suzhe-graphite-fonts/);
+    } finally {
+      for (const s of openSockets) {
+        try {
+          s.destroy();
+        } catch {}
+      }
+      await new Promise((resolve) => cdpServer.close(resolve));
+    }
+
+    runNode(uninstallScript, ["--home", home]);
+    assert.equal(fs.existsSync(fontsRuntime), false);
+    if (process.platform === "linux") {
+      assert.equal(fs.existsSync(path.join(home, ".local", "share", "fonts", "suzhe-graphite", "NotoSansSC-VF.ttf")), false);
+    }
+  });
+});

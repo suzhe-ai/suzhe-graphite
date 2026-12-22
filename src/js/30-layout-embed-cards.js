@@ -815,6 +815,7 @@
     '" data-cd-embed-theme="' +
     themeMode +
     '">' +
+    (typeof window.__suzheGraphiteFontCss === "string" ? window.__suzheGraphiteFontCss : "") +
     ":root{" +
     "color-scheme:" +
     (themeMode === "light" ? "light" : "dark") +
@@ -860,7 +861,7 @@
     "}" +
     "html{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;}" +
     "html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}" +
-    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,"PingFang SC","PingFang TC","Hiragino Sans","Apple SD Gothic Neo",sans-serif!important;-webkit-font-smoothing:antialiased!important;font-synthesis:none!important;}' +
+    'body{margin:0!important;padding:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;box-sizing:border-box!important;overflow-x:hidden!important;scrollbar-width:none!important;font-family:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans SC",ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,"PingFang TC","Hiragino Sans","Apple SD Gothic Neo",sans-serif!important;-webkit-font-smoothing:antialiased!important;font-synthesis:none!important;}' +
     'html[data-cd-theme="dark"] body{font-variation-settings:"wght" 360!important;}' +
     'html[data-cd-theme="dark"] [data-cd-turn-chip="1"][data-cd-turn-primary="1"]{font-variation-settings:"wght" 460!important;}' +
     "body>div,body>section,body>main,body>div>div:only-child{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}" +
