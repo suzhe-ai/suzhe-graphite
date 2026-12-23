@@ -292,8 +292,18 @@
     }
     if (img.complete && img.naturalWidth > 32 && img.naturalHeight > 32) {
       releaseImgHold(img);
-      if (img._cdDimRecorded !== src || !imgDimCacheBySrc.has(src)) {
-        recordImgDim(img);
+      const existingDim = imgDimCacheBySrc.get(src);
+      if (existingDim && existingDim.natW === img.naturalWidth && existingDim.natH === img.naturalHeight && existingDim.renH >= 24) {
+        img._cdDimRecorded = src;
+      } else if (img._cdDimRecorded !== src || !existingDim) {
+        const hostView = img.closest && img.closest('[data-testid="conversation-view"]');
+        if (hostView && hostView.hasAttribute("data-cd-switching")) {
+          requestAnimationFrame(() => {
+            if (img.isConnected) recordImgDim(img);
+          });
+        } else {
+          recordImgDim(img);
+        }
       }
       return;
     }
@@ -344,11 +354,25 @@
     const gapEl = view && view.querySelector('[data-quotable-root="true"] > .gap-y-3');
     if (!gapEl || !vp || !vp.isConnected) return false;
     const curPad = gapEl._cdUnderfillPad || 0;
+    const hasOlder = !view._cdNavDetached && hasOlderMessagesAvailable(view);
+    if (!hasOlder) {
+      if (curPad > 0 || gapEl.hasAttribute("data-cd-older-underfill")) {
+        gapEl._cdUnderfillPad = 0;
+        gapEl.style.paddingTop = "";
+        gapEl.removeAttribute("data-cd-older-underfill");
+      }
+      if (view) view._cdLastNaturalAt = 0;
+      return false;
+    }
     const vpH = vp.clientHeight || 0;
     if (vpH <= 120) return curPad > 0;
     const naturalScrollH = measureVpNaturalContentH(view, vp, gapEl);
-    const hasOlder = !view._cdNavDetached && hasOlderMessagesAvailable(view);
-    const deficit = hasOlder ? Math.round(vpH - naturalScrollH) : 0;
+    if (view) {
+      view._cdLastNaturalH = naturalScrollH;
+      view._cdLastNaturalVpH = vpH;
+      view._cdLastNaturalAt = performance.now();
+    }
+    const deficit = Math.round(vpH - naturalScrollH);
     if (deficit > 16) {
       if (Math.abs(deficit - curPad) > 1) {
         gapEl._cdUnderfillPad = deficit;

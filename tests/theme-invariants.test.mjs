@@ -1665,6 +1665,31 @@ test("Antigravity 2.43.0 surfaces: neutral click-to-load external-image placehol
   assert.match(css, /body:not\(\.dark\) \[data-testid="workspace-trust-confirm-btn"\]\s*\{[^}]*background-color:\s*#191919\s*!important;[^}]*color:\s*#FFFFFF\s*!important;/);
 });
 
+test("zero-flash invalid-embed pre-classification gate & stationary press-switch zero-reflow pipeline", () => {
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\] div\.md-block-card\.p-2\.border\.border-red-500\.text-red-500\.rounded:not\(\[data-cd-invalid-embed\]\)/
+  );
+  assert.match(
+    css,
+    /\[data-testid="conversation-view"\] \[data-testid="agent-embed-fallback"\]:not\(\[data-cd-invalid-embed\]\)/
+  );
+  assert.match(
+    css,
+    /div\.p-2\.border\.border-red-500\.text-red-500\.rounded:not\(\[data-cd-invalid-embed-hidden="1"\]\)\[data-cd-invalid-embed="1"\]/
+  );
+  assert.match(js, /const INV_ERR_SUFFIX_RE =/);
+  assert.match(js, /tgt\.classList\.contains\("border-red-500"\) && tgt\.classList\.contains\("text-red-500"\)/);
+  assert.match(js, /const schedulePressRowNav = \(row, anchor, targetCid\) =>/);
+  assert.match(js, /schedulePressRowNav\(row, anchor, targetCid\);/);
+  assert.match(js, /const isProviderCidMounted = \(pCid\) =>/);
+  assert.match(js, /const isCidMountedInView = \(targetCid\) =>/);
+  assert.match(js, /const fullH = canInitialUnfold \? Math\.round\(plan\.offsetHeight\) : 0;/);
+  const cancelMatch = js.match(/const cancelSwitchBounceAnims = \(view\) => \{[\s\S]*?\n  \};/);
+  assert.ok(cancelMatch, "cancelSwitchBounceAnims must exist");
+  assert.doesNotMatch(cancelMatch[0], /subtree:\s*true/);
+});
+
 
 
 

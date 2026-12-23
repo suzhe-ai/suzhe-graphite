@@ -201,11 +201,19 @@
     }
   };
 
-  const maybeRestoreCardDraftForView = (view, cid) => {
+  const maybeRestoreCardDraftForView = (view, cid, hasEmbedsHint) => {
     if (!view) return "";
     const localLex = view.querySelector('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
     if (!localLex) return "";
     bindCardDraftEditTracker(localLex);
+    const hasSavedDraft = !!(cid && cid !== "global" && cardComposerDraftsByCid.has(cid));
+    const hasSavedSlots = !!(cid && cid !== "global" && composerCardSlotsByCid.has(cid));
+    if (!hasSavedDraft && !hasSavedSlots && hasEmbedsHint === false) {
+      if (cid && cid !== "global" && localLex.__lexicalEditor) {
+        localLex._cdRestoredForCid = cid;
+      }
+      return "";
+    }
     let curTxt = readLexicalPlainText(localLex);
     if (!cid || cid === "global") return curTxt;
     const saved = cardComposerDraftsByCid.get(cid);
@@ -762,14 +770,15 @@
       view.querySelectorAll(".cd-turn-tail-slot").forEach((sl) => syncTailSlotState(sl));
       syncPendingTailRoomHold(view);
     }
+    const cid = getCascadeScopeId(view);
+    const allViewEmbeds = singleEmbed ? [singleEmbed] : view.querySelectorAll('[data-testid="agent-embed"]');
+    const embeds = allViewEmbeds;
+    const curComposerText = maybeRestoreCardDraftForView(view, cid, embeds.length > 0);
+    if (!embeds.length) return;
     const isBusy = !!view.querySelector(
       '[data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="input-cancel-button"], [data-testid="agent-loading"]'
     );
-    const cid = getCascadeScopeId(view);
-    const curComposerText = maybeRestoreCardDraftForView(view, cid);
     const themeMode = getEmbedThemeMode();
-    const allViewEmbeds = view.querySelectorAll('[data-testid="agent-embed"]');
-    const embeds = singleEmbed ? [singleEmbed] : allViewEmbeds;
     for (let i = 0; i < embeds.length; i++) {
       const embed = embeds[i];
       if (!embed) continue;

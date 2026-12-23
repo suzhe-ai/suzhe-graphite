@@ -182,11 +182,17 @@
       if (col.items.length > 0 || col.turnCount > 0) remember(cid, toSnap(col));
     };
 
+    let lastPreLeaveCid = "";
+    let lastPreLeaveAt = 0;
     const snapshotBeforeLeave = (scopeView) => {
       const view = (scopeView && scopeView.nodeType === 1 ? scopeView : null) || getPrimaryView();
       const cid = getCid(view);
       if (!view || !cid || view.hasAttribute("data-cd-hydrating")) return;
-      const stayedEnough = activeCid === cid && activeEnteredAt > 0 && performance.now() - activeEnteredAt >= READ_STAY_MS;
+      const now = performance.now();
+      if (cid === lastPreLeaveCid && now - lastPreLeaveAt < 400) return;
+      lastPreLeaveCid = cid;
+      lastPreLeaveAt = now;
+      const stayedEnough = activeCid === cid && activeEnteredAt > 0 && now - activeEnteredAt >= READ_STAY_MS;
       const showingDivider = dividerShownCid === cid && !!view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)');
       if (showingDivider && !stayedEnough) return;
       snapshotView(view, true);

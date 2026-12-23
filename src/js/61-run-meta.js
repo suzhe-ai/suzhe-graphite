@@ -60,6 +60,15 @@
   const isHostVisible = (host) =>
     !!(host && host.isConnected && !host.hidden && !(host.closest && host.closest('[hidden], [style*="display: none"], [style*="display:none"]')));
 
+  const isCidMountedInView = (targetCid) => {
+    if (!targetCid) return false;
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    for (let i = 0; i < views.length; i++) {
+      if ((views[i].getAttribute("data-cascade-id") || "").trim().toLowerCase() === targetCid) return true;
+    }
+    return false;
+  };
+
   const bindProviderLive = (cid, prov) => {
     if (!cid || !prov || typeof prov.onDidChange !== "function") return;
     const prev = provUnsubs.get(cid);
@@ -69,8 +78,23 @@
         prev.unsub();
       } catch {}
     }
+    if (provUnsubs.size >= 6) {
+      for (const [oldCid, rec] of provUnsubs) {
+        if (oldCid !== cid && !isCidMountedInView(oldCid)) {
+          provUnsubs.delete(oldCid);
+          if (rec && typeof rec.unsub === "function") {
+            try {
+              rec.unsub();
+            } catch {}
+          }
+          if (provUnsubs.size < 6) break;
+        }
+      }
+    }
     try {
-      const sub = prov.onDidChange(() => kick());
+      const sub = prov.onDidChange(() => {
+        if (!document.hidden && isCidMountedInView(cid)) kick();
+      });
       const unsub = typeof sub === "function" ? sub : sub && typeof sub.dispose === "function" ? () => sub.dispose() : null;
       provUnsubs.set(cid, { prov, unsub });
     } catch {}

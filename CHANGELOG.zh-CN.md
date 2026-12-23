@@ -4,6 +4,21 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.37] - 2026-12-23
+
+恢复**多任务并发与重会话场景下 Claude 级左侧会话秒切手感**（静止按压提前切换、FastDOM 严格先写后读零强制重排管线与后台流式会话 `onDidChange` 挂载态隔离），并**彻底根除切换会话时 `Invalid embed:` 红色报错框的 1–2 帧闪现**（`95 / 95` 单测全绿）。
+
+### 优化
+- **静止按压提前切换、FastDOM 零重排切换管线与后台并发会话隔离（`src/js/10-graphite-core.js`、`src/js/38-layout-view-switch.js`、`src/js/32-layout-viewport-and-images.js`、`src/js/36-layout-card-actions.js`、`src/js/31-layout-embed-lifecycle.js`、`src/js/80-new-divider.js`、`src/js/21-usage-rail-data.js`、`src/js/61-run-meta.js`）**：
+  - 新增 `schedulePressRowNav`（首帧 `rAF` 绘出乐观高亮 + `18ms` 静止 `<= 2px` 漂移守卫），在鼠标按键按下期间提前触发 React 目标会话渲染（省去 `75–120ms` 抬手等待延迟），同时对快速滑移（`> 2px`）及 `>= 6px` 拖出双栏分屏 / 拖入输入框 `@` 引用 / 侧栏排序手势保持 100% 零干扰。
+  - 将 `prepareSwitchSilent(view)` 重排为严格先写后读 FastDOM 批次（所有 DOM 属性/尾卡插槽/步骤面板写入先行，末尾单次执行 `syncOlderUnderfillPad` + `pinBottomExact` 布局读取），在 `hasPendingColdAssets` 复用 `view._cdLastNaturalH` 测量缓存，在 `data-cd-switching="1"` 期间跳过冗余 `offsetHeight` / `getBoundingClientRect` / `readLexicalPlainText` 同步读，将 `cancelSwitchBounceAnims` 收敛至直属 `gap.children`，并对 `snapshotBeforeLeave` 做 `400ms` 同会话防重。
+  - 在 `21-usage-rail-data.js`（`isProviderCidMounted`）与 `61-run-meta.js`（`isCidMountedInView` 及超 6 项未挂载订阅自动修剪）中为 `provider.onDidChange` 增加当前视口挂载门禁，后台并发运行中的其他会话不再抢占前台切换帧预算。
+
+### 修复
+- **第 0 帧 `Invalid embed` 与 `agent-embed-fallback` 零闪现 CSS 预分类门禁（`src/css/00-base-and-settings.css`、`src/js/34-layout-labels-and-invalid-embeds.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 为尚未分类的 `div.md-block-card.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed])` 与 `[data-testid="agent-embed-fallback"]:not([data-cd-invalid-embed])` 增加第 0 帧 CSS 预隐藏门禁，并在 `MutationObserver` 中捕获 `class` 属性原地跳变（React 将 `200px` 占位骨架原地改写为红框报错节点时同微任务即时分类隐藏），彻底消除切入旧会话时的红框闪现。
+  - 增强 `INV_ERR_SUFFIX_RE` 嵌套括号清洗正则，完整剥离 `([unknown] failed to stat file ... (error ID: ...))` 等多层报错尾缀，仅保留干净文件名（`95 / 95` 单测全绿）。
+
 ## [1.7.36] - 2026-12-22
 
 新增 **Antigravity `2.43.0` 深浅双色新表面完整适配**——统一 Markdown 外部图片点击加载卡片/行内徽章、工作区信任受限模式横幅与确认弹窗的 Graphite 中性质感，并同步双语文档兼容标注至 `2.34–2.43+`（`94 / 94` 单测全绿）。

@@ -26,21 +26,17 @@
   };
 
   const cancelSwitchBounceAnims = (view) => {
-    const qr = view && view.querySelector && view.querySelector('[data-quotable-root="true"]');
-    if (!qr || typeof qr.getAnimations !== "function") return;
+    const gap = view && view.querySelector && view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+    if (!gap) return;
     try {
-      const anims = qr.getAnimations({ subtree: true });
-      for (let i = 0; i < anims.length; i++) {
-        const a = anims[i];
-        if (!a || a.animationName || a.transitionProperty) continue;
-        const tgt = a.effect && a.effect.target;
-        if (
-          tgt &&
-          tgt.nodeType === 1 &&
-          !tgt.classList.contains("cd-wm-strip") &&
-          !tgt.classList.contains("cd-dot-ind") &&
-          tgt.getAttribute("data-testid") !== "status-loading-spinner"
-        ) {
+      const kids = gap.children;
+      for (let k = 0; k < kids.length; k++) {
+        const row = kids[k];
+        if (!row || typeof row.getAnimations !== "function") continue;
+        const anims = row.getAnimations();
+        for (let i = 0; i < anims.length; i++) {
+          const a = anims[i];
+          if (!a || a.animationName || a.transitionProperty) continue;
           a.finish();
         }
       }
@@ -307,18 +303,27 @@
     let pendingEmbed = false;
     let pendingImg = false;
     let pendingOlderFill = false;
-    if (vp && vp.clientHeight > 120 && !view._cdNavDetached && hasOlderMessagesAvailable(view)) {
-      const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
-      const naturalH = measureVpNaturalContentH(view, vp, gapEl);
-      const loadBtn = view.querySelector('[data-testid="load-older-messages-button"]');
-      const olderBusy =
-        !!(loadBtn && loadBtn.getAttribute("aria-busy") === "true") ||
-        !!view.querySelector('[data-testid="load-more-status-pill"]');
-      if (
-        naturalH <= vp.clientHeight + 24 &&
-        (olderBusy || !view._cdBodySeenAt || performance.now() - view._cdBodySeenAt < COLD_OLDER_FILL_CAP_MS)
-      ) {
-        pendingOlderFill = true;
+    if (!view._cdNavDetached && hasOlderMessagesAvailable(view) && vp) {
+      const nowNat = performance.now();
+      const useCachedNat =
+        view._cdLastNaturalAt > 0 &&
+        nowNat - view._cdLastNaturalAt < 24 &&
+        typeof view._cdLastNaturalH === "number" &&
+        typeof view._cdLastNaturalVpH === "number";
+      const vpH = useCachedNat ? view._cdLastNaturalVpH : vp.clientHeight;
+      if (vpH > 120) {
+        const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+        const naturalH = useCachedNat ? view._cdLastNaturalH : measureVpNaturalContentH(view, vp, gapEl);
+        const loadBtn = view.querySelector('[data-testid="load-older-messages-button"]');
+        const olderBusy =
+          !!(loadBtn && loadBtn.getAttribute("aria-busy") === "true") ||
+          !!view.querySelector('[data-testid="load-more-status-pill"]');
+        if (
+          naturalH <= vpH + 24 &&
+          (olderBusy || !view._cdBodySeenAt || nowNat - view._cdBodySeenAt < COLD_OLDER_FILL_CAP_MS)
+        ) {
+          pendingOlderFill = true;
+        }
       }
     }
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
@@ -390,7 +395,9 @@
           }
         }
       }
-      syncStepPlans(view);
+      if (!cid || view._cdPreparedCid !== cid) {
+        syncStepPlans(view);
+      }
       if (view._cdIdlePolishTimer) {
         window.clearTimeout(view._cdIdlePolishTimer);
         view._cdIdlePolishTimer = 0;
@@ -446,19 +453,19 @@
       markAsyncImages(vp);
       if (vp.querySelector('[data-testid="agent-embed"]')) evalEmbeds(vp);
       syncEmbedLifecycleForView(view);
-      if (!view._cdNavDetached) {
-        vp._cdLastDomShiftAt = performance.now();
-        syncOlderUnderfillPad(view, vp);
-        const content = getScrollContentEl(vp);
-        const meta = content ? contentState.get(content) : null;
-        pinBottomExact(vp, content, meta, false);
-      }
     } else {
       syncEmbedLifecycleForView(view);
     }
     if (firstForCid) {
       syncStepPlans(view);
       cancelSwitchBounceAnims(view);
+    }
+    if (vp && !view._cdNavDetached) {
+      vp._cdLastDomShiftAt = performance.now();
+      syncOlderUnderfillPad(view, vp);
+      const content = getScrollContentEl(vp);
+      const meta = content ? contentState.get(content) : null;
+      pinBottomExact(vp, content, meta, false);
     }
     return vp;
   };

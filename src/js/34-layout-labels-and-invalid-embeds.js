@@ -160,9 +160,11 @@
 
   const getInvalidEmbedCopy = () => INVALID_EMBED_LABELS[getTxtLocale()] || INVALID_EMBED_LABELS.en;
 
-  const INV_EMBED_SEL = "div.p-2.border.border-red-500.text-red-500.rounded";
+  const INV_EMBED_SEL = 'div.p-2.border.border-red-500.text-red-500.rounded, [data-testid="agent-embed-fallback"]';
   const TRANSIENT_EMBED_SRC_RE =
     /(?:wrap[-_]?up|turn[-_]?next|turn[-_]?box|suggest|proposed|next[-_]?step|follow[-_]?up|card[-_]?[bc]|todo)/i;
+  const INV_ERR_SUFFIX_RE =
+    /\s*\((?:\[unknown\]|Failed to read|failed to stat|ENOENT|Error|Not found|Invalid)[\s\S]*\)\s*$/i;
   const INV_WIDGET_SVG =
     '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.6" width="11.6" height="10.8" rx="2.2"/><path d="M2.4 6h11.2"/><circle cx="4.6" cy="4.3" r="0.6" fill="currentColor" stroke="none"/><circle cx="6.6" cy="4.3" r="0.6" fill="currentColor" stroke="none"/></svg>';
   const INV_X_SVG =
@@ -206,18 +208,37 @@
       const el = list[i];
       const view = el.closest && el.closest('[data-testid="conversation-view"]');
       if (!view) continue;
-      if (el.getAttribute("data-cd-invalid-embed") !== "1") {
-        const origText = String(el.textContent || "").trim();
-        if (!/^Invalid embed:/i.test(origText)) continue;
-        const rawDetail = origText.replace(/^Invalid embed:\s*/i, "").trim();
-        const srcPart =
-          rawDetail.replace(/\s*\((?:Failed to read|ENOENT|Error|Not found|Invalid)[^()]*\)\s*$/i, "").trim() ||
-          rawDetail;
-        const baseName = srcPart.split(/[\\/]/).pop().split(/[?#]/)[0].trim() || "widget.html";
-        el.setAttribute("data-cd-orig-inv-text", origText);
-        el.setAttribute("data-cd-inv-src", srcPart);
-        el.setAttribute("data-cd-inv-base", baseName);
-        el.setAttribute("data-cd-invalid-embed", "1");
+      const isFallbackCard = el.getAttribute("data-testid") === "agent-embed-fallback";
+      if (!el.hasAttribute("data-cd-invalid-embed")) {
+        if (isFallbackCard) {
+          const linkEl = el.querySelector("a[href]");
+          const titleEl = el.querySelector(".font-medium");
+          const rawHref = (linkEl && linkEl.getAttribute("href")) || (titleEl && titleEl.textContent) || "";
+          const srcClean = String(rawHref || "").trim();
+          const baseClean = srcClean.split(/[\\/]/).pop().split(/[?#]/)[0].trim() || "widget.html";
+          el.setAttribute("data-cd-inv-src", srcClean);
+          el.setAttribute("data-cd-inv-base", baseClean);
+          el.setAttribute("data-cd-invalid-embed", "1");
+        } else {
+          const origText = String(el.textContent || "").trim();
+          const isMdCard = !!(el.classList && el.classList.contains("md-block-card"));
+          const hasEmbedPrefix = /^Invalid embed:/i.test(origText);
+          if (!hasEmbedPrefix && !(isMdCard && /(?:file:\/\/|\.html?\b)/i.test(origText))) {
+            el.setAttribute("data-cd-invalid-embed", "pass");
+            continue;
+          }
+          const rawDetail = hasEmbedPrefix
+            ? origText.replace(/^Invalid embed:\s*/i, "").trim()
+            : origText.replace(/^[^:：]{2,28}[:：]\s*/, "").trim();
+          const srcPart = rawDetail.replace(INV_ERR_SUFFIX_RE, "").trim() || rawDetail;
+          const baseName = srcPart.split(/[\\/]/).pop().split(/[?#]/)[0].trim() || "widget.html";
+          el.setAttribute("data-cd-orig-inv-text", origText);
+          el.setAttribute("data-cd-inv-src", srcPart);
+          el.setAttribute("data-cd-inv-base", baseName);
+          el.setAttribute("data-cd-invalid-embed", "1");
+        }
+      } else if (el.getAttribute("data-cd-invalid-embed") !== "1") {
+        continue;
       }
       const srcPart = el.getAttribute("data-cd-inv-src") || "";
       const baseName = el.getAttribute("data-cd-inv-base") || "widget.html";

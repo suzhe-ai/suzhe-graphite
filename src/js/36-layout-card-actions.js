@@ -663,6 +663,10 @@
 
   const syncStepPlans = (root) => {
     const scope = root && root.nodeType === 1 ? root : document;
+    if (scope !== document && scope.getAttribute("data-testid") !== "conversation-view") {
+      const hostSwView = scope.closest && scope.closest('[data-testid="conversation-view"]');
+      if (hostSwView && hostSwView.hasAttribute("data-cd-switching")) return;
+    }
     const plans =
       scope.matches && scope.matches('[data-testid="step-plan"]')
         ? [scope]
@@ -721,8 +725,8 @@
           plan.style.removeProperty("--cd-sp-count");
           plan.style.removeProperty("--cd-sp-box-dur");
         }
-        const fullH = Math.round(plan.offsetHeight);
-        plan._cdSpLastH = fullH;
+        const fullH = canInitialUnfold ? Math.round(plan.offsetHeight) : 0;
+        if (fullH > 0) plan._cdSpLastH = fullH;
         if (canInitialUnfold) {
           const cappedN = Math.min(total, 8);
           const stepMs = cappedN <= 5 ? 520 : Math.max(300, Math.round(2600 / cappedN));
@@ -845,20 +849,22 @@
             }
           }
         }
-        const curH = Math.round(plan.offsetHeight);
-        const prevH = plan._cdSpLastH || 0;
-        plan._cdSpLastH = curH;
-        if (addedAny && allowAppendAnim && !reducedMotion && prevH > 0 && curH > prevH && typeof plan.animate === "function") {
-          try {
-            if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
-            plan._cdSpHeightAnim = plan.animate(
-              [
-                { height: prevH + "px", overflow: "clip" },
-                { height: curH + "px", overflow: "clip" }
-              ],
-              { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
-            );
-          } catch {}
+        if (addedAny && allowAppendAnim && !reducedMotion && typeof plan.animate === "function") {
+          const curH = Math.round(plan.offsetHeight);
+          const prevH = plan._cdSpLastH || 0;
+          plan._cdSpLastH = curH;
+          if (prevH > 0 && curH > prevH) {
+            try {
+              if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
+              plan._cdSpHeightAnim = plan.animate(
+                [
+                  { height: prevH + "px", overflow: "clip" },
+                  { height: curH + "px", overflow: "clip" }
+                ],
+                { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
+              );
+            } catch {}
+          }
         }
       }
       const viewPlans = pView ? pView.querySelectorAll('[data-testid="step-plan"]') : null;

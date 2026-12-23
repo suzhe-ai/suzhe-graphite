@@ -353,6 +353,8 @@ html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-slot[data-cd-slot-hidden="1"]:not([d
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-slot:empty:not([data-cd-room-hold="1"]),
 html:is(#cd#cd#cd#cd, *) body [data-cd-invalid-embed-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body [data-cd-embed-wrap-hidden="1"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.md-block-card.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed]),
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="agent-embed-fallback"]:not([data-cd-invalid-embed]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.md-block-card.flex.items-center.justify-center[style*="height: 200px"]:not([data-testid]) {
   display: none !important;
   height: 0 !important;
@@ -363,8 +365,8 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.md-block-car
   overflow: hidden !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed-hidden="1"]),
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="agent-embed-fallback"] {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed-hidden="1"])[data-cd-invalid-embed="1"],
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="agent-embed-fallback"]:not([data-cd-invalid-embed-hidden="1"])[data-cd-invalid-embed="1"] {
   display: inline-flex !important;
   align-items: center !important;
   align-self: flex-start !important;
@@ -386,8 +388,8 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="ag
   box-sizing: border-box !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed-hidden="1"]),
-html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] [data-testid="agent-embed-fallback"] {
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] div.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed-hidden="1"])[data-cd-invalid-embed="1"],
+html:is(#cd#cd#cd#cd, *) body.dark [data-testid="conversation-view"] [data-testid="agent-embed-fallback"]:not([data-cd-invalid-embed-hidden="1"])[data-cd-invalid-embed="1"] {
   border-color: rgba(255, 255, 255, 0.08) !important;
   background-color: rgba(255, 255, 255, 0.035) !important;
   color: #9A9890 !important;

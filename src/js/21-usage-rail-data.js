@@ -27,12 +27,24 @@
     providerByCid.set(pCid, prov);
     if (providerByCid.size > 48) providerByCid.delete(providerByCid.keys().next().value);
   };
+  const isProviderCidMounted = (pCid) => {
+    if (!pCid) return true;
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    for (let i = 0; i < views.length; i++) {
+      if ((views[i].getAttribute("data-cascade-id") || "").trim().toLowerCase() === pCid) return true;
+    }
+    return false;
+  };
   const subscribeNativeProvider = (prov) => {
     if (!prov || subscribedProviders.has(prov)) return;
     subscribedProviders.add(prov);
     if (typeof prov.onDidChange === "function") {
       try {
-        const sub = prov.onDidChange(() => kick());
+        const sub = prov.onDidChange(() => {
+          if (document.hidden) return;
+          const pCid = getProviderCid(prov);
+          if (isProviderCidMounted(pCid)) kick();
+        });
         if (typeof sub === "function") providerDisposers.push(sub);
         else if (sub && typeof sub.dispose === "function") providerDisposers.push(() => sub.dispose());
       } catch {}

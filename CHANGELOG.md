@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.37] - 2026-12-23
+
+Restores **instant Claude-grade sidebar conversation switching across heavy multi-agent sessions** via stationary press-hold pre-navigation, strict FastDOM zero-reflow switch preparation, and background `onDidChange` mounted-view gating, while **eliminating the 1–2 frame red `Invalid embed:` flash** when React transitions an `<agent-embed>` container in place (`95 / 95` tests passing).
+
+### Improved
+- **Stationary press-switch acceleration, FastDOM zero-reflow switch pipeline & background agent isolation (`src/js/10-graphite-core.js`, `src/js/38-layout-view-switch.js`, `src/js/32-layout-viewport-and-images.js`, `src/js/36-layout-card-actions.js`, `src/js/31-layout-embed-lifecycle.js`, `src/js/80-new-divider.js`, `src/js/21-usage-rail-data.js`, `src/js/61-run-meta.js`)**:
+  - Added `schedulePressRowNav` (`requestAnimationFrame` optimistic highlight paint + `18ms` stationary `<= 2px` drift guard) so React mounts the target conversation while the pointer button is still held down (`75–120ms` lower perceived switch latency), while fast flicks (`> 2px`) and `>= 6px` drag-to-split / `@` composer mention / sidebar reorder gestures remain completely undisturbed.
+  - Reordered `prepareSwitchSilent(view)` into a strict FastDOM write-before-read pass (batching all DOM attribute/slot/step-plan writes before a single `syncOlderUnderfillPad` + `pinBottomExact` layout read), cached `view._cdLastNaturalH` across `hasPendingColdAssets`, skipped redundant `offsetHeight` / `getBoundingClientRect` / `readLexicalPlainText` reads during `data-cd-switching="1"`, scoped `cancelSwitchBounceAnims` to direct `gap.children`, and deduplicated `snapshotBeforeLeave` within `400ms`.
+  - Gated background `provider.onDidChange` callbacks in `21-usage-rail-data.js` (`isProviderCidMounted`) and `61-run-meta.js` (`isCidMountedInView`, pruning unmounted subscriptions beyond 6) so concurrently streaming background agents generate `0` foreground `rAF` wakeups during sidebar navigation.
+
+### Fixed
+- **Frame-0 zero-flash `Invalid embed` & `agent-embed-fallback` CSS pre-classification gate (`src/css/00-base-and-settings.css`, `src/js/34-layout-labels-and-invalid-embeds.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added Frame-0 CSS pre-classification hiding for unclassified `div.md-block-card.p-2.border.border-red-500.text-red-500.rounded:not([data-cd-invalid-embed])` and `[data-testid="agent-embed-fallback"]:not([data-cd-invalid-embed])`, and hooked `MutationObserver` `class` attribute mutations so React's in-place `<div>` reuse (from `200px` loading skeleton to red error box) is classified in the same microtask with zero visible flash.
+  - Hardened `INV_ERR_SUFFIX_RE` to strip nested error parentheses (`([unknown] failed to stat file ... (error ID: ...))`) cleanly down to the file basename (`95 / 95` tests passing).
+
 ## [1.7.36] - 2026-12-22
 
 Adds **full Dark & Light surface parity for Antigravity `2.43.0`** — styling Markdown click-to-load external-image confirmation cards/pills and opaque Workspace Trust restricted-mode banners & modals, updating compatibility docs to `2.34–2.43+` (`94 / 94` tests passing).

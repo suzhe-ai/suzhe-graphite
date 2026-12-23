@@ -973,7 +973,7 @@
       });
     row.setAttribute("data-cd-opt-sel", "1");
   };
-  const commitRowNav = (row, anchor, targetCid) => {
+  const commitRowNav = (row, anchor, targetCid, fromPressTimer) => {
     if (pressDragged || hasNativeDragShield() || !row.isConnected || !anchor.isConnected) {
       clearOptimisticOnly();
       return;
@@ -982,10 +982,10 @@
     if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
       activeEl.blur();
     }
-    paintOptimisticRow(row);
+    if (row.getAttribute("data-cd-opt-sel") !== "1") paintOptimisticRow(row);
     suppressClickTarget = anchor;
-    suppressClickUntil = performance.now() + 900;
-    switchedDuringPress = false;
+    suppressClickUntil = performance.now() + (fromPressTimer ? 2200 : 900);
+    switchedDuringPress = !!fromPressTimer;
     cancelPendingRowNav();
     if (optSelTimer) window.clearTimeout(optSelTimer);
     optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
@@ -1002,6 +1002,28 @@
       inInstantPress = false;
     }
   };
+  const schedulePressRowNav = (row, anchor, targetCid) => {
+    cancelPendingRowNav();
+    pendingNavRaf = requestAnimationFrame(() => {
+      pendingNavRaf = 0;
+      if (pressDragged || pressingRow !== row || hasNativeDragShield()) return;
+      pendingNavTimer = window.setTimeout(() => {
+        pendingNavTimer = 0;
+        if (
+          pressDragged ||
+          pressingRow !== row ||
+          hasNativeDragShield() ||
+          !row.isConnected ||
+          !anchor.isConnected
+        ) {
+          return;
+        }
+        const drift = Math.max(Math.abs(pressLastX - pressStartX), Math.abs(pressLastY - pressStartY));
+        if (drift > 2) return;
+        commitRowNav(row, anchor, targetCid, true);
+      }, 18);
+    });
+  };
   let pressingRow = null;
   let pressingAnchor = null;
   let pressingCid = "";
@@ -1009,6 +1031,8 @@
   let pressingPointerId = null;
   let pressStartX = 0;
   let pressStartY = 0;
+  let pressLastX = 0;
+  let pressLastY = 0;
   let pressDragged = false;
   let suppressClickTarget = null;
   let swallowClickUntil = 0;
@@ -1053,6 +1077,8 @@
     pressingPointerId = null;
     pressStartX = 0;
     pressStartY = 0;
+    pressLastX = 0;
+    pressLastY = 0;
     pressDragged = false;
     document.querySelectorAll("[data-cd-pressing]").forEach((el) => el.removeAttribute("data-cd-pressing"));
   };
@@ -1089,6 +1115,8 @@
   function onSidebarPressMove(event) {
     if (!pressingRow && !pressingColBtn) return;
     if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
+    pressLastX = event.clientX;
+    pressLastY = event.clientY;
     if (isDragThresholdExceeded(event, pressStartX, pressStartY) || hasNativeDragShield()) {
       pressDragged = true;
       cancelPendingRowNav();
@@ -1144,10 +1172,14 @@
     const colBtn = pressingColBtn;
     const sx = pressStartX;
     const sy = pressStartY;
+    const wasSwitched = switchedDuringPress;
     const dragged = pressDragged || isDragThresholdExceeded(event, sx, sy) || hasNativeDragShield();
+    const insideTarget =
+      !dragged &&
+      (row ? row.isConnected && anchor && anchor.isConnected && isPointerInsideRow(row, event) : colBtn ? colBtn.isConnected && isPointerInsideRow(colBtn, event) : false);
+    cancelPendingRowNav();
     clearSidebarPressState();
     if (dragged || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-      cancelPendingRowNav();
       clearOptimisticOnly();
       restoreOriginAfterDrag();
       return;
@@ -1159,7 +1191,10 @@
       pressOriginCid = "";
       pressOriginWasHome = false;
       pressOriginAnchor = null;
-      if (row.isConnected && anchor.isConnected && isPointerInsideRow(row, event)) {
+      if (wasSwitched) {
+        suppressClickTarget = anchor;
+        suppressClickUntil = performance.now() + 360;
+      } else if (insideTarget) {
         commitRowNav(row, anchor, targetCid);
       } else {
         clearOptimisticOnly();
@@ -1168,8 +1203,7 @@
     }
 
     if (colBtn) {
-      if (!colBtn.isConnected || colBtn.disabled || colBtn.getAttribute("aria-disabled") === "true") return;
-      if (!isPointerInsideRow(colBtn, event)) return;
+      if (!insideTarget || colBtn.disabled || colBtn.getAttribute("aria-disabled") === "true") return;
       suppressClickTarget = colBtn;
       suppressClickUntil = performance.now() + 360;
       inInstantPress = true;
@@ -1217,6 +1251,8 @@
       pressingPointerId = event.pointerId !== undefined ? event.pointerId : null;
       pressStartX = event.clientX;
       pressStartY = event.clientY;
+      pressLastX = event.clientX;
+      pressLastY = event.clientY;
       pressDragged = false;
       row.setAttribute("data-cd-pressing", "1");
       paintOptimisticRow(row);
@@ -1224,6 +1260,7 @@
       window.addEventListener("pointerup", onSidebarPressUp, true);
       window.addEventListener("pointercancel", onSidebarPressCancel, true);
       window.addEventListener("blur", onSidebarPressCancel);
+      schedulePressRowNav(row, anchor, targetCid);
       return;
     }
 
@@ -1655,12 +1692,24 @@
     providerByCid.set(pCid, prov);
     if (providerByCid.size > 48) providerByCid.delete(providerByCid.keys().next().value);
   };
+  const isProviderCidMounted = (pCid) => {
+    if (!pCid) return true;
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    for (let i = 0; i < views.length; i++) {
+      if ((views[i].getAttribute("data-cascade-id") || "").trim().toLowerCase() === pCid) return true;
+    }
+    return false;
+  };
   const subscribeNativeProvider = (prov) => {
     if (!prov || subscribedProviders.has(prov)) return;
     subscribedProviders.add(prov);
     if (typeof prov.onDidChange === "function") {
       try {
-        const sub = prov.onDidChange(() => kick());
+        const sub = prov.onDidChange(() => {
+          if (document.hidden) return;
+          const pCid = getProviderCid(prov);
+          if (isProviderCidMounted(pCid)) kick();
+        });
         if (typeof sub === "function") providerDisposers.push(sub);
         else if (sub && typeof sub.dispose === "function") providerDisposers.push(() => sub.dispose());
       } catch {}
@@ -5503,11 +5552,19 @@
     }
   };
 
-  const maybeRestoreCardDraftForView = (view, cid) => {
+  const maybeRestoreCardDraftForView = (view, cid, hasEmbedsHint) => {
     if (!view) return "";
     const localLex = view.querySelector('.surface-composer-card [data-lexical-editor="true"], [data-lexical-editor="true"]');
     if (!localLex) return "";
     bindCardDraftEditTracker(localLex);
+    const hasSavedDraft = !!(cid && cid !== "global" && cardComposerDraftsByCid.has(cid));
+    const hasSavedSlots = !!(cid && cid !== "global" && composerCardSlotsByCid.has(cid));
+    if (!hasSavedDraft && !hasSavedSlots && hasEmbedsHint === false) {
+      if (cid && cid !== "global" && localLex.__lexicalEditor) {
+        localLex._cdRestoredForCid = cid;
+      }
+      return "";
+    }
     let curTxt = readLexicalPlainText(localLex);
     if (!cid || cid === "global") return curTxt;
     const saved = cardComposerDraftsByCid.get(cid);
@@ -6064,14 +6121,15 @@
       view.querySelectorAll(".cd-turn-tail-slot").forEach((sl) => syncTailSlotState(sl));
       syncPendingTailRoomHold(view);
     }
+    const cid = getCascadeScopeId(view);
+    const allViewEmbeds = singleEmbed ? [singleEmbed] : view.querySelectorAll('[data-testid="agent-embed"]');
+    const embeds = allViewEmbeds;
+    const curComposerText = maybeRestoreCardDraftForView(view, cid, embeds.length > 0);
+    if (!embeds.length) return;
     const isBusy = !!view.querySelector(
       '[data-testid="send-button-loading"], [data-testid="send-button-pending"], [data-testid="input-cancel-button"], [data-testid="agent-loading"]'
     );
-    const cid = getCascadeScopeId(view);
-    const curComposerText = maybeRestoreCardDraftForView(view, cid);
     const themeMode = getEmbedThemeMode();
-    const allViewEmbeds = view.querySelectorAll('[data-testid="agent-embed"]');
-    const embeds = singleEmbed ? [singleEmbed] : allViewEmbeds;
     for (let i = 0; i < embeds.length; i++) {
       const embed = embeds[i];
       if (!embed) continue;
@@ -6665,8 +6723,18 @@
     }
     if (img.complete && img.naturalWidth > 32 && img.naturalHeight > 32) {
       releaseImgHold(img);
-      if (img._cdDimRecorded !== src || !imgDimCacheBySrc.has(src)) {
-        recordImgDim(img);
+      const existingDim = imgDimCacheBySrc.get(src);
+      if (existingDim && existingDim.natW === img.naturalWidth && existingDim.natH === img.naturalHeight && existingDim.renH >= 24) {
+        img._cdDimRecorded = src;
+      } else if (img._cdDimRecorded !== src || !existingDim) {
+        const hostView = img.closest && img.closest('[data-testid="conversation-view"]');
+        if (hostView && hostView.hasAttribute("data-cd-switching")) {
+          requestAnimationFrame(() => {
+            if (img.isConnected) recordImgDim(img);
+          });
+        } else {
+          recordImgDim(img);
+        }
       }
       return;
     }
@@ -6717,11 +6785,25 @@
     const gapEl = view && view.querySelector('[data-quotable-root="true"] > .gap-y-3');
     if (!gapEl || !vp || !vp.isConnected) return false;
     const curPad = gapEl._cdUnderfillPad || 0;
+    const hasOlder = !view._cdNavDetached && hasOlderMessagesAvailable(view);
+    if (!hasOlder) {
+      if (curPad > 0 || gapEl.hasAttribute("data-cd-older-underfill")) {
+        gapEl._cdUnderfillPad = 0;
+        gapEl.style.paddingTop = "";
+        gapEl.removeAttribute("data-cd-older-underfill");
+      }
+      if (view) view._cdLastNaturalAt = 0;
+      return false;
+    }
     const vpH = vp.clientHeight || 0;
     if (vpH <= 120) return curPad > 0;
     const naturalScrollH = measureVpNaturalContentH(view, vp, gapEl);
-    const hasOlder = !view._cdNavDetached && hasOlderMessagesAvailable(view);
-    const deficit = hasOlder ? Math.round(vpH - naturalScrollH) : 0;
+    if (view) {
+      view._cdLastNaturalH = naturalScrollH;
+      view._cdLastNaturalVpH = vpH;
+      view._cdLastNaturalAt = performance.now();
+    }
+    const deficit = Math.round(vpH - naturalScrollH);
     if (deficit > 16) {
       if (Math.abs(deficit - curPad) > 1) {
         gapEl._cdUnderfillPad = deficit;
@@ -8088,9 +8170,11 @@
 
   const getInvalidEmbedCopy = () => INVALID_EMBED_LABELS[getTxtLocale()] || INVALID_EMBED_LABELS.en;
 
-  const INV_EMBED_SEL = "div.p-2.border.border-red-500.text-red-500.rounded";
+  const INV_EMBED_SEL = 'div.p-2.border.border-red-500.text-red-500.rounded, [data-testid="agent-embed-fallback"]';
   const TRANSIENT_EMBED_SRC_RE =
     /(?:wrap[-_]?up|turn[-_]?next|turn[-_]?box|suggest|proposed|next[-_]?step|follow[-_]?up|card[-_]?[bc]|todo)/i;
+  const INV_ERR_SUFFIX_RE =
+    /\s*\((?:\[unknown\]|Failed to read|failed to stat|ENOENT|Error|Not found|Invalid)[\s\S]*\)\s*$/i;
   const INV_WIDGET_SVG =
     '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.6" width="11.6" height="10.8" rx="2.2"/><path d="M2.4 6h11.2"/><circle cx="4.6" cy="4.3" r="0.6" fill="currentColor" stroke="none"/><circle cx="6.6" cy="4.3" r="0.6" fill="currentColor" stroke="none"/></svg>';
   const INV_X_SVG =
@@ -8134,18 +8218,37 @@
       const el = list[i];
       const view = el.closest && el.closest('[data-testid="conversation-view"]');
       if (!view) continue;
-      if (el.getAttribute("data-cd-invalid-embed") !== "1") {
-        const origText = String(el.textContent || "").trim();
-        if (!/^Invalid embed:/i.test(origText)) continue;
-        const rawDetail = origText.replace(/^Invalid embed:\s*/i, "").trim();
-        const srcPart =
-          rawDetail.replace(/\s*\((?:Failed to read|ENOENT|Error|Not found|Invalid)[^()]*\)\s*$/i, "").trim() ||
-          rawDetail;
-        const baseName = srcPart.split(/[\\/]/).pop().split(/[?#]/)[0].trim() || "widget.html";
-        el.setAttribute("data-cd-orig-inv-text", origText);
-        el.setAttribute("data-cd-inv-src", srcPart);
-        el.setAttribute("data-cd-inv-base", baseName);
-        el.setAttribute("data-cd-invalid-embed", "1");
+      const isFallbackCard = el.getAttribute("data-testid") === "agent-embed-fallback";
+      if (!el.hasAttribute("data-cd-invalid-embed")) {
+        if (isFallbackCard) {
+          const linkEl = el.querySelector("a[href]");
+          const titleEl = el.querySelector(".font-medium");
+          const rawHref = (linkEl && linkEl.getAttribute("href")) || (titleEl && titleEl.textContent) || "";
+          const srcClean = String(rawHref || "").trim();
+          const baseClean = srcClean.split(/[\\/]/).pop().split(/[?#]/)[0].trim() || "widget.html";
+          el.setAttribute("data-cd-inv-src", srcClean);
+          el.setAttribute("data-cd-inv-base", baseClean);
+          el.setAttribute("data-cd-invalid-embed", "1");
+        } else {
+          const origText = String(el.textContent || "").trim();
+          const isMdCard = !!(el.classList && el.classList.contains("md-block-card"));
+          const hasEmbedPrefix = /^Invalid embed:/i.test(origText);
+          if (!hasEmbedPrefix && !(isMdCard && /(?:file:\/\/|\.html?\b)/i.test(origText))) {
+            el.setAttribute("data-cd-invalid-embed", "pass");
+            continue;
+          }
+          const rawDetail = hasEmbedPrefix
+            ? origText.replace(/^Invalid embed:\s*/i, "").trim()
+            : origText.replace(/^[^:：]{2,28}[:：]\s*/, "").trim();
+          const srcPart = rawDetail.replace(INV_ERR_SUFFIX_RE, "").trim() || rawDetail;
+          const baseName = srcPart.split(/[\\/]/).pop().split(/[?#]/)[0].trim() || "widget.html";
+          el.setAttribute("data-cd-orig-inv-text", origText);
+          el.setAttribute("data-cd-inv-src", srcPart);
+          el.setAttribute("data-cd-inv-base", baseName);
+          el.setAttribute("data-cd-invalid-embed", "1");
+        }
+      } else if (el.getAttribute("data-cd-invalid-embed") !== "1") {
+        continue;
       }
       const srcPart = el.getAttribute("data-cd-inv-src") || "";
       const baseName = el.getAttribute("data-cd-inv-base") || "widget.html";
@@ -9882,6 +9985,10 @@
 
   const syncStepPlans = (root) => {
     const scope = root && root.nodeType === 1 ? root : document;
+    if (scope !== document && scope.getAttribute("data-testid") !== "conversation-view") {
+      const hostSwView = scope.closest && scope.closest('[data-testid="conversation-view"]');
+      if (hostSwView && hostSwView.hasAttribute("data-cd-switching")) return;
+    }
     const plans =
       scope.matches && scope.matches('[data-testid="step-plan"]')
         ? [scope]
@@ -9940,8 +10047,8 @@
           plan.style.removeProperty("--cd-sp-count");
           plan.style.removeProperty("--cd-sp-box-dur");
         }
-        const fullH = Math.round(plan.offsetHeight);
-        plan._cdSpLastH = fullH;
+        const fullH = canInitialUnfold ? Math.round(plan.offsetHeight) : 0;
+        if (fullH > 0) plan._cdSpLastH = fullH;
         if (canInitialUnfold) {
           const cappedN = Math.min(total, 8);
           const stepMs = cappedN <= 5 ? 520 : Math.max(300, Math.round(2600 / cappedN));
@@ -10064,20 +10171,22 @@
             }
           }
         }
-        const curH = Math.round(plan.offsetHeight);
-        const prevH = plan._cdSpLastH || 0;
-        plan._cdSpLastH = curH;
-        if (addedAny && allowAppendAnim && !reducedMotion && prevH > 0 && curH > prevH && typeof plan.animate === "function") {
-          try {
-            if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
-            plan._cdSpHeightAnim = plan.animate(
-              [
-                { height: prevH + "px", overflow: "clip" },
-                { height: curH + "px", overflow: "clip" }
-              ],
-              { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
-            );
-          } catch {}
+        if (addedAny && allowAppendAnim && !reducedMotion && typeof plan.animate === "function") {
+          const curH = Math.round(plan.offsetHeight);
+          const prevH = plan._cdSpLastH || 0;
+          plan._cdSpLastH = curH;
+          if (prevH > 0 && curH > prevH) {
+            try {
+              if (plan._cdSpHeightAnim) plan._cdSpHeightAnim.cancel();
+              plan._cdSpHeightAnim = plan.animate(
+                [
+                  { height: prevH + "px", overflow: "clip" },
+                  { height: curH + "px", overflow: "clip" }
+                ],
+                { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
+              );
+            } catch {}
+          }
         }
       }
       const viewPlans = pView ? pView.querySelectorAll('[data-testid="step-plan"]') : null;
@@ -11305,21 +11414,17 @@
   };
 
   const cancelSwitchBounceAnims = (view) => {
-    const qr = view && view.querySelector && view.querySelector('[data-quotable-root="true"]');
-    if (!qr || typeof qr.getAnimations !== "function") return;
+    const gap = view && view.querySelector && view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+    if (!gap) return;
     try {
-      const anims = qr.getAnimations({ subtree: true });
-      for (let i = 0; i < anims.length; i++) {
-        const a = anims[i];
-        if (!a || a.animationName || a.transitionProperty) continue;
-        const tgt = a.effect && a.effect.target;
-        if (
-          tgt &&
-          tgt.nodeType === 1 &&
-          !tgt.classList.contains("cd-wm-strip") &&
-          !tgt.classList.contains("cd-dot-ind") &&
-          tgt.getAttribute("data-testid") !== "status-loading-spinner"
-        ) {
+      const kids = gap.children;
+      for (let k = 0; k < kids.length; k++) {
+        const row = kids[k];
+        if (!row || typeof row.getAnimations !== "function") continue;
+        const anims = row.getAnimations();
+        for (let i = 0; i < anims.length; i++) {
+          const a = anims[i];
+          if (!a || a.animationName || a.transitionProperty) continue;
           a.finish();
         }
       }
@@ -11586,18 +11691,27 @@
     let pendingEmbed = false;
     let pendingImg = false;
     let pendingOlderFill = false;
-    if (vp && vp.clientHeight > 120 && !view._cdNavDetached && hasOlderMessagesAvailable(view)) {
-      const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
-      const naturalH = measureVpNaturalContentH(view, vp, gapEl);
-      const loadBtn = view.querySelector('[data-testid="load-older-messages-button"]');
-      const olderBusy =
-        !!(loadBtn && loadBtn.getAttribute("aria-busy") === "true") ||
-        !!view.querySelector('[data-testid="load-more-status-pill"]');
-      if (
-        naturalH <= vp.clientHeight + 24 &&
-        (olderBusy || !view._cdBodySeenAt || performance.now() - view._cdBodySeenAt < COLD_OLDER_FILL_CAP_MS)
-      ) {
-        pendingOlderFill = true;
+    if (!view._cdNavDetached && hasOlderMessagesAvailable(view) && vp) {
+      const nowNat = performance.now();
+      const useCachedNat =
+        view._cdLastNaturalAt > 0 &&
+        nowNat - view._cdLastNaturalAt < 24 &&
+        typeof view._cdLastNaturalH === "number" &&
+        typeof view._cdLastNaturalVpH === "number";
+      const vpH = useCachedNat ? view._cdLastNaturalVpH : vp.clientHeight;
+      if (vpH > 120) {
+        const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
+        const naturalH = useCachedNat ? view._cdLastNaturalH : measureVpNaturalContentH(view, vp, gapEl);
+        const loadBtn = view.querySelector('[data-testid="load-older-messages-button"]');
+        const olderBusy =
+          !!(loadBtn && loadBtn.getAttribute("aria-busy") === "true") ||
+          !!view.querySelector('[data-testid="load-more-status-pill"]');
+        if (
+          naturalH <= vpH + 24 &&
+          (olderBusy || !view._cdBodySeenAt || nowNat - view._cdBodySeenAt < COLD_OLDER_FILL_CAP_MS)
+        ) {
+          pendingOlderFill = true;
+        }
       }
     }
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
@@ -11669,7 +11783,9 @@
           }
         }
       }
-      syncStepPlans(view);
+      if (!cid || view._cdPreparedCid !== cid) {
+        syncStepPlans(view);
+      }
       if (view._cdIdlePolishTimer) {
         window.clearTimeout(view._cdIdlePolishTimer);
         view._cdIdlePolishTimer = 0;
@@ -11725,19 +11841,19 @@
       markAsyncImages(vp);
       if (vp.querySelector('[data-testid="agent-embed"]')) evalEmbeds(vp);
       syncEmbedLifecycleForView(view);
-      if (!view._cdNavDetached) {
-        vp._cdLastDomShiftAt = performance.now();
-        syncOlderUnderfillPad(view, vp);
-        const content = getScrollContentEl(vp);
-        const meta = content ? contentState.get(content) : null;
-        pinBottomExact(vp, content, meta, false);
-      }
     } else {
       syncEmbedLifecycleForView(view);
     }
     if (firstForCid) {
       syncStepPlans(view);
       cancelSwitchBounceAnims(view);
+    }
+    if (vp && !view._cdNavDetached) {
+      vp._cdLastDomShiftAt = performance.now();
+      syncOlderUnderfillPad(view, vp);
+      const content = getScrollContentEl(vp);
+      const meta = content ? contentState.get(content) : null;
+      pinBottomExact(vp, content, meta, false);
     }
     return vp;
   };
@@ -15423,6 +15539,15 @@
   const isHostVisible = (host) =>
     !!(host && host.isConnected && !host.hidden && !(host.closest && host.closest('[hidden], [style*="display: none"], [style*="display:none"]')));
 
+  const isCidMountedInView = (targetCid) => {
+    if (!targetCid) return false;
+    const views = document.querySelectorAll('[data-testid="conversation-view"]');
+    for (let i = 0; i < views.length; i++) {
+      if ((views[i].getAttribute("data-cascade-id") || "").trim().toLowerCase() === targetCid) return true;
+    }
+    return false;
+  };
+
   const bindProviderLive = (cid, prov) => {
     if (!cid || !prov || typeof prov.onDidChange !== "function") return;
     const prev = provUnsubs.get(cid);
@@ -15432,8 +15557,23 @@
         prev.unsub();
       } catch {}
     }
+    if (provUnsubs.size >= 6) {
+      for (const [oldCid, rec] of provUnsubs) {
+        if (oldCid !== cid && !isCidMountedInView(oldCid)) {
+          provUnsubs.delete(oldCid);
+          if (rec && typeof rec.unsub === "function") {
+            try {
+              rec.unsub();
+            } catch {}
+          }
+          if (provUnsubs.size < 6) break;
+        }
+      }
+    }
     try {
-      const sub = prov.onDidChange(() => kick());
+      const sub = prov.onDidChange(() => {
+        if (!document.hidden && isCidMountedInView(cid)) kick();
+      });
       const unsub = typeof sub === "function" ? sub : sub && typeof sub.dispose === "function" ? () => sub.dispose() : null;
       provUnsubs.set(cid, { prov, unsub });
     } catch {}
@@ -16144,6 +16284,13 @@
             statusChanged = true;
             markDirtyShimmer(tgt);
           }
+          if (
+            _bus.syncInvalidEmbeds &&
+            ((tgt.classList.contains("border-red-500") && tgt.classList.contains("text-red-500")) ||
+              tgt.getAttribute("data-testid") === "agent-embed-fallback")
+          ) {
+            _bus.syncInvalidEmbeds(tgt);
+          }
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
         continue;
@@ -16245,9 +16392,16 @@
           }
         }
         if (_bus.syncInvalidEmbeds) {
-          if (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) {
+          if (
+            (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) ||
+            node.getAttribute("data-testid") === "agent-embed-fallback"
+          ) {
             _bus.syncInvalidEmbeds(node);
-          } else if (node.firstElementChild && node.getElementsByClassName("border-red-500").length > 0 && node.querySelector("div.border-red-500.text-red-500")) {
+          } else if (
+            node.firstElementChild &&
+            ((node.getElementsByClassName("border-red-500").length > 0 && node.querySelector("div.border-red-500.text-red-500")) ||
+              node.querySelector('[data-testid="agent-embed-fallback"]'))
+          ) {
             _bus.syncInvalidEmbeds(node);
           }
         }
@@ -16371,7 +16525,10 @@
             needTagHome = true;
           }
           if (inVp && _bus.syncStepPlans && node.querySelector('[data-testid="step-plan"]')) {
-            _bus.syncStepPlans(node);
+            const spView = node.closest && node.closest('[data-testid="conversation-view"]');
+            if (!(spView && spView.hasAttribute("data-cd-switching"))) {
+              _bus.syncStepPlans(node);
+            }
           }
           if (!layoutChanged && node.querySelector(inVp ? '[data-quotable-root="true"], [data-testid="step-plan"]' : '[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
             layoutChanged = true;
@@ -16719,11 +16876,17 @@
       if (col.items.length > 0 || col.turnCount > 0) remember(cid, toSnap(col));
     };
 
+    let lastPreLeaveCid = "";
+    let lastPreLeaveAt = 0;
     const snapshotBeforeLeave = (scopeView) => {
       const view = (scopeView && scopeView.nodeType === 1 ? scopeView : null) || getPrimaryView();
       const cid = getCid(view);
       if (!view || !cid || view.hasAttribute("data-cd-hydrating")) return;
-      const stayedEnough = activeCid === cid && activeEnteredAt > 0 && performance.now() - activeEnteredAt >= READ_STAY_MS;
+      const now = performance.now();
+      if (cid === lastPreLeaveCid && now - lastPreLeaveAt < 400) return;
+      lastPreLeaveCid = cid;
+      lastPreLeaveAt = now;
+      const stayedEnough = activeCid === cid && activeEnteredAt > 0 && now - activeEnteredAt >= READ_STAY_MS;
       const showingDivider = dividerShownCid === cid && !!view.querySelector('[data-cd-new-divider="1"]:not(.cd-new-leaving)');
       if (showingDivider && !stayedEnough) return;
       snapshotView(view, true);

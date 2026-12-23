@@ -766,7 +766,7 @@
       });
     row.setAttribute("data-cd-opt-sel", "1");
   };
-  const commitRowNav = (row, anchor, targetCid) => {
+  const commitRowNav = (row, anchor, targetCid, fromPressTimer) => {
     if (pressDragged || hasNativeDragShield() || !row.isConnected || !anchor.isConnected) {
       clearOptimisticOnly();
       return;
@@ -775,10 +775,10 @@
     if (activeEl && activeEl.blur && activeEl.closest && activeEl.closest('[data-testid="conversation-view"]')) {
       activeEl.blur();
     }
-    paintOptimisticRow(row);
+    if (row.getAttribute("data-cd-opt-sel") !== "1") paintOptimisticRow(row);
     suppressClickTarget = anchor;
-    suppressClickUntil = performance.now() + 900;
-    switchedDuringPress = false;
+    suppressClickUntil = performance.now() + (fromPressTimer ? 2200 : 900);
+    switchedDuringPress = !!fromPressTimer;
     cancelPendingRowNav();
     if (optSelTimer) window.clearTimeout(optSelTimer);
     optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
@@ -795,6 +795,28 @@
       inInstantPress = false;
     }
   };
+  const schedulePressRowNav = (row, anchor, targetCid) => {
+    cancelPendingRowNav();
+    pendingNavRaf = requestAnimationFrame(() => {
+      pendingNavRaf = 0;
+      if (pressDragged || pressingRow !== row || hasNativeDragShield()) return;
+      pendingNavTimer = window.setTimeout(() => {
+        pendingNavTimer = 0;
+        if (
+          pressDragged ||
+          pressingRow !== row ||
+          hasNativeDragShield() ||
+          !row.isConnected ||
+          !anchor.isConnected
+        ) {
+          return;
+        }
+        const drift = Math.max(Math.abs(pressLastX - pressStartX), Math.abs(pressLastY - pressStartY));
+        if (drift > 2) return;
+        commitRowNav(row, anchor, targetCid, true);
+      }, 18);
+    });
+  };
   let pressingRow = null;
   let pressingAnchor = null;
   let pressingCid = "";
@@ -802,6 +824,8 @@
   let pressingPointerId = null;
   let pressStartX = 0;
   let pressStartY = 0;
+  let pressLastX = 0;
+  let pressLastY = 0;
   let pressDragged = false;
   let suppressClickTarget = null;
   let swallowClickUntil = 0;
@@ -846,6 +870,8 @@
     pressingPointerId = null;
     pressStartX = 0;
     pressStartY = 0;
+    pressLastX = 0;
+    pressLastY = 0;
     pressDragged = false;
     document.querySelectorAll("[data-cd-pressing]").forEach((el) => el.removeAttribute("data-cd-pressing"));
   };
@@ -882,6 +908,8 @@
   function onSidebarPressMove(event) {
     if (!pressingRow && !pressingColBtn) return;
     if (pressingPointerId !== null && event.pointerId !== undefined && event.pointerId !== pressingPointerId) return;
+    pressLastX = event.clientX;
+    pressLastY = event.clientY;
     if (isDragThresholdExceeded(event, pressStartX, pressStartY) || hasNativeDragShield()) {
       pressDragged = true;
       cancelPendingRowNav();
@@ -937,10 +965,14 @@
     const colBtn = pressingColBtn;
     const sx = pressStartX;
     const sy = pressStartY;
+    const wasSwitched = switchedDuringPress;
     const dragged = pressDragged || isDragThresholdExceeded(event, sx, sy) || hasNativeDragShield();
+    const insideTarget =
+      !dragged &&
+      (row ? row.isConnected && anchor && anchor.isConnected && isPointerInsideRow(row, event) : colBtn ? colBtn.isConnected && isPointerInsideRow(colBtn, event) : false);
+    cancelPendingRowNav();
     clearSidebarPressState();
     if (dragged || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-      cancelPendingRowNav();
       clearOptimisticOnly();
       restoreOriginAfterDrag();
       return;
@@ -952,7 +984,10 @@
       pressOriginCid = "";
       pressOriginWasHome = false;
       pressOriginAnchor = null;
-      if (row.isConnected && anchor.isConnected && isPointerInsideRow(row, event)) {
+      if (wasSwitched) {
+        suppressClickTarget = anchor;
+        suppressClickUntil = performance.now() + 360;
+      } else if (insideTarget) {
         commitRowNav(row, anchor, targetCid);
       } else {
         clearOptimisticOnly();
@@ -961,8 +996,7 @@
     }
 
     if (colBtn) {
-      if (!colBtn.isConnected || colBtn.disabled || colBtn.getAttribute("aria-disabled") === "true") return;
-      if (!isPointerInsideRow(colBtn, event)) return;
+      if (!insideTarget || colBtn.disabled || colBtn.getAttribute("aria-disabled") === "true") return;
       suppressClickTarget = colBtn;
       suppressClickUntil = performance.now() + 360;
       inInstantPress = true;
@@ -1010,6 +1044,8 @@
       pressingPointerId = event.pointerId !== undefined ? event.pointerId : null;
       pressStartX = event.clientX;
       pressStartY = event.clientY;
+      pressLastX = event.clientX;
+      pressLastY = event.clientY;
       pressDragged = false;
       row.setAttribute("data-cd-pressing", "1");
       paintOptimisticRow(row);
@@ -1017,6 +1053,7 @@
       window.addEventListener("pointerup", onSidebarPressUp, true);
       window.addEventListener("pointercancel", onSidebarPressCancel, true);
       window.addEventListener("blur", onSidebarPressCancel);
+      schedulePressRowNav(row, anchor, targetCid);
       return;
     }
 

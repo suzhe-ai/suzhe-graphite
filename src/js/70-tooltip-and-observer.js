@@ -276,6 +276,13 @@
             statusChanged = true;
             markDirtyShimmer(tgt);
           }
+          if (
+            _bus.syncInvalidEmbeds &&
+            ((tgt.classList.contains("border-red-500") && tgt.classList.contains("text-red-500")) ||
+              tgt.getAttribute("data-testid") === "agent-embed-fallback")
+          ) {
+            _bus.syncInvalidEmbeds(tgt);
+          }
           for (let j = 0; j < _bus.classHandlers.length; j++) _bus.classHandlers[j](tgt);
         }
         continue;
@@ -377,9 +384,16 @@
           }
         }
         if (_bus.syncInvalidEmbeds) {
-          if (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) {
+          if (
+            (node.classList && node.classList.contains("border-red-500") && node.classList.contains("text-red-500")) ||
+            node.getAttribute("data-testid") === "agent-embed-fallback"
+          ) {
             _bus.syncInvalidEmbeds(node);
-          } else if (node.firstElementChild && node.getElementsByClassName("border-red-500").length > 0 && node.querySelector("div.border-red-500.text-red-500")) {
+          } else if (
+            node.firstElementChild &&
+            ((node.getElementsByClassName("border-red-500").length > 0 && node.querySelector("div.border-red-500.text-red-500")) ||
+              node.querySelector('[data-testid="agent-embed-fallback"]'))
+          ) {
             _bus.syncInvalidEmbeds(node);
           }
         }
@@ -503,7 +517,10 @@
             needTagHome = true;
           }
           if (inVp && _bus.syncStepPlans && node.querySelector('[data-testid="step-plan"]')) {
-            _bus.syncStepPlans(node);
+            const spView = node.closest && node.closest('[data-testid="conversation-view"]');
+            if (!(spView && spView.hasAttribute("data-cd-switching"))) {
+              _bus.syncStepPlans(node);
+            }
           }
           if (!layoutChanged && node.querySelector(inVp ? '[data-quotable-root="true"], [data-testid="step-plan"]' : '[data-testid="conversation-view"], [data-testid="autoscroll-viewport"], [data-quotable-root="true"], .surface-composer-card, [data-testid="permissions-selector-trigger"], [data-testid="context-usage-indicator"], [data-testid="step-plan"], [data-testid="input-cancel-button"]')) {
             layoutChanged = true;
