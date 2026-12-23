@@ -1651,6 +1651,20 @@ test("1:1 Claude 19.39161.4.0 prose parity: 0.9em inline code with bold wght 540
   assert.doesNotMatch(css, /font-variation-settings:\s*"wght" 560/);
 });
 
+test("Antigravity 2.43.0 surfaces: neutral click-to-load external-image placeholder and opaque workspace-trust banner/modal in dark & light modes", () => {
+  assert.match(css, /body\.dark \[data-testid="external-image-placeholder"\]:not\(\[data-inline="true"\]\)\s*\{[^}]*background-color:\s*#202020\s*!important;[^}]*border:\s*1px solid #303030\s*!important;[^}]*border-radius:\s*12px\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="external-image-placeholder"\]:not\(\[data-inline="true"\]\)\s*\{[^}]*background-color:\s*#FAFAFA\s*!important;[^}]*border-radius:\s*12px\s*!important;/);
+  assert.match(css, /\[data-testid="external-image-placeholder"\]:not\(\[data-inline="true"\]\) > span:first-child > span\.blur-md\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="external-image-placeholder"\]\[data-inline="true"\]\s*\{[^}]*background-color:\s*#242424\s*!important;[^}]*border-radius:\s*6px\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="external-image-placeholder"\]\[data-inline="true"\]\s*\{[^}]*background-color:\s*#F4F4F4\s*!important;[^}]*border-radius:\s*6px\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="workspace-trust-restricted-banner"\]\s*\{[^}]*background-color:\s*#222222\s*!important;[^}]*border-radius:\s*12px\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="workspace-trust-restricted-banner"\]\s*\{[^}]*background-color:\s*#FAFAFA\s*!important;[^}]*border-radius:\s*12px\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="workspace-trust-folder-list"\]\s*\{[^}]*background-color:\s*#1E1E1E\s*!important;[^}]*border-radius:\s*10px\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="workspace-trust-folder-list"\]\s*\{[^}]*background-color:\s*#F5F5F5\s*!important;[^}]*border-radius:\s*10px\s*!important;/);
+  assert.match(css, /body\.dark \[data-testid="workspace-trust-confirm-btn"\]\s*\{[^}]*background-color:\s*#EFEFEF\s*!important;[^}]*color:\s*#191919\s*!important;/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="workspace-trust-confirm-btn"\]\s*\{[^}]*background-color:\s*#191919\s*!important;[^}]*color:\s*#FFFFFF\s*!important;/);
+});
+
 
 
 

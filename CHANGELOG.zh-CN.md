@@ -4,6 +4,16 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.36] - 2026-12-22
+
+新增 **Antigravity `2.43.0` 深浅双色新表面完整适配**——统一 Markdown 外部图片点击加载卡片/行内徽章、工作区信任受限模式横幅与确认弹窗的 Graphite 中性质感，并同步双语文档兼容标注至 `2.34–2.43+`（`94 / 94` 单测全绿）。
+
+### 新增
+- **Antigravity `2.43.0` 深浅双色新表面适配（`src/css/00-base-and-settings.css`、`src/css/50-light-theme.css`、`tests/theme-invariants.test.mjs`）**：
+  - 适配 `[data-testid="external-image-placeholder"]` 块级卡片（深 `#202020` / 浅 `#FAFAFA`、`12px` 圆角、屏蔽原生 `blur-md` 彩球发光块改为纯净 `8px` 单色图标槽、校准 `14px` 主机标题与 `12px` 等宽路径）与行内 `[data-inline="true"]` 徽章（深 `#242424` / 浅 `#F4F4F4`、`6px` 圆角、`13px / 18px`）。
+  - 适配 `[data-testid="workspace-trust-restricted-banner"]` 不透明受限横幅（深 `#222222` / 浅 `#FAFAFA`、`12px` 圆角、`1px` 细边与高对比主按钮 `[data-testid="workspace-trust-banner-trust-btn"]`）及 `[data-testid="workspace-trust-modal"]`（`[data-testid="workspace-trust-folder-list"]` `10px` 圆角等宽路径列表与 `stay-restricted` / `confirm` 双态按钮）。
+  - 更新中英文 README 兼容徽章与环境要求至 `Antigravity 2.34–2.43+`，并补齐与官方内置 `/theme` 插件的互补定位说明（`94 / 94` 单测全绿）。
+
 ## [1.7.35] - 2026-12-22
 
 对齐**正文与行内代码排印体系（`0.9em` 跟随粗体行内代码、深色粗体 `"wght" 540`、Windows 等宽栈补 `"Noto Sans SC"` 与 `24px` 1.6 倍中文行高）**，根除正文中行内代码胶囊偏小、粗体行内代码变细及中文段落偏挤的视觉大小不一问题（`93 / 93` 单测全绿）。

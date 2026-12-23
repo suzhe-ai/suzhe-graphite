@@ -5,6 +5,16 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.36] - 2026-12-22
+
+Adds **full Dark & Light surface parity for Antigravity `2.43.0`** — styling Markdown click-to-load external-image confirmation cards/pills and opaque Workspace Trust restricted-mode banners & modals, updating compatibility docs to `2.34–2.43+` (`94 / 94` tests passing).
+
+### Added
+- **Antigravity `2.43.0` Dark & Light surface parity (`src/css/00-base-and-settings.css`, `src/css/50-light-theme.css`, `tests/theme-invariants.test.mjs`)**:
+  - Styled `[data-testid="external-image-placeholder"]` block cards (`#202020` dark / `#FAFAFA` light, `12px` radius, crisp monochrome `8px` icon tile suppressing native rainbow `blur-md` blobs, calibrated `14px` host title & `12px` monospace path) and inline `[data-inline="true"]` chips (`#242424` / `#F4F4F4`, `6px` radius, `13px / 18px`).
+  - Styled `[data-testid="workspace-trust-restricted-banner"]` with opaque `#222222` / `#FAFAFA` surfaces (`12px` radius, crisp `1px` border, high-contrast `[data-testid="workspace-trust-banner-trust-btn"]` CTA) and `[data-testid="workspace-trust-modal"]` (`[data-testid="workspace-trust-folder-list"]` `10px`-radius monospace path box plus balanced `stay-restricted` / `confirm` buttons).
+  - Updated bilingual README badges and requirements to `Antigravity 2.34–2.43+` with a clear coexistence note for built-in `/theme` plugins (`94 / 94` tests passing).
+
 ## [1.7.35] - 2026-12-22
 
 Aligns **prose typography parity across inline code, dark-mode bold optical weight, Windows monospace CJK fallback, and `1.6×` CJK prose line-height**, eliminating visual size unevenness between prose, bold sentences, and inline code pills (`93 / 93` tests passing).
