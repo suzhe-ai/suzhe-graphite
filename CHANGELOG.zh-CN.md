@@ -4,6 +4,22 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.39] - 2026-12-23
+
+新增**同会话多图连续浏览预览（`[data-testid="media-modal"]` 内支持鼠标上下滚轮、触控板横滑、全向方向键/`PageUp`/`PageDown`/`Home`/`End` 切图、缩放退回 `1×` 340ms 防误触锁及复制/下载/标题同步）**，并将**左侧任务栏状态点升级为统一的 `6×6px` 同频锁相呼吸圆点与去外晕纯净实心蓝点**（`98 / 98` 单测全绿）。
+
+### 新增
+- **同会话多图连续浏览预览（`src/js/39-layout-media-modal-and-scan.js`、`src/js/34-layout-labels-and-invalid-embeds.js`、`src/js/70-tooltip-and-observer.js`、`src/js/00-bus.js`、`src/css/00-base-and-settings.css`、`tests/theme-invariants.test.mjs`）**：
+  - 点开 `[data-testid="media-modal"]` 时自动收录当前会话全部可预览图片（Markdown 图片与用户上传附件含 `24×24px` 紧凑缩略图，自动过滤界面小图标）；遇到原生自带翻页的轮播/灯箱弹窗不重复挂载控件，仅增强滚轮与四向键盘。
+  - 支持 `1×` 适配态下**鼠标滚轮上下切图**与触控板横滑，区分滚轮刻度与触控板惯性限流防连跳；放大态滚轮仍优先缩放，缩回 `1×` 时带 `340ms` 保护锁避免缩图过头误切下一张（完整保留 `Ctrl/Cmd + 滚轮`、双指捏合与单图滚轮缩放）。
+  - 支持**全向键盘切图**（`←`/`↑`/`PageUp`、`→`/`↓`/`PageDown`、`Home`、`End`），切图自动复原 `1×` 缩放并异步预加载邻图（`-1`、`+1`、`+2`）；顶部复制/下载与原生 `[data-testid="media-modal-title"]` 实时同步当前图片，搭配左右悬浮切图按钮、与缩放栏 `38px` 精确齐平的底部计数器胶囊及零模糊深浅双色表面。
+
+### 优化
+- **左侧栏统一 `6×6px` 同频锁相呼吸圆点与纯净实心蓝点（`src/css/30-motion-and-indicators.css`、`src/js/10-graphite-core.js`、`src/js/70-tooltip-and-observer.js`、`tests/theme-invariants.test.mjs`）**：
+  - 将 `.bg-sidebar` 内的执行中转圈（`status-loading-spinner`）与挂载后台任务终端图标（`status-task-running`）统一收敛为 `16×16px` 槽位居中的 `6×6px` 呼吸圆点（`cd-sb-dot-blink`，`1.2s`，`0.317 ↔ 0.983`，`cubic-bezier(0.393, 0.145, 0.607, 0.855)`），深色 `#C2C2C2` / 选中 `#EFEFEF`、浅色 `#797979` / 选中 `#525252`，正文区与悬停卡片的陶土色旋转环原样保留。
+  - 引入捕获级 `animationstart` 与 `syncSidebarDotPhase` 同频锁相（`anim.startTime = -(performance.timeOrigin % 1200)`），零新增 `MutationObserver` 或定时器即可让并发任务与滞后挂载的后台任务保持 `0ms` 相位差齐呼吸，窗口隐藏或减弱动态时自动暂停/定格。
+  - 隐藏侧栏 `[data-testid="status-unread-dot"]` 的 `14×14px` 外光晕，保留与呼吸点 `0px` 中心对齐的纯净 `6×6px` 实心蓝点（深色 `#338CED` / 浅色 `#257DE0`），同时保留 `error`、`amber` 与 `muted` 语义色（`98 / 98` 单测全绿）。
+
 ## [1.7.38] - 2026-12-23
 
 新增**单总线零重排简体中文界面汉化引擎**（7,801 条清洗合并的 MIT 词典、零篡改 `app.asar`、按系统语言自动启停、`1.9ms` 无损切回英文），并将右侧用量栏底角重构为直观清晰的**全局「界面语言 `[ 中文 | EN ]`」双态分段开关**（`97 / 97` 单测全绿）。

@@ -1249,7 +1249,13 @@ test("1:1 CDS 19.39161 typography scale (Inter + OS CJK fallback / 15/24px CJK p
   assert.match(css, /grid-template-columns:\s*36px minmax\(0, 1fr\) auto auto\s*!important;/);
   assert.doesNotMatch(css, /grid-template-columns:\s*36px minmax\(0, 1fr\) auto 36px\s*!important;/);
   assert.doesNotMatch(css, /permissions-selector-trigger"\]\s*\{\s*margin-right:\s*16px\s*!important;/);
-  assert.match(css, /\.bg-sidebar \[data-testid="status-loading-spinner"\]\s*\{[^}]*width:\s*12px\s*!important;[^}]*height:\s*12px\s*!important;/);
+  assert.match(css, /\.bg-sidebar \[data-testid="status-loading-spinner"\]\s*\{[^}]*width:\s*16px\s*!important;[^}]*height:\s*16px\s*!important;/);
+  assert.match(css, /@keyframes cd-sb-dot-blink\s*\{[\s\S]*?opacity:\s*0\.317;[\s\S]*?opacity:\s*0\.983;/);
+  assert.match(css, /\.bg-sidebar \[data-testid="status-loading-spinner"\]::before\s*\{[^}]*width:\s*6px;[^}]*height:\s*6px;[^}]*animation:\s*cd-sb-dot-blink 1\.2s ease-in-out infinite;/);
+  assert.match(css, /\.bg-sidebar \[data-testid="status-task-running"\]\s*\{[^}]*width:\s*6px\s*!important;[^}]*height:\s*6px\s*!important;[^}]*animation:\s*cd-sb-dot-blink 1\.2s ease-in-out infinite\s*!important;/);
+  assert.match(css, /\.bg-sidebar \[data-testid="status-unread-dot"\] > div:first-child\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(js, /syncSidebarDotPhase/);
+  assert.match(js, /onSidebarDotAnimStart/);
   assert.match(css, /body\.dark :is\(\[data-testid="input-cancel-button"\], button\.agy-stop-button\)\s*\{[^}]*width:\s*28px\s*!important;[^}]*height:\s*28px\s*!important;[^}]*border-radius:\s*8px\s*!important;/);
   assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]{0,180}background-color:\s*rgba\(255,\s*255,\s*255,\s*0\.055\)\s*!important;\s*color:\s*#EFEFEF\s*!important;/);
   assert.match(css, /body \[data-markdown-root\] li::marker\s*\{\s*color:\s*currentColor\s*!important;/);
@@ -1730,6 +1736,28 @@ test("single-observer zero-reflow UI i18n engine, strict content exclusion guard
   const recCfg = JSON.parse(fs.readFileSync(path.join(repoRoot, "theme", "config.recommended.json"), "utf8"));
   assert.equal(recCfg.uiLang, "auto");
   assert.equal(recCfg.modules.i18n, false);
+});
+
+test("media-modal conversation gallery supports wheel up/down, full 4-way arrow navigation, copy/download sync, and dark/light controls", () => {
+  assert.match(js, /MEDIA_GALLERY_LABELS/);
+  assert.match(js, /collectConversationMediaItems/);
+  assert.match(js, /findNativeGalleryNav/);
+  assert.match(js, /applyGalleryItemToModal/);
+  assert.match(js, /stepGalleryFromWheel/);
+  assert.match(js, /onModalGalleryKeyDownCapture/);
+  assert.match(js, /onModalActionClickCapture/);
+  assert.match(js, /onConversationImgTriggerCapture/);
+  assert.match(js, /key !== "ArrowLeft" &&[\s\S]{0,80}key !== "ArrowRight" &&[\s\S]{0,80}key !== "ArrowUp" &&[\s\S]{0,80}key !== "ArrowDown"/);
+  assert.match(js, /modalZoomResetLatchUntil = performance\.now\(\) \+ 340/);
+  assert.match(js, /document\.addEventListener\("keydown", onModalGalleryKeyDownCapture, true\)/);
+  assert.match(js, /document\.removeEventListener\("keydown", onModalGalleryKeyDownCapture, true\)/);
+  assert.match(js, /clearActiveGalleryUi\(\)/);
+  assert.match(js, /_bus\.syncMediaModalGallery = queueMediaModalGallerySync/);
+  assert.match(css, /body\.dark \[data-testid="media-modal"\] \.cd-gal-arrow,\s*html:is\(#cd#cd#cd#cd, \*\) body\.dark \[data-testid="media-modal"\] \.cd-gal-pill/);
+  assert.match(css, /body:not\(\.dark\) \[data-testid="media-modal"\] \.cd-gal-arrow,\s*html:is\(#cd#cd#cd#cd, \*\) body:not\(\.dark\) \[data-testid="media-modal"\] \.cd-gal-pill/);
+  assert.match(css, /\[data-testid="media-modal"\] \.cd-gal-arrow\.cd-gal-prev/);
+  assert.match(css, /\[data-testid="media-modal"\] \.cd-gal-arrow\.cd-gal-next/);
+  assert.match(css, /\[data-testid="media-modal"\]\[data-cd-gallery="1"\] \[data-testid="media-modal-title"\]\[data-cd-gal-title-empty="1"\]/);
 });
 
 

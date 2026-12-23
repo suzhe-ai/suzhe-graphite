@@ -580,12 +580,43 @@
       if (sb.style.getPropertyValue("--cd-sb-nav-h") !== navVal) sb.style.setProperty("--cd-sb-nav-h", navVal);
     }
   };
+  const SB_DOT_PERIOD_MS = 1200;
+  const syncSidebarDotPhase = (scope) => {
+    const root = scope || document.querySelector(".bg-sidebar");
+    if (!root || typeof root.getAnimations !== "function") return;
+    const origin = (window.performance && performance.timeOrigin) || 0;
+    const targetStart = -(origin % SB_DOT_PERIOD_MS);
+    let anims;
+    try {
+      anims = root.getAnimations({ subtree: true });
+    } catch {
+      return;
+    }
+    for (let i = 0; i < anims.length; i++) {
+      const anim = anims[i];
+      if (!anim || anim.animationName !== "cd-sb-dot-blink") continue;
+      if (anim.playState === "paused") continue;
+      if (typeof anim.startTime !== "number" || Math.abs(anim.startTime - targetStart) > 2) {
+        try {
+          anim.startTime = targetStart;
+        } catch {}
+      }
+    }
+  };
+  const onSidebarDotAnimStart = (ev) => {
+    if (!ev || ev.animationName !== "cd-sb-dot-blink") return;
+    const t = ev.target;
+    if (!t || t.nodeType !== 1 || !t.closest || !t.closest(".bg-sidebar")) return;
+    syncSidebarDotPhase(t);
+  };
+  document.addEventListener("animationstart", onSidebarDotAnimStart, true);
+  _bus.visHandlers.push(() => syncSidebarDotPhase());
   const syncSidebarSpinRows = () => {
     const list = document.querySelector('[data-testid="conversation-list-sidebar"]');
     const wrap = list && list.firstElementChild;
     if (!wrap) return;
     const active = new Set();
-    const anims = wrap.querySelectorAll('[data-testid="status-loading-spinner"], .animate-spin, .animate-ping, .animate-pulse');
+    const anims = wrap.querySelectorAll('[data-testid="status-loading-spinner"], [data-testid="status-task-running"], .animate-spin, .animate-ping, .animate-pulse');
     let spinIdx = 0;
     let changedSpin = false;
     for (let i = 0; i < anims.length; i++) {
@@ -609,6 +640,7 @@
         changedSpin = true;
       }
     }
+    if (active.size > 0) syncSidebarDotPhase(wrap);
     if ((changedSpin || document.querySelector("[data-cd-instant-loading]")) && _bus.statusKick) {
       _bus.statusKick();
     }
@@ -1188,6 +1220,7 @@
       } catch {}
       navMsgCh = null;
     }
+    document.removeEventListener("animationstart", onSidebarDotAnimStart, true);
     document.removeEventListener("pointerdown", onInstantPointerDown, true);
     document.removeEventListener("pointerover", onSidebarHoverPrewarm, true);
     document.removeEventListener("click", onSuppressDuplicateInstantClick, true);

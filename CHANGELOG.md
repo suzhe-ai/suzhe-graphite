@@ -5,6 +5,22 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.39] - 2026-12-23
+
+Adds **seamless multi-image conversation gallery browsing inside `[data-testid="media-modal"]`** (mouse wheel up/down + trackpad swipe + full 4-way arrow/`PageUp`/`PageDown`/`Home`/`End` navigation with `340ms` zoom-reset overshoot latch and synchronized Copy/Download/title) and upgrades **sidebar session indicators to unified `6×6px` phase-locked breathing dots &amp; halo-free solid unread blue dots** (`98 / 98` tests passing).
+
+### Added
+- **Multi-image conversation gallery preview (`src/js/39-layout-media-modal-and-scan.js`, `src/js/34-layout-labels-and-invalid-embeds.js`, `src/js/70-tooltip-and-observer.js`, `src/js/00-bus.js`, `src/css/00-base-and-settings.css`, `tests/theme-invariants.test.mjs`)**:
+  - Automatically collects all previewable images in the active conversation (Markdown framed images and user-uploaded attachments including `24×24px` compact thumbnails, filtering tiny UI icons) when opening `[data-testid="media-modal"]`, while coexisting cleanly with native carousel/lightbox modals without mounting duplicate controls.
+  - Supports **mouse wheel up/down** and horizontal trackpad swipe at `1×` fit-to-screen zoom (`<= 1.02`) with discrete-wheel vs smooth-trackpad inertia throttling and a `340ms` latch when zooming back down to `1×` so zooming out never overshoots into the next image (`Ctrl/Cmd + Wheel`, pinch zoom, zoomed-in wheel zoom, and single-image wheel zoom all preserved).
+  - Supports **full keyboard navigation** (`ArrowLeft`/`ArrowUp`/`PageUp`, `ArrowRight`/`ArrowDown`/`PageDown`, `Home`, `End`) that cleanly resets zoom to `1×` and preloads neighbor images (`-1`, `+1`, `+2`); synchronizes Copy &amp; Download buttons and native `[data-testid="media-modal-title"]` on every switch, paired with floating side arrows, a `38px`-matched bottom counter pill (`N / Total`), and opaque Dark &amp; Light surface parity (`0` `backdrop-filter: blur()`).
+
+### Improved
+- **Unified `6×6px` phase-locked sidebar breathing dots &amp; halo-free unread dots (`src/css/30-motion-and-indicators.css`, `src/js/10-graphite-core.js`, `src/js/70-tooltip-and-observer.js`, `tests/theme-invariants.test.mjs`)**:
+  - Replaced noisy multi-task sidebar spinning rings (`status-loading-spinner`) and mismatched background-task terminal icons (`status-task-running`) inside `.bg-sidebar` with unified `6×6px` centered breathing dots (`cd-sb-dot-blink`, `1.2s`, `0.317 ↔ 0.983` with `cubic-bezier(0.393, 0.145, 0.607, 0.855)`), keeping `#C2C2C2` / `#EFEFEF` (Dark) and `#797979` / `#525252` (Light) contrast while leaving conversation-view and hover-card terracotta rings untouched.
+  - Added capture-phase `animationstart` &amp; `syncSidebarDotPhase` lockstep alignment (`anim.startTime = -(performance.timeOrigin % 1200)`) with `0` extra `MutationObserver`s or timers so concurrently running and late-mounted background tasks breathe in `0ms`-drift unison, pausing cleanly when hidden or under `prefers-reduced-motion: reduce`.
+  - Removed the diffuse `14×14px` outer halo from sidebar `[data-testid="status-unread-dot"]` for a crisp `6×6px` solid blue dot (`#338CED` Dark / `#257DE0` Light, pixel-centered `0px` offset from running/background dots) while preserving `error`, `amber`, and `muted` tones (`98 / 98` tests passing).
+
 ## [1.7.38] - 2026-12-23
 
 Adds a **single-observer, zero-reflow Simplified Chinese UI localization engine** (`7,801` curated MIT UI entries, zero `app.asar` modification, auto-enabled on `zh` systems via `uiLang: "auto"`, `1.9ms` lossless restore to English) and redesigns the bottom-right Usage Rail footer with an unmistakable **`UI Language [中文 | EN]` dual-state segmented switcher** (`97 / 97` tests passing).

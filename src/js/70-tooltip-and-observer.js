@@ -233,7 +233,7 @@
           if (r.type === "childList" && _bus.i18nActive && _bus.i18nQueue) {
             for (let s = 0; s < r.addedNodes.length; s++) _bus.i18nQueue(r.addedNodes[s]);
           }
-          if (r.type === "childList" || (r.type === "attributes" && tgt.getAttribute("data-testid") === "status-loading-spinner")) {
+          if (r.type === "childList" || (r.type === "attributes" && (tgt.getAttribute("data-testid") === "status-loading-spinner" || tgt.getAttribute("data-testid") === "status-task-running"))) {
             sbSpinChanged = true;
           }
           if (r.type === "attributes" && (r.attributeName === "data-selected" || r.attributeName === "data-pane-unfocused")) {
@@ -424,6 +424,9 @@
         }
         if (node.hasAttribute("data-quotable-root")) layoutChanged = true;
         const tid = node.getAttribute("data-testid") || "";
+        if (tid === "media-modal" || tid === "media-modal-image" || tid === "media-modal-stage" || tid === "media-modal-title") {
+          _bus.syncMediaModalGallery && _bus.syncMediaModalGallery();
+        }
         if (tid === "pointer-drag-shield") continue;
         if (
           node.hasAttribute("data-hover-card-popup") ||
@@ -513,6 +516,9 @@
           }
         }
         if (node.firstElementChild) {
+          if (!inVp && _bus.syncMediaModalGallery && node.querySelector('[data-testid="media-modal"], [data-testid="media-modal-image"]')) {
+            _bus.syncMediaModalGallery();
+          }
           if (!inVp && !settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
           if (!needTurnCheck && node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"]')) {
             layoutChanged = true;
@@ -561,6 +567,9 @@
           const rn = r.removedNodes[k];
           if (rn.nodeType === 1 && !rn.hasAttribute("data-ag-plugin-ui")) {
             const rtid = rn.getAttribute("data-testid") || "";
+            if (rtid === "media-modal" || rtid === "media-modal-image" || (rn.firstElementChild && rn.querySelector('[data-testid="media-modal"]'))) {
+              _bus.syncMediaModalGallery && _bus.syncMediaModalGallery();
+            }
             if (rtid === "pointer-drag-shield") continue;
             if (rtid === "conversation-view" || rtid === "overview-panel-host") {
               statusChanged = true;

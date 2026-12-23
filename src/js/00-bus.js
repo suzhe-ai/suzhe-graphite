@@ -30,6 +30,7 @@
     snapshotNewDividerBeforeLeave: null,
     captureTargetUnread: null,
     parkTailEmbeds: null,
+    syncMediaModalGallery: null,
     i18nActive: false,
     i18nQueue: null,
     translateText: null,

@@ -160,6 +160,41 @@
 
   const getInvalidEmbedCopy = () => INVALID_EMBED_LABELS[getTxtLocale()] || INVALID_EMBED_LABELS.en;
 
+  const MEDIA_GALLERY_LABELS = {
+    en: {
+      prev: "Previous image (↑ / ← / Scroll up)",
+      next: "Next image (↓ / → / Scroll down)",
+      hint: "Scroll or press Arrow keys to switch · Ctrl+Scroll to zoom",
+      copied: "Copied"
+    },
+    "zh-CN": {
+      prev: "上一张（↑ / ← / 滚轮向上）",
+      next: "下一张（↓ / → / 滚轮向下）",
+      hint: "滚轮上下或方向键切图 · Ctrl+滚轮缩放",
+      copied: "已复制"
+    },
+    "zh-TW": {
+      prev: "上一張（↑ / ← / 滾輪向上）",
+      next: "下一張（↓ / → / 滾輪向下）",
+      hint: "滾輪上下或方向鍵切圖 · Ctrl+滾輪縮放",
+      copied: "已複製"
+    },
+    ja: {
+      prev: "前の画像 (↑ / ← / 上スクロール)",
+      next: "次の画像 (↓ / → / 下スクロール)",
+      hint: "ホイールまたは矢印キーで切替 · Ctrl+ホイールで拡大",
+      copied: "コピー済み"
+    },
+    ko: {
+      prev: "이전 이미지 (↑ / ← / 위로 스크롤)",
+      next: "다음 이미지 (↓ / → / 아래로 스크롤)",
+      hint: "휠 또는 방향키로 전환 · Ctrl+휠로 확대",
+      copied: "복사됨"
+    }
+  };
+
+  const getGalleryCopy = () => MEDIA_GALLERY_LABELS[getTxtLocale()] || MEDIA_GALLERY_LABELS.en;
+
   const INV_EMBED_SEL = 'div.p-2.border.border-red-500.text-red-500.rounded, [data-testid="agent-embed-fallback"]';
   const TRANSIENT_EMBED_SRC_RE =
     /(?:wrap[-_]?up|turn[-_]?next|turn[-_]?box|suggest|proposed|next[-_]?step|follow[-_]?up|card[-_]?[bc]|todo)/i;
