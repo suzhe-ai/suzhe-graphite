@@ -19,7 +19,7 @@ const daemonPath = path.join(runtimeDir, "daemon.mjs");
 const pidFile = path.join(runtimeDir, "daemon.pid");
 const promptTarget = path.join(home, ".gemini", "config", "GEMINI.md");
 const markerFile = path.join(userDir, ".graphite.json");
-const managedFiles = ["custom.css", "custom.js", "config.json"];
+const managedFiles = ["custom.css", "custom.js", "i18n.zh-CN.json", "config.json"];
 const SEASONAL_KEY = "jetski.seasonalTouches.enabled";
 const SEASONAL_SEED_KEY = "graphite.seasonalTouches.defaultOffSeeded";
 const resolveAppStoragePath = (homeDir, useExplicitHome) => {

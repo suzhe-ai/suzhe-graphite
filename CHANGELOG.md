@@ -5,6 +5,19 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.38] - 2026-12-23
+
+Adds a **single-observer, zero-reflow Simplified Chinese UI localization engine** (`7,801` curated MIT UI entries, zero `app.asar` modification, auto-enabled on `zh` systems via `uiLang: "auto"`, `1.9ms` lossless restore to English) and redesigns the bottom-right Usage Rail footer with an unmistakable **`UI Language [中文 | EN]` dual-state segmented switcher** (`97 / 97` tests passing).
+
+### Added
+- **Single-observer zero-reflow Simplified Chinese UI localization (`src/js/65-ui-i18n.js`, `src/js/00-bus.js`, `src/js/70-tooltip-and-observer.js`, `src/js/60-status-stages.js`, `theme/i18n.zh-CN.json`, `src/i18n/overrides.zh-CN.json`, `scripts/sync-i18n.mjs`, `THIRD_PARTY_NOTICES.md`)**:
+  - Merged and filtered MIT-licensed UI dictionaries from `Anarcadia/chuanban-antigravity-theme-patch` (`4,562` entries) and `antigravity-cn-community/Antigravity-Chinese-Localization` (`+3,191` entries) plus `203` Antigravity `2.43.0` curated overrides into `theme/i18n.zh-CN.json` (`7,801` clean entries; `4.04ms` lazy parse only when `zh-CN` is active; full MIT attributions in `THIRD_PARTY_NOTICES.md`).
+  - Reuses the single `rootObserver` (`1` `MutationObserver`, `1` `setInterval`) with pure `WeakMap` original-text/attribute tracking (zero detached DOM leaks), strict exclusion guards protecting `[data-markdown-root]`, code blocks, user prompts, project folder names, sidebar conversation titles, breadcrumbs, and model labels, `data-cd-switching="1"` switch-frame deferral, and non-invasive GPU shimmer status verb translation (`formatActiveShimmerText`).
+  - Measured steady-state 7-region DOM insertion latency remains `0.1 – 0.6ms` with Chinese UI active, while full-window lossless switching takes `1.9ms` (zh → en) / `3.6ms` (en → zh).
+- **Dedicated bottom-right `UI Language [中文 | EN]` segmented switcher &amp; CLI/daemon plumbing (`src/js/20-usage-rail-locale-and-format.js`, `src/js/23-usage-rail-render.js`, `src/css/10-usage-rail.css`, `src/css/80-titlebar-and-calibration.css`, `scripts/daemon.mjs`, `scripts/install.mjs`, `scripts/update.mjs`, `scripts/uninstall.mjs`, `scripts/lint.mjs`, `theme/config.recommended.json`, `tests/*.test.mjs`)**:
+  - Separated Usage Rail metadata (`Updated … · Call #N`) from a dedicated global `UI Language [中文 | EN]` segmented control with globe icon, elevated active pill in Dark &amp; Light modes, and 5-locale `71`-key parity so users immediately recognize it controls the entire interface language.
+  - Added `uiLang: "auto"` (preserving legacy `modules.i18n: false`), `--ui-lang <auto|zh|en>` in `install.mjs` / `update.mjs`, hot-reload of `i18n.zh-CN.json` + optional `i18n.override.json` + `osLocale` in `daemon.mjs`, byte-exact backup/restore in `uninstall.mjs`, and 2 new regression tests (`97 / 97` tests passing).
+
 ## [1.7.37] - 2026-12-23
 
 Restores **instant Claude-grade sidebar conversation switching across heavy multi-agent sessions** via stationary press-hold pre-navigation, strict FastDOM zero-reflow switch preparation, and background `onDidChange` mounted-view gating, while **eliminating the 1–2 frame red `Invalid embed:` flash** when React transitions an `<agent-embed>` container in place (`95 / 95` tests passing).

@@ -153,11 +153,6 @@ html body .cd-rail .cd-foot button {
   line-height: 16px !important;
 }
 
-html body .cd-rail .cd-lang-btn {
-  font-weight: 400 !important;
-  line-height: 16px !important;
-}
-
 html:is(#cd#cd#cd, *) body .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"][aria-disabled="true"] {
   opacity: 1 !important;
   color: #9E9E9E !important;

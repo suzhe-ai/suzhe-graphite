@@ -4,6 +4,19 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.38] - 2026-12-23
+
+新增**单总线零重排简体中文界面汉化引擎**（7,801 条清洗合并的 MIT 词典、零篡改 `app.asar`、按系统语言自动启停、`1.9ms` 无损切回英文），并将右侧用量栏底角重构为直观清晰的**全局「界面语言 `[ 中文 | EN ]`」双态分段开关**（`97 / 97` 单测全绿）。
+
+### 新增
+- **单总线零重排简体中文界面汉化（`src/js/65-ui-i18n.js`、`src/js/00-bus.js`、`src/js/70-tooltip-and-observer.js`、`src/js/60-status-stages.js`、`theme/i18n.zh-CN.json`、`src/i18n/overrides.zh-CN.json`、`scripts/sync-i18n.mjs`、`THIRD_PARTY_NOTICES.md`）**：
+  - 清洗合并 `Anarcadia/chuanban-antigravity-theme-patch`（4,562 条）与 `antigravity-cn-community/Antigravity-Chinese-Localization`（+3,191 条）两套 MIT 开源词典并叠加 203 条 Antigravity 2.43.0 精选覆写，生成 7,801 条零杂项纯键值词典 `theme/i18n.zh-CN.json`（仅中文态惰性解析 4.04 ms），并在 `THIRD_PARTY_NOTICES.md` 规范保留双 MIT 完整许可声明。
+  - 复用现有唯一总观察器（全仓继续严守 `1` `MutationObserver`、`1` `setInterval`）与纯 `WeakMap` 原文/属性追踪（零游离 DOM 泄漏），硬性排除 `[data-markdown-root]` 正文、代码块、用户输入、项目名、对话标题、面包屑与模型名，切会话帧（`data-cd-switching="1"`）自动延后刷新，并将活跃状态动词无侵入渲染进 GPU 扫光克隆层。
+  - 中文态实机七区 DOM 插入延迟保持 0.1–0.6 ms，全界面一键无损切换耗时仅 1.9 ms（中→英）/ 3.6 ms（英→中）。
+- **右下角全局「界面语言 `[ 中文 | EN ]`」分段开关与全链路安装/热注入打通（`src/js/20-usage-rail-locale-and-format.js`、`src/js/23-usage-rail-render.js`、`src/css/10-usage-rail.css`、`src/css/80-titlebar-and-calibration.css`、`scripts/daemon.mjs`、`scripts/install.mjs`、`scripts/update.mjs`、`scripts/uninstall.mjs`、`scripts/lint.mjs`、`theme/config.recommended.json`、`tests/*.test.mjs`）**：
+  - 将右侧用量栏底栏拆分为「更新时间戳」与独立分割线下的「地球图标 + 界面语言 + `[ 中文 | EN ]` 双态抬起分段开关」（深浅双色适配、5 语种补齐至 71 键），让用户一眼识别它控制整个 Antigravity 界面的中英文切换。
+  - 新增 `uiLang: "auto"` 配置（继续保持 `modules.i18n: false` 兼容旧补丁）、`install.mjs`/`update.mjs` `--ui-lang <auto|zh|en>` 参数、`daemon.mjs` 热监控 `i18n.zh-CN.json` 与可选 `i18n.override.json` 并透传 `osLocale`、`uninstall.mjs` 事务还原，以及 2 项回归单测与 `lint.mjs` 词典/署名门禁（`97 / 97` 单测全绿）。
+
 ## [1.7.37] - 2026-12-23
 
 恢复**多任务并发与重会话场景下 Claude 级左侧会话秒切手感**（静止按压提前切换、FastDOM 严格先写后读零强制重排管线与后台流式会话 `onDidChange` 挂载态隔离），并**彻底根除切换会话时 `Invalid embed:` 红色报错框的 1–2 帧闪现**（`95 / 95` 单测全绿）。

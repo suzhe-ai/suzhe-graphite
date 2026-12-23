@@ -30,6 +30,14 @@
     snapshotNewDividerBeforeLeave: null,
     captureTargetUnread: null,
     parkTailEmbeds: null,
+    i18nActive: false,
+    i18nQueue: null,
+    translateText: null,
+    translateStatusText: null,
+    setUiLang: null,
+    toggleUiLang: null,
+    i18nFullSync: null,
+    resolveAutoUiLang: null,
     cleanups: []
   };
   const onClean = (fn) => _bus.cleanups.push(fn);
@@ -148,7 +156,52 @@
     if (s.startsWith("en")) return "en";
     return "en";
   };
+  const _LS_UI_LANG = "graphite.uiLang.v1";
+  const _LS_UI_LANG_CFG = "graphite.uiLang.cfg.v1";
+  const _detectSystemZh = () => {
+    const osLoc = typeof ctx !== "undefined" && ctx && typeof ctx.osLocale === "string" ? ctx.osLocale : "";
+    if (/^zh(?:[-_](?:cn|hans|sg))?(?:[-_]|$)/i.test(osLoc)) return true;
+    const navLangs = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (let i = 0; i < navLangs.length; i++) {
+      const l = String(navLangs[i] || "").trim().toLowerCase().replace(/_/g, "-");
+      if (l === "zh" || l === "zh-cn" || l === "zh-sg" || l.startsWith("zh-hans")) return true;
+    }
+    return false;
+  };
+  const _readCfgUiLang = () => {
+    const raw = typeof ctx !== "undefined" && ctx && ctx.config && typeof ctx.config.uiLang === "string" ? ctx.config.uiLang.trim().toLowerCase() : "auto";
+    if (raw === "en") return "en";
+    if (raw === "zh" || raw === "zh-cn" || raw === "zh-hans") return "zh-CN";
+    return "auto";
+  };
+  const _resolveAutoUiLang = () => {
+    const cfgLang = _readCfgUiLang();
+    if (cfgLang === "en" || cfgLang === "zh-CN") return cfgLang;
+    return _detectSystemZh() ? "zh-CN" : "en";
+  };
+  const _resolveInitialUiLang = () => {
+    const cfgLang = _readCfgUiLang();
+    try {
+      const prevCfg = window.localStorage && window.localStorage.getItem(_LS_UI_LANG_CFG);
+      if (prevCfg !== null && prevCfg !== cfgLang) {
+        window.localStorage.removeItem(_LS_UI_LANG);
+      }
+      if (window.localStorage) window.localStorage.setItem(_LS_UI_LANG_CFG, cfgLang);
+      const saved = window.localStorage && window.localStorage.getItem(_LS_UI_LANG);
+      if (saved === "zh-CN" || saved === "en") return saved;
+    } catch {}
+    return _resolveAutoUiLang();
+  };
+  _bus.resolveAutoUiLang = _resolveAutoUiLang;
+  const _bootUiLang = _resolveInitialUiLang();
+  if (_bootUiLang) {
+    if (_rootEl.getAttribute("data-ag-lang") !== _bootUiLang) _rootEl.setAttribute("data-ag-lang", _bootUiLang);
+    if (_rootEl.getAttribute("data-cd-ui-lang") !== _bootUiLang) _rootEl.setAttribute("data-cd-ui-lang", _bootUiLang);
+    window.__ag_runtime_ui_lang = _bootUiLang;
+  }
   _bus.getLocale = () => {
+    const cdLang = _rootEl.getAttribute("data-cd-ui-lang");
+    if (cdLang && cdLang.trim()) return _normLocale(cdLang);
     const agLang = _rootEl.getAttribute("data-ag-lang");
     if (agLang && agLang.trim()) return _normLocale(agLang);
     if (typeof window.__ag_runtime_ui_lang === "string" && window.__ag_runtime_ui_lang.trim()) {
@@ -1454,7 +1507,7 @@
       tokens: "Tokens", inputLast: "Input (last call)", outLast: "Output (last call)", outTurn: "Output (this turn)", inSession: "New input (session)", outSession: "Output (session)", subagents: "Subagents",
       think: "think", resp: "resp", merged: "think + resp merged", steps: "steps", outUnit: "out",
       empty: "No usage data for this conversation yet. It appears after the next reply.", waiting: "Loading usage data…",
-      updated: "Updated", gen: "Call #{n}", toggle: "Usage panel (Ctrl+Shift+U)", switchTitle: "Switch usage panel language",
+      updated: "Updated", gen: "Call #{n}", toggle: "Usage panel (Ctrl+Shift+U)", switchTitle: "Switch entire interface language (中文 / EN)", uiLangLabel: "UI Language",
       rawNote: "Raw mode (data format changed)",
       usageKicker: "Usage", kpiCtx: "Context", kpiSpeed: "Speed", kpiCache: "Cache",
       collapseAll: "Collapse all", expandAll: "Expand all",
@@ -1474,7 +1527,7 @@
       tokens: "Token 用量", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
       think: "思考", resp: "正文", merged: "思考与正文合并计数", steps: "步", outUnit: "输出",
       empty: "当前会话暂无用量数据，发送消息后会自动显示。", waiting: "正在读取用量数据…",
-      updated: "更新于", gen: "第 {n} 次调用", toggle: "用量与额度面板 (Ctrl+Shift+U)", switchTitle: "切换用量面板语言",
+      updated: "更新于", gen: "第 {n} 次调用", toggle: "用量与额度面板 (Ctrl+Shift+U)", switchTitle: "切换整个 Antigravity 界面语言（中文 / EN）", uiLangLabel: "界面语言",
       rawNote: "原始数据模式（数据格式已变更）",
       usageKicker: "实时用量", kpiCtx: "上下文", kpiSpeed: "速度", kpiCache: "缓存",
       collapseAll: "全部折叠", expandAll: "全部展开",
@@ -1494,7 +1547,7 @@
       tokens: "Token 用量", inputLast: "本次輸入", outLast: "本次輸出", outTurn: "本輪輸出", inSession: "工作階段新增輸入", outSession: "工作階段總輸出", subagents: "子 Agent",
       think: "思考", resp: "本文", merged: "思考與本文合併計數", steps: "步", outUnit: "輸出",
       empty: "目前對話尚無用量資料，傳送訊息後將自動顯示。", waiting: "正在讀取用量資料…",
-      updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量與額度面板 (Ctrl+Shift+U)", switchTitle: "切換用量面板語言",
+      updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量與額度面板 (Ctrl+Shift+U)", switchTitle: "切換整個 Antigravity 介面語言（中文 / EN）", uiLangLabel: "介面語言",
       rawNote: "原始資料模式（資料格式已變更）",
       usageKicker: "即時用量", kpiCtx: "內容視窗", kpiSpeed: "速度", kpiCache: "快取",
       collapseAll: "全部摺疊", expandAll: "全部展開",
@@ -1514,7 +1567,7 @@
       tokens: "トークン", inputLast: "入力（直近）", outLast: "出力（直近）", outTurn: "出力（今ターン）", inSession: "新規入力（累計）", outSession: "総出力（累計）", subagents: "サブエージェント",
       think: "思考", resp: "応答", merged: "思考・応答合算", steps: "ステップ", outUnit: "出力",
       empty: "この会話の使用量データはまだありません。次の返信後に表示されます。", waiting: "使用量を読み込み中…",
-      updated: "更新", gen: "呼出 #{n}", toggle: "使用量・利用枠パネル (Ctrl+Shift+U)", switchTitle: "使用量パネルの言語を切替",
+      updated: "更新", gen: "呼出 #{n}", toggle: "使用量・利用枠パネル (Ctrl+Shift+U)", switchTitle: "アプリ全体の表示言語を切替 (中文 / EN)", uiLangLabel: "表示言語",
       rawNote: "生データ表示（形式変更のため）",
       usageKicker: "使用量", kpiCtx: "コンテキスト", kpiSpeed: "速度", kpiCache: "キャッシュ",
       collapseAll: "すべて折りたたむ", expandAll: "すべて展開",
@@ -1534,7 +1587,7 @@
       tokens: "토큰", inputLast: "입력 (최근)", outLast: "출력 (최근)", outTurn: "출력 (이번 턴)", inSession: "신규 입력 (세션)", outSession: "총 출력 (세션)", subagents: "하위 에이전트",
       think: "추론", resp: "응답", merged: "추론·응답 합산", steps: "단계", outUnit: "출력",
       empty: "이 대화의 사용량 데이터가 아직 없습니다. 다음 응답 후 표시됩니다.", waiting: "사용량 데이터 불러오는 중…",
-      updated: "업데이트", gen: "호출 #{n}", toggle: "사용량 및 한도 패널 (Ctrl+Shift+U)", switchTitle: "사용량 패널 언어 전환",
+      updated: "업데이트", gen: "호출 #{n}", toggle: "사용량 및 한도 패널 (Ctrl+Shift+U)", switchTitle: "전체 인터페이스 언어 전환 (中文 / EN)", uiLangLabel: "화면 언어",
       rawNote: "원본 데이터 모드 (형식 변경)",
       usageKicker: "사용량", kpiCtx: "컨텍스트", kpiSpeed: "속도", kpiCache: "캐시",
       collapseAll: "모두 접기", expandAll: "모두 펼치기",
@@ -1565,6 +1618,7 @@
     [/^(Subagents|子\s*Agent)$/i, "subagents"]
   ];
   const detectLocale = () => {
+    if (document.documentElement.hasAttribute("data-cd-ui-lang") && DICT[lastHostLocale]) return lastHostLocale;
     try {
       const saved = localStorage.getItem(LS_LANG);
       if (saved) {
@@ -1621,7 +1675,8 @@
     chev: '<path d="m9 6 6 6-6 6"/>',
     fold: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
     unfold: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
-    panel: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'
+    panel: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18a13.5 13.5 0 0 1 0-18"/>'
   };
   const svg = (name, size = 16) =>
     `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
@@ -2693,6 +2748,19 @@
   };
 
   const shortModel = (label) => (label || "").replace(/^Claude\s+/i, "").replace(/^Gemini\s+/i, "Gemini ").trim() || "—";
+  const buildFootHtml = (metaText) => {
+    const isZhUi = lang === "zh-CN";
+    const metaRow = metaText ? `<div class="cd-foot-meta"><span>${esc(metaText)}</span></div>` : "";
+    const seg =
+      `<div class="cd-lang-bar" title="${esc(T.switchTitle)}">` +
+      `<span class="cd-lang-lbl">${svg("globe", 13)}<span>${esc(T.uiLangLabel)}</span></span>` +
+      `<div class="cd-lang-seg" role="group" aria-label="${esc(T.uiLangLabel)}">` +
+      `<button type="button" class="cd-lang-opt" data-cd-lang="zh-CN" aria-pressed="${isZhUi ? "true" : "false"}">中文</button>` +
+      `<button type="button" class="cd-lang-opt" data-cd-lang="en" aria-pressed="${isZhUi ? "false" : "true"}">EN</button>` +
+      `</div></div>`;
+    return `<div class="cd-foot">${metaRow}${seg}</div>`;
+  };
+
   const buildHtml = (info) => {
     const { res, model, live } = info;
     const d = res.state === "data" ? res.data : null;
@@ -2725,12 +2793,12 @@
           addSec("raw" + i, g.title ? locRawLabel(g.title) : T.tokens, g.meta ? `<span>${esc(locSub(g.meta))}</span>` : "", body);
         });
         if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
-        parts.push(`<div class="cd-foot"><span>${esc(T.rawNote)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
+        parts.push(buildFootHtml(T.rawNote));
         return parts.join("");
       }
       parts.push(`<div class="cd-empty">${esc(res.state === "waiting" ? T.waiting : T.empty)}</div>`);
       if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
-      parts.push(`<div class="cd-foot"><span></span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
+      parts.push(buildFootHtml(""));
       return parts.join("");
     }
 
@@ -2799,7 +2867,7 @@
 
     const time = new Date(res.at).toLocaleTimeString(lang === "en" ? "en-US" : lang, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: lang === "en" });
     const genText = d.gen ? ` · ${T.gen.replace("{n}", d.gen)}` : "";
-    parts.push(`<div class="cd-foot"><span>${esc(T.updated)} ${esc(time)}${esc(genText)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
+    parts.push(buildFootHtml(`${T.updated} ${time}${genText}`));
     return parts.join("");
   };
 
@@ -2807,7 +2875,19 @@
   const onRailClick = (event) => {
     const langBtn = event.target.closest && event.target.closest("[data-cd-lang]");
     if (langBtn) {
-      lang = nextToggleLocale();
+      const targetLoc = langBtn.getAttribute("data-cd-lang") || "";
+      if (targetLoc && targetLoc === lang && langBtn.getAttribute("aria-pressed") === "true") return;
+      if (_bus.setUiLang && (targetLoc === "zh-CN" || targetLoc === "en")) {
+        const nextLoc = _bus.setUiLang(targetLoc);
+        lastHostLocale = nextLoc;
+        lang = DICT[nextLoc] ? nextLoc : "en";
+      } else if (_bus.toggleUiLang) {
+        const nextLoc = _bus.toggleUiLang();
+        lastHostLocale = nextLoc;
+        lang = DICT[nextLoc] ? nextLoc : "en";
+      } else {
+        lang = nextToggleLocale();
+      }
       T = DICT[lang] || DICT.en;
       try {
         localStorage.setItem(LS_LANG, lang);
@@ -7445,8 +7525,8 @@
       if (card.getAttribute("data-cd-comp-perm") !== permVal) card.setAttribute("data-cd-comp-perm", permVal);
       if (card.getAttribute("data-cd-comp-ctx") !== ctxVal) card.setAttribute("data-cd-comp-ctx", ctxVal);
       if (permEl) {
-        const permHint = (permEl.getAttribute("aria-label") || "") + " " + (permEl.textContent || "");
-        const isTurbo = /\b(turbo|bypass|always\s*proceed|auto\s*approve)\b/i.test(permHint);
+        const permHint = (permEl.getAttribute("data-ag-orig-aria-label") || permEl.getAttribute("aria-label") || "") + " " + (permEl.textContent || "");
+        const isTurbo = /\b(turbo|bypass|always\s*proceed|auto\s*approve)\b|极速|始终执行|自动批准/i.test(permHint);
         if (isTurbo) {
           if (permEl.getAttribute("data-cd-perm-turbo") !== "1") permEl.setAttribute("data-cd-perm-turbo", "1");
         } else if (permEl.hasAttribute("data-cd-perm-turbo")) {
@@ -11228,7 +11308,7 @@
     if (card.querySelector('[data-testid="permission-target-editor"]')) return false;
     if (card.querySelectorAll('[data-cd-ask-list="1"]').length > 1) return false;
     const hdr = card.querySelector('[data-testid="ask-question-header-text"]');
-    if (hdr && /^[2-9]\d*\s*questions?/i.test((hdr.textContent || "").trim())) return false;
+    if (hdr && /^[2-9]\d*\s*(?:questions?|个问题|道问题|个提问)/i.test((hdr.textContent || "").trim())) return false;
     return true;
   };
   const readAskOptionCleanText = (optEl) => {
@@ -14755,12 +14835,18 @@
   const formatActiveShimmerText = (rawTxt, hostEl) => {
     const t = (rawTxt || "").trim();
     if (!t) return t;
-    if (ACTIVE_THINK_EN_RE.test(t)) return "Thinking…";
+    const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
+    if (ACTIVE_THINK_EN_RE.test(t)) return isZh ? "思考中…" : "Thinking…";
     if (ACTIVE_THINK_ZH_RE.test(t)) return "思考中…";
+    let base = t;
     if (hostEl && hostEl.getAttribute("data-cd-run-meta") === "1" && !ACTIVE_WAIT_USER_RE.test(t) && ACTIVE_TRAILING_FOR_DUR_RE.test(t)) {
-      return t.replace(ACTIVE_TRAILING_FOR_DUR_RE, "").trim() + "…";
+      base = t.replace(ACTIVE_TRAILING_FOR_DUR_RE, "").trim() + "…";
     }
-    return t;
+    if (isZh && _bus.translateStatusText) {
+      const tr = _bus.translateStatusText(base);
+      if (tr) return tr;
+    }
+    return base;
   };
 
   const triggerStatusMorph = (el, rawTxt, cid, now) => {
@@ -16006,6 +16092,478 @@
     idleKeyByCid.clear();
   });
 })();
+(function initUiI18n() {
+  const LS_UI_LANG = "graphite.uiLang.v1";
+  const ROOT = document.documentElement;
+  const origTextMap = new WeakMap();
+  const origAttrMap = new WeakMap();
+  let exactMap = null;
+  let exactLoaded = false;
+  let active = false;
+  let flushQueued = false;
+  let deferRaf = 0;
+  const pendingRoots = new Set();
+
+  const SKIP_TAGS = new Set([
+    "SCRIPT",
+    "STYLE",
+    "NOSCRIPT",
+    "SVG",
+    "PATH",
+    "G",
+    "CIRCLE",
+    "RECT",
+    "LINE",
+    "POLYGON",
+    "POLYLINE",
+    "DEFS",
+    "CODE",
+    "PRE",
+    "KBD",
+    "SAMP",
+    "IFRAME",
+    "CANVAS",
+    "VIDEO",
+    "AUDIO",
+    "TEMPLATE"
+  ]);
+
+  const SKIP_TESTIDS = new Set([
+    "conversation-row-sidebar",
+    "project-header-name",
+    "breadcrumb-segment",
+    "user-message",
+    "user-message-bubble",
+    "user-input-step",
+    "step-plan-item",
+    "ask-question-option-text",
+    "ask-question-entry-readonly",
+    "agent-embed",
+    "model-selector-trigger-label",
+    "workspace-trust-folder-list",
+    "terminal-output",
+    "diff-viewer",
+    "code-editor",
+    "file-tree-item",
+    "file-viewer-content"
+  ]);
+
+  const ATTR_ONLY_TAGS = new Set(["INPUT", "TEXTAREA"]);
+  const TRANSLATABLE_ATTRS = ["placeholder", "aria-label", "title"];
+
+  const loadExactDict = () => {
+    if (exactLoaded) return exactMap;
+    exactLoaded = true;
+    let obj = null;
+    if (typeof ctx !== "undefined" && ctx) {
+      if (ctx.i18nZh && typeof ctx.i18nZh === "object") {
+        obj = ctx.i18nZh;
+      } else if (typeof ctx.i18nZhRaw === "string" && ctx.i18nZhRaw.length > 2) {
+        try {
+          obj = JSON.parse(ctx.i18nZhRaw);
+        } catch {}
+      }
+    }
+    if (!obj && typeof window.__suzheGraphiteI18nZh === "object" && window.__suzheGraphiteI18nZh) {
+      obj = window.__suzheGraphiteI18nZh;
+    } else if (!obj && typeof window.__suzheGraphiteI18nZhRaw === "string" && window.__suzheGraphiteI18nZhRaw.length > 2) {
+      try {
+        obj = JSON.parse(window.__suzheGraphiteI18nZhRaw);
+      } catch {}
+    }
+    if (!obj || typeof obj !== "object") return null;
+    const map = new Map();
+    const keys = Object.keys(obj);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const v = obj[k];
+      if (typeof v === "string" && v) map.set(k, v);
+    }
+    exactMap = map;
+    return exactMap;
+  };
+
+  const HAS_LATIN_RE = /[A-Za-z]/;
+  const HAS_CJK_RE = /[\u3400-\u9FFF]/;
+  const FMT_DUR_RE = /(<)?(\d+(?:\.\d+)?)\s*(ms|s|m|h)\b/gi;
+  const DUR_UNIT_ZH = { ms: " 毫秒", s: " 秒", m: " 分", h: " 小时" };
+  const fmtDurZh = (raw) =>
+    String(raw || "")
+      .trim()
+      .replace(FMT_DUR_RE, (_, lt, n, u) => (lt || "") + n + (DUR_UNIT_ZH[u.toLowerCase()] || u));
+
+  const AGO_SHORT_UNIT = { s: " 秒前", m: " 分钟前", h: " 小时前", d: " 天前", w: " 周前" };
+  const AGO_LONG_UNIT = {
+    second: "秒前",
+    minute: "分钟前",
+    hour: "小时前",
+    day: "天前",
+    week: "周前",
+    month: "个月前"
+  };
+
+  const PREFIX_LABEL_ZH = {
+    Model: "模型",
+    Status: "状态",
+    Workspace: "工作区",
+    Folder: "文件夹",
+    Path: "路径",
+    Host: "主机",
+    Error: "错误",
+    Account: "账号",
+    Plan: "套餐",
+    Version: "版本",
+    Tag: "标签"
+  };
+
+  const translateDynamic = (s, map, forStatus) => {
+    if (s.length > 160) return "";
+    let m;
+    if ((m = s.match(/^Worked for\s+(.+)$/i))) return "已耗时 " + fmtDurZh(m[1]);
+    if ((m = s.match(/^Thought for\s+(.+)$/i))) return "已思考 " + fmtDurZh(m[1]);
+    if ((m = s.match(/^Thinking for\s+(.+)$/i))) return "思考中（" + fmtDurZh(m[1]) + "）";
+    if ((m = s.match(/^Show\s+(\d+)\s+More$/i))) return "显示其余 " + m[1] + " 条";
+    if ((m = s.match(/^(\d+)\s*\/\s*(\d+)\s+steps?$/i))) return m[1] + "/" + m[2] + " 步";
+    if ((m = s.match(/^(\d+)\s+steps?$/i))) return m[1] + " 步";
+    if ((m = s.match(/^(\d+)\s+files?\s+changed$/i))) return "已更改 " + m[1] + " 个文件";
+    if ((m = s.match(/^(\d+)\s+questions?$/i))) return m[1] + " 个问题";
+    if ((m = s.match(/^(\d+)\s+tasks?\s+running$/i))) return m[1] + " 个任务运行中";
+    if ((m = s.match(/^(\d+)\s+(?:queued\s+messages?|messages?\s+queued)$/i))) return m[1] + " 条排队消息";
+    if ((m = s.match(/^(\d+)\s*([smhdw])\s+ago$/i))) return m[1] + (AGO_SHORT_UNIT[m[2].toLowerCase()] || "");
+    if ((m = s.match(/^(\d+)\s+(second|minute|hour|day|week|month)s?\s+ago$/i))) {
+      return m[1] + " " + (AGO_LONG_UNIT[m[2].toLowerCase()] || "");
+    }
+    if ((m = s.match(/^Preparing tool calls?\s*\((\d+)\)$/i))) return "正在准备工具调用 (" + m[1] + ")";
+    if ((m = s.match(/^Read\s+(\d+)\s+files?$/i))) return "已读取 " + m[1] + " 个文件";
+    if ((m = s.match(/^Searched\s+(\d+)\s+(?:files?|results?)$/i))) return "已搜索 " + m[1] + " 项";
+    if ((m = s.match(/^Edited\s+(\d+)\s+files?$/i))) return "已编辑 " + m[1] + " 个文件";
+    if ((m = s.match(/^Load external image from\s+(.+)$/i))) return "加载来自 " + m[1] + " 的外部图片";
+    if ((m = s.match(/^External image from\s+(.+)$/i))) return "来自 " + m[1] + " 的外部图片";
+    if ((m = s.match(/^Waiting for\s+(.+)$/i))) {
+      const tail = m[1].trim();
+      const tailZh = map && (map.get(tail) || map.get(tail.charAt(0).toUpperCase() + tail.slice(1)));
+      return tailZh ? "等待" + tailZh : "等待 " + tail;
+    }
+    if (forStatus) {
+      if ((m = s.match(/^Running\s+(.+)$/))) return "正在执行 " + m[1];
+      if ((m = s.match(/^Reading\s+(.+)$/))) return "正在读取 " + m[1];
+      if ((m = s.match(/^Searching\s+(.+)$/))) return "正在搜索 " + m[1];
+      if ((m = s.match(/^Editing\s+(.+)$/))) return "正在编辑 " + m[1];
+      if ((m = s.match(/^Writing\s+(.+)$/))) return "正在写入 " + m[1];
+      if ((m = s.match(/^Analyzing\s+(.+)$/))) return "正在分析 " + m[1];
+      if ((m = s.match(/^Checking\s+(.+)$/))) return "正在检查 " + m[1];
+      if ((m = s.match(/^Inspecting\s+(.+)$/))) return "正在排查 " + m[1];
+      if ((m = s.match(/^Exploring\s+(.+)$/))) return "正在探索 " + m[1];
+      if ((m = s.match(/^Updating\s+(.+)$/))) return "正在更新 " + m[1];
+      if ((m = s.match(/^Creating\s+(.+)$/))) return "正在创建 " + m[1];
+      if ((m = s.match(/^Generating\s+(.+)$/))) return "正在生成 " + m[1];
+      if ((m = s.match(/^Planning\s+(.+)$/))) return "正在规划 " + m[1];
+      if ((m = s.match(/^Using\s+browser\s*[·:]\s*(.+)$/i))) return "使用浏览器 · " + m[1];
+    }
+    if ((m = s.match(/^Ran\s+(.+)$/)) && m[1].length <= 120) return "已执行 " + m[1];
+    if ((m = s.match(/^([A-Za-z][A-Za-z0-9 &/-]{1,42}?)\s*\(([^()]{1,28})\)$/))) {
+      const head = m[1].trim();
+      const headZh = map && map.get(head);
+      if (headZh) return headZh + " (" + m[2] + ")";
+    }
+    if ((m = s.match(/^([A-Za-z]{3,16}):\s*(.+)$/))) {
+      const pZh = PREFIX_LABEL_ZH[m[1]];
+      if (pZh) return pZh + ": " + m[2];
+    }
+    return "";
+  };
+
+  const lookupZh = (raw, forStatus) => {
+    if (!raw || typeof raw !== "string") return "";
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.length > 260) return "";
+    if (!HAS_LATIN_RE.test(trimmed)) return "";
+    if (!forStatus && HAS_CJK_RE.test(trimmed)) return "";
+    const map = loadExactDict();
+    if (map) {
+      const hit = map.get(trimmed);
+      if (hit) return hit;
+    }
+    return translateDynamic(trimmed, map, forStatus);
+  };
+
+  const isExcludedEl = (el) => {
+    if (!el || el.nodeType !== 1) return true;
+    if (SKIP_TAGS.has(el.tagName)) return true;
+    if (
+      el.hasAttribute("data-ag-no-i18n") ||
+      el.hasAttribute("data-ag-plugin-ui") ||
+      el.hasAttribute("data-markdown-root") ||
+      el.getAttribute("data-lexical-editor") === "true" ||
+      el.getAttribute("contenteditable") === "true"
+    ) {
+      return true;
+    }
+    const tid = el.getAttribute("data-testid");
+    if (tid && SKIP_TESTIDS.has(tid)) return true;
+    const cl = el.classList;
+    if (
+      cl &&
+      (cl.contains("cd-shimmer-clone") ||
+        cl.contains("cd-shimmer-base") ||
+        cl.contains("animate-shimmer-text") ||
+        cl.contains("md-code-surface") ||
+        cl.contains("cm-editor") ||
+        cl.contains("monaco-editor") ||
+        cl.contains("xterm"))
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  const isInsideExcluded = (node) => {
+    let cur = node && node.nodeType === 1 ? node : node && node.parentElement;
+    while (cur && cur.nodeType === 1) {
+      if (isExcludedEl(cur)) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  };
+
+  const translateTextNode = (tn) => {
+    const cur = tn.nodeValue;
+    if (!cur) return;
+    const prev = origTextMap.get(tn);
+    if (prev && cur === prev.translated) return;
+    const orig = cur;
+    const leadMatch = orig.match(/^\s*/);
+    const trailMatch = orig.match(/\s*$/);
+    const lead = leadMatch ? leadMatch[0] : "";
+    const trail = trailMatch ? trailMatch[0] : "";
+    const zh = lookupZh(orig, false);
+    if (!zh) {
+      if (prev) origTextMap.delete(tn);
+      return;
+    }
+    const nextVal = lead + zh + trail;
+    if (nextVal !== cur) {
+      tn.nodeValue = nextVal;
+      origTextMap.set(tn, { orig, translated: nextVal });
+    }
+  };
+
+  const translateElementAttrs = (el) => {
+    const tid = el.getAttribute("data-testid") || "";
+    let recMap = origAttrMap.get(el);
+    for (let i = 0; i < TRANSLATABLE_ATTRS.length; i++) {
+      const attr = TRANSLATABLE_ATTRS[i];
+      if (attr === "aria-label" && tid === "context-usage-indicator") continue;
+      if (!el.hasAttribute(attr)) continue;
+      const cur = el.getAttribute(attr);
+      if (!cur) continue;
+      const prev = recMap && recMap.get(attr);
+      if (prev && cur === prev.translated) continue;
+      const zh = lookupZh(cur, false);
+      if (!zh || zh === cur) continue;
+      if (attr === "aria-label" && !el.hasAttribute("data-ag-orig-aria-label")) {
+        el.setAttribute("data-ag-orig-aria-label", cur);
+      }
+      el.setAttribute(attr, zh);
+      if (!recMap) {
+        recMap = new Map();
+        origAttrMap.set(el, recMap);
+      }
+      recMap.set(attr, { orig: cur, translated: zh });
+    }
+  };
+
+  const translateSubtree = (root) => {
+    if (!active || !root || !root.isConnected) return;
+    if (root.nodeType === 3) {
+      if (!isInsideExcluded(root.parentElement)) translateTextNode(root);
+      return;
+    }
+    if (root.nodeType !== 1) return;
+    if (isInsideExcluded(root)) return;
+    translateElementAttrs(root);
+    if (ATTR_ONLY_TAGS.has(root.tagName)) return;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.nodeType === 1) {
+          if (isExcludedEl(node)) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+        const p = node.parentElement;
+        if (!p || ATTR_ONLY_TAGS.has(p.tagName)) return NodeFilter.FILTER_SKIP;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let n;
+    while ((n = tw.nextNode())) {
+      if (n.nodeType === 3) translateTextNode(n);
+      else translateElementAttrs(n);
+    }
+  };
+
+  const restoreEnglish = () => {
+    if (!document.body) return;
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = tw.nextNode())) {
+      if (n.nodeType === 3) {
+        const rec = origTextMap.get(n);
+        if (rec) {
+          if (n.nodeValue === rec.translated) n.nodeValue = rec.orig;
+          origTextMap.delete(n);
+        }
+      } else if (n.nodeType === 1) {
+        const recMap = origAttrMap.get(n);
+        if (recMap) {
+          recMap.forEach((rec, attr) => {
+            if (n.getAttribute(attr) === rec.translated) n.setAttribute(attr, rec.orig);
+          });
+          origAttrMap.delete(n);
+        }
+      }
+    }
+  };
+
+  const isSwitchingNow = () => {
+    const sw = _bus.pendingSwitchTarget;
+    if (sw && performance.now() - sw.at < 140) return true;
+    return !!document.querySelector('[data-testid="conversation-view"][data-cd-switching="1"]');
+  };
+
+  const flushPending = () => {
+    flushQueued = false;
+    if (!active) {
+      pendingRoots.clear();
+      return;
+    }
+    if (isSwitchingNow()) {
+      if (!deferRaf) {
+        deferRaf = requestAnimationFrame(() => {
+          deferRaf = 0;
+          flushPending();
+        });
+      }
+      return;
+    }
+    const batch = Array.from(pendingRoots);
+    pendingRoots.clear();
+    for (let i = 0; i < batch.length; i++) {
+      const node = batch[i];
+      if (!node || !node.isConnected) continue;
+      translateSubtree(node);
+    }
+  };
+
+  const queueRoot = (node) => {
+    if (!active || !node) return;
+    if (node.nodeType === 1 && isExcludedEl(node)) return;
+    if (pendingRoots.size >= 32) {
+      pendingRoots.clear();
+      if (document.body) pendingRoots.add(document.body);
+    } else {
+      pendingRoots.add(node);
+    }
+    if (!flushQueued) {
+      flushQueued = true;
+      queueMicrotask(flushPending);
+    }
+  };
+
+  const applyUiLang = (nextLang, persist) => {
+    const normalized = nextLang === "zh-CN" || nextLang === "zh" ? "zh-CN" : "en";
+    if (persist) {
+      try {
+        localStorage.setItem(LS_UI_LANG, normalized);
+      } catch {}
+    }
+    const prevActive = active;
+    active = normalized === "zh-CN";
+    _bus.i18nActive = active;
+    if (ROOT.getAttribute("data-ag-lang") !== normalized) ROOT.setAttribute("data-ag-lang", normalized);
+    if (ROOT.getAttribute("data-cd-ui-lang") !== normalized) ROOT.setAttribute("data-cd-ui-lang", normalized);
+    window.__ag_runtime_ui_lang = normalized;
+    if (active) {
+      loadExactDict();
+      if (document.body) translateSubtree(document.body);
+    } else if (prevActive) {
+      pendingRoots.clear();
+      restoreEnglish();
+    }
+    for (let i = 0; i < _bus.langHandlers.length; i++) {
+      try {
+        _bus.langHandlers[i]();
+      } catch {}
+    }
+    if (_bus.tagComposers) _bus.tagComposers();
+    if (_bus.statusKick) _bus.statusKick();
+    if (_bus.dividerKick) _bus.dividerKick();
+    if (_bus.settingsKick) _bus.settingsKick();
+    return normalized;
+  };
+
+  const toggleUiLang = () => applyUiLang(active ? "en" : "zh-CN", true);
+
+  _bus.i18nQueue = queueRoot;
+  _bus.translateText = (raw) => (active ? lookupZh(raw, false) : "");
+  _bus.translateStatusText = (raw) => (active ? lookupZh(raw, true) : "");
+  _bus.setUiLang = (target) => {
+    if (target === "auto") {
+      try {
+        localStorage.removeItem(LS_UI_LANG);
+      } catch {}
+      const autoLoc = _bus.resolveAutoUiLang ? _bus.resolveAutoUiLang() : "en";
+      return applyUiLang(autoLoc, false);
+    }
+    return applyUiLang(target, true);
+  };
+  _bus.toggleUiLang = toggleUiLang;
+  _bus.i18nFullSync = () => {
+    if (active && document.body) translateSubtree(document.body);
+  };
+  window.__cdSetUiLang = _bus.setUiLang;
+
+  const initialLang = _bus.getLocale ? _bus.getLocale() : "en";
+  active = initialLang === "zh-CN";
+  _bus.i18nActive = active;
+  if (active) {
+    loadExactDict();
+    if (document.body) translateSubtree(document.body);
+  }
+
+  _bus.cascadeHandlers.push(() => {
+    if (!active) return;
+    if (!deferRaf) {
+      deferRaf = requestAnimationFrame(() => {
+        deferRaf = 0;
+        const header = document.querySelector('[data-testid="pane-title-bar"], [data-main-content-header]');
+        if (header) translateSubtree(header);
+        const view = document.querySelector('[data-testid="conversation-view"]');
+        if (view) translateSubtree(view);
+      });
+    }
+  });
+
+  _bus.slowTicks.push(() => {
+    if (!active || isSwitchingNow()) return;
+    const nodes = document.querySelectorAll(
+      '[data-testid="cascade-system-message-toolbar"], [data-testid="worked-for-collapsible"], [data-testid="thought-collapsible"], [data-testid="step-plan-chip"], [data-testid="conversation-list-sidebar"] > button'
+    );
+    for (let i = 0; i < nodes.length; i++) translateSubtree(nodes[i]);
+  });
+
+  onClean(() => {
+    if (deferRaf) {
+      cancelAnimationFrame(deferRaf);
+      deferRaf = 0;
+    }
+    pendingRoots.clear();
+    if (active) restoreEnglish();
+    active = false;
+    _bus.i18nActive = false;
+    ROOT.removeAttribute("data-cd-ui-lang");
+    if (window.__cdSetUiLang === _bus.setUiLang) delete window.__cdSetUiLang;
+  });
+})();
   const MODEL_TIP_RE = /^\s*(?:[Ss]elect [Mm]odel(?=$|[^a-z])|选择模型|切换模型|選擇模型|切換模型|モデルを選択|モデルを切り替え|모델 선택|모델 전환|Settings(?=$|\s*Ctrl)|设置(?=$|\s*Ctrl)|設定(?=$|\s*Ctrl)|설정(?=$|\s*Ctrl))/;
   const TIP_OFF_SEL = '[data-testid="model-selector-trigger"], [data-testid="settings-button"]';
   const ROOT_EL = document.documentElement;
@@ -16238,6 +16796,9 @@
         }
         if (zone === 1) continue;
         if (zone & 2) {
+          if (r.type === "childList" && _bus.i18nActive && _bus.i18nQueue) {
+            for (let s = 0; s < r.addedNodes.length; s++) _bus.i18nQueue(r.addedNodes[s]);
+          }
           if (r.type === "childList" || (r.type === "attributes" && tgt.getAttribute("data-testid") === "status-loading-spinner")) {
             sbSpinChanged = true;
           }
@@ -16328,8 +16889,12 @@
       const added = r.addedNodes;
       for (let k = 0; k < added.length; k++) {
         const node = added[k];
-        if (node.nodeType !== 1) continue;
+        if (node.nodeType !== 1) {
+          if (node.nodeType === 3 && !inMd && _bus.i18nActive && _bus.i18nQueue) _bus.i18nQueue(node);
+          continue;
+        }
         if (node.hasAttribute("data-ag-plugin-ui")) continue;
+        if (!inMd && _bus.i18nActive && _bus.i18nQueue) _bus.i18nQueue(node);
         if (inComp) {
           if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
           const ctid = node.getAttribute("data-testid") || "";

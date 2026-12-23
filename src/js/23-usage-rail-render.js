@@ -1,3 +1,16 @@
+  const buildFootHtml = (metaText) => {
+    const isZhUi = lang === "zh-CN";
+    const metaRow = metaText ? `<div class="cd-foot-meta"><span>${esc(metaText)}</span></div>` : "";
+    const seg =
+      `<div class="cd-lang-bar" title="${esc(T.switchTitle)}">` +
+      `<span class="cd-lang-lbl">${svg("globe", 13)}<span>${esc(T.uiLangLabel)}</span></span>` +
+      `<div class="cd-lang-seg" role="group" aria-label="${esc(T.uiLangLabel)}">` +
+      `<button type="button" class="cd-lang-opt" data-cd-lang="zh-CN" aria-pressed="${isZhUi ? "true" : "false"}">中文</button>` +
+      `<button type="button" class="cd-lang-opt" data-cd-lang="en" aria-pressed="${isZhUi ? "false" : "true"}">EN</button>` +
+      `</div></div>`;
+    return `<div class="cd-foot">${metaRow}${seg}</div>`;
+  };
+
   const buildHtml = (info) => {
     const { res, model, live } = info;
     const d = res.state === "data" ? res.data : null;
@@ -30,12 +43,12 @@
           addSec("raw" + i, g.title ? locRawLabel(g.title) : T.tokens, g.meta ? `<span>${esc(locSub(g.meta))}</span>` : "", body);
         });
         if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
-        parts.push(`<div class="cd-foot"><span>${esc(T.rawNote)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
+        parts.push(buildFootHtml(T.rawNote));
         return parts.join("");
       }
       parts.push(`<div class="cd-empty">${esc(res.state === "waiting" ? T.waiting : T.empty)}</div>`);
       if (qSec) addSec("quota", T.quota, qSec.meta, qSec.body, "cd-sec-quota-bottom");
-      parts.push(`<div class="cd-foot"><span></span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
+      parts.push(buildFootHtml(""));
       return parts.join("");
     }
 
@@ -104,7 +117,7 @@
 
     const time = new Date(res.at).toLocaleTimeString(lang === "en" ? "en-US" : lang, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: lang === "en" });
     const genText = d.gen ? ` · ${T.gen.replace("{n}", d.gen)}` : "";
-    parts.push(`<div class="cd-foot"><span>${esc(T.updated)} ${esc(time)}${esc(genText)}</span><button type="button" class="cd-lang-btn" data-cd-lang title="${esc(T.switchTitle)}">${esc(toggleBadge())}</button></div>`);
+    parts.push(buildFootHtml(`${T.updated} ${time}${genText}`));
     return parts.join("");
   };
 
@@ -112,7 +125,19 @@
   const onRailClick = (event) => {
     const langBtn = event.target.closest && event.target.closest("[data-cd-lang]");
     if (langBtn) {
-      lang = nextToggleLocale();
+      const targetLoc = langBtn.getAttribute("data-cd-lang") || "";
+      if (targetLoc && targetLoc === lang && langBtn.getAttribute("aria-pressed") === "true") return;
+      if (_bus.setUiLang && (targetLoc === "zh-CN" || targetLoc === "en")) {
+        const nextLoc = _bus.setUiLang(targetLoc);
+        lastHostLocale = nextLoc;
+        lang = DICT[nextLoc] ? nextLoc : "en";
+      } else if (_bus.toggleUiLang) {
+        const nextLoc = _bus.toggleUiLang();
+        lastHostLocale = nextLoc;
+        lang = DICT[nextLoc] ? nextLoc : "en";
+      } else {
+        lang = nextToggleLocale();
+      }
       T = DICT[lang] || DICT.en;
       try {
         localStorage.setItem(LS_LANG, lang);

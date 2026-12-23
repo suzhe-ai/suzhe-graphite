@@ -822,3 +822,125 @@ test("installer auto-provisions SIL-OFL variable fonts via --font-dir, daemon se
     }
   });
 });
+
+test("installer deploys i18n.zh-CN.json, honors --ui-lang auto|zh|en, daemon injects i18nZhRaw & osLocale, and uninstall cleans up", async () => {
+  await withSandbox(async ({ home, userDir }) => {
+    const i18nTarget = path.join(userDir, "i18n.zh-CN.json");
+    const cfgPath = path.join(userDir, "config.json");
+    const expectedDict = fs.readFileSync(path.join(repoRoot, "theme", "i18n.zh-CN.json"), "utf8");
+
+    runNode(installScript, ["--home", home, "--skip-fonts", "--ui-lang", "zh"]);
+    assert.equal(fs.existsSync(i18nTarget), true);
+    assert.equal(fs.readFileSync(i18nTarget, "utf8"), expectedDict);
+    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf8")).uiLang, "zh-CN");
+    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf8")).modules.i18n, false);
+
+    const evaluated = [];
+    const openSockets = new Set();
+    const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+    const encodeWsText = (str) => {
+      const payload = Buffer.from(str, "utf8");
+      if (payload.length < 126) return Buffer.concat([Buffer.from([0x81, payload.length]), payload]);
+      const hdr = Buffer.alloc(4);
+      hdr[0] = 0x81;
+      hdr[1] = 126;
+      hdr.writeUInt16BE(payload.length, 2);
+      return Buffer.concat([hdr, payload]);
+    };
+    const cdpServer = http.createServer((req, res) => {
+      res.writeHead(404);
+      res.end();
+    });
+    cdpServer.on("upgrade", (req, socket) => {
+      openSockets.add(socket);
+      socket.on("error", () => {});
+      socket.on("close", () => openSockets.delete(socket));
+      const key = req.headers["sec-websocket-key"];
+      const accept = crypto.createHash("sha1").update(key + WS_GUID).digest("base64");
+      socket.write(
+        "HTTP/1.1 101 Switching Protocols\r\n" +
+          "Upgrade: websocket\r\n" +
+          "Connection: Upgrade\r\n" +
+          `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+      );
+      let rx = Buffer.alloc(0);
+      socket.on("data", (chunk) => {
+        rx = Buffer.concat([rx, chunk]);
+        while (rx.length >= 2) {
+          const opcode = rx[0] & 0x0f;
+          const masked = (rx[1] & 0x80) !== 0;
+          let len = rx[1] & 0x7f;
+          let off = 2;
+          if (len === 126) {
+            if (rx.length < 4) return;
+            len = rx.readUInt16BE(2);
+            off = 4;
+          } else if (len === 127) {
+            if (rx.length < 10) return;
+            len = Number(rx.readBigUInt64BE(2));
+            off = 10;
+          }
+          const maskLen = masked ? 4 : 0;
+          if (rx.length < off + maskLen + len) return;
+          const body = Buffer.from(rx.subarray(off + maskLen, off + maskLen + len));
+          if (masked) {
+            const mask = rx.subarray(off, off + 4);
+            for (let i = 0; i < body.length; i++) body[i] ^= mask[i & 3];
+          }
+          rx = rx.subarray(off + maskLen + len);
+          if (opcode === 0x08) {
+            socket.end();
+            return;
+          }
+          if (opcode !== 0x01) continue;
+          const msg = JSON.parse(body.toString("utf8"));
+          let result = {};
+          if (msg.method === "Target.getTargets") {
+            result = { targetInfos: [{ targetId: "page-i1", type: "page", url: "http://127.0.0.1:52172/index.html" }] };
+          } else if (msg.method === "Target.attachToTarget") {
+            result = { sessionId: "sess-page-i1" };
+          } else if (msg.method === "Runtime.evaluate") {
+            evaluated.push(msg.params.expression);
+            result = { result: { type: "object", value: { ok: true } } };
+          }
+          const reply = msg.sessionId ? { id: msg.id, sessionId: msg.sessionId, result } : { id: msg.id, result };
+          socket.write(encodeWsText(JSON.stringify(reply)));
+        }
+      });
+    });
+    await new Promise((resolve) => cdpServer.listen(0, "127.0.0.1", resolve));
+    const { port } = cdpServer.address();
+    try {
+      const portFile = path.join(home, "DevToolsActivePort");
+      fs.writeFileSync(portFile, `${port}\n/devtools/browser/mock-i18n-ag\n`);
+      const injOut = await runNodeAsync(daemonScript, ["--home", home, "--port-file", portFile, "--once"]);
+      assert.equal(injOut.status, 0, injOut.stderr);
+      assert.equal(evaluated.length, 1);
+      assert.match(evaluated[0], /I18N_ZH_RAW/);
+      assert.match(evaluated[0], /OS_LOCALE/);
+      assert.match(evaluated[0], /New Conversation/);
+      assert.match(evaluated[0], /新建对话/);
+    } finally {
+      for (const s of openSockets) {
+        try {
+          s.destroy();
+        } catch {}
+      }
+      await new Promise((resolve) => cdpServer.close(resolve));
+    }
+
+    runNode(installScript, ["--home", home, "--skip-fonts", "--ui-lang", "en"]);
+    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf8")).uiLang, "en");
+
+    runNode(uninstallScript, ["--home", home]);
+    assert.equal(fs.existsSync(i18nTarget), true, "uninstall from second install restores prior i18n.zh-CN.json");
+  });
+
+  await withSandbox(({ home, userDir }) => {
+    const i18nTarget = path.join(userDir, "i18n.zh-CN.json");
+    runNode(installScript, ["--home", home, "--skip-fonts"]);
+    assert.equal(fs.existsSync(i18nTarget), true);
+    runNode(uninstallScript, ["--home", home]);
+    assert.equal(fs.existsSync(i18nTarget), false, "uninstall from fresh install removes i18n.zh-CN.json");
+  });
+});

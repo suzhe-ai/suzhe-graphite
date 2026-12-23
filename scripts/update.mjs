@@ -48,6 +48,7 @@ const MSG = isZh
         "  --prompt-lang <zh|en>   配套提示词语言：zh（默认）或 en",
         "  --skip-prompt           显式跳过 GEMINI.md（默认行为）",
         "  --skip-fonts            跳过自动配齐开源可变字体（Inter / Noto Sans SC / Google Sans Code）",
+        "  --ui-lang <auto|zh|en>  设置界面汉化默认策略：auto（按系统语言，默认）、zh（简体中文）或 en（英文）",
         "  --lang <en|zh>          命令行输出语言（默认: en）",
         "  --home <dir>            指定自定义用户主目录（用于沙箱测试）",
         "  --api-url <url>         仅允许 api.github.com 或本机 127.0.0.1（用于测试）",
@@ -90,6 +91,7 @@ const MSG = isZh
         "  --prompt-lang <zh|en>   Companion prompt language: zh (default) or en",
         "  --skip-prompt           Explicitly skip GEMINI.md (default behaviour)",
         "  --skip-fonts            Skip automatic SIL-OFL variable font provisioning",
+        "  --ui-lang <auto|zh|en>  Set UI localization mode: auto (default), zh (Chinese), or en (English)",
         "  --lang <en|zh>          CLI output language (default: en)",
         "  --home <dir>            Target a custom home directory (useful for testing)",
         "  --api-url <url>         Override Releases API URL (api.github.com or loopback only)",
@@ -135,6 +137,11 @@ if (homeOpt.missing) fail(MSG.badOpt("--home"));
 const promptLangOpt = readOption("--prompt-lang");
 if (promptLangOpt.missing || (promptLangOpt.present && !["zh", "zh-cn", "en"].includes(promptLangOpt.value.toLowerCase()))) {
   fail(MSG.badOpt("--prompt-lang"));
+}
+
+const uiLangOpt = readOption("--ui-lang");
+if (uiLangOpt.missing || (uiLangOpt.present && !["auto", "zh", "zh-cn", "en"].includes(uiLangOpt.value.toLowerCase()))) {
+  fail(MSG.badOpt("--ui-lang"));
 }
 
 const apiUrlOpt = readOption("--api-url");
@@ -456,6 +463,7 @@ try {
   if (promptLangOpt.present) fwd.push("--prompt-lang", promptLangOpt.value.toLowerCase() === "en" ? "en" : "zh");
   if (flag("--skip-prompt")) fwd.push("--skip-prompt");
   if (flag("--skip-fonts")) fwd.push("--skip-fonts");
+  if (uiLangOpt.present) fwd.push("--ui-lang", uiLangOpt.value.toLowerCase());
 
   console.log(MSG.runningInstall);
   execFileSync(process.execPath, [path.join(archiveRoot, "scripts", "install.mjs"), ...fwd], {

@@ -230,6 +230,9 @@
         }
         if (zone === 1) continue;
         if (zone & 2) {
+          if (r.type === "childList" && _bus.i18nActive && _bus.i18nQueue) {
+            for (let s = 0; s < r.addedNodes.length; s++) _bus.i18nQueue(r.addedNodes[s]);
+          }
           if (r.type === "childList" || (r.type === "attributes" && tgt.getAttribute("data-testid") === "status-loading-spinner")) {
             sbSpinChanged = true;
           }
@@ -320,8 +323,12 @@
       const added = r.addedNodes;
       for (let k = 0; k < added.length; k++) {
         const node = added[k];
-        if (node.nodeType !== 1) continue;
+        if (node.nodeType !== 1) {
+          if (node.nodeType === 3 && !inMd && _bus.i18nActive && _bus.i18nQueue) _bus.i18nQueue(node);
+          continue;
+        }
         if (node.hasAttribute("data-ag-plugin-ui")) continue;
+        if (!inMd && _bus.i18nActive && _bus.i18nQueue) _bus.i18nQueue(node);
         if (inComp) {
           if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
           const ctid = node.getAttribute("data-testid") || "";

@@ -37,6 +37,7 @@ const MSG = isZh
         "  --skip-prompt           显式跳过 GEMINI.md 安装（默认行为，向后兼容别名）",
         "  --skip-fonts            跳过自动配齐开源可变字体（Inter / Noto Sans SC / Google Sans Code）",
         "  --font-dir <dir>        指定本地可变字体目录（离线安装或沙箱测试）",
+        "  --ui-lang <auto|zh|en>  设置界面汉化默认策略：auto（按系统语言，默认）、zh（简体中文）或 en（英文）",
         "  --lang <en|zh>          设置安装器命令行输出语言（默认: en）",
         "  --dry-run               演练模式：仅预览合并配置与目标路径，零磁盘写入",
         "  --home <dir>            指定自定义用户主目录（用于沙箱测试）",
@@ -44,6 +45,7 @@ const MSG = isZh
       ].join("\n"),
       badHome: "缺少 --home 参数值（请提供目标目录路径）。",
       badFontDir: "缺少 --font-dir 参数值（请提供本地字体目录路径）。",
+      badUiLang: "--ui-lang 参数无效或缺失（仅支持: auto | zh | en）。",
       badPromptLang: "--prompt-lang 参数无效或缺失（仅支持: zh | en）。",
       badNode: (ver) => `需要 Node.js 22 或更高版本（当前检测到 ${ver}）。`,
       badRec: "theme/config.recommended.json 缺失或 JSON 格式无效。",
@@ -64,7 +66,7 @@ const MSG = isZh
       doneSandbox: "[graphite] 安装完成。主题文件与内置加载器已写入目标目录。",
       next: "[graphite] 后续提示:",
       s1: "  1. 在 Antigravity 打开「设置 > 外观」，选择深色主题并关闭「跟随系统」（也完整适配浅色）。",
-      s2: "  2. 界面语言默认跟随 Antigravity 原生设置（右侧用量栏底部按钮可单独切换用量栏语言）。",
+      s2: "  2. 界面语言默认按系统语言自动启停简体中文汉化（右侧用量栏底角「中文 / EN」按钮可一键全界面切换，也可在 config.json 设 uiLang）。",
       s3: "  3. 可选（1080p 基准比例）：将左侧栏宽度拖到约 268px；用量栏快捷键 Ctrl+Shift+U（Overview 卡片弹出时会自动折叠让位）。",
       s4Opt: "  4. 可选：追加 --with-prompt（中文）或 --with-prompt --prompt-lang en（英文）同步安装配套 GEMINI.md（先自动备份）。",
       rollback: (n, suffix) => `  ${n}. 随时回滚还原: node scripts/uninstall.mjs${suffix}`
@@ -79,6 +81,7 @@ const MSG = isZh
         "  --skip-prompt           Explicitly skip GEMINI.md installation (default behaviour; compat alias)",
         "  --skip-fonts            Skip automatic SIL-OFL variable font provisioning (Inter / Noto Sans SC / Google Sans Code)",
         "  --font-dir <dir>        Load variable .ttf fonts from a local directory (offline install / sandbox tests)",
+        "  --ui-lang <auto|zh|en>  Set UI localization mode: auto (follow OS locale, default), zh (Chinese), or en (English)",
         "  --lang <en|zh>          Installer CLI output language (default: en)",
         "  --dry-run               Preview merged config and target paths without writing any files",
         "  --home <dir>            Target a custom home directory (useful for testing)",
@@ -86,6 +89,7 @@ const MSG = isZh
       ].join("\n"),
       badHome: "Missing value for --home (expected a directory path).",
       badFontDir: "Missing value for --font-dir (expected a local directory path).",
+      badUiLang: "Invalid or missing value for --ui-lang (expected: auto | zh | en).",
       badPromptLang: "Invalid or missing value for --prompt-lang (expected: zh | en).",
       badNode: (ver) => `Node.js 22 or newer is required (found ${ver}).`,
       badRec: "theme/config.recommended.json is missing or invalid.",
@@ -106,7 +110,7 @@ const MSG = isZh
       doneSandbox: "[graphite] Done. Theme files and standalone loader written to target home.",
       next: "[graphite] Next steps:",
       s1: "  1. In Antigravity: Settings > Appearance, choose Dark and turn off Follow System (Light is also styled).",
-      s2: "  2. UI language follows Antigravity's native language setting (the usage rail footer toggle changes only the rail).",
+      s2: "  2. UI localization auto-enables Simplified Chinese on zh systems (click the bottom-right EN/中文 toggle in the usage rail or set uiLang in config.json anytime).",
       s3: "  3. Optional (exact 1080p proportions): drag the left sidebar to ~268px. Toggle usage rail via Ctrl+Shift+U (auto-folds when native Overview opens).",
       s4Opt: "  4. Optional: re-run with --with-prompt (Chinese) or --with-prompt --prompt-lang en (English) to install companion GEMINI.md (backs up yours first).",
       rollback: (n, suffix) => `  ${n}. To roll back at any time: node scripts/uninstall.mjs${suffix}`
@@ -138,6 +142,16 @@ if (promptLangOpt.missing || !["zh", "zh-cn", "en"].includes(rawPromptLang)) {
 }
 const promptLang = rawPromptLang === "en" ? "en" : "zh";
 const promptRel = promptLang === "en" ? "prompts/GEMINI.en.md" : "prompts/GEMINI.md";
+
+const uiLangOpt = readOption("--ui-lang");
+let explicitUiLang = null;
+if (uiLangOpt.present) {
+  const rawUi = (uiLangOpt.value || "").toLowerCase();
+  if (uiLangOpt.missing || !["auto", "zh", "zh-cn", "en"].includes(rawUi)) {
+    fail(MSG.badUiLang);
+  }
+  explicitUiLang = rawUi === "en" ? "en" : rawUi === "auto" ? "auto" : "zh-CN";
+}
 
 const home = path.resolve(homeOpt.value || os.homedir());
 const explicitHome = homeOpt.present;
@@ -248,7 +262,7 @@ if (nodeMajor < 22) fail(MSG.badNode(process.versions.node));
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const backupDir = path.join(backupRoot, `graphite-${stamp}`);
-const managedFiles = ["custom.css", "custom.js", "config.json"];
+const managedFiles = ["custom.css", "custom.js", "i18n.zh-CN.json", "config.json"];
 
 const readJson = (file, fallback) => {
   try {
@@ -263,11 +277,15 @@ if (!recommended) fail(MSG.badRec);
 
 const currentConfigPath = path.join(userDir, "config.json");
 const currentConfig = readJson(currentConfigPath, {});
+const resolvedUiLang =
+  explicitUiLang ||
+  (typeof currentConfig.uiLang === "string" && currentConfig.uiLang.trim() ? currentConfig.uiLang.trim() : recommended.uiLang || "auto");
 const nextConfig = {
   ...currentConfig,
   ...(recommended.preset !== undefined ? { preset: recommended.preset } : {}),
   darkPreset: recommended.darkPreset,
   ...(recommended.metricsMode !== undefined ? { metricsMode: recommended.metricsMode } : {}),
+  uiLang: resolvedUiLang,
   ...(recommended.themeVars !== undefined ? { themeVars: recommended.themeVars } : {}),
   darkThemeVars: recommended.darkThemeVars,
   modules: { ...(currentConfig.modules || {}), ...recommended.modules }
@@ -296,6 +314,7 @@ if (dryRun) {
         preset: nextConfig.preset,
         darkPreset: nextConfig.darkPreset,
         metricsMode: nextConfig.metricsMode,
+        uiLang: nextConfig.uiLang,
         modules: nextConfig.modules,
         seasonalTouchesDefaultOff: true,
         appStorageWillUpdate: willDisableSeasonal,
@@ -954,6 +973,10 @@ const provisionHostRuntime = async (hasFonts) => {
 
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.css"), path.join(userDir, "custom.css"));
 fs.copyFileSync(path.join(repoRoot, "theme", "custom.js"), path.join(userDir, "custom.js"));
+const i18nZhSrc = path.join(repoRoot, "theme", "i18n.zh-CN.json");
+if (fs.existsSync(i18nZhSrc)) {
+  fs.copyFileSync(i18nZhSrc, path.join(userDir, "i18n.zh-CN.json"));
+}
 fs.writeFileSync(currentConfigPath, JSON.stringify(nextConfig, null, 2) + "\n");
 
 if (pendingAppStorage) {

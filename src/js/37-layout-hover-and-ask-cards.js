@@ -449,7 +449,7 @@
     if (card.querySelector('[data-testid="permission-target-editor"]')) return false;
     if (card.querySelectorAll('[data-cd-ask-list="1"]').length > 1) return false;
     const hdr = card.querySelector('[data-testid="ask-question-header-text"]');
-    if (hdr && /^[2-9]\d*\s*questions?/i.test((hdr.textContent || "").trim())) return false;
+    if (hdr && /^[2-9]\d*\s*(?:questions?|个问题|道问题|个提问)/i.test((hdr.textContent || "").trim())) return false;
     return true;
   };
   const readAskOptionCleanText = (optEl) => {
