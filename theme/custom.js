@@ -1040,7 +1040,7 @@
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(cid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
     if (_bus.warmCascade) _bus.warmCascade(cid);
-    _bus.pendingSwitchTarget = { cid, at: performance.now() };
+    _bus.pendingSwitchTarget = { cid, at: performance.now(), leavePrepared: true };
     if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(cid);
     inInstantPress = true;
     try {
@@ -1079,7 +1079,7 @@
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
     if (_bus.warmCascade) _bus.warmCascade(targetCid);
-    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
+    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now(), leavePrepared: true };
     if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
     inInstantPress = true;
     try {
@@ -1105,7 +1105,7 @@
           return;
         }
         const drift = Math.max(Math.abs(pressLastX - pressStartX), Math.abs(pressLastY - pressStartY));
-        if (drift > 2) return;
+        if (drift > 3) return;
         commitRowNav(row, anchor, targetCid, true);
       }, 18);
     });
@@ -10164,6 +10164,15 @@
         else if (s0 === "done" || s0 === "skipped") doneCount++;
       }
       const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
+      const snapNoTrans = !!(pView && (pView.hasAttribute("data-cd-switching") || pView.hasAttribute("data-cd-hydrating")));
+      if (snapNoTrans) {
+        if (plan.getAttribute("data-cd-sp-snap") !== "1") plan.setAttribute("data-cd-sp-snap", "1");
+        if (plan._cdSpSnapRaf) window.cancelAnimationFrame(plan._cdSpSnapRaf);
+        plan._cdSpSnapRaf = window.requestAnimationFrame(() => {
+          plan._cdSpSnapRaf = 0;
+          if (plan.isConnected) plan.removeAttribute("data-cd-sp-snap");
+        });
+      }
       const curCid = pView ? (pView.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
       const isFreshPlan = !plan._cdSpSeen;
       const cidChanged = !isFreshPlan && plan._cdSpCid !== curCid;
@@ -11043,9 +11052,25 @@
         (root.parentElement && root.parentElement.parentElement) ||
         root;
     }
+    const markDockEnter = (el) => {
+      if (!el || el._cdDockEnterSeen) return;
+      el._cdDockEnterSeen = 1;
+      const dView = el.closest && el.closest('[data-testid="conversation-view"]');
+      if (dView && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(dView)) {
+        el.setAttribute("data-cd-dock-enter", "1");
+        if (el._cdDockEnterTimer) window.clearTimeout(el._cdDockEnterTimer);
+        el._cdDockEnterTimer = window.setTimeout(() => {
+          el._cdDockEnterTimer = 0;
+          if (el.isConnected) el.removeAttribute("data-cd-dock-enter");
+        }, 240);
+      }
+    };
     const frames = scope.querySelectorAll('.agy-takeover-frame, [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"]');
     for (let i = 0; i < frames.length; i++) {
-      if (frames[i].getAttribute("data-cd-ask-frame") !== "1") frames[i].setAttribute("data-cd-ask-frame", "1");
+      if (frames[i].getAttribute("data-cd-ask-frame") !== "1") {
+        frames[i].setAttribute("data-cd-ask-frame", "1");
+        markDockEnter(frames[i]);
+      }
     }
     if (
       scope !== document &&
@@ -11054,6 +11079,7 @@
       scope.getAttribute("data-cd-ask-frame") !== "1"
     ) {
       scope.setAttribute("data-cd-ask-frame", "1");
+      markDockEnter(scope);
     }
     const headers = scope.querySelectorAll('[data-testid="ask-question-header-text"]');
     for (let i = 0; i < headers.length; i++) {
@@ -11096,7 +11122,10 @@
       }
       const surfaceEl = takeoverCard || innerRoot;
       if (surfaceEl) {
-        if (surfaceEl.getAttribute("data-cd-ask-card") !== "1") surfaceEl.setAttribute("data-cd-ask-card", "1");
+        if (surfaceEl.getAttribute("data-cd-ask-card") !== "1") {
+          surfaceEl.setAttribute("data-cd-ask-card", "1");
+          if (!surfaceEl.closest('[data-cd-ask-frame="1"]')) markDockEnter(surfaceEl);
+        }
         if (surfaceEl.hasAttribute("data-cd-ask-inner")) surfaceEl.removeAttribute("data-cd-ask-inner");
         const isQuestionOnly =
           !!surfaceEl.querySelector('[data-testid="ask-question-option"]') &&
@@ -11594,6 +11623,18 @@
     if (view.hasAttribute("data-cd-rows-enter")) view.removeAttribute("data-cd-rows-enter");
   };
 
+  const setViewHydrating = (view, on) => {
+    if (!view) return;
+    const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    if (on) {
+      if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
+      if (vp && vp.getAttribute("data-cd-vp-hydrating") !== "1") vp.setAttribute("data-cd-vp-hydrating", "1");
+    } else {
+      if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+      if (vp && vp.hasAttribute("data-cd-vp-hydrating")) vp.removeAttribute("data-cd-vp-hydrating");
+    }
+  };
+
   const syncViewOddWidth = (view, vp) => {
     if (!view || !vp || !vp.isConnected) return;
     const w = Math.round(vp.offsetWidth);
@@ -11810,15 +11851,15 @@
     view._cdSwitchSettledAt = finNow;
     view._cdAnimCid = finCid;
     if (!view._cdCidEnteredAt) view._cdCidEnteredAt = finNow;
-    if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+    setViewHydrating(view, false);
     if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
     if (view.isConnected) syncEmbedLifecycleForView(view);
   };
 
   const COLD_SETTLE_STABLE_MS = 16;
-  const COLD_SETTLE_CAP_MS = 90;
-  const COLD_EMBED_CAP_MS = 220;
-  const COLD_OLDER_FILL_CAP_MS = 240;
+  const COLD_SETTLE_CAP_MS = 64;
+  const COLD_EMBED_CAP_MS = 120;
+  const COLD_OLDER_FILL_CAP_MS = 110;
   const hasRealTurnSteps = (view) => {
     if (!view) return false;
     if (
@@ -12007,15 +12048,14 @@
     return vp;
   };
 
-  const isSwitchFastReady = (view, curCid, vp) => {
+  const isSwitchFastReady = (view, curCid) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
-    const pending = hasPendingColdAssets(view, vp);
-    if (pending.pendingOlderFill) return false;
-    if (visitedCids.has(curCid)) {
-      const latestTurn = view.querySelector('[data-turn-content="latest"]');
-      if (!latestTurn || !latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) return true;
+    const latestTurn = view.querySelector('[data-turn-content="latest"]');
+    if (latestTurn && latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) {
+      const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
+      if (!hasReadyTail) return false;
     }
-    return !pending.pendingEmbed && !pending.pendingImg;
+    return true;
   };
 
   const pinAndRevealSwitch = (view, preVp) => {
@@ -12053,7 +12093,7 @@
       warmCascade(curCid);
     }
     const wasHydrating = view.getAttribute("data-cd-hydrating") === "1";
-    if (wasHydrating) view.removeAttribute("data-cd-hydrating");
+    setViewHydrating(view, false);
     clearRowsEnter(view);
     if (!isHome && !view._cdNavDetached && wasHydrating && waitMs >= 100) {
       const rowsEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
@@ -12082,7 +12122,7 @@
       view._cdSwitchEndTimer = 0;
       if (!view.isConnected) return;
       if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
-      if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+      setViewHydrating(view, false);
       view._cdSwitchingUntil = 0;
       view._cdSwitchSettled = false;
       syncEmbedLifecycleForView(view);
@@ -12145,17 +12185,15 @@
         return;
       }
       view._cdColdGated = true;
-      if (vp && view.getAttribute("data-cd-hydrating") !== "1") {
-        view.setAttribute("data-cd-hydrating", "1");
-      }
+      if (vp) setViewHydrating(view, true);
       if (!view._cdSettleRaf) {
         view._cdSettleRaf = window.requestAnimationFrame(() => stepSwitchSettle(view, false));
       }
       return;
     }
     if (!hasSteps) {
-      if (view.querySelector('[data-testid="autoscroll-viewport"]') && view.getAttribute("data-cd-hydrating") !== "1") {
-        view.setAttribute("data-cd-hydrating", "1");
+      if (view.querySelector('[data-testid="autoscroll-viewport"]')) {
+        setViewHydrating(view, true);
       }
     }
     if (!fromMicrotask && !view._cdSettleRaf) {
@@ -12210,7 +12248,13 @@
     if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const targetMatched = !normTarget || curCid === normTarget;
-    if (curCid && normTarget && curCid !== normTarget) {
+    const leaveAlreadyDone = !!(
+      pendingSw &&
+      pendingSw.leavePrepared &&
+      now - pendingSw.at < 120 &&
+      (!pendingSw.cid || !normTarget || pendingSw.cid === normTarget)
+    );
+    if (curCid && normTarget && curCid !== normTarget && !leaveAlreadyDone) {
       if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave(view);
       if (_bus.captureTargetUnread) _bus.captureTargetUnread(normTarget);
       parkTailEmbeds(view);
@@ -12224,10 +12268,10 @@
       if (hasRealTurnSteps(view)) {
         stepSwitchSettle(view, true);
       } else if (view.querySelector('[data-testid="autoscroll-viewport"]')) {
-        if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
+        setViewHydrating(view, true);
       }
-    } else if (view.hasAttribute("data-cd-hydrating")) {
-      view.removeAttribute("data-cd-hydrating");
+    } else {
+      setViewHydrating(view, false);
     }
     if (!view._cdSwitchSettled) {
       if (targetMatched) scheduleSwitchSettle(view);
@@ -13951,9 +13995,11 @@
     });
     document.querySelectorAll('[data-testid="step-plan"]').forEach((pl) => {
       if (pl._cdSpEnterTimer) window.clearTimeout(pl._cdSpEnterTimer);
+      if (pl._cdSpSnapRaf) window.cancelAnimationFrame(pl._cdSpSnapRaf);
       delete pl._cdSpSeen;
       pl.removeAttribute("data-cd-sp-enter");
       pl.removeAttribute("data-cd-sp-running");
+      pl.removeAttribute("data-cd-sp-snap");
     });
     document.querySelectorAll('[data-testid="step-plan-item"]').forEach((el) => {
       if (el._cdSpTimer) window.clearTimeout(el._cdSpTimer);
@@ -14134,7 +14180,7 @@
     document.querySelectorAll('[data-cd-comp-env="1"], .cd-composer-floor').forEach((el) => el.remove());
     document.querySelectorAll("[data-cd-floor]").forEach((el) => el.removeAttribute("data-cd-floor"));
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-switching","data-cd-hydrating","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -17498,6 +17544,18 @@
     return flags;
   };
 
+  const markStopBtnEnter = (btn) => {
+    if (!btn || btn._cdStopEnterSeen) return;
+    btn._cdStopEnterSeen = 1;
+    const v = btn.closest && btn.closest('[data-testid="conversation-view"]');
+    if (v && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(v)) {
+      btn.setAttribute("data-cd-stop-enter", "1");
+      window.setTimeout(() => {
+        if (btn.isConnected) btn.removeAttribute("data-cd-stop-enter");
+      }, 180);
+    }
+  };
+
   const rootObserver = new MutationObserver((records) => {
     let stylesChanged = false;
     let splitChanged = false;
@@ -17654,6 +17712,7 @@
           if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
           const ctid = node.getAttribute("data-testid") || "";
           if (ctid === "input-cancel-button") {
+            markStopBtnEnter(node);
             statusChanged = true;
             railChanged = true;
             layoutChanged = true;
@@ -17663,7 +17722,9 @@
           } else if (ctid === "permissions-selector-trigger" || ctid === "context-usage-indicator") {
             layoutChanged = true;
           } else if (node.firstElementChild) {
-            if (node.querySelector('[data-testid="input-cancel-button"]')) {
+            const subStop = node.querySelector('[data-testid="input-cancel-button"]');
+            if (subStop) {
+              markStopBtnEnter(subStop);
               statusChanged = true;
               railChanged = true;
               layoutChanged = true;
@@ -17830,6 +17891,7 @@
           ) {
             statusChanged = true;
             railChanged = true;
+            if (tid === "input-cancel-button") markStopBtnEnter(node);
             if (tid === "input-cancel-button" || tid === "agent-loading") layoutChanged = true;
             if (tid === "cascade-system-message-toolbar" && _bus.onCollapsibleShrink) {
               _bus.onCollapsibleShrink(node, true);

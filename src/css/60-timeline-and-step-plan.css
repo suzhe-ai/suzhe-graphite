@@ -493,7 +493,7 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-ask-card="1"]:not([data-cd-ask-inner="1"]
   box-sizing: border-box !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) :is(.agy-takeover-card, [data-testid="battle-winner-survey"] > div, [data-cd-ask-card="1"]:not([data-cd-ask-inner="1"])) {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-cd-dock-enter="1"] {
   animation: cd-dock-card-reveal 200ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards !important;
 }
 
@@ -1140,7 +1140,7 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-ask-toggle="1"] span {
   line-height: inherit !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-cd-ask-receipt="1"][data-cd-receipt-enter="1"] {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-cd-ask-receipt="1"][data-cd-receipt-enter="1"] {
   animation: cd-step-card-in 200ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards !important;
 }
 
@@ -1576,51 +1576,51 @@ html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"][data-cd-sp-done="1"] {
   border-color: rgba(255, 255, 255, 0.07);
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] {
   animation: cd-step-box-converge var(--cd-sp-box-dur, calc(var(--cd-sp-count, 4) * 520ms + 360ms)) cubic-bezier(0.25, 0.1, 0.35, 1) backwards !important;
 }
 
-html:is(#cd#cd#cd, *) body.dark [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] {
+html:is(#cd#cd#cd, *) body.dark [data-testid="step-plan"][data-cd-sp-enter="1"] {
   animation: cd-step-box-converge-dark var(--cd-sp-box-dur, calc(var(--cd-sp-count, 4) * 520ms + 360ms)) cubic-bezier(0.25, 0.1, 0.35, 1) backwards !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"] {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"] {
   animation: cd-step-row-in 320ms cubic-bezier(0.22, 1, 0.36, 1) var(--cd-sp-delay, 0ms) backwards !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(2) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(2) {
   animation-delay: var(--cd-sp-delay, 520ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(3) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(3) {
   animation-delay: var(--cd-sp-delay, 1040ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(4) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(4) {
   animation-delay: var(--cd-sp-delay, 1560ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(5) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(5) {
   animation-delay: var(--cd-sp-delay, 2080ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(6) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(6) {
   animation-delay: var(--cd-sp-delay, 2600ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(7) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(7) {
   animation-delay: var(--cd-sp-delay, 3120ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(8) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(8) {
   animation-delay: var(--cd-sp-delay, 3640ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(n+9) {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-enter="1"] [data-testid="step-plan-item"]:nth-child(n+9) {
   animation-delay: var(--cd-sp-delay, 4160ms) !important;
 }
 
-html:is(#cd#cd#cd, *) body [data-testid="conversation-view"]:not([data-cd-switching="1"]):not([data-cd-hydrating="1"]) [data-testid="step-plan"]:not([data-cd-sp-enter="1"]) [data-testid="step-plan-item"][data-cd-sp-item-in="1"] {
+html:is(#cd#cd#cd, *) body [data-testid="step-plan"]:not([data-cd-sp-enter="1"]) [data-testid="step-plan-item"][data-cd-sp-item-in="1"] {
   animation: cd-step-row-in 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 
@@ -1677,7 +1677,7 @@ html:is(#cd#cd#cd, *) body [data-testid="step-plan-item"] > span:nth-child(2) {
   transition: color 280ms cubic-bezier(0.165, 0.84, 0.44, 1) !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"]:is([data-cd-switching="1"], [data-cd-hydrating="1"]) [data-testid="step-plan-item"] > span:nth-child(2) {
+html:is(#cd#cd#cd#cd, *) body [data-testid="step-plan"][data-cd-sp-snap="1"] [data-testid="step-plan-item"] > span:nth-child(2) {
   transition: none !important;
 }
 

@@ -309,7 +309,8 @@ test("standalone daemon.mjs --once injects CSS & JS over loopback CDP and --clea
         if (msg.method === "Target.getTargets") {
           result = {
             targetInfos: [
-              { targetId: "page-1", type: "page", url: "http://127.0.0.1:52172/index.html" },
+              { targetId: "page-1", type: "page", url: "http://127.0.0.1:52172/index.html", title: "Antigravity" },
+              { targetId: "preview-1", type: "page", url: "http://127.0.0.1:3919/", title: "Local Preview App" },
               { targetId: "ext-1", type: "webview", url: "https://example.com/" }
             ]
           };
@@ -347,7 +348,9 @@ test("standalone daemon.mjs --once injects CSS & JS over loopback CDP and --clea
 
     const cleanOut = await runNodeAsync(daemonScript, ["--home", dir, "--port-file", portFile, "--cleanup"]);
     assert.equal(cleanOut.status, 0, cleanOut.stderr);
-    assert.equal(evaluated.length, 2);
+    assert.equal(evaluated.length, 3);
+    assert.equal(evaluated[1].sessionId, "sess-page-1");
+    assert.equal(evaluated[2].sessionId, "sess-preview-1");
     assert.match(evaluated[1].expression, /__cdSelfClean/);
   } finally {
     for (const s of openSockets) {

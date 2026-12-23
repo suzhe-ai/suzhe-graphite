@@ -4,6 +4,21 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.40] - 2026-12-23
+
+彻底消除**左侧任务切换与主页切换时的 Blink 整树样式重排瓶颈**——实机实测 `conversation-view[data-cd-switching]` 重排从 **`91.9ms` 降至 `0.1ms`（`-99.9%`）**、水合隐身切换从 **`85.5ms` 降至 `0.2ms`（`-99.8%`）**、`body[data-cd-page="home"]` 全页重排从 **`377.2ms` 降至 `7.9ms`（`-97.9%`）**，并同步落地**温热会话第 0 帧零遮屏直出**与 **`daemon.mjs` Antigravity 专属目标过滤**（`99 / 99` 单测全绿）。
+
+### 修复
+- **清除会话切换与主页切换整树 Blink 失效规则（`src/css/00-base-and-settings.css`、`src/css/20-composer-and-scroll.css`、`src/css/30-motion-and-indicators.css`、`src/css/40-typography-and-markdown.css`、`src/css/60-timeline-and-step-plan.css`、`src/css/70-composer-pill-and-home.css`、`src/css/80-titlebar-and-calibration.css`、`src/js/36-layout-card-actions.js`、`src/js/37-layout-hover-and-ask-cards.js`、`src/js/38-layout-view-switch.js`、`src/js/39-layout-media-modal-and-scan.js`、`src/js/70-tooltip-and-observer.js`）**：
+  - 彻底清除 24 条触发 Blink `whole_subtree_invalid_` 的祖先否定规则（`:not([data-cd-switching="1"])` / `:not([data-cd-hydrating="1"])`，含 `> :not(.cd-dot-ind)` 与未展开 `:is(...)`）；`conversation-view[data-cd-switching="1"]` 仅保留元素级 `transition: none`（`0.1ms`），冷切隐身收敛至叶子 `[data-testid="autoscroll-viewport"][data-cd-vp-hydrating="1"]` 并剔除向下广播整树的继承属性 `pointer-events: none`（`0.1ms / 0.1ms`），步骤卡定格与审批/停止按钮入场改为局部叶子属性（`data-cd-sp-snap`、`data-cd-dock-enter`、`data-cd-stop-enter`）。
+  - 清理 `body[data-cd-page="home"]` 下的通配否定规则，并将命中全页 `[data-testid]` 及高频通用类名（`.w-full`、`.mx-auto`、`.relative`、`.flex-shrink-0`）的规则迁至独立的 `.agy-home` 与 `[data-testid="conversation-view"]` 作用域，将 `body[data-cd-page="home"]` 切换耗时从 `193.2ms / 184.0ms` 压至 `3.8ms / 4.1ms`，同时修复双栏并开主页与会话时的样式干扰。
+- **`daemon.mjs` 仅注入 Antigravity 主窗口目标过滤（`scripts/daemon.mjs`、`tests/installer.test.mjs`）**：
+  - 新增 `isAntigravityTarget(target)` 标题筛选与页内 `checkIsAgyApp()` DOM/标题双重守卫（对非 Antigravity 页面自动跳过并清退旧样式），彻底杜绝 `daemon.mjs` 误向 Antigravity 内置浏览器打开的本机预览页注入主题样式与脚本。
+
+### 优化
+- **温热会话零遮屏第 0 帧直出与去重切换管线（`src/js/38-layout-view-switch.js`、`src/js/10-graphite-core.js`、`tests/theme-invariants.test.mjs`）**：
+  - 优化 `isSwitchFastReady`，对已在轨迹池中的温热会话跳过 `pendingOlderFill` 与未缓存图片导致的 `90–240ms` 遮屏等待直接首帧显示（仅对未入池的 embed 占位符兜底）；冷切上限收紧至 `64ms` / `110ms` / `120ms`，经 `leavePrepared` 去重离页时的重复 `parkTailEmbeds` 与新消息线快照，并补齐整树失效与预览页过滤回归单测（`99 / 99` 单测全绿）。
+
 ## [1.7.39] - 2026-12-23
 
 新增**同会话多图连续浏览预览（`[data-testid="media-modal"]` 内支持鼠标上下滚轮、触控板横滑、全向方向键/`PageUp`/`PageDown`/`Home`/`End` 切图、缩放退回 `1×` 340ms 防误触锁及复制/下载/标题同步）**，并将**左侧任务栏状态点升级为统一的 `6×6px` 同频锁相呼吸圆点与去外晕纯净实心蓝点**（`98 / 98` 单测全绿）。

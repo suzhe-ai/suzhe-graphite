@@ -57,6 +57,18 @@
     if (view.hasAttribute("data-cd-rows-enter")) view.removeAttribute("data-cd-rows-enter");
   };
 
+  const setViewHydrating = (view, on) => {
+    if (!view) return;
+    const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    if (on) {
+      if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
+      if (vp && vp.getAttribute("data-cd-vp-hydrating") !== "1") vp.setAttribute("data-cd-vp-hydrating", "1");
+    } else {
+      if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+      if (vp && vp.hasAttribute("data-cd-vp-hydrating")) vp.removeAttribute("data-cd-vp-hydrating");
+    }
+  };
+
   const syncViewOddWidth = (view, vp) => {
     if (!view || !vp || !vp.isConnected) return;
     const w = Math.round(vp.offsetWidth);
@@ -273,15 +285,15 @@
     view._cdSwitchSettledAt = finNow;
     view._cdAnimCid = finCid;
     if (!view._cdCidEnteredAt) view._cdCidEnteredAt = finNow;
-    if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+    setViewHydrating(view, false);
     if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
     if (view.isConnected) syncEmbedLifecycleForView(view);
   };
 
   const COLD_SETTLE_STABLE_MS = 16;
-  const COLD_SETTLE_CAP_MS = 90;
-  const COLD_EMBED_CAP_MS = 220;
-  const COLD_OLDER_FILL_CAP_MS = 240;
+  const COLD_SETTLE_CAP_MS = 64;
+  const COLD_EMBED_CAP_MS = 120;
+  const COLD_OLDER_FILL_CAP_MS = 110;
   const hasRealTurnSteps = (view) => {
     if (!view) return false;
     if (
@@ -470,15 +482,14 @@
     return vp;
   };
 
-  const isSwitchFastReady = (view, curCid, vp) => {
+  const isSwitchFastReady = (view, curCid) => {
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
-    const pending = hasPendingColdAssets(view, vp);
-    if (pending.pendingOlderFill) return false;
-    if (visitedCids.has(curCid)) {
-      const latestTurn = view.querySelector('[data-turn-content="latest"]');
-      if (!latestTurn || !latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) return true;
+    const latestTurn = view.querySelector('[data-turn-content="latest"]');
+    if (latestTurn && latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) {
+      const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
+      if (!hasReadyTail) return false;
     }
-    return !pending.pendingEmbed && !pending.pendingImg;
+    return true;
   };
 
   const pinAndRevealSwitch = (view, preVp) => {
@@ -516,7 +527,7 @@
       warmCascade(curCid);
     }
     const wasHydrating = view.getAttribute("data-cd-hydrating") === "1";
-    if (wasHydrating) view.removeAttribute("data-cd-hydrating");
+    setViewHydrating(view, false);
     clearRowsEnter(view);
     if (!isHome && !view._cdNavDetached && wasHydrating && waitMs >= 100) {
       const rowsEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
@@ -545,7 +556,7 @@
       view._cdSwitchEndTimer = 0;
       if (!view.isConnected) return;
       if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
-      if (view.hasAttribute("data-cd-hydrating")) view.removeAttribute("data-cd-hydrating");
+      setViewHydrating(view, false);
       view._cdSwitchingUntil = 0;
       view._cdSwitchSettled = false;
       syncEmbedLifecycleForView(view);
@@ -608,17 +619,15 @@
         return;
       }
       view._cdColdGated = true;
-      if (vp && view.getAttribute("data-cd-hydrating") !== "1") {
-        view.setAttribute("data-cd-hydrating", "1");
-      }
+      if (vp) setViewHydrating(view, true);
       if (!view._cdSettleRaf) {
         view._cdSettleRaf = window.requestAnimationFrame(() => stepSwitchSettle(view, false));
       }
       return;
     }
     if (!hasSteps) {
-      if (view.querySelector('[data-testid="autoscroll-viewport"]') && view.getAttribute("data-cd-hydrating") !== "1") {
-        view.setAttribute("data-cd-hydrating", "1");
+      if (view.querySelector('[data-testid="autoscroll-viewport"]')) {
+        setViewHydrating(view, true);
       }
     }
     if (!fromMicrotask && !view._cdSettleRaf) {
@@ -673,7 +682,13 @@
     if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const targetMatched = !normTarget || curCid === normTarget;
-    if (curCid && normTarget && curCid !== normTarget) {
+    const leaveAlreadyDone = !!(
+      pendingSw &&
+      pendingSw.leavePrepared &&
+      now - pendingSw.at < 120 &&
+      (!pendingSw.cid || !normTarget || pendingSw.cid === normTarget)
+    );
+    if (curCid && normTarget && curCid !== normTarget && !leaveAlreadyDone) {
       if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave(view);
       if (_bus.captureTargetUnread) _bus.captureTargetUnread(normTarget);
       parkTailEmbeds(view);
@@ -687,10 +702,10 @@
       if (hasRealTurnSteps(view)) {
         stepSwitchSettle(view, true);
       } else if (view.querySelector('[data-testid="autoscroll-viewport"]')) {
-        if (view.getAttribute("data-cd-hydrating") !== "1") view.setAttribute("data-cd-hydrating", "1");
+        setViewHydrating(view, true);
       }
-    } else if (view.hasAttribute("data-cd-hydrating")) {
-      view.removeAttribute("data-cd-hydrating");
+    } else {
+      setViewHydrating(view, false);
     }
     if (!view._cdSwitchSettled) {
       if (targetMatched) scheduleSwitchSettle(view);

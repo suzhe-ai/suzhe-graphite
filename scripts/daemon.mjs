@@ -613,6 +613,22 @@ const isAntigravityPageUrl = (rawUrl) => {
   return /^https?:\/\/127\.0\.0\.1:\d+(?:\/|$)/i.test(u) || /^(?:app|vscode-file):\/\//i.test(u);
 };
 
+const isAntigravityTarget = (target) => {
+  if (!target || target.type !== "page" || !isAntigravityPageUrl(target.url)) return false;
+  if (typeof target.title === "string") {
+    const title = target.title.trim();
+    if (
+      title &&
+      !/\bAntigravity\b/i.test(title) &&
+      !/^https?:\/\/127\.0\.0\.1:\d+/i.test(title) &&
+      !/^127\.0\.0\.1:\d+/i.test(title)
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const readPortInfo = () => {
   let raw;
   try {
@@ -749,6 +765,10 @@ const buildInjectExpression = (bundle, waitForFonts = false) => {
   const hasJs = Boolean(bundle.js && bundle.js.trim());
   const jsRunner = hasJs
     ? `const runJs = () => {
+    if (!checkIsAgyApp()) {
+      clearNonAgy();
+      return;
+    }
     if (window.__suzheGraphiteJsRev === REV) return;
     window.__suzheGraphiteJsRev = REV;
     window.__suzheGraphiteI18nZhRaw = I18N_ZH_RAW;
@@ -890,6 +910,31 @@ ${bundle.js}
 
   const mountTarget = document.head || document.documentElement;
   if (!mountTarget) return { ok: false, reason: "no-root" };
+  const checkIsAgyApp = () =>
+    /^(?:app|vscode-file):$/i.test(location.protocol) ||
+    /\\bAntigravity\\b/i.test(document.title || "") ||
+    !!document.querySelector('.agy-shell, [data-testid="conversation-list-sidebar"], [data-testid="conversation-view"], [data-testid="home-greeting"], [id="antigravity.agentSidePanelInputBox"]');
+  const clearNonAgy = () => {
+    if (typeof window.__cdSelfClean === "function") {
+      try { window.__cdSelfClean(); } catch {}
+    }
+    if (Array.isArray(window.__suzheGraphiteCleanups)) {
+      while (window.__suzheGraphiteCleanups.length) {
+        const fn = window.__suzheGraphiteCleanups.pop();
+        try { fn(); } catch {}
+      }
+    }
+    [STYLE_ID, FONT_STYLE_ID, "cd-md-shared"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    window.__suzheGraphiteCssRev = "";
+    window.__suzheGraphiteJsRev = "";
+  };
+  if (!checkIsAgyApp() && document.readyState !== "loading") {
+    clearNonAgy();
+    return { ok: false, skipped: "non-antigravity" };
+  }
   if (window.__suzheGraphiteCssRev === REV && window.__suzheGraphiteJsRev === REV && document.getElementById(STYLE_ID)) {
     return { ok: true, rev: REV, cached: true };
   }
@@ -1095,15 +1140,17 @@ const runOneShot = async (mode) => {
         const ws = await openCdpSocket(`ws://127.0.0.1:${info.port}${info.wsPath}`);
         rpc = new CdpRpc(ws);
         const { targetInfos = [] } = await rpc.call("Target.getTargets", {});
-        const pages = targetInfos.filter((t) => t && t.type === "page" && isAntigravityPageUrl(t.url));
+        const pages = targetInfos.filter((t) =>
+          mode === "cleanup" ? t && t.type === "page" && isAntigravityPageUrl(t.url) : isAntigravityTarget(t)
+        );
         for (const page of pages) {
           try {
             const { sessionId } = await rpc.call("Target.attachToTarget", {
               targetId: page.targetId,
               flatten: true
             });
-            await rpc.call("Runtime.evaluate", evalParams, sessionId);
-            touched++;
+            const evRes = await rpc.call("Runtime.evaluate", evalParams, sessionId);
+            if (!(evRes && evRes.result && evRes.result.value && evRes.result.value.skipped)) touched++;
           } catch {}
         }
         rpc.close();
@@ -1116,7 +1163,12 @@ const runOneShot = async (mode) => {
     try {
       const list = await fetchLoopbackJson(info.port, "/json/list");
       const pages = Array.isArray(list)
-        ? list.filter((t) => t && t.type === "page" && isAntigravityPageUrl(t.url) && t.webSocketDebuggerUrl)
+        ? list.filter(
+            (t) =>
+              t &&
+              t.webSocketDebuggerUrl &&
+              (mode === "cleanup" ? t.type === "page" && isAntigravityPageUrl(t.url) : isAntigravityTarget(t))
+          )
         : [];
       for (const page of pages) {
         let rpc = null;
@@ -1125,8 +1177,8 @@ const runOneShot = async (mode) => {
           const safeWs = `ws://127.0.0.1:${info.port}${u.pathname}${u.search}`;
           const ws = await openCdpSocket(safeWs);
           rpc = new CdpRpc(ws);
-          await rpc.call("Runtime.evaluate", evalParams);
-          touched++;
+          const evRes = await rpc.call("Runtime.evaluate", evalParams);
+          if (!(evRes && evRes.result && evRes.result.value && evRes.result.value.skipped)) touched++;
         } catch {
         } finally {
           if (rpc) rpc.close();
@@ -1233,7 +1285,7 @@ const syncSession = async (rpc, targetId, sessionEntry) => {
 };
 
 const attachPageTarget = async (rpc, targetInfo) => {
-  if (!rpc || !targetInfo || targetInfo.type !== "page" || !isAntigravityPageUrl(targetInfo.url)) return;
+  if (!rpc || !isAntigravityTarget(targetInfo)) return;
   const tid = targetInfo.targetId;
   if (!tid) return;
   let entry = sessionsByTarget.get(tid);
@@ -1283,8 +1335,10 @@ const connectBrowserSession = async (info) => {
   rpc.onEvent((msg) => {
     if (msg.method === "Target.targetCreated" || msg.method === "Target.targetInfoChanged") {
       const ti = msg.params && msg.params.targetInfo;
-      if (ti && ti.type === "page" && isAntigravityPageUrl(ti.url)) {
+      if (isAntigravityTarget(ti)) {
         void attachPageTarget(rpc, ti);
+      } else if (ti && ti.targetId && sessionsByTarget.has(ti.targetId)) {
+        sessionsByTarget.delete(ti.targetId);
       }
     } else if (msg.method === "Target.targetDestroyed") {
       const tid = msg.params && msg.params.targetId;

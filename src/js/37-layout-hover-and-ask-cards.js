@@ -115,9 +115,25 @@
         (root.parentElement && root.parentElement.parentElement) ||
         root;
     }
+    const markDockEnter = (el) => {
+      if (!el || el._cdDockEnterSeen) return;
+      el._cdDockEnterSeen = 1;
+      const dView = el.closest && el.closest('[data-testid="conversation-view"]');
+      if (dView && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(dView)) {
+        el.setAttribute("data-cd-dock-enter", "1");
+        if (el._cdDockEnterTimer) window.clearTimeout(el._cdDockEnterTimer);
+        el._cdDockEnterTimer = window.setTimeout(() => {
+          el._cdDockEnterTimer = 0;
+          if (el.isConnected) el.removeAttribute("data-cd-dock-enter");
+        }, 240);
+      }
+    };
     const frames = scope.querySelectorAll('.agy-takeover-frame, [data-testid="interaction-takeover-card"], [data-testid="battle-winner-survey"]');
     for (let i = 0; i < frames.length; i++) {
-      if (frames[i].getAttribute("data-cd-ask-frame") !== "1") frames[i].setAttribute("data-cd-ask-frame", "1");
+      if (frames[i].getAttribute("data-cd-ask-frame") !== "1") {
+        frames[i].setAttribute("data-cd-ask-frame", "1");
+        markDockEnter(frames[i]);
+      }
     }
     if (
       scope !== document &&
@@ -126,6 +142,7 @@
       scope.getAttribute("data-cd-ask-frame") !== "1"
     ) {
       scope.setAttribute("data-cd-ask-frame", "1");
+      markDockEnter(scope);
     }
     const headers = scope.querySelectorAll('[data-testid="ask-question-header-text"]');
     for (let i = 0; i < headers.length; i++) {
@@ -168,7 +185,10 @@
       }
       const surfaceEl = takeoverCard || innerRoot;
       if (surfaceEl) {
-        if (surfaceEl.getAttribute("data-cd-ask-card") !== "1") surfaceEl.setAttribute("data-cd-ask-card", "1");
+        if (surfaceEl.getAttribute("data-cd-ask-card") !== "1") {
+          surfaceEl.setAttribute("data-cd-ask-card", "1");
+          if (!surfaceEl.closest('[data-cd-ask-frame="1"]')) markDockEnter(surfaceEl);
+        }
         if (surfaceEl.hasAttribute("data-cd-ask-inner")) surfaceEl.removeAttribute("data-cd-ask-inner");
         const isQuestionOnly =
           !!surfaceEl.querySelector('[data-testid="ask-question-option"]') &&

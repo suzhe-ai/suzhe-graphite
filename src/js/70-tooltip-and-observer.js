@@ -177,6 +177,18 @@
     return flags;
   };
 
+  const markStopBtnEnter = (btn) => {
+    if (!btn || btn._cdStopEnterSeen) return;
+    btn._cdStopEnterSeen = 1;
+    const v = btn.closest && btn.closest('[data-testid="conversation-view"]');
+    if (v && _bus.isViewReadyForLiveAnims && _bus.isViewReadyForLiveAnims(v)) {
+      btn.setAttribute("data-cd-stop-enter", "1");
+      window.setTimeout(() => {
+        if (btn.isConnected) btn.removeAttribute("data-cd-stop-enter");
+      }, 180);
+    }
+  };
+
   const rootObserver = new MutationObserver((records) => {
     let stylesChanged = false;
     let splitChanged = false;
@@ -333,6 +345,7 @@
           if (!stylesChanged && isStyleAdded(node)) stylesChanged = true;
           const ctid = node.getAttribute("data-testid") || "";
           if (ctid === "input-cancel-button") {
+            markStopBtnEnter(node);
             statusChanged = true;
             railChanged = true;
             layoutChanged = true;
@@ -342,7 +355,9 @@
           } else if (ctid === "permissions-selector-trigger" || ctid === "context-usage-indicator") {
             layoutChanged = true;
           } else if (node.firstElementChild) {
-            if (node.querySelector('[data-testid="input-cancel-button"]')) {
+            const subStop = node.querySelector('[data-testid="input-cancel-button"]');
+            if (subStop) {
+              markStopBtnEnter(subStop);
               statusChanged = true;
               railChanged = true;
               layoutChanged = true;
@@ -509,6 +524,7 @@
           ) {
             statusChanged = true;
             railChanged = true;
+            if (tid === "input-cancel-button") markStopBtnEnter(node);
             if (tid === "input-cancel-button" || tid === "agent-loading") layoutChanged = true;
             if (tid === "cascade-system-message-toolbar" && _bus.onCollapsibleShrink) {
               _bus.onCollapsibleShrink(node, true);

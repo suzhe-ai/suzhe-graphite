@@ -1,4 +1,4 @@
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
+[data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
   position: absolute !important;
   left: 0;
   right: 0;
@@ -10,14 +10,14 @@ body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink
   pointer-events: none;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 > .w-full {
+[data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 > .w-full {
   pointer-events: auto;
   will-change: auto !important;
   transition: none !important;
   animation: none !important;
 }
 
-body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
+body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
   content: "";
   position: absolute;
   top: 0;
@@ -29,31 +29,31 @@ body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-ha
   background: linear-gradient(to bottom, #FFFFFF 0%, rgba(255, 255, 255, 0.95) 14%, rgba(255, 255, 255, 0.78) 32%, rgba(255, 255, 255, 0.48) 54%, rgba(255, 255, 255, 0.18) 76%, rgba(255, 255, 255, 0) 100%);
 }
 
-body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
+body.dark:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .relative.self-stretch.flex-grow::before {
   background: linear-gradient(to bottom, #191919 0%, rgba(25, 25, 25, 0.95) 14%, rgba(25, 25, 25, 0.78) 32%, rgba(25, 25, 25, 0.48) 54%, rgba(25, 25, 25, 0.18) 76%, rgba(25, 25, 25, 0) 100%);
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"]::after {
+[data-testid="conversation-view"] [data-testid="autoscroll-viewport"]::after {
   content: none !important;
   display: none !important;
   height: 0 !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div {
+[data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div {
   box-sizing: border-box !important;
   padding-bottom: 0 !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div {
+[data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div {
   box-sizing: border-box !important;
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div[data-cd-floor="1"] {
+[data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div[data-cd-floor="1"] {
   padding-bottom: 0 !important;
 }
 
-body:not([data-cd-page="home"]) .cd-composer-floor {
+.cd-composer-floor {
   display: block;
   width: 100%;
   flex-shrink: 0;
@@ -61,12 +61,12 @@ body:not([data-cd-page="home"]) .cd-composer-floor {
   contain: strict;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] div[style*="cqh"]:not([data-testid="hidden-slice-loading"]) {
+[data-testid="conversation-view"] [data-quotable-root="true"] div[style*="cqh"]:not([data-testid="hidden-slice-loading"]) {
   min-height: 0 !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > .h-px ~ div[style*="height: 48px"]:not([data-testid]),
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-quotable-root="true"] > div[data-cd-tail-spacer="1"] {
+[data-testid="conversation-view"] [data-quotable-root="true"] > .h-px ~ div[style*="height: 48px"]:not([data-testid]),
+[data-testid="conversation-view"] [data-quotable-root="true"] > div[data-cd-tail-spacer="1"] {
   height: 0 !important;
   min-height: 0 !important;
   padding: 0 !important;
@@ -85,7 +85,7 @@ html:is(#cd#cd#cd#cd, *)[data-cd-model-tip-off="1"] body .compact-tooltip:not(#a
   pointer-events: none !important;
 }
 
-body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
+body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
   display: block !important;
   left: 0 !important;
   right: calc(var(--overview-panel-reserve, 0px) + 14px) !important;
@@ -100,7 +100,7 @@ body:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-ha
   background-size: 100% 42px, 100% calc(100% - 41px) !important;
 }
 
-body.dark:not([data-cd-page="home"]):not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
+body.dark:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) [data-testid="conversation-view"] > .self-stretch > .absolute.bottom-0.pointer-events-none {
   background-image: linear-gradient(to bottom, rgba(25, 25, 25, 0) 0%, rgba(25, 25, 25, 0.049) 16%, rgba(25, 25, 25, 0.175) 30%, rgba(25, 25, 25, 0.45) 48%, rgba(25, 25, 25, 0.741) 66%, rgba(25, 25, 25, 0.951) 85%, #191919 100%), linear-gradient(#191919, #191919) !important;
 }
 
@@ -108,7 +108,7 @@ body:is([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [
   display: none !important;
 }
 
-body:not([data-cd-page="home"]) [data-testid="conversation-view"] [data-autoscroll-overlay-host] > button {
+[data-testid="conversation-view"] [data-autoscroll-overlay-host] > button {
   margin-bottom: var(--cd-composer-h, 98px) !important;
 }
 

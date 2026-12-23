@@ -289,7 +289,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="user-message-content"] p {
 }
 
 html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > [data-cd-comp-lex="1"],
-html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > .rounded-lg {
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .surface-composer-card[data-cd-comp-card="1"] > [data-cd-comp-editor="1"] > .rounded-lg {
   padding: 4px 0 !important;
 }
 
@@ -340,11 +340,11 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="voice-live-pill"]:not(.bg-red-600) s
   fill: currentColor !important;
 }
 
-html:is(#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] .surface-composer-card[data-cd-comp-card="1"] [data-testid="permissions-selector-trigger"] {
   margin-right: 2px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0 > .w-full {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] > .flex-shrink-0 > .w-full {
   max-width: calc(max(30vw, var(--max-conversation-width, 48rem)) + 32px) !important;
   box-sizing: border-box !important;
 }
@@ -359,11 +359,11 @@ html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) .surface-composer-card[
   grid-template-rows: auto minmax(44px, auto) 32px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
+html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] > .flex-shrink-0.pb-4.gap-2 {
   padding-bottom: 12px !important;
 }
 
-html:is(#cd#cd#cd#cd, *) body:not([data-cd-page="home"]) [data-testid="autoscroll-viewport"] > .mx-auto {
+html:is(#cd#cd#cd#cd, *) body [data-testid="autoscroll-viewport"] > .mx-auto {
   position: relative !important;
   left: 0 !important;
 }

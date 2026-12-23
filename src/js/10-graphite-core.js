@@ -779,7 +779,7 @@
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(cid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
     if (_bus.warmCascade) _bus.warmCascade(cid);
-    _bus.pendingSwitchTarget = { cid, at: performance.now() };
+    _bus.pendingSwitchTarget = { cid, at: performance.now(), leavePrepared: true };
     if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(cid);
     inInstantPress = true;
     try {
@@ -818,7 +818,7 @@
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
     if (_bus.warmCascade) _bus.warmCascade(targetCid);
-    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now() };
+    _bus.pendingSwitchTarget = { cid: targetCid, at: performance.now(), leavePrepared: true };
     if (_bus.beginCascadeSwitch) _bus.beginCascadeSwitch(targetCid);
     inInstantPress = true;
     try {
@@ -844,7 +844,7 @@
           return;
         }
         const drift = Math.max(Math.abs(pressLastX - pressStartX), Math.abs(pressLastY - pressStartY));
-        if (drift > 2) return;
+        if (drift > 3) return;
         commitRowNav(row, anchor, targetCid, true);
       }, 18);
     });

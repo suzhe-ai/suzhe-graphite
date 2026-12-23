@@ -5,6 +5,21 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.40] - 2026-12-23
+
+Eliminates **Blink whole-subtree style invalidation during sidebar conversation &amp; Home switching** — slashing live `conversation-view[data-cd-switching]` reflow from **`91.9ms` → `0.1ms` (`-99.9%`)**, hydrating hide/reveal from **`85.5ms` → `0.2ms` (`-99.8%`)**, and `body[data-cd-page="home"]` full-page reflow from **`377.2ms` → `7.9ms` (`-97.9%`)** — paired with **zero-blindfold warm-thread Frame-0 reveal** and **strict Antigravity target filtering in `daemon.mjs`** (`99 / 99` tests passing).
+
+### Fixed
+- **Zero whole-subtree Blink invalidation on thread &amp; Home switches (`src/css/00-base-and-settings.css`, `src/css/20-composer-and-scroll.css`, `src/css/30-motion-and-indicators.css`, `src/css/40-typography-and-markdown.css`, `src/css/60-timeline-and-step-plan.css`, `src/css/70-composer-pill-and-home.css`, `src/css/80-titlebar-and-calibration.css`, `src/js/36-layout-card-actions.js`, `src/js/37-layout-hover-and-ask-cards.js`, `src/js/38-layout-view-switch.js`, `src/js/39-layout-media-modal-and-scan.js`, `src/js/70-tooltip-and-observer.js`)**:
+  - Removed all 24 ancestor `:not([data-cd-switching="1"])` / `:not([data-cd-hydrating="1"])` descendant rules (including universal negation `> :not(.cd-dot-ind)` and unexpanded `:is(...)`) that triggered Chromium Blink `whole_subtree_invalid_` on every sidebar click; kept element-only `transition: none` on `conversation-view[data-cd-switching="1"]` (`0.1ms`), moved cold-switch hiding onto the leaf `[data-testid="autoscroll-viewport"][data-cd-vp-hydrating="1"]` without inherited `pointer-events: none` (`0.1ms / 0.1ms`), and scoped step-plan snap / takeover dock / cancel button entrance to local leaf flags (`data-cd-sp-snap`, `data-cd-dock-enter`, `data-cd-stop-enter`).
+  - Removed universal `:not(...)` selectors under `body[data-cd-page="home"]` and migrated `[data-testid="..."]` and generic utility-class (`.w-full`, `.mx-auto`, `.relative`, `.flex-shrink-0`) rules off `body[data-cd-page="home"]` onto `.agy-home` and `[data-testid="conversation-view"]` directly — shrinking `body[data-cd-page="home"]` toggle cost from `193.2ms / 184.0ms` down to `3.8ms / 4.1ms` while also keeping split-pane conversation views styled cleanly alongside Home.
+- **Standalone `daemon.mjs` Antigravity-only target isolation (`scripts/daemon.mjs`, `tests/installer.test.mjs`)**:
+  - Added `isAntigravityTarget(target)` title screening alongside an in-page `checkIsAgyApp()` DOM/title guard (with automatic cleanup if a non-Antigravity localhost page was previously injected), preventing `daemon.mjs` from injecting Graphite CSS/JS into user localhost preview tabs opened inside Antigravity's built-in browser.
+
+### Improved
+- **Zero-blindfold Frame-0 reveal for warm conversations (`src/js/38-layout-view-switch.js`, `src/js/10-graphite-core.js`, `tests/theme-invariants.test.mjs`)**:
+  - Updated `isSwitchFastReady` so conversations already warm in the trajectory pool reveal immediately on Frame 0 instead of waiting `90–240ms` behind `data-cd-hydrating` for `pendingOlderFill` or uncached images (still guarding active un-pooled embed loading placeholders); tightened cold-switch settle caps to `64ms` / `110ms` / `120ms`, deduplicated double `parkTailEmbeds` &amp; `snapshotNewDividerBeforeLeave` calls via `leavePrepared`, and added static regression guards forbidding whole-subtree switching/home selectors (`99 / 99` tests passing).
+
 ## [1.7.39] - 2026-12-23
 
 Adds **seamless multi-image conversation gallery browsing inside `[data-testid="media-modal"]`** (mouse wheel up/down + trackpad swipe + full 4-way arrow/`PageUp`/`PageDown`/`Home`/`End` navigation with `340ms` zoom-reset overshoot latch and synchronized Copy/Download/title) and upgrades **sidebar session indicators to unified `6×6px` phase-locked breathing dots &amp; halo-free solid unread blue dots** (`98 / 98` tests passing).

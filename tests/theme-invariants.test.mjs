@@ -455,7 +455,7 @@ test("Graphite surface locks, hover preview card clipping fix, zero-jump thread 
   assert.match(css, /\[data-cd-hover-card="1"\]\s*\{[^}]*border-radius:\s*12px\s*!important;[^}]*overflow:\s*hidden\s*!important/);
   assert.match(
     css,
-    /\[data-testid="conversation-view"\]\[data-cd-hydrating="1"\] \[data-testid="autoscroll-viewport"\]\s*\{[^}]*opacity:\s*0\s*!important;[^}]*pointer-events:\s*none\s*!important;[^}]*transition:\s*none\s*!important/
+    /\[data-testid="autoscroll-viewport"\]\[data-cd-vp-hydrating="1"\]\s*\{[^}]*opacity:\s*0\s*!important;[^}]*transition:\s*none\s*!important/
   );
   assert.match(css, /\[data-testid="conversation-view"\]\[data-cd-switching="1"\]/);
   assert.doesNotMatch(css, /#2E2522/);
@@ -991,7 +991,7 @@ test("zero-jump sidebar thread switch: collapse 200px embed placeholders, cache 
   );
   assert.match(
     css,
-    /\[data-testid="conversation-view"\]\[data-cd-switching="1"\] > \.relative\.self-stretch/
+    /\[data-testid="conversation-view"\]\[data-cd-switching="1"\]\s*\{\s*transition:\s*none\s*!important;/
   );
   assert.match(js, /embedHeightCacheBySig/);
   assert.match(js, /EMBED_LOADING_PLACEHOLDER_SEL/);
@@ -1104,7 +1104,7 @@ test("zero-oscillation scroll floor alignment, circuit-breaker, non-latching ifr
 test("1:1 Claude Desktop first-visit cold-switch parity: pinned overflow-anchor lock, cold stability gate, persisted image box heights, and expanded visible sidebar pre-warming", () => {
   assert.match(
     css,
-    /\[data-testid="conversation-view"\] \[data-testid="autoscroll-viewport"\]\[data-cd-pinned="1"\]\s*\{\s*overflow-anchor:\s*none\s*!important;/
+    /\[data-testid="autoscroll-viewport"\]\[data-cd-pinned="1"\]\s*\{\s*overflow-anchor:\s*none\s*!important;/
   );
   assert.match(js, /const syncVpPinned = \(vp, pinned\)/);
   assert.match(js, /const IMG_DIM_STORE_KEY = "graphite\.imgDims\.v1";/);
@@ -1119,8 +1119,9 @@ test("1:1 Claude Desktop first-visit cold-switch parity: pinned overflow-anchor 
   assert.match(js, /hasRealTurnSteps/);
   assert.match(js, /bindSidebarPrewarmScroll/);
   assert.match(js, /const COLD_SETTLE_STABLE_MS = 16;/);
-  assert.match(js, /const COLD_SETTLE_CAP_MS = 90;/);
-  assert.match(js, /const COLD_EMBED_CAP_MS = 220;/);
+  assert.match(js, /const COLD_SETTLE_CAP_MS = 64;/);
+  assert.match(js, /const COLD_EMBED_CAP_MS = 120;/);
+  assert.match(js, /const COLD_OLDER_FILL_CAP_MS = 110;/);
   assert.match(js, /hasPendingColdAssets/);
   assert.match(js, /prepareSwitchSilent/);
   assert.match(js, /!isHome && !view\._cdNavDetached && wasHydrating && waitMs >= 100/);
@@ -1202,7 +1203,7 @@ test("native sidebar drag-to-mention/split/reorder preservation: zero synchronou
   );
   assert.match(
     css,
-    /body\[data-cd-page="home"\] \.surface-composer-card\[data-cd-comp-card="1"\] > \[data-testid="input-card-drag-highlight"\]\s*\{\s*grid-row:\s*1 \/ 4\s*!important;/
+    /\.agy-home \.surface-composer-card\[data-cd-comp-card="1"\] > \[data-testid="input-card-drag-highlight"\]\s*\{\s*grid-row:\s*1 \/ 4\s*!important;/
   );
 });
 
@@ -1527,7 +1528,7 @@ test("staggered step-plan convergence, live execution phase transitions, flush a
 test("zero-flash dual step-plan switch, cold-switch liveReady gate, constant-velocity single shimmer, drag-safe pointerup switch, and silky split-pane resize/close", () => {
   assert.match(css, /\[data-testid="step-plan"\] \[data-testid="step-plan-item"\]\[data-status="pending"\] > span:nth-child\(2\)\s*\{\s*color:\s*rgba\(0, 0, 0, 0\.56\)\s*!important;/);
   assert.match(css, /body\.dark \[data-testid="step-plan"\]\[data-cd-sp-running="0"\] \[data-testid="step-plan-item"\]\[data-status="pending"\] > span:nth-child\(2\)\s*\{\s*color:\s*#EFEFEF\s*!important;/);
-  assert.match(css, /\[data-testid="conversation-view"\]:is\(\[data-cd-switching="1"\], \[data-cd-hydrating="1"\]\) \[data-testid="step-plan-item"\] > span:nth-child\(2\)\s*\{\s*transition:\s*none\s*!important;/);
+  assert.match(css, /\[data-testid="step-plan"\]\[data-cd-sp-snap="1"\] \[data-testid="step-plan-item"\] > span:nth-child\(2\)\s*\{\s*transition:\s*none\s*!important;/);
   assert.match(js, /const isViewReadyForLiveAnims = \(view\) =>/);
   assert.match(js, /_bus\.isViewReadyForLiveAnims = isViewReadyForLiveAnims;/);
   assert.match(js, /plan\._cdSpCid !== curCid/);
@@ -1758,6 +1759,30 @@ test("media-modal conversation gallery supports wheel up/down, full 4-way arrow 
   assert.match(css, /\[data-testid="media-modal"\] \.cd-gal-arrow\.cd-gal-prev/);
   assert.match(css, /\[data-testid="media-modal"\] \.cd-gal-arrow\.cd-gal-next/);
   assert.match(css, /\[data-testid="media-modal"\]\[data-cd-gallery="1"\] \[data-testid="media-modal-title"\]\[data-cd-gal-title-empty="1"\]/);
+});
+
+test("zero whole-subtree invalidation on conversation-view switching/hydrating and body[data-cd-page=home], warm fast-reveal, and daemon preview filter", () => {
+  assert.doesNotMatch(css, /:not\(\[data-cd-switching/);
+  assert.doesNotMatch(css, /:not\(\[data-cd-hydrating/);
+  assert.doesNotMatch(css, /\[data-testid="conversation-view"\]\[data-cd-hydrating/);
+  assert.doesNotMatch(css, /\[data-testid="conversation-view"\]\[data-cd-switching="1"\]\s+[^\s{,]/);
+  assert.doesNotMatch(css, /body\[data-cd-page="home"\][^\n{]*> :not\(/);
+  assert.doesNotMatch(css, /body(?:\.dark)?(?::not\(\[data-cd-page="home"\]\)|\[data-cd-page="home"\])[^\n{]*\[data-testid="/);
+  assert.doesNotMatch(css, /\[data-testid="autoscroll-viewport"\]\[data-cd-vp-hydrating="1"\]\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(css, /\[data-testid="autoscroll-viewport"\]\[data-cd-vp-hydrating="1"\]/);
+  assert.match(css, /\[data-testid="step-plan"\]\[data-cd-sp-snap="1"\] \[data-testid="step-plan-item"\] > span:nth-child\(2\)/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-cd-dock-enter="1"\]/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-cd-stop-enter="1"\]/);
+  assert.match(js, /const setViewHydrating = \(view, on\) =>/);
+  assert.match(js, /data-cd-vp-hydrating/);
+  assert.match(js, /data-cd-sp-snap/);
+  assert.match(js, /data-cd-dock-enter/);
+  assert.match(js, /data-cd-stop-enter/);
+  assert.match(js, /leaveAlreadyDone/);
+  const daemonSrc = fs.readFileSync(path.join(repoRoot, "scripts", "daemon.mjs"), "utf8");
+  assert.match(daemonSrc, /const isAntigravityTarget = \(target\) =>/);
+  assert.match(daemonSrc, /const checkIsAgyApp = \(\) =>/);
+  assert.match(daemonSrc, /skipped:\s*"non-antigravity"/);
 });
 
 

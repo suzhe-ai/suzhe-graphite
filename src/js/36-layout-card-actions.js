@@ -693,6 +693,15 @@
         else if (s0 === "done" || s0 === "skipped") doneCount++;
       }
       const pView = plan.closest && plan.closest('[data-testid="conversation-view"]');
+      const snapNoTrans = !!(pView && (pView.hasAttribute("data-cd-switching") || pView.hasAttribute("data-cd-hydrating")));
+      if (snapNoTrans) {
+        if (plan.getAttribute("data-cd-sp-snap") !== "1") plan.setAttribute("data-cd-sp-snap", "1");
+        if (plan._cdSpSnapRaf) window.cancelAnimationFrame(plan._cdSpSnapRaf);
+        plan._cdSpSnapRaf = window.requestAnimationFrame(() => {
+          plan._cdSpSnapRaf = 0;
+          if (plan.isConnected) plan.removeAttribute("data-cd-sp-snap");
+        });
+      }
       const curCid = pView ? (pView.getAttribute("data-cascade-id") || "").trim().toLowerCase() : "";
       const isFreshPlan = !plan._cdSpSeen;
       const cidChanged = !isFreshPlan && plan._cdSpCid !== curCid;
