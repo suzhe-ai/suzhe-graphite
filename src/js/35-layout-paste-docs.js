@@ -474,9 +474,16 @@
     const docs = pastedDocsByScope.get(key);
     if (!docs || !docs.length || !lexEl) return false;
     const mergedText = docs.map((d) => d.rawText).join("\n\n");
+    if (_bus.markSendIntent) _bus.markSendIntent(card.closest('[data-testid="conversation-view"]'));
     pastedDocsByScope.delete(key);
     closePastePreview();
     syncPasteDocStrip(card, lexEl);
+    card.setAttribute("data-cd-paste-committing", "1");
+    if (card._cdCommitTimer) window.clearTimeout(card._cdCommitTimer);
+    card._cdCommitTimer = window.setTimeout(() => {
+      card._cdCommitTimer = 0;
+      if (card.isConnected) card.removeAttribute("data-cd-paste-committing");
+    }, 180);
     const ok = insertPlainTextIntoLexical(lexEl, mergedText, true);
     flushAllPatchedEditors();
     return ok;
@@ -659,7 +666,7 @@
       const hasDocs = getScopeDocs(card).length > 0;
       const existingTxt = String(lexEl.textContent || "").replace(/\u200B/g, "").trim();
       if (!hasDocs && !existingTxt) return;
-      dismissTransientTailCards(card);
+      if (_bus.markSendIntent) _bus.markSendIntent(card.closest('[data-testid="conversation-view"]'));
       if (hasDocs) {
         commitPastedDocsToEditor(card, lexEl);
       } else {
@@ -762,21 +769,27 @@
   const formatTxtMeta = (copy, lines, sizeStr) =>
     copy.meta.replace("{lines}", lines.toLocaleString()).replace("{size}", sizeStr);
 
-  const upgradeLargeUserMessages = (root) => {
+  const upgradeLargeUserMessages = (root, txtOnlyArg) => {
+    const txtOnly = !!txtOnlyArg;
     const scope = root || document;
+    const isSelfContent =
+      scope.nodeType === 1 && scope.getAttribute && scope.getAttribute("data-testid") === "user-message-content";
     const inView =
       scope.nodeType === 1 &&
       ((scope.matches && scope.matches('[data-testid="conversation-view"]')) ||
         (scope.closest && !!scope.closest('[data-testid="conversation-view"]')));
-    const nodes = scope.querySelectorAll(
-      inView ? '[data-testid="user-message-content"]' : '[data-testid="conversation-view"] [data-testid="user-message-content"]'
-    );
+    const nodes = isSelfContent
+      ? [scope]
+      : scope.querySelectorAll(
+          inView ? '[data-testid="user-message-content"]' : '[data-testid="conversation-view"] [data-testid="user-message-content"]'
+        );
     if (!nodes.length) return;
     const copy = getTxtCopy();
-    const scopeW =
-      (scope.nodeType === 1 && scope.offsetWidth) ||
-      (document.documentElement && document.documentElement.clientWidth) ||
-      0;
+    const scopeW = txtOnly
+      ? 0
+      : (scope.nodeType === 1 && scope.offsetWidth) ||
+        (document.documentElement && document.documentElement.clientWidth) ||
+        0;
     for (let i = 0; i < nodes.length; i++) {
       const contentEl = nodes[i];
       const host = contentEl.parentElement;
@@ -822,6 +835,7 @@
           seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: false, folded: false, mayOverflow: false, w: 0 });
           continue;
         }
+        if (txtOnly) continue;
         const cw = contentEl.offsetWidth;
         if (cw <= 0) continue;
         const wasFolded = host.getAttribute("data-cd-um-folded") === "1";

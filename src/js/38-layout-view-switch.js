@@ -469,6 +469,7 @@
       syncEmbedLifecycleForView(view);
     }
     if (firstForCid) {
+      upgradeLargeUserMessages(view, true);
       syncStepPlans(view);
       cancelSwitchBounceAnims(view);
     }
@@ -560,6 +561,7 @@
       view._cdSwitchingUntil = 0;
       view._cdSwitchSettled = false;
       syncEmbedLifecycleForView(view);
+      scheduleIdleUmSweep();
     }, 260);
   };
 
@@ -648,6 +650,7 @@
       window.cancelAnimationFrame(view._cdSettleRaf);
       view._cdSettleRaf = 0;
     }
+    clearSendCushion(view);
     clearRowsEnter(view);
     const now = performance.now();
     const normTarget = (targetCid || "").trim().toLowerCase();

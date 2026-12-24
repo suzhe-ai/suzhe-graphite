@@ -1167,6 +1167,12 @@
   _bus.syncStepPlans = syncStepPlans;
   _bus.syncInvalidEmbeds = syncInvalidEmbeds;
   _bus.dismissTransientTailCards = dismissTransientTailCards;
+  _bus.armTailCardSendDismiss = armTailCardSendDismiss;
+  _bus.flushTailCardSendDismiss = flushTailCardSendDismiss;
+  _bus.holdSendFloor = holdSendFloor;
+  _bus.flushSendFloor = flushSendFloor;
+  _bus.pinViewportBottomOnSend = pinViewportBottomOnSend;
+  _bus.upgradeLargeUserMessagesImmediate = (root) => upgradeLargeUserMessages(root, true);
   _bus.evalEmbed = (el) => {
     if (!el) return;
     const embed =
@@ -1829,7 +1835,19 @@
     document.querySelectorAll('[data-cd-comp-env="1"], .cd-composer-floor').forEach((el) => el.remove());
     document.querySelectorAll("[data-cd-floor]").forEach((el) => el.removeAttribute("data-cd-floor"));
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
+    document.querySelectorAll('[data-cd-paste-committing="1"]').forEach((c) => {
+      if (c._cdCommitTimer) window.clearTimeout(c._cdCommitTimer);
+      c._cdCommitTimer = 0;
+      c.removeAttribute("data-cd-paste-committing");
+    });
+    document.querySelectorAll('[data-testid="conversation-view"]').forEach((v) => {
+      if (v._cdSendHoldTimer) window.clearTimeout(v._cdSendHoldTimer);
+      v._cdSendHoldTimer = 0;
+      v._cdSendHoldUntil = 0;
+      if (v._cdTailDismissTimer) window.clearTimeout(v._cdTailDismissTimer);
+      v._cdTailDismissTimer = 0;
+    });
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-paste-committing","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-embed-dismissing","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

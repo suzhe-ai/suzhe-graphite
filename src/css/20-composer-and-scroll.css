@@ -44,6 +44,10 @@ body.dark:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole=
   padding-bottom: 0 !important;
 }
 
+[data-testid="conversation-view"] [data-testid="autoscroll-viewport"][data-cd-pinned="1"] > .mx-auto > div {
+  min-height: 0 !important;
+}
+
 [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div {
   box-sizing: border-box !important;
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;

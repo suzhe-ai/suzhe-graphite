@@ -346,6 +346,10 @@ html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], .cd-turn-tail-emb
   background: transparent !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], .cd-turn-tail-embed)[data-cd-embed-dismissing="1"] {
+  pointer-events: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-docked="1"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-hidden="1"],
@@ -3935,6 +3939,10 @@ body.dark:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole=
   padding-bottom: 0 !important;
 }
 
+[data-testid="conversation-view"] [data-testid="autoscroll-viewport"][data-cd-pinned="1"] > .mx-auto > div {
+  min-height: 0 !important;
+}
+
 [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div {
   box-sizing: border-box !important;
   padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
@@ -4480,7 +4488,9 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="hi
   display: flex;
   align-items: center;
   min-height: 30px;
-  padding: 4px 6px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  padding: 4px 6px 4px 0;
   box-sizing: border-box;
   font-family: var(--cd-sans);
   font-size: 15px;
@@ -4525,15 +4535,10 @@ body:not(.dark) [data-testid="conversation-view"] :is(.animate-shimmer-text, [da
 
 @keyframes cd-bubble-enter {
   0% {
-    opacity: 0;
-    transform: translateY(6px) scale(0.985);
-  }
-  45% {
-    opacity: 1;
+    opacity: 0.92;
   }
   100% {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -4558,9 +4563,12 @@ body:not(.dark) [data-testid="conversation-view"] :is(.animate-shimmer-text, [da
 }
 
 html:is(#cd#cd#cd, *) body .agy-user-bubble-frame.cd-bubble-enter {
-  transform-origin: 100% 100% !important;
-  will-change: transform, opacity !important;
-  animation: cd-bubble-enter 220ms var(--cd-arrive-ease) both !important;
+  animation: cd-bubble-enter 90ms ease-out both !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="pending-bubble-pulse"] {
+  display: none !important;
+  animation: none !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="queued-messages-card"] {
@@ -4724,7 +4732,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-markdown-r
 }
 
 .cd-dot-ind {
-  order: -1;
+  order: -2;
   position: relative;
   display: inline-block;
   align-self: center;
@@ -5411,9 +5419,25 @@ html:is(#cd#cd#cd#cd, *) body .cd-run-meta {
   order: -1;
   flex: 0 0 auto;
   margin-right: 4px;
-  color: var(--cd-fg-3, var(--muted-foreground));
+  color: #666666;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  user-select: none;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .cd-run-meta {
+  color: #9C9C9C;
+}
+
+html:is(#cd#cd#cd#cd, *) body .cd-run-meta[data-cd-meta-pos="after"] {
+  order: 1;
+  margin-right: 2px;
+  margin-left: 4px;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-run-meta="1"] > svg:last-of-type {
+  order: 2;
+  flex-shrink: 0;
 }
 
 html:is(#cd#cd#cd#cd, *) body .cd-run-meta[data-cd-run-meta-in="1"] {
@@ -8549,6 +8573,14 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="user-
   margin-bottom: 0 !important;
 }
 
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="pending-user-messages"] {
+  margin-top: 20px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="pending-user-messages"].mt-3\.5 {
+  margin-top: 14px !important;
+}
+
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="user-input-step"] {
   padding-top: 12px !important;
   gap: 2px !important;
@@ -10387,6 +10419,12 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"] {
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"][data-cd-txt-collapsed="1"] > [data-testid="user-message-content"] {
   display: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card[data-cd-paste-committing="1"] [data-lexical-editor="true"] {
+  max-height: 42px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"][data-cd-txt-collapsed="0"] > [data-testid="user-message-content"] {

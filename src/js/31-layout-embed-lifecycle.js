@@ -252,6 +252,79 @@
     return curTxt;
   };
 
+  const armTailCardSendDismiss = (scope, targetEmbed) => {
+    const view =
+      (scope && scope.getAttribute && scope.getAttribute("data-testid") === "conversation-view"
+        ? scope
+        : scope && scope.closest && scope.closest('[data-testid="conversation-view"]')) ||
+      getActiveSwitchView();
+    if (!view) return;
+    const cid = getCascadeScopeId(view);
+    const until = performance.now() + 380;
+    let armedAny = false;
+    const armOne = (embed) => {
+      if (!embed || embed._cdForceHidden) return;
+      const raw = getCanonicalEmbedRaw(embed);
+      if (raw && isDecisionOrPatrolCardHtml(raw)) return;
+      const isTransient = !!(raw && (isTurnWrapUpOnlyHtml(raw) || hasProposedTasksHtml(raw)));
+      if (!isTransient && embed !== targetEmbed) return;
+      const sig = raw ? getEmbedSigHash(cid, raw) : "";
+      embed._cdPendingSendDismissUntil = until;
+      embed._cdPendingSendDismissArmed = true;
+      embed.setAttribute("data-cd-embed-dismissing", "1");
+      if (embed._cdTailEmbed) {
+        embed._cdTailEmbed._cdPendingSendDismissUntil = until;
+        embed._cdTailEmbed.setAttribute("data-cd-embed-dismissing", "1");
+      }
+      if (sig) recordHandledKey(sig);
+      armedAny = true;
+    };
+    const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    for (let i = 0; i < embeds.length; i++) armOne(embeds[i]);
+    if (targetEmbed) armOne(targetEmbed);
+    if (armedAny) {
+      if (view._cdTailDismissTimer) window.clearTimeout(view._cdTailDismissTimer);
+      view._cdTailDismissTimer = window.setTimeout(() => {
+        view._cdTailDismissTimer = 0;
+        if (view.isConnected) flushTailCardSendDismiss(view);
+      }, 390);
+    }
+  };
+
+  const flushTailCardSendDismiss = (scope) => {
+    const view =
+      (scope && scope.getAttribute && scope.getAttribute("data-testid") === "conversation-view"
+        ? scope
+        : scope && scope.closest && scope.closest('[data-testid="conversation-view"]')) ||
+      getActiveSwitchView();
+    if (!view) return;
+    if (view._cdTailDismissTimer) {
+      window.clearTimeout(view._cdTailDismissTimer);
+      view._cdTailDismissTimer = 0;
+    }
+    const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    for (let i = 0; i < embeds.length; i++) {
+      const embed = embeds[i];
+      if (!embed) continue;
+      if (embed._cdPendingSendDismissArmed || embed._cdPendingSendDismissUntil || embed.hasAttribute("data-cd-embed-dismissing")) {
+        embed._cdPendingSendDismissArmed = false;
+        embed._cdPendingSendDismissUntil = 0;
+        embed.removeAttribute("data-cd-embed-dismissing");
+        if (embed._cdTailEmbed) {
+          embed._cdTailEmbed._cdPendingSendDismissUntil = 0;
+          embed._cdTailEmbed.removeAttribute("data-cd-embed-dismissing");
+        }
+        embed._cdForceHidden = true;
+        setEmbedHidden(embed, true);
+      }
+    }
+    const invs = view.querySelectorAll(INV_EMBED_SEL);
+    for (let j = 0; j < invs.length; j++) {
+      const src = invs[j].getAttribute("data-cd-inv-src") || invs[j].textContent || "";
+      if (TRANSIENT_EMBED_SRC_RE.test(src)) setInvalidEmbedHidden(invs[j], true);
+    }
+  };
+
   const dismissTransientTailCards = (scope) => {
     const view =
       (scope && scope.getAttribute && scope.getAttribute("data-testid") === "conversation-view"
@@ -259,6 +332,10 @@
         : scope && scope.closest && scope.closest('[data-testid="conversation-view"]')) ||
       getActiveSwitchView();
     if (!view) return;
+    if (view._cdTailDismissTimer) {
+      window.clearTimeout(view._cdTailDismissTimer);
+      view._cdTailDismissTimer = 0;
+    }
     const cid = getCascadeScopeId(view);
     const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
     for (let i = 0; i < embeds.length; i++) {
@@ -268,6 +345,13 @@
       if (!raw || isDecisionOrPatrolCardHtml(raw)) continue;
       if (isTurnWrapUpOnlyHtml(raw) || hasProposedTasksHtml(raw)) {
         const sig = getEmbedSigHash(cid, raw);
+        embed._cdPendingSendDismissArmed = false;
+        embed._cdPendingSendDismissUntil = 0;
+        embed.removeAttribute("data-cd-embed-dismissing");
+        if (embed._cdTailEmbed) {
+          embed._cdTailEmbed._cdPendingSendDismissUntil = 0;
+          embed._cdTailEmbed.removeAttribute("data-cd-embed-dismissing");
+        }
         embed._cdForceHidden = true;
         if (sig) recordHandledKey(sig);
         setEmbedHidden(embed, true);
@@ -782,6 +866,19 @@
     for (let i = 0; i < embeds.length; i++) {
       const embed = embeds[i];
       if (!embed) continue;
+      if (embed._cdPendingSendDismissUntil && performance.now() < embed._cdPendingSendDismissUntil) {
+        if (getFollowingUserTurns(view, embed).length === 0) continue;
+        embed._cdPendingSendDismissArmed = false;
+        embed._cdPendingSendDismissUntil = 0;
+        embed.removeAttribute("data-cd-embed-dismissing");
+        if (embed._cdTailEmbed) {
+          embed._cdTailEmbed._cdPendingSendDismissUntil = 0;
+          embed._cdTailEmbed.removeAttribute("data-cd-embed-dismissing");
+        }
+        embed._cdForceHidden = true;
+        setEmbedHidden(embed, true);
+        continue;
+      }
       if (embed._cdForceHidden) {
         setEmbedHidden(embed, true);
         continue;

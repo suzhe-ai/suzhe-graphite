@@ -4,6 +4,23 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.41] - 2026-12-23
+
+落地**长粘贴 `.txt` 卡片第 0 帧零闪现直出**、**普通文本/带图回车发送与尾卡一键直发零弹跳**（直调宿主原生 React Fiber `sendMessage` 零输入框回显、单调发送缓冲垫高、乐观转正式 `20px` 零像素跳差、去气泡回弹过冲与首帧同步挂载运行行），并**1:1 完整升级执行中计时、自适应线性平滑 token 计数与全状态显示引擎**（`102 / 102` 单测全绿）。
+
+### 新增
+- **执行中计时、自适应线性平滑 token 计数与全状态显示引擎（`src/js/61-run-meta.js`、`src/js/60-status-stages.js`、`src/js/65-ui-i18n.js`、`src/css/30-motion-and-indicators.css`、`src/js/00-bus.js`、`tests/theme-invariants.test.mjs`）**：
+  - 引入 **`2 秒`静默门槛**（`elapsed < 2s` 隐藏耗时与 token 计数，同时持续压住宿主原生 `0s/1s` 读秒），短回复不再闪现 `0s · 1 token` 噪点。
+  - 完整实现**自适应窗口线性平滑 token 计数**（首次出 token 按 `1200ms` 从 `0` 线性爬升，后续按每次到达间隔钳位 `300–3000ms` 以 `100ms` 步进平滑推进；切回已运行超 `5s` 的会话直接瞬时贴齐不重头数；减弱动态模式下按 `1s` 跳齐）、**阶梯量化门控**（`1` / `100` / `1e5` / `1e8`）、`Intl.NumberFormat` 紧凑格式（`1 token`、`420 tokens`、`1.0K tokens`、`34.3K tokens`、`1.2M tokens`）、**按回合起点整秒对齐的耗时格式**（`2s`、`1m 0s`、`7m 6s`、`1h 2m 5s`）与就地 `firstChild.nodeValue` 零重建更新。
+  - 对齐**分场景排版顺序与全运行状态**：纯思考态呈 `[mark] 7m 6s · 34.3K tokens · Thinking… >`，工具执行/压缩/重试/长等待态自动将指标移至状态标签之后（`[mark] 标签 · 12s · 1.4K tokens >`）；`stopping` 隐藏计时与 token（`Stopping…` / `正在停止…`），`blocked` 静止圆点并隐藏计时与 token 且自动剔除人工等待时段，`compacting`（`context_summary`）与 `retrying` 保留计时、隐藏 token；零 token 静默满 `30s` 切 `Still thinking…` / `仍在思考中…`，满 `60s` 切 `Working through a complex response…` / `正在处理复杂回复…`；有子代理或后台任务时附带 `N task(s) running`（结束后保留 `1500ms` `finished` 提示）。
+
+### 修复
+- **长文本粘贴发送与切会话第 0 帧 `.txt` 卡片零闪现（`src/js/00-bus.js`、`src/js/35-layout-paste-docs.js`、`src/js/38-layout-view-switch.js`、`src/js/39-layout-media-modal-and-scan.js`、`src/js/70-tooltip-and-observer.js`、`src/css/60-timeline-and-step-plan.css`）**：
+  - 在 `MutationObserver` 同微任务（`upgradeLargeUserMessagesImmediate`）与切换水合首帧（`txtOnly` 零布局读取通道、绕开 `data-cd-switching` 延后）同步完成长文本到 `.txt` 卡片升级，并在提交瞬间用 `data-cd-paste-committing="1"` 遮罩输入框，彻底消除发送后先闪现 `1–2s` 原始长文本再变卡片的过渡。
+- **普通文本/带图回车零弹跳与卡片直发零输入框闪填（`src/css/30-motion-and-indicators.css`、`src/css/60-timeline-and-step-plan.css`、`src/css/20-composer-and-scroll.css`、`src/css/00-base-and-settings.css`、`src/js/10-graphite-core.js`、`src/js/31-layout-embed-lifecycle.js`、`src/js/32-layout-viewport-and-images.js`、`src/js/36-layout-card-actions.js`、`src/js/38-layout-view-switch.js`、`src/js/60-status-stages.js`）**：
+  - 收尾卡 / 建议任务卡一键执行改为直接调用 Antigravity 原生 React Fiber `sendMessage`（`source: "inlineCard"`），全程不写入也不撑高输入框，并将临时尾卡收起同步锚定至新用户气泡挂载帧原子完成。
+  - 根除普通文本与带图发送回弹：移除 `.agy-user-bubble-frame.cd-bubble-enter` 原先 `450ms` `scale(0.92) translateY(6px)` 弹簧过冲，隐藏乐观 `[data-testid="pending-bubble-pulse"]` 闪白层，将 `[data-testid="pending-user-messages"]` 上边距对齐正式回合 `.gap-y-3` 的 `20px`，新增单调 `sendCushionPx` 底部缓冲并由新回复增长等量吸收，在贴底/发送窗口把 `autoscroll-viewport.scrollTo({ behavior: "smooth" })` 改写为 `"instant"`，并在发送第 0 帧同步挂载 `.cd-instant-wrap`（`102 / 102` 单测全绿）。
+
 ## [1.7.40] - 2026-12-23
 
 彻底消除**左侧任务切换与主页切换时的 Blink 整树样式重排瓶颈**——实机实测 `conversation-view[data-cd-switching]` 重排从 **`91.9ms` 降至 `0.1ms`（`-99.9%`）**、水合隐身切换从 **`85.5ms` 降至 `0.2ms`（`-99.8%`）**、`body[data-cd-page="home"]` 全页重排从 **`377.2ms` 降至 `7.9ms`（`-97.9%`）**，并同步落地**温热会话第 0 帧零遮屏直出**与 **`daemon.mjs` Antigravity 专属目标过滤**（`99 / 99` 单测全绿）。

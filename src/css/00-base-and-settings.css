@@ -346,6 +346,10 @@ html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], .cd-turn-tail-emb
   background: transparent !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], .cd-turn-tail-embed)[data-cd-embed-dismissing="1"] {
+  pointer-events: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-docked="1"],
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-hidden="1"],
 html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed[data-cd-embed-hidden="1"],

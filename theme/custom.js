@@ -15,8 +15,10 @@
     langHandlers: [],
     classHandlers: [],
     statusKick: null,
+    statusSyncNow: null,
     runMetaKick: null,
     runMetaAttach: null,
+    runMetaState: null,
     resolveAgentState: null,
     railKick: null,
     layoutKick: null,
@@ -31,6 +33,13 @@
     captureTargetUnread: null,
     parkTailEmbeds: null,
     syncMediaModalGallery: null,
+    upgradeLargeUserMessagesImmediate: null,
+    markSendIntent: null,
+    holdSendFloor: null,
+    flushSendFloor: null,
+    armTailCardSendDismiss: null,
+    flushTailCardSendDismiss: null,
+    pinViewportBottomOnSend: null,
     i18nActive: false,
     i18nQueue: null,
     translateText: null,
@@ -415,18 +424,22 @@
       frame.classList.remove("cd-bubble-enter");
     };
     frame.addEventListener("animationend", clearEnter);
-    scheduleLaunchTimer(() => clearEnter(), 260);
+    scheduleLaunchTimer(() => clearEnter(), 140);
     if (view) {
       view._cdUserSentAt = performance.now();
       view._cdAnimCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
       view.classList.add("cd-turn-launched");
-      scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 240);
+      scheduleLaunchTimer(() => view.classList.remove("cd-turn-launched"), 200);
     }
   };
 
   const fadeInResponse = () => {};
 
   const stabilizeAfterSend = (message) => {
+    const view = message && message.closest ? message.closest('[data-testid="conversation-view"]') : null;
+    if (_bus.pinViewportBottomOnSend) {
+      return _bus.pinViewportBottomOnSend(view, message);
+    }
     const turnRow = message.closest('[data-turn-content]')?.parentElement;
     if (turnRow && typeof turnRow.getAnimations === "function") {
       try {
@@ -442,18 +455,12 @@
     if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
     const prevTop = vp.scrollTop;
     const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
-    if (maxTop > prevTop) vp.scrollTop = maxTop;
-    const delta = Math.max(0, Math.round(vp.scrollTop - prevTop));
-    requestAnimationFrame(() => {
-      if (!message.isConnected || !vp.isConnected) return;
-      if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
-      const mr = message.getBoundingClientRect();
-      const vr = vp.getBoundingClientRect();
-      if (mr.height > 0 && (mr.bottom < vr.top + 8 || mr.top > vr.bottom - 8)) {
-        message.scrollIntoView({ block: "nearest", behavior: "instant" });
-      }
-    });
-    return delta;
+    if (Math.abs(maxTop - prevTop) > 1.5) {
+      vp._cdLastOwnWriteAt = performance.now();
+      vp.scrollTop = maxTop;
+      vp._cdLastScrollTop = vp.scrollTop;
+    }
+    return Math.max(0, Math.round(vp.scrollTop - prevTop));
   };
 
   const HIDDEN_SETTING_LABELS = new Set([
@@ -626,9 +633,12 @@
     const isLatestTurn = !!(newest && newest.closest('[data-turn-content="latest"]'));
     const nearBottom =
       !!(hostVp && hostVp.scrollHeight - hostVp.scrollTop - hostVp.clientHeight <= 48);
+    const wasPendingSwap =
+      !!(lastNewest && !lastNewest.isConnected && count === lastCount && newest && !newest.closest('[data-testid="pending-user-messages"]'));
     if (
       newest &&
       newest !== lastNewest &&
+      !wasPendingSwap &&
       (recentSend ||
         (!navBlocked &&
           !switching &&
@@ -647,6 +657,8 @@
         lastSendIntentAt = 0;
         riseUserBubble(newest);
       }
+    } else if (wasPendingSwap && hostVp && !navBlocked && hostVp.getAttribute("data-cd-pinned") === "1") {
+      stabilizeAfterSend(newest);
     }
     lastNewest = newest;
     lastCount = count;
@@ -745,34 +757,48 @@
     }, 130);
   };
 
+  const markSendIntent = (hostView, opts) => {
+    lastSendIntentAt = performance.now();
+    const view =
+      (hostView && hostView.getAttribute && hostView.getAttribute("data-testid") === "conversation-view"
+        ? hostView
+        : hostView && hostView.closest && hostView.closest('[data-testid="conversation-view"]')) ||
+      document.querySelector('[data-testid="conversation-view"]');
+    if (view) {
+      view._cdNavDetached = false;
+      view._cdNavGuardUntil = 0;
+      if (_bus.holdSendFloor) _bus.holdSendFloor(view);
+      if (!(opts && opts.skipArmTail)) {
+        if (_bus.armTailCardSendDismiss) _bus.armTailCardSendDismiss(view, opts && opts.targetEmbed);
+        else if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(view);
+      }
+    } else if (!(opts && opts.skipArmTail)) {
+      if (_bus.armTailCardSendDismiss) _bus.armTailCardSendDismiss(document, opts && opts.targetEmbed);
+      else if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(document);
+    }
+  };
+  _bus.markSendIntent = markSendIntent;
+
   const onSendKeyDown = (event) => {
     if (event.key !== "Enter" || event.shiftKey || event.altKey || event.isComposing) return;
     const tgt = event.target;
     const ed = tgt && tgt.closest && tgt.closest('.surface-composer-card [data-lexical-editor="true"]');
-    if (!ed || !(ed.textContent || "").trim()) return;
+    if (!ed) return;
+    const card = ed.closest(".surface-composer-card");
+    const hasTxtDoc = !!(card && card.querySelector(".cd-paste-doc-tile"));
+    const hasAtt = !!(card && card.querySelector('[data-testid="input-attachment"]'));
+    if (!(ed.textContent || "").trim() && !hasTxtDoc && !hasAtt) return;
     if (document.querySelector('[role="listbox"]:not(:empty):not([data-base-ui-inert]), [role="menu"]')) return;
-    lastSendIntentAt = performance.now();
     pulseComposerSend(ed);
-    const hostView = ed.closest('[data-testid="conversation-view"]');
-    if (hostView) {
-      hostView._cdNavDetached = false;
-      hostView._cdNavGuardUntil = 0;
-    }
-    if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(hostView || document);
+    markSendIntent(ed.closest('[data-testid="conversation-view"]'));
   };
 
   const onSendClick = (event) => {
     const tgt = event.target;
     const btn = tgt && tgt.closest && tgt.closest('[data-testid="send-button"]:not(:disabled):not([aria-disabled="true"])');
     if (!btn) return;
-    lastSendIntentAt = performance.now();
     pulseComposerSend(btn);
-    const hostView = btn.closest('[data-testid="conversation-view"]');
-    if (hostView) {
-      hostView._cdNavDetached = false;
-      hostView._cdNavGuardUntil = 0;
-    }
-    if (_bus.dismissTransientTailCards) _bus.dismissTransientTailCards(hostView || document);
+    markSendIntent(btn.closest('[data-testid="conversation-view"]'));
   };
 
   window.addEventListener("keydown", onKeyDown);
@@ -5717,6 +5743,79 @@
     return curTxt;
   };
 
+  const armTailCardSendDismiss = (scope, targetEmbed) => {
+    const view =
+      (scope && scope.getAttribute && scope.getAttribute("data-testid") === "conversation-view"
+        ? scope
+        : scope && scope.closest && scope.closest('[data-testid="conversation-view"]')) ||
+      getActiveSwitchView();
+    if (!view) return;
+    const cid = getCascadeScopeId(view);
+    const until = performance.now() + 380;
+    let armedAny = false;
+    const armOne = (embed) => {
+      if (!embed || embed._cdForceHidden) return;
+      const raw = getCanonicalEmbedRaw(embed);
+      if (raw && isDecisionOrPatrolCardHtml(raw)) return;
+      const isTransient = !!(raw && (isTurnWrapUpOnlyHtml(raw) || hasProposedTasksHtml(raw)));
+      if (!isTransient && embed !== targetEmbed) return;
+      const sig = raw ? getEmbedSigHash(cid, raw) : "";
+      embed._cdPendingSendDismissUntil = until;
+      embed._cdPendingSendDismissArmed = true;
+      embed.setAttribute("data-cd-embed-dismissing", "1");
+      if (embed._cdTailEmbed) {
+        embed._cdTailEmbed._cdPendingSendDismissUntil = until;
+        embed._cdTailEmbed.setAttribute("data-cd-embed-dismissing", "1");
+      }
+      if (sig) recordHandledKey(sig);
+      armedAny = true;
+    };
+    const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    for (let i = 0; i < embeds.length; i++) armOne(embeds[i]);
+    if (targetEmbed) armOne(targetEmbed);
+    if (armedAny) {
+      if (view._cdTailDismissTimer) window.clearTimeout(view._cdTailDismissTimer);
+      view._cdTailDismissTimer = window.setTimeout(() => {
+        view._cdTailDismissTimer = 0;
+        if (view.isConnected) flushTailCardSendDismiss(view);
+      }, 390);
+    }
+  };
+
+  const flushTailCardSendDismiss = (scope) => {
+    const view =
+      (scope && scope.getAttribute && scope.getAttribute("data-testid") === "conversation-view"
+        ? scope
+        : scope && scope.closest && scope.closest('[data-testid="conversation-view"]')) ||
+      getActiveSwitchView();
+    if (!view) return;
+    if (view._cdTailDismissTimer) {
+      window.clearTimeout(view._cdTailDismissTimer);
+      view._cdTailDismissTimer = 0;
+    }
+    const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
+    for (let i = 0; i < embeds.length; i++) {
+      const embed = embeds[i];
+      if (!embed) continue;
+      if (embed._cdPendingSendDismissArmed || embed._cdPendingSendDismissUntil || embed.hasAttribute("data-cd-embed-dismissing")) {
+        embed._cdPendingSendDismissArmed = false;
+        embed._cdPendingSendDismissUntil = 0;
+        embed.removeAttribute("data-cd-embed-dismissing");
+        if (embed._cdTailEmbed) {
+          embed._cdTailEmbed._cdPendingSendDismissUntil = 0;
+          embed._cdTailEmbed.removeAttribute("data-cd-embed-dismissing");
+        }
+        embed._cdForceHidden = true;
+        setEmbedHidden(embed, true);
+      }
+    }
+    const invs = view.querySelectorAll(INV_EMBED_SEL);
+    for (let j = 0; j < invs.length; j++) {
+      const src = invs[j].getAttribute("data-cd-inv-src") || invs[j].textContent || "";
+      if (TRANSIENT_EMBED_SRC_RE.test(src)) setInvalidEmbedHidden(invs[j], true);
+    }
+  };
+
   const dismissTransientTailCards = (scope) => {
     const view =
       (scope && scope.getAttribute && scope.getAttribute("data-testid") === "conversation-view"
@@ -5724,6 +5823,10 @@
         : scope && scope.closest && scope.closest('[data-testid="conversation-view"]')) ||
       getActiveSwitchView();
     if (!view) return;
+    if (view._cdTailDismissTimer) {
+      window.clearTimeout(view._cdTailDismissTimer);
+      view._cdTailDismissTimer = 0;
+    }
     const cid = getCascadeScopeId(view);
     const embeds = view.querySelectorAll('[data-testid="agent-embed"]');
     for (let i = 0; i < embeds.length; i++) {
@@ -5733,6 +5836,13 @@
       if (!raw || isDecisionOrPatrolCardHtml(raw)) continue;
       if (isTurnWrapUpOnlyHtml(raw) || hasProposedTasksHtml(raw)) {
         const sig = getEmbedSigHash(cid, raw);
+        embed._cdPendingSendDismissArmed = false;
+        embed._cdPendingSendDismissUntil = 0;
+        embed.removeAttribute("data-cd-embed-dismissing");
+        if (embed._cdTailEmbed) {
+          embed._cdTailEmbed._cdPendingSendDismissUntil = 0;
+          embed._cdTailEmbed.removeAttribute("data-cd-embed-dismissing");
+        }
         embed._cdForceHidden = true;
         if (sig) recordHandledKey(sig);
         setEmbedHidden(embed, true);
@@ -6247,6 +6357,19 @@
     for (let i = 0; i < embeds.length; i++) {
       const embed = embeds[i];
       if (!embed) continue;
+      if (embed._cdPendingSendDismissUntil && performance.now() < embed._cdPendingSendDismissUntil) {
+        if (getFollowingUserTurns(view, embed).length === 0) continue;
+        embed._cdPendingSendDismissArmed = false;
+        embed._cdPendingSendDismissUntil = 0;
+        embed.removeAttribute("data-cd-embed-dismissing");
+        if (embed._cdTailEmbed) {
+          embed._cdTailEmbed._cdPendingSendDismissUntil = 0;
+          embed._cdTailEmbed.removeAttribute("data-cd-embed-dismissing");
+        }
+        embed._cdForceHidden = true;
+        setEmbedHidden(embed, true);
+        continue;
+      }
       if (embed._cdForceHidden) {
         setEmbedHidden(embed, true);
         continue;
@@ -6544,7 +6667,7 @@
     });
   };
   let lastKnownComposerH = 88;
-  const applyComposerReserve = (view, st, h) => {
+  const applyComposerReserve = (view, st, h, holdFloorShrink) => {
     if (!view || !(h > 0)) return;
     lastKnownComposerH = h;
     const scrim =
@@ -6560,7 +6683,8 @@
     const content = (st && st.content && st.content.isConnected && st.content) || getScrollContentEl(vp);
     const floorHost = mx || content;
     if (floorHost) {
-      const fh = h + 64 + "px";
+      const cushion = st && st.sendCushionPx > 0 ? st.sendCushionPx : 0;
+      const fh = h + 64 + cushion + "px";
       if (content && floorHost !== content) {
         const oldIn = content.querySelector(":scope > .cd-composer-floor");
         if (oldIn) oldIn.remove();
@@ -6578,7 +6702,7 @@
         floorHost.appendChild(floor);
       } else {
         if (floor.nextElementSibling) floorHost.appendChild(floor);
-        if (floor.style.height !== fh) floor.style.height = fh;
+        if (!holdFloorShrink && floor.style.height !== fh) floor.style.height = fh;
       }
       if (content && content.getAttribute("data-cd-floor") !== "1") content.setAttribute("data-cd-floor", "1");
       if (st) st.floor = floor;
@@ -6597,8 +6721,50 @@
       }
     }
     if (st) {
-      st.h = h;
+      if (holdFloorShrink) {
+        st.pendingFloorH = h;
+      } else {
+        st.pendingFloorH = 0;
+        st.h = h;
+      }
       if (ovHost) st.ovHost = ovHost;
+    }
+  };
+  const clearSendCushion = (view) => {
+    const st = view ? viewState.get(view) : null;
+    if (!st || !(st.sendCushionPx > 0)) return;
+    st.sendCushionPx = 0;
+    if (st.floor && st.floor.isConnected && st.h > 0) {
+      const fh = st.h + 64 + "px";
+      if (st.floor.style.height !== fh) st.floor.style.height = fh;
+    }
+  };
+  const holdSendFloor = (view) => {
+    if (!view || !view.isConnected) return;
+    const now = performance.now();
+    const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    view._cdSendPreScrollH = vp ? vp.scrollHeight : 0;
+    view._cdSendPreAtBottom = !!(vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 24);
+    view._cdSendUntil = now + 900;
+    view._cdSendHoldUntil = now + 360;
+    if (view._cdSendHoldTimer) window.clearTimeout(view._cdSendHoldTimer);
+    view._cdSendHoldTimer = window.setTimeout(() => {
+      view._cdSendHoldTimer = 0;
+      if (view.isConnected) flushSendFloor(view);
+    }, 380);
+  };
+  const flushSendFloor = (view) => {
+    if (!view) return;
+    view._cdSendHoldUntil = 0;
+    if (view._cdSendHoldTimer) {
+      window.clearTimeout(view._cdSendHoldTimer);
+      view._cdSendHoldTimer = 0;
+    }
+    const st = viewState.get(view);
+    if (st && st.pendingFloorH > 0) {
+      const nextH = st.pendingFloorH;
+      st.pendingFloorH = 0;
+      applyComposerReserve(view, st, nextH, false);
     }
   };
   const regionObserver = new ResizeObserver((entries) => {
@@ -6609,14 +6775,15 @@
       const box = entry.borderBoxSize && entry.borderBoxSize[0];
       const h = Math.round(box ? box.blockSize : region.getBoundingClientRect().height);
       const st = viewState.get(view);
-      if (!st || st.h === h) continue;
+      if (!st || (st.h === h && !st.pendingFloorH)) continue;
       const prevH = st.h;
       const vp = (st.vp && st.vp.isConnected && st.vp) || view.querySelector('[data-testid="autoscroll-viewport"]');
       const now = performance.now();
+      const deferFloorShrink = !!(prevH > 0 && h < prevH && now < (view._cdSendHoldUntil || 0));
       const navLocked = !!(view._cdNavDetached || now < (view._cdNavGuardUntil || 0));
       const wasAtBottom =
         !navLocked && vp && prevH > 0 && h > prevH && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 24;
-      applyComposerReserve(view, st, h);
+      applyComposerReserve(view, st, h, deferFloorShrink);
       if (wasAtBottom && !isVpScrollCooling(vp, now)) {
         const nextMax = Math.max(0, vp.scrollHeight - vp.clientHeight);
         if (nextMax > vp.scrollTop + 1.5) {
@@ -6968,10 +7135,76 @@
     syncVpPinned(vp, true);
     return needSnap;
   };
+  const pinViewportBottomOnSend = (view, message) => {
+    const hostView =
+      (view && view.isConnected && view) ||
+      (message && message.closest && message.closest('[data-testid="conversation-view"]')) ||
+      null;
+    const turnRow = message && message.closest ? message.closest("[data-turn-content]")?.parentElement : null;
+    if (turnRow && typeof turnRow.getAnimations === "function") {
+      try {
+        for (const anim of turnRow.getAnimations()) {
+          const kfs = anim.effect && typeof anim.effect.getKeyframes === "function" ? anim.effect.getKeyframes() : [];
+          if (kfs.some((k) => k && Object.prototype.hasOwnProperty.call(k, "minHeight"))) anim.cancel();
+        }
+      } catch {}
+    }
+    const preScrollH = hostView ? hostView._cdSendPreScrollH || 0 : 0;
+    const preAtBottom = !!(hostView && hostView._cdSendPreAtBottom);
+    if (hostView) {
+      hostView._cdSendPreScrollH = 0;
+      hostView._cdSendPreAtBottom = false;
+      hostView._cdNavDetached = false;
+      hostView._cdNavGuardUntil = 0;
+      clearSendCushion(hostView);
+      flushTailCardSendDismiss(hostView);
+      flushSendFloor(hostView);
+      if (_bus.statusSyncNow) _bus.statusSyncNow(hostView);
+    }
+    const vp =
+      (message && message.closest && message.closest('[data-testid="autoscroll-viewport"]')) ||
+      (hostView && hostView.querySelector('[data-testid="autoscroll-viewport"]')) ||
+      null;
+    if (!vp || !vp.isConnected) return 0;
+    resetVpScrollGuard(vp);
+    const contentHost = vp.querySelector(":scope > .mx-auto > div");
+    if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
+    const content = getScrollContentEl(vp);
+    const meta = content ? contentState.get(content) : null;
+    const now = performance.now();
+    vp._cdLastDomShiftAt = now;
+    if (preAtBottom && preScrollH > vp.clientHeight && hostView) {
+      const vst = viewState.get(hostView);
+      const curScrollH = vp.scrollHeight;
+      if (curScrollH < preScrollH - 1 && vst && vst.floor && vst.floor.isConnected && vst.h > 0) {
+        const deficit = Math.min(Math.round(vp.clientHeight * 0.65), Math.round(preScrollH - curScrollH));
+        if (deficit > 1) {
+          vst.sendCushionPx = deficit;
+          vst.floor.style.height = vst.h + 64 + deficit + "px";
+        }
+      }
+    }
+    syncVpPinned(vp, true);
+    const prevTop = vp.scrollTop;
+    const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    if (Math.abs(maxTop - prevTop) > 1.5) {
+      vp._cdLastOwnWriteAt = now;
+      vp.scrollTop = maxTop;
+      vp._cdLastScrollTop = vp.scrollTop;
+    } else {
+      vp._cdLastScrollTop = vp.scrollTop;
+    }
+    if (meta) {
+      if (content) meta.h = Math.round(content.offsetHeight);
+      meta.atBottom = true;
+    }
+    return Math.max(0, Math.round(vp.scrollTop - prevTop));
+  };
   const detachViewAutoFollow = (view, vp, meta) => {
     if (!view) return;
     view._cdNavDetached = true;
     settlingViews.delete(view);
+    clearSendCushion(view);
     syncOlderUnderfillPad(view, vp);
     if (meta) meta.atBottom = false;
     syncVpPinned(vp, false);
@@ -6982,6 +7215,19 @@
   const bindViewportTracker = (vp, view, meta, initScrollTop) => {
     const prev = vpCleanups.get(vp);
     if (prev) prev();
+    const origScrollTo = typeof vp.scrollTo === "function" ? vp.scrollTo : null;
+    const patchedScrollTo = origScrollTo
+      ? function (arg0) {
+          if (arg0 && typeof arg0 === "object" && arg0.behavior === "smooth") {
+            const nowTs = performance.now();
+            if (vp.getAttribute("data-cd-pinned") === "1" || nowTs < (view._cdSendUntil || 0)) {
+              return origScrollTo.call(this, Object.assign({}, arg0, { behavior: "instant" }));
+            }
+          }
+          return origScrollTo.apply(this, arguments);
+        }
+      : null;
+    if (patchedScrollTo) vp.scrollTo = patchedScrollTo;
     vp._cdLastScrollTop = typeof initScrollTop === "number" ? initScrollTop : vp.scrollTop;
     const onVpScroll = () => {
       const now = performance.now();
@@ -7080,6 +7326,11 @@
       vp.removeEventListener("load", onVpMediaLoad, true);
       vp.removeEventListener("touchstart", onVpTouchStart);
       vp.removeEventListener("touchmove", onVpTouchMove);
+      if (patchedScrollTo && vp.scrollTo === patchedScrollTo) {
+        try {
+          delete vp.scrollTo;
+        } catch {}
+      }
       if (vp._cdResnapResetRaf) {
         cancelAnimationFrame(vp._cdResnapResetRaf);
         vp._cdResnapResetRaf = 0;
@@ -7415,7 +7666,15 @@
         syncVpPinned(vp, false);
         continue;
       }
-      const prevScrollH = vp.scrollHeight - dh;
+      const vst = viewState.get(view);
+      let absorbedDh = 0;
+      if (vst && vst.sendCushionPx > 0 && vst.floor && vst.floor.isConnected && vst.h > 0) {
+        absorbedDh = Math.min(vst.sendCushionPx, dh);
+        vst.sendCushionPx = Math.max(0, vst.sendCushionPx - absorbedDh);
+        vst.floor.style.height = vst.h + 64 + vst.sendCushionPx + "px";
+      }
+      const effDh = dh - absorbedDh;
+      const prevScrollH = vp.scrollHeight - effDh;
       const prevDist = prevScrollH - vp.scrollTop - vp.clientHeight;
       if (isSettling || (meta.atBottom && prevDist >= -16 && prevDist <= 28)) {
         const targetTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
@@ -8918,9 +9177,16 @@
     const docs = pastedDocsByScope.get(key);
     if (!docs || !docs.length || !lexEl) return false;
     const mergedText = docs.map((d) => d.rawText).join("\n\n");
+    if (_bus.markSendIntent) _bus.markSendIntent(card.closest('[data-testid="conversation-view"]'));
     pastedDocsByScope.delete(key);
     closePastePreview();
     syncPasteDocStrip(card, lexEl);
+    card.setAttribute("data-cd-paste-committing", "1");
+    if (card._cdCommitTimer) window.clearTimeout(card._cdCommitTimer);
+    card._cdCommitTimer = window.setTimeout(() => {
+      card._cdCommitTimer = 0;
+      if (card.isConnected) card.removeAttribute("data-cd-paste-committing");
+    }, 180);
     const ok = insertPlainTextIntoLexical(lexEl, mergedText, true);
     flushAllPatchedEditors();
     return ok;
@@ -9103,7 +9369,7 @@
       const hasDocs = getScopeDocs(card).length > 0;
       const existingTxt = String(lexEl.textContent || "").replace(/\u200B/g, "").trim();
       if (!hasDocs && !existingTxt) return;
-      dismissTransientTailCards(card);
+      if (_bus.markSendIntent) _bus.markSendIntent(card.closest('[data-testid="conversation-view"]'));
       if (hasDocs) {
         commitPastedDocsToEditor(card, lexEl);
       } else {
@@ -9206,21 +9472,27 @@
   const formatTxtMeta = (copy, lines, sizeStr) =>
     copy.meta.replace("{lines}", lines.toLocaleString()).replace("{size}", sizeStr);
 
-  const upgradeLargeUserMessages = (root) => {
+  const upgradeLargeUserMessages = (root, txtOnlyArg) => {
+    const txtOnly = !!txtOnlyArg;
     const scope = root || document;
+    const isSelfContent =
+      scope.nodeType === 1 && scope.getAttribute && scope.getAttribute("data-testid") === "user-message-content";
     const inView =
       scope.nodeType === 1 &&
       ((scope.matches && scope.matches('[data-testid="conversation-view"]')) ||
         (scope.closest && !!scope.closest('[data-testid="conversation-view"]')));
-    const nodes = scope.querySelectorAll(
-      inView ? '[data-testid="user-message-content"]' : '[data-testid="conversation-view"] [data-testid="user-message-content"]'
-    );
+    const nodes = isSelfContent
+      ? [scope]
+      : scope.querySelectorAll(
+          inView ? '[data-testid="user-message-content"]' : '[data-testid="conversation-view"] [data-testid="user-message-content"]'
+        );
     if (!nodes.length) return;
     const copy = getTxtCopy();
-    const scopeW =
-      (scope.nodeType === 1 && scope.offsetWidth) ||
-      (document.documentElement && document.documentElement.clientWidth) ||
-      0;
+    const scopeW = txtOnly
+      ? 0
+      : (scope.nodeType === 1 && scope.offsetWidth) ||
+        (document.documentElement && document.documentElement.clientWidth) ||
+        0;
     for (let i = 0; i < nodes.length; i++) {
       const contentEl = nodes[i];
       const host = contentEl.parentElement;
@@ -9266,6 +9538,7 @@
           seenTxtContents.set(contentEl, { fc, lc, cnt, fLen, lLen, upgraded: false, folded: false, mayOverflow: false, w: 0 });
           continue;
         }
+        if (txtOnly) continue;
         const cw = contentEl.offsetWidth;
         if (cw <= 0) continue;
         const wasFolded = host.getAttribute("data-cd-um-folded") === "1";
@@ -10058,13 +10331,108 @@
     window.setTimeout(() => checkStep(3), 150);
   };
 
+  const findFiberSendContext = (el) => {
+    if (!el || typeof el !== "object") return null;
+    let fiberKey = "";
+    const keys = Object.keys(el);
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].startsWith("__reactFiber$")) {
+        fiberKey = keys[i];
+        break;
+      }
+    }
+    if (!fiberKey) return null;
+    let f = el[fiberKey];
+    let sendMessage = null;
+    let cascadeId = "";
+    let depth = 0;
+    while (f && depth < 64) {
+      const p = f.memoizedProps;
+      if (p && typeof p === "object") {
+        if (!sendMessage) {
+          if (typeof p.sendMessage === "function") sendMessage = p.sendMessage;
+          else if (p.value && typeof p.value === "object" && typeof p.value.sendMessage === "function") {
+            sendMessage = p.value.sendMessage;
+          }
+        }
+        if (!cascadeId) {
+          if (typeof p.cascadeId === "string" && p.cascadeId) cascadeId = p.cascadeId;
+          else if (p.value && typeof p.value === "object" && typeof p.value.cascadeId === "string" && p.value.cascadeId) {
+            cascadeId = p.value.cascadeId;
+          }
+        }
+        if (sendMessage && cascadeId) break;
+      }
+      f = f.return;
+      depth++;
+    }
+    return sendMessage ? { sendMessage, cascadeId } : null;
+  };
+
+  const sendPromptDirectly = (viewEl, cleanPrompt, fallbackEl) => {
+    if (!cleanPrompt) return null;
+    const view =
+      (viewEl && viewEl.isConnected && viewEl) ||
+      (fallbackEl && fallbackEl.closest && fallbackEl.closest('[data-testid="conversation-view"]')) ||
+      document.querySelector('[data-testid="conversation-view"]');
+    if (!view) return null;
+    const probes = [
+      view.querySelector('[data-testid="autoscroll-viewport"]'),
+      view.querySelector('[data-testid="agent-input-box"]'),
+      view.querySelector(".surface-composer-card"),
+      fallbackEl,
+      view
+    ];
+    let ctx = null;
+    for (let i = 0; i < probes.length; i++) {
+      if (!probes[i]) continue;
+      ctx = findFiberSendContext(probes[i]);
+      if (ctx && typeof ctx.sendMessage === "function") break;
+    }
+    if (!ctx || typeof ctx.sendMessage !== "function") return null;
+    const rawCid =
+      (view.getAttribute("data-cascade-id") || "").trim() ||
+      (ctx.cascadeId || "").trim();
+    if (!rawCid || rawCid === "conversation") return null;
+    const isBusy = !!view.querySelector(
+      '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"]'
+    );
+    const payload = {
+      type: 1,
+      source: "inlineCard",
+      cascadeId: rawCid,
+      items: [{ $typeName: "exa.codeium_common_pb.TextOrScopeItem", chunk: { case: "text", value: cleanPrompt } }],
+      media: [],
+      deliveryStrategy: isBusy ? 2 : 1
+    };
+    try {
+      return Promise.resolve(ctx.sendMessage(payload));
+    } catch {
+      return null;
+    }
+  };
+
+  const hideComposerDuringAutoSend = (lexEl) => {
+    const card = lexEl && lexEl.closest && lexEl.closest(".surface-composer-card");
+    if (!card) return;
+    card.setAttribute("data-cd-paste-committing", "1");
+    if (card._cdCommitTimer) window.clearTimeout(card._cdCommitTimer);
+    card._cdCommitTimer = window.setTimeout(() => {
+      card._cdCommitTimer = 0;
+      if (card.isConnected) card.removeAttribute("data-cd-paste-committing");
+    }, 240);
+  };
+
   const startInNewConversation = (cleanPrompt, autoSendNew, fallbackLex) => {
     const newBtn = document.querySelector('[data-testid="new-conversation-button"]');
     if (!newBtn) {
-      if (fallbackLex && fillPlainTextIntoLexical(fallbackLex, cleanPrompt, true)) {
-        fallbackLex.__cdLastCardFill = cleanPrompt;
-        ensureComposerSendReady(fallbackLex, autoSendNew);
-        return true;
+      if (fallbackLex) {
+        if (autoSendNew) hideComposerDuringAutoSend(fallbackLex);
+        if (fillPlainTextIntoLexical(fallbackLex, cleanPrompt, true)) {
+          fallbackLex.__cdLastCardFill = cleanPrompt;
+          ensureComposerSendReady(fallbackLex, autoSendNew);
+          return true;
+        }
       }
       return false;
     }
@@ -10093,6 +10461,7 @@
           !!document.querySelector('[data-testid="home-greeting"]') ||
           (tries >= 8 && readLexicalPlainText(targetLex) === ""));
       if (switched || (tries >= 28 && targetLex)) {
+        if (autoSendNew) hideComposerDuringAutoSend(targetLex);
         if (fillPlainTextIntoLexical(targetLex, cleanPrompt, true)) {
           targetLex.__cdLastCardFill = cleanPrompt;
           const scope =
@@ -10450,7 +10819,28 @@
     const planId = plan ? plan._cdPlanSlotId : "sp0";
     const cleanPrompt = spCopy.promptPrefix + rawTitle;
     const wantClickSend = ev.ctrlKey || ev.metaKey;
+    if (wantClickSend) {
+      if (_bus.markSendIntent) _bus.markSendIntent(spView);
+      const directSp = sendPromptDirectly(spView, cleanPrompt, item);
+      if (directSp) {
+        item.setAttribute("data-cd-sp-filled", "1");
+        item.setAttribute("data-cd-sp-cta", spCopy.filled);
+        if (item._cdSpTimer) window.clearTimeout(item._cdSpTimer);
+        item._cdSpTimer = window.setTimeout(() => {
+          if (!item.isConnected) return;
+          item.removeAttribute("data-cd-sp-filled");
+          const curSt = item.getAttribute("data-status") || "";
+          if (curSt === "pending" || curSt === "failed") {
+            item.setAttribute("data-cd-sp-cta", getStepPlanCopy().cta);
+          } else {
+            item.removeAttribute("data-cd-sp-cta");
+          }
+        }, 1300);
+        return;
+      }
+    }
     const fillPlan = computeMultiCardComposerFill(lexEl, spCid, planId, "item" + itemIdx, cleanPrompt, null, 2, wantClickSend, false);
+    if (wantClickSend) hideComposerDuringAutoSend(lexEl);
     const applied =
       fillPlan.action === "toggled-off" && !fillPlan.text
         ? clearLexicalComposer(lexEl)
@@ -10650,18 +11040,17 @@
       return;
     }
     const isExecAction = data.mode === "send" || data.mode === "new-conversation";
+    const shouldDismissWholeCard = !!(hostEmbed && (isTurnWrapUpOnlyHtml(rawDoc) || data.id === "chip" || data.id === "start-all"));
     if (isExecAction) {
       const pref = normPromptPrefix(cleanPrompt);
       if (pref) {
         executedEmbedPrompts.add(pref);
         recordHandledKey(cid + "|row|" + pref);
       }
-      if (hostEmbed && (isTurnWrapUpOnlyHtml(rawDoc) || data.id === "chip" || data.id === "start-all")) {
+      if (data.mode === "send" && hostEmbed && isTurnWrapUpOnlyHtml(rawDoc) && isTerminalNoOpChoice(cleanPrompt)) {
         hostEmbed._cdForceHidden = true;
         setEmbedHidden(hostEmbed, true);
         if (embedSig) recordHandledKey(embedSig);
-      }
-      if (data.mode === "send" && hostEmbed && isTurnWrapUpOnlyHtml(rawDoc) && isTerminalNoOpChoice(cleanPrompt)) {
         if (replyTargetWin) {
           try {
             replyTargetWin.postMessage(
@@ -10681,6 +11070,11 @@
           } catch {}
         }
         return;
+      }
+      if (hostEmbed && data.mode === "new-conversation" && shouldDismissWholeCard) {
+        hostEmbed._cdForceHidden = true;
+        setEmbedHidden(hostEmbed, true);
+        if (embedSig) recordHandledKey(embedSig);
       }
     }
     if (data.mode === "new-conversation") {
@@ -10702,11 +11096,101 @@
       }
       return;
     }
+    if (data.mode === "send") {
+      if (hostEmbed) {
+        const holdUntil = performance.now() + 380;
+        hostEmbed._cdPendingSendDismissUntil = holdUntil;
+        if (hostEmbed._cdTailEmbed) hostEmbed._cdTailEmbed._cdPendingSendDismissUntil = holdUntil;
+        if (shouldDismissWholeCard) {
+          armTailCardSendDismiss(viewEl, hostEmbed);
+        } else if (embedSig && isTurnWrapUpOnlyHtml(rawDoc)) {
+          recordHandledKey(embedSig);
+        }
+      }
+      if (_bus.markSendIntent) {
+        _bus.markSendIntent(viewEl, { skipArmTail: !shouldDismissWholeCard, targetEmbed: shouldDismissWholeCard ? hostEmbed : null });
+      }
+      const scopeCid = cid || "global";
+      const slotsToClear = composerCardSlotsByCid.get(scopeCid);
+      if (slotsToClear) slotsToClear.clear();
+      const sendFallbackViaComposer = () => {
+        if (!lexEl || !lexEl.isConnected) return false;
+        bindCardDraftEditTracker(lexEl);
+        hideComposerDuringAutoSend(lexEl);
+        internalCardFilling = true;
+        let okFb = false;
+        try {
+          okFb = fillPlainTextIntoLexical(lexEl, cleanPrompt, true);
+        } finally {
+          internalCardFilling = false;
+        }
+        if (okFb) {
+          if (cid && cid !== "global") {
+            lexEl._cdRestoredForCid = cid;
+            cardComposerDraftsByCid.delete(cid);
+          }
+          const scopeFb = (lexEl.closest && lexEl.closest(".surface-composer-card")) || viewEl || document;
+          ensureComposerSendReady(lexEl, true, scopeFb);
+        }
+        return okFb;
+      };
+      const directPromise = sendPromptDirectly(viewEl, cleanPrompt, frameEl);
+      if (directPromise) {
+        directPromise.then(
+          (res) => {
+            if (res && (res.status === "failed" || res.status === "empty")) {
+              sendFallbackViaComposer();
+            }
+          },
+          () => {
+            sendFallbackViaComposer();
+          }
+        );
+        if (replyTargetWin) {
+          try {
+            replyTargetWin.postMessage(
+              {
+                type: "cd-fill-composer-ack",
+                ok: true,
+                mode: "send",
+                id: data.id || "",
+                subGroup,
+                activeSubGroups: [],
+                activeSlots: [],
+                composerText: "",
+                promptPrefix: normPromptPrefix(cleanPrompt)
+              },
+              "*"
+            );
+          } catch {}
+        }
+        return;
+      }
+      if (sendFallbackViaComposer() && replyTargetWin) {
+        try {
+          replyTargetWin.postMessage(
+            {
+              type: "cd-fill-composer-ack",
+              ok: true,
+              mode: "send",
+              id: data.id || "",
+              subGroup,
+              activeSubGroups: [],
+              activeSlots: [],
+              composerText: "",
+              promptPrefix: normPromptPrefix(cleanPrompt)
+            },
+            "*"
+          );
+        } catch {}
+      }
+      return;
+    }
     if (!lexEl) return;
     bindCardDraftEditTracker(lexEl);
     const isClearSub = cleanPrompt === "__CLEAR_SUBGROUP__";
     const isClearCard = data.mode === "clear-card" || cleanPrompt === "__CLEAR__";
-    const wantSend = !isClearCard && !isClearSub && data.mode === "send";
+    const wantSend = false;
     const wantToggleOff = !wantSend && (isClearSub || data.toggleOff === true || frameEl._cdLastWasSelected === true);
     const grpCandidates = Array.isArray(data.groupCandidates) ? data.groupCandidates : frameEl._cdLastGroupCandidates;
     frameEl._cdLastWasSelected = false;
@@ -10796,6 +11280,7 @@
       const rEmbed = (rFrame && rFrame._cdOrigEmbed) || (rFrame && rFrame.closest && rFrame.closest('[data-testid="agent-embed"]'));
       const tailHost = rFrame && rFrame.closest && rFrame.closest(".cd-turn-tail-embed");
       if (rEmbed && rEmbed.getAttribute("data-cd-embed-docked") === "1" && !tailHost) return;
+      if (rEmbed && rEmbed._cdPendingSendDismissUntil && performance.now() < rEmbed._cdPendingSendDismissUntil) return;
       if (
         rFrame &&
         rEmbed &&
@@ -10874,13 +11359,18 @@
       if (visTarget && data.hidden === true) {
         const rawVis = visEmbed ? getCanonicalEmbedRaw(visEmbed) : "";
         if (rawVis && isDecisionOrPatrolCardHtml(rawVis)) return;
-        if (visEmbed) visEmbed._cdForceHidden = true;
-        setEmbedHidden(visTarget, true);
+        const hostView = resolveHostViewForEmbed(visFrame);
         const sig =
           (typeof data.sig === "string" && /^h[0-9a-f]{8}$/.test(data.sig) ? data.sig : "") ||
           (visTail && visTail._cdEmbedSig) ||
-          getEmbedSigHash(getCascadeScopeId(resolveHostViewForEmbed(visFrame) || visTarget), rawVis);
+          getEmbedSigHash(getCascadeScopeId(hostView || visTarget), rawVis);
         if (sig) recordHandledKey(sig);
+        if (visEmbed && visEmbed._cdPendingSendDismissUntil && performance.now() < visEmbed._cdPendingSendDismissUntil) {
+          armTailCardSendDismiss(hostView || visEmbed, visEmbed);
+          return;
+        }
+        if (visEmbed) visEmbed._cdForceHidden = true;
+        setEmbedHidden(visTarget, true);
       }
       return;
     }
@@ -12035,6 +12525,7 @@
       syncEmbedLifecycleForView(view);
     }
     if (firstForCid) {
+      upgradeLargeUserMessages(view, true);
       syncStepPlans(view);
       cancelSwitchBounceAnims(view);
     }
@@ -12126,6 +12617,7 @@
       view._cdSwitchingUntil = 0;
       view._cdSwitchSettled = false;
       syncEmbedLifecycleForView(view);
+      scheduleIdleUmSweep();
     }, 260);
   };
 
@@ -12214,6 +12706,7 @@
       window.cancelAnimationFrame(view._cdSettleRaf);
       view._cdSettleRaf = 0;
     }
+    clearSendCushion(view);
     clearRowsEnter(view);
     const now = performance.now();
     const normTarget = (targetCid || "").trim().toLowerCase();
@@ -13518,6 +14011,12 @@
   _bus.syncStepPlans = syncStepPlans;
   _bus.syncInvalidEmbeds = syncInvalidEmbeds;
   _bus.dismissTransientTailCards = dismissTransientTailCards;
+  _bus.armTailCardSendDismiss = armTailCardSendDismiss;
+  _bus.flushTailCardSendDismiss = flushTailCardSendDismiss;
+  _bus.holdSendFloor = holdSendFloor;
+  _bus.flushSendFloor = flushSendFloor;
+  _bus.pinViewportBottomOnSend = pinViewportBottomOnSend;
+  _bus.upgradeLargeUserMessagesImmediate = (root) => upgradeLargeUserMessages(root, true);
   _bus.evalEmbed = (el) => {
     if (!el) return;
     const embed =
@@ -14180,7 +14679,19 @@
     document.querySelectorAll('[data-cd-comp-env="1"], .cd-composer-floor').forEach((el) => el.remove());
     document.querySelectorAll("[data-cd-floor]").forEach((el) => el.removeAttribute("data-cd-floor"));
     document.querySelectorAll("[data-cd-gutter]").forEach((el) => el.removeAttribute("data-cd-gutter"));
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
+    document.querySelectorAll('[data-cd-paste-committing="1"]').forEach((c) => {
+      if (c._cdCommitTimer) window.clearTimeout(c._cdCommitTimer);
+      c._cdCommitTimer = 0;
+      c.removeAttribute("data-cd-paste-committing");
+    });
+    document.querySelectorAll('[data-testid="conversation-view"]').forEach((v) => {
+      if (v._cdSendHoldTimer) window.clearTimeout(v._cdSendHoldTimer);
+      v._cdSendHoldTimer = 0;
+      v._cdSendHoldUntil = 0;
+      if (v._cdTailDismissTimer) window.clearTimeout(v._cdTailDismissTimer);
+      v._cdTailDismissTimer = 0;
+    });
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-paste-committing","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-embed-dismissing","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
@@ -14725,6 +15236,13 @@
   };
 
   const classifyActivity = (rawText, hostEl) => {
+    const view = hostEl && hostEl.closest && hostEl.closest('[data-testid="conversation-view"]');
+    const rm = view && _bus.runMetaState ? _bus.runMetaState(view) : null;
+    if (rm) {
+      if (rm.mode === "blocked") return "blocked";
+      if (rm.mode === "stopping" || rm.mode === "retrying") return "default";
+      if (rm.mode === "compacting") return "think";
+    }
     if (hostEl && hostEl.closest && hostEl.closest('[data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"]')) return "think";
     const t = (rawText || "").trim();
     const direct = classifyTextOnly(t);
@@ -15634,6 +16152,9 @@
   const ACTIVE_WAIT_USER_RE = /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i;
   const ACTIVE_TRAILING_FOR_DUR_RE = /\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?<?\d+(?:\.\d+)?\s*(?:ms|s|m|h)[.…\s]*$/i;
   const formatActiveShimmerText = (rawTxt, hostEl) => {
+    const view = hostEl && hostEl.closest && hostEl.closest('[data-testid="conversation-view"]');
+    const rm = view && _bus.runMetaState ? _bus.runMetaState(view) : null;
+    if (rm && rm.overrideLabel) return rm.overrideLabel;
     const t = (rawTxt || "").trim();
     if (!t) return t;
     const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
@@ -16212,8 +16733,10 @@
           !isSwitchingView &&
           !!view.querySelector('.surface-composer [data-testid="send-button"], .surface-composer [data-testid="voice-start-button"]');
         const allowSideSpinFallback = !turnDone && !hasSettledIdleComposer;
+        const hasPendingSend = !!(now < (view._cdSendUntil || 0) && view.querySelector('[data-testid="pending-user-messages"]'));
         const isRunning =
           hasComposerBusy ||
+          hasPendingSend ||
           (allowSideSpinFallback && !!(sideRow && sideRow.querySelector('[data-testid="status-loading-spinner"]')));
         const hasNative = !!(
           foundShimmers.length > 0 ||
@@ -16254,6 +16777,12 @@
             if (iRow && iDot && _bus.runMetaAttach) _bus.runMetaAttach(iRow, iDot);
           } else {
             touchShimmerClock(cid, now);
+            const rmInst = _bus.runMetaState ? _bus.runMetaState(view) : null;
+            const instLbl = (rmInst && rmInst.overrideLabel) || readWorkingLabel();
+            const instTxtEl = existing.querySelector(".cd-instant-text");
+            if (instTxtEl && instTxtEl.textContent !== instLbl) instTxtEl.textContent = instLbl;
+            const instShim = existing.querySelector(".animate-shimmer-text");
+            if (instShim) syncShimmerClone(instShim, instLbl, cid, now, false);
             if (floorSp) {
               if (existing.nextElementSibling !== floorSp) instantHost.insertBefore(existing, floorSp);
             } else if (existing.nextElementSibling) {
@@ -16273,7 +16802,11 @@
           lastStatusByCid.delete(cid);
         }
         const instDot = need ? instantHost.querySelector(":scope > [data-cd-instant-loading] .cd-dot-ind") : null;
-        if (instDot) trackDot(instDot, "think", false);
+        if (instDot) {
+          const rmDot = _bus.runMetaState ? _bus.runMetaState(view) : null;
+          const instActivity = rmDot && (rmDot.mode === "stopping" || rmDot.mode === "retrying") ? "default" : "think";
+          trackDot(instDot, instActivity, !!(rmDot && rmDot.mode === "blocked"));
+        }
       });
       pruneTracked();
       if (anyInstantLive || tracked.size > 0 || gapHoldByCid.size > 0) {
@@ -16305,6 +16838,7 @@
   };
 
   _bus.statusKick = schedule;
+  _bus.statusSyncNow = sync;
   _bus.syncShimmerImmediate = syncShimmerImmediate;
   _bus.onApprovalCardMount = onApprovalCardMount;
   _bus.onLiveTurnNode = onLiveTurnNode;
@@ -16328,6 +16862,7 @@
   sync();
 
   onClean(() => {
+    _bus.statusSyncNow = null;
     for (const id of timers) window.clearTimeout(id);
     timers.clear();
     document.querySelectorAll("[data-cd-instant-loading]").forEach((el) => el.remove());
@@ -16379,16 +16914,166 @@
     }
     return 0;
   };
-  const fmtDur = (sec) => {
-    if (sec < 60) return sec + "s";
-    if (sec < 3600) return Math.floor(sec / 60) + "m " + (sec % 60) + "s";
-    return Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
+
+  const UNIT_MONTH = 2592000;
+  const UNIT_WEEK = 604800;
+  const unitFmtCache = new Map();
+  const fmtUnit = (val, unit, pad2) => {
+    const key = unit + "|" + (pad2 ? "2" : "1");
+    let nf = unitFmtCache.get(key);
+    if (nf === undefined) {
+      try {
+        nf = new Intl.NumberFormat("en-US", {
+          style: "unit",
+          unit,
+          unitDisplay: "narrow",
+          minimumIntegerDigits: pad2 ? 2 : 1
+        });
+      } catch {
+        nf = null;
+      }
+      unitFmtCache.set(key, nf);
+    }
+    const fallback = String(val).padStart(pad2 ? 2 : 1, "0") + (unit === "month" ? "mo" : unit[0]);
+    if (!nf) return fallback;
+    try {
+      const out = nf.format(val);
+      if (unit === "month" && out === fmtUnit(val, "minute", false)) return val + "mo";
+      return out;
+    } catch {
+      return fallback;
+    }
   };
-  const fmtTok = (n) => {
-    if (n < 1000) return String(n);
-    if (n < 100000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
-    return Math.round(n / 1000) + "k";
+  const fmtDur = (sec, opts) => {
+    const i = Number.isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0;
+    const omitSeconds = !!(opts && opts.omitSeconds);
+    const padTrailing = !!(opts && opts.padTrailingUnits);
+    const parts = [
+      [Math.floor(i / UNIT_MONTH), "month"],
+      [Math.floor((i % UNIT_MONTH) / UNIT_WEEK), "week"],
+      [Math.floor(((i % UNIT_MONTH) % UNIT_WEEK) / 86400), "day"],
+      [Math.floor((i % 86400) / 3600), "hour"],
+      [Math.floor((i % 3600) / 60), "minute"],
+      [i % 60, "second"]
+    ];
+    const sliced = omitSeconds ? parts.slice(0, -1) : parts;
+    const firstPos = sliced.findIndex((p) => p[0] > 0);
+    const picked = firstPos === -1 ? sliced.slice(-1) : sliced.slice(firstPos, firstPos + 3);
+    let out = "";
+    for (let k = 0; k < picked.length; k++) {
+      if (k > 0) out += " ";
+      const unit = picked[k][1];
+      out += fmtUnit(picked[k][0], unit, padTrailing && k > 0 && unit !== "week" && unit !== "day");
+    }
+    return out;
   };
+
+  const quantizeTok = (n) => {
+    const step = n < 999.5 ? 1 : n < 999950 ? 100 : n < 999950000 ? 1e5 : 1e8;
+    return Math.round(n / step) * step;
+  };
+  let nfCompact0 = null;
+  let nfCompact1 = null;
+  try {
+    nfCompact0 = new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+      useGrouping: true,
+      minimumFractionDigits: 0
+    });
+    nfCompact1 = new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+      useGrouping: true,
+      minimumFractionDigits: 1
+    });
+  } catch {}
+  const fmtTokNum = (raw) => {
+    const q = quantizeTok(Math.max(0, raw));
+    if (nfCompact0 && nfCompact1) {
+      try {
+        const hasCompact = nfCompact0.formatToParts(q).some((p) => p.type === "compact");
+        return (hasCompact ? nfCompact1 : nfCompact0).format(q);
+      } catch {}
+    }
+    if (q < 1000) return String(q);
+    if (q < 1000000) return (q / 1000).toFixed(1) + "K";
+    return (q / 1000000).toFixed(1) + "M";
+  };
+  const fmtTokLabel = (raw) => {
+    const q = quantizeTok(Math.max(0, raw));
+    return q === 1 ? "1 token" : fmtTokNum(q) + " tokens";
+  };
+
+  const SMOOTH_MAX_WINDOW_MS = 3000;
+  const SMOOTH_MIN_WINDOW_MS = 300;
+  const SMOOTH_FIRST_RAMP_MS = 1200;
+  const SMOOTH_SNAP_AGE_MS = 5000;
+  const SMOOTH_TICK_MS = 100;
+  const REDUCED_TICK_MS = 1000;
+  const CLOCK_SHOW_MIN_SEC = 2;
+  const STALL_STILL_SEC = 30;
+  const STALL_COMPLEX_SEC = 60;
+  const FINISHED_HOLD_MS = 1500;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const createTokenSmoother = () => {
+    let target;
+    let from = 0;
+    let startAt = 0;
+    let dur = 0;
+    let lastUpdateAt;
+    const valueAt = (now) => {
+      if (target === undefined) return 0;
+      if (dur <= 0) return target;
+      const frac = Math.min(1, Math.max(0, (now - startAt) / dur));
+      return Math.floor(from + (target - from) * frac);
+    };
+    const update = (next, now) => {
+      if (next === undefined || next <= 0) {
+        target = undefined;
+        dur = 0;
+        lastUpdateAt = undefined;
+        return;
+      }
+      if (next === target) return;
+      if (target === undefined) {
+        from = 0;
+        startAt = now;
+        dur = SMOOTH_FIRST_RAMP_MS;
+        target = next;
+        lastUpdateAt = now;
+        return;
+      }
+      if (next < target) {
+        target = next;
+        from = next;
+        dur = 0;
+        lastUpdateAt = now;
+        return;
+      }
+      const cadence = lastUpdateAt === undefined ? SMOOTH_MAX_WINDOW_MS : now - lastUpdateAt;
+      from = valueAt(now);
+      startAt = now;
+      dur = Math.min(SMOOTH_MAX_WINDOW_MS, Math.max(SMOOTH_MIN_WINDOW_MS, cadence));
+      target = next;
+      lastUpdateAt = now;
+    };
+    const snapTo = (next, now) => {
+      target = next;
+      from = next;
+      startAt = now;
+      dur = 0;
+      lastUpdateAt = now;
+    };
+    const isRamping = (now) => {
+      if (target === undefined || dur <= 0) return false;
+      if (now >= startAt + dur) return false;
+      return quantizeTok(valueAt(now)) !== quantizeTok(target);
+    };
+    return { update, snapTo, valueAt, isRamping };
+  };
+
   const estTok = (s) => {
     if (typeof s !== "string" || !s) return 0;
     let a = 0;
@@ -16410,7 +17095,6 @@
     return t;
   };
 
-  const CHASE_TICK_MS = 60;
   const stepTokCache = new WeakMap();
   const provUnsubs = new Map();
   const sendSeen = new Map();
@@ -16420,8 +17104,10 @@
   const turnAnchorByKey = new Map();
   const blockedPauseByCid = new Map();
   const idleKeyByCid = new Map();
+  const taskHoldByCid = new Map();
+  const lastStateByCid = new Map();
   let timer = 0;
-  let timerFast = false;
+  let timerDue = 0;
 
   const isHostVisible = (host) =>
     !!(host && host.isConnected && !host.hidden && !(host.closest && host.closest('[hidden], [style*="display: none"], [style*="display:none"]')));
@@ -16468,6 +17154,7 @@
 
   const USER_WAIT_TOOL_RE = /^(?:ask_question|ask_user|request_user|confirm)/i;
   const USER_WAIT_CASE_RE = /askquestion|ask_question|userinteraction|interactiontakeover|permission|approval|waitforuser/i;
+  const TASK_STEP_CASE_RE = /subagent|background|invoke_subagent|run_workflow|task/i;
   const stepHasUserWaitToolCall = (s) => {
     const calls = s && s.step && s.step.case === "plannerResponse" && s.step.value && s.step.value.toolCalls;
     if (!Array.isArray(calls)) return false;
@@ -16489,6 +17176,10 @@
     }
     return false;
   };
+  const isStepRunningStatus = (status) =>
+    status === 2 || status === 8 || status === "RUNNING" || status === "GENERATING" || status === "CORTEX_STEP_STATUS_RUNNING" || status === "CORTEX_STEP_STATUS_GENERATING";
+  const isStepWaitingStatus = (status) =>
+    status === 5 || status === "WAITING" || status === "CORTEX_STEP_STATUS_WAITING";
 
   const readTurn = (view, cid, now) => {
     let st = null;
@@ -16506,6 +17197,12 @@
       }
     }
     if (!turn) return null;
+    const runStatus = st.status;
+    const isCanceling = runStatus === 3 || runStatus === "CANCELING" || runStatus === "CASCADE_RUN_STATUS_CANCELING";
+    const activeHookName = (st.activeHook && st.activeHook.hookName) || "";
+    const isCompactingHook = activeHookName === "context_summary" || /compact/i.test(activeHookName);
+    const hookStartMs = isCompactingHook && st.activeHook ? tsMs(st.activeHook.startedAt) : 0;
+
     let startIdx = num(turn.startStepIndex);
     let turnStartMs = num(turn.startTimeMs);
     const steps = st.trajectorySlice && Array.isArray(st.trajectorySlice.stepsInSlice) ? st.trajectorySlice.stepsInSlice : [];
@@ -16535,6 +17232,9 @@
     let tok = 0;
     let prevEndMs = 0;
     let prevScan = 0;
+    let runningSubagents = 0;
+    let hasWaitingStep = false;
+    let hasActiveToolStep = false;
     const execSteps = [];
     for (let i = lastIdx; i >= 0; i--) {
       const s = steps[i];
@@ -16559,7 +17259,14 @@
         }
       }
       const sc = s && s.step ? s.step.case : "";
+      if (isStepWaitingStatus(s && s.status)) hasWaitingStep = true;
       if (sc !== "userInput" && sc !== "systemMessage") {
+        if (isStepRunningStatus(s && s.status)) {
+          if (sc !== "plannerResponse") hasActiveToolStep = true;
+          if (TASK_STEP_CASE_RE.test(sc) || (s && s.taskDetails && !s.taskDetails.completedAt)) {
+            runningSubagents++;
+          }
+        }
         if (isUserWaitStepInSlice(steps, i)) {
           if (execSteps.length > 0) execSteps[execSteps.length - 1].afterUserWait = true;
           continue;
@@ -16583,7 +17290,11 @@
     let elapsedMs = -1;
     let latestMs = 0;
     let liveSegStartMs = 0;
-    if (sliceHasTurnStart && execSteps.length > 0) {
+    if (isCompactingHook && hookStartMs > 0 && hookStartMs <= now + 5000) {
+      liveSegStartMs = hookStartMs;
+      latestMs = hookStartMs;
+      elapsedMs = Math.max(0, now - hookStartMs);
+    } else if (sliceHasTurnStart && execSteps.length > 0) {
       let priorWorkMs = 0;
       let segExecId = "";
       let segStart = 0;
@@ -16665,21 +17376,78 @@
       latestMs,
       liveSegStartMs,
       tok: Math.round(tok),
-      key: startIdx + ":" + turnStartMs
+      key: startIdx + ":" + turnStartMs,
+      isCanceling,
+      isCompactingHook,
+      runningSubagents,
+      hasWaitingStep,
+      hasActiveToolStep
     };
   };
 
-  const advanceDisplayTok = (prevDisp, targetTok, dtMs) => {
-    if (prevDisp >= targetTok) return targetTok;
-    if (dtMs < 32) return prevDisp;
-    const gap = targetTok - prevDisp;
-    const ticks = Math.min(4, dtMs / CHASE_TICK_MS);
-    const frac = 1 - Math.pow(0.84, ticks);
-    const step = Math.max(1, Math.ceil(gap * frac));
-    return Math.min(targetTok, prevDisp + step);
+  const STOPPING_TEXT_RE = /^(?:Stopping|Canceling|Cancelling|正在停止|正在取消)/i;
+  const COMPACTING_TEXT_RE = /^(?:Compacting|Summarizing conversation|正在压缩)/i;
+  const RETRYING_TEXT_RE = /(?:Retrying|Trying again|Taking longer than usual|正在重试|重新尝试)/i;
+  const PURE_THINK_TEXT_RE = /^(?:Thinking|Working|Still thinking|Working through a complex response|思考中|仍在思考中|正在思考|正在处理复杂回复|正在处理)(?:\s+for\b.*)?[.…\s]*$/i;
+
+  const readHostLabelText = (host) => {
+    if (!host) return "";
+    const sh = host.querySelector(":scope > .animate-shimmer-text, :scope > [data-cd-shimmer-host]");
+    if (sh) {
+      const base = sh.querySelector(":scope > .cd-shimmer-base");
+      if (base && base.textContent) return base.textContent.trim();
+      const content = sh.querySelector(".shimmer-text-content");
+      if (content && content.textContent) return content.textContent.trim();
+      return (sh.textContent || "").trim();
+    }
+    let out = "";
+    for (let n = host.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 1 && n.classList && (n.classList.contains("cd-dot-ind") || n.classList.contains("cd-run-meta"))) {
+        continue;
+      }
+      out += n.textContent || "";
+    }
+    return out.trim();
   };
 
-  const resolveViewMetaText = (view, cid, now) => {
+  const isPureThinkingHost = (host, labelTxt, mode) => {
+    if (mode !== "stats") return false;
+    if (!host) return true;
+    if (host.closest && host.closest("[data-cd-instant-loading]")) return true;
+    const tid = host.getAttribute("data-testid") || "";
+    if (tid === "thought-collapsible" || tid === "thinking-collapsible-trigger") return true;
+    if (tid === "agent-loading" || host.getAttribute("data-cd-status-row") === "1") {
+      return !labelTxt || PURE_THINK_TEXT_RE.test(labelTxt);
+    }
+    return false;
+  };
+
+  const resolveTaskBadge = (cid, runningCount, now, isZh) => {
+    let rec = taskHoldByCid.get(cid);
+    if (runningCount > 0) {
+      taskHoldByCid.set(cid, { lastRunning: runningCount, finishedUntil: 0 });
+      return isZh
+        ? runningCount + " 个任务运行中"
+        : runningCount === 1
+          ? "1 task running"
+          : runningCount + " tasks running";
+    }
+    if (rec && rec.lastRunning > 0) {
+      if (!rec.finishedUntil) rec.finishedUntil = now + FINISHED_HOLD_MS;
+      if (now < rec.finishedUntil) {
+        const cnt = rec.lastRunning;
+        return isZh
+          ? cnt + " 个任务已完成"
+          : cnt === 1
+            ? "1 task finished"
+            : cnt + " tasks finished";
+      }
+      taskHoldByCid.delete(cid);
+    }
+    return "";
+  };
+
+  const resolveViewMeta = (view, cid, now, sampleHost) => {
     const isInstant = !!view.querySelector("[data-cd-instant-loading]");
     if (isInstant && !sendSeen.has(cid)) sendSeen.set(cid, now);
     const turn = readTurn(view, cid, now);
@@ -16687,6 +17455,7 @@
     let elapsedMs = turn ? turn.elapsedMs : -1;
     let rawTok = turn ? turn.tok : 0;
     let key = turn ? turn.key : "";
+    let originMs = turn && turn.liveSegStartMs > 0 ? turn.liveSegStartMs : sent || now;
     const idleKey = idleKeyByCid.get(cid) || "";
     const sameIdleTurn = !!(turn && idleKey && turn.key === idleKey && turn.liveSegStartMs < sent - 1500);
     const isStalePreSendTurn = !!(
@@ -16697,6 +17466,7 @@
     );
     if (isStalePreSendTurn) {
       elapsedMs = Math.max(0, now - sent);
+      originMs = sent;
       rawTok = 0;
       key = "s:" + sent;
     } else if (sent && !isInstant) {
@@ -16704,9 +17474,16 @@
     }
     if (turn && idleKey && turn.key !== idleKey) idleKeyByCid.delete(cid);
     if (elapsedMs < 0) return null;
+
+    const hostLabel = readHostLabelText(sampleHost);
     const isBlockedHold =
-      !!view.querySelector('.cd-dot-ind[data-cd-wm-held="1"]:not([data-cd-dot-stage="depart"])') &&
-      !view.querySelector('.cd-dot-ind:not([data-cd-wm-held="1"]):not([data-cd-dot-stage="depart"])');
+      (!!view.querySelector('.cd-dot-ind[data-cd-wm-held="1"]:not([data-cd-dot-stage="depart"])') &&
+        !view.querySelector('.cd-dot-ind:not([data-cd-wm-held="1"]):not([data-cd-dot-stage="depart"])')) ||
+      !!view.querySelector('[data-cd-wait-row="1"]');
+    const isStopping = !!((turn && turn.isCanceling) || STOPPING_TEXT_RE.test(hostLabel));
+    const isCompacting = !!(!isStopping && ((turn && turn.isCompactingHook) || COMPACTING_TEXT_RE.test(hostLabel)));
+    const isRetrying = !!(!isStopping && !isCompacting && RETRYING_TEXT_RE.test(hostLabel));
+
     if (isBlockedHold) {
       let frozen = blockedPauseByCid.get(cid);
       if (!frozen || frozen.key !== key) {
@@ -16717,33 +17494,119 @@
     } else {
       blockedPauseByCid.delete(cid);
     }
-    const prev = shown.get(cid);
-    const sameTurn = !!(prev && prev.key === key);
-    const targetTok = sameTurn ? Math.max(prev.targetTok, rawTok) : rawTok;
-    let dispTok = targetTok;
-    let chaseAt = now;
-    if (sameTurn) {
-      if (prev.dispTok < targetTok) {
-        const nextDisp = advanceDisplayTok(prev.dispTok, targetTok, now - prev.chaseAt);
-        dispTok = nextDisp;
-        chaseAt = nextDisp !== prev.dispTok ? now : prev.chaseAt;
-      } else {
-        dispTok = targetTok;
-      }
-    } else if (sent && now - sent < 4000 && targetTok > 12) {
-      dispTok = advanceDisplayTok(0, targetTok, CHASE_TICK_MS);
+
+    const mode = isStopping
+      ? "stopping"
+      : isBlockedHold
+        ? "blocked"
+        : isCompacting
+          ? "compacting"
+          : isRetrying
+            ? "retrying"
+            : "stats";
+
+    let rec = shown.get(cid);
+    const sameTurn = !!(rec && rec.key === key);
+    if (!sameTurn) {
+      rec = {
+        key,
+        smoother: createTokenSmoother(),
+        targetTok: 0,
+        dispTok: 0,
+        firstPositiveAt: 0
+      };
+      shown.set(cid, rec);
     }
-    shown.set(cid, { key, targetTok, dispTok, chaseAt });
-    const tok = dispTok;
+    const nextTarget = Math.max(rec.targetTok, rawTok);
+    const perfNow = performance.now();
+    const isReduced = reduceMotion.matches;
+    if (nextTarget > 0) {
+      if (!rec.firstPositiveAt) {
+        const shouldSnapOnMount = isReduced || elapsedMs > SMOOTH_SNAP_AGE_MS;
+        rec.firstPositiveAt = perfNow - (shouldSnapOnMount ? SMOOTH_SNAP_AGE_MS + 1 : 0);
+        if (shouldSnapOnMount) rec.smoother.snapTo(nextTarget, perfNow);
+        else rec.smoother.update(nextTarget, perfNow);
+      } else if (nextTarget !== rec.targetTok) {
+        if (isReduced) rec.smoother.snapTo(nextTarget, perfNow);
+        else rec.smoother.update(nextTarget, perfNow);
+      }
+      rec.targetTok = nextTarget;
+      rec.dispTok = isReduced ? nextTarget : rec.smoother.valueAt(perfNow);
+    } else {
+      rec.targetTok = 0;
+      rec.dispTok = 0;
+    }
+
     const sec = Math.max(0, Math.floor(elapsedMs / 1000));
-    return {
-      text: fmtDur(sec) + (tok > 0 ? " · " + fmtTok(tok) + " tokens" : "") + " ·",
+    const showClock = mode !== "stopping" && mode !== "blocked" && sec >= CLOCK_SHOW_MIN_SEC;
+    const showTokens = mode === "stats" && showClock && rec.dispTok > 0;
+    const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
+    const runningTasks = turn ? turn.runningSubagents : 0;
+    const taskBadge = mode === "stats" || mode === "stopping" ? resolveTaskBadge(cid, runningTasks, now, isZh) : "";
+
+    let overrideLabel = "";
+    if (mode === "stopping") {
+      overrideLabel = isZh ? "正在停止…" : "Stopping…";
+    } else if (mode === "compacting") {
+      overrideLabel = isZh ? "正在压缩会话…" : "Compacting session…";
+    } else if (mode === "stats" && nextTarget === 0 && !(turn && turn.hasActiveToolStep) && isPureThinkingHost(sampleHost, hostLabel, mode)) {
+      if (sec >= STALL_COMPLEX_SEC) {
+        overrideLabel = isZh ? "正在处理复杂回复…" : "Working through a complex response…";
+      } else if (sec >= STALL_STILL_SEC) {
+        overrideLabel = isZh ? "仍在思考中…" : "Still thinking…";
+      }
+    }
+
+    const pos = !overrideLabel && isPureThinkingHost(sampleHost, hostLabel, mode) ? "before" : "after";
+    const segs = [];
+    if (showClock) segs.push(fmtDur(sec));
+    if (showTokens) segs.push(fmtTokLabel(rec.dispTok));
+    if (taskBadge) segs.push(taskBadge);
+
+    let text = "";
+    if (segs.length > 0) {
+      const joined = segs.join(" · ");
+      text = pos === "before" ? joined + " ·" : "· " + joined;
+    }
+
+    const ramping = showTokens && !isReduced && rec.smoother.isRamping(perfNow);
+    const hasTaskHold = !!(taskHoldByCid.get(cid) && taskHoldByCid.get(cid).finishedUntil > now);
+    const prevState = lastStateByCid.get(cid);
+    const labelChanged = (prevState ? prevState.overrideLabel : "") !== overrideLabel;
+    const stateObj = {
+      mode,
+      pos,
+      text,
       key,
-      chasing: dispTok < targetTok
+      sec,
+      originMs,
+      rawTok: nextTarget,
+      dispTok: rec.dispTok,
+      quantTok: quantizeTok(rec.dispTok),
+      showClock,
+      showTokens,
+      runningTasks,
+      taskBadge,
+      overrideLabel,
+      ramping,
+      hasTaskHold,
+      isReduced
     };
+    lastStateByCid.set(cid, stateObj);
+    if (labelChanged && _bus.statusKick) _bus.statusKick();
+    return stateObj;
   };
 
-  const ensureMeta = (host, dot, cid, key) => {
+  const setTextDirect = (el, txt) => {
+    const fc = el.firstChild;
+    if (fc && fc.nodeType === 3 && fc === el.lastChild) {
+      if (fc.nodeValue !== txt) fc.nodeValue = txt;
+    } else if (el.textContent !== txt) {
+      el.textContent = txt;
+    }
+  };
+
+  const ensureMeta = (host, dot, cid, res) => {
     let meta = host.querySelector(":scope > .cd-run-meta");
     if (!meta) {
       meta = document.createElement("span");
@@ -16753,13 +17616,16 @@
       meta.setAttribute("aria-hidden", "true");
       const mView = host.closest && host.closest('[data-testid="conversation-view"]');
       const allowMetaIn = !mView || !_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(mView);
-      if (cid && key && animShownKeyByCid.get(cid) !== key) {
-        animShownKeyByCid.set(cid, key);
+      if (cid && res.key && animShownKeyByCid.get(cid) !== res.key) {
+        animShownKeyByCid.set(cid, res.key);
         if (allowMetaIn) meta.setAttribute("data-cd-run-meta-in", "1");
       }
       dot.after(meta);
-    } else if (meta.previousElementSibling !== dot) {
+    } else if (res.pos === "before" && meta.previousElementSibling !== dot) {
       dot.after(meta);
+    }
+    if (meta.getAttribute("data-cd-meta-pos") !== res.pos) {
+      meta.setAttribute("data-cd-meta-pos", res.pos);
     }
     if (host.getAttribute("data-cd-run-meta") !== "1") {
       host.setAttribute("data-cd-run-meta", "1");
@@ -16768,25 +17634,37 @@
     return meta;
   };
 
+  const hideMetaOnly = (host) => {
+    const meta = host.querySelector(":scope > .cd-run-meta");
+    if (meta) meta.remove();
+    if (host.getAttribute("data-cd-run-meta") !== "1") host.setAttribute("data-cd-run-meta", "1");
+  };
+
   const dropMeta = (host) => {
     const meta = host.querySelector(":scope > .cd-run-meta");
     if (meta) meta.remove();
     if (host.hasAttribute("data-cd-run-meta")) host.removeAttribute("data-cd-run-meta");
   };
 
-  const armNextTick = (fast) => {
+  const nextAlignedSecondDelay = (now, originMs) => {
+    const rem = (((now - originMs) % 1000) + 1000) % 1000;
+    return Math.max(24, Math.ceil(1000 - rem) + 6);
+  };
+
+  const armNextTick = (delayMs) => {
     if (document.hidden) return;
+    const ms = Math.max(24, Math.round(delayMs));
+    const due = Date.now() + ms;
     if (timer) {
-      if (fast && !timerFast) {
+      if (due + 8 < timerDue) {
         window.clearTimeout(timer);
         timer = 0;
       } else {
         return;
       }
     }
-    timerFast = !!fast;
-    const delay = fast ? CHASE_TICK_MS : 1000 - (Date.now() % 1000) + 8;
-    timer = window.setTimeout(sync, delay);
+    timerDue = due;
+    timer = window.setTimeout(sync, ms);
   };
 
   const attachForHost = (host, dot) => {
@@ -16794,23 +17672,35 @@
     const view = host.closest && host.closest('[data-testid="conversation-view"]');
     if (!view) return;
     const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
-    const res = resolveViewMetaText(view, cid, Date.now());
+    const res = resolveViewMeta(view, cid, Date.now(), host);
     if (!res) return;
-    const meta = ensureMeta(host, dot, cid, res.key);
-    if (meta.textContent !== res.text) meta.textContent = res.text;
-    armNextTick(res.chasing);
+    if (!res.text) {
+      hideMetaOnly(host);
+    } else {
+      const meta = ensureMeta(host, dot, cid, res);
+      setTextDirect(meta, res.text);
+    }
+    const nextDelay = res.ramping
+      ? res.isReduced
+        ? REDUCED_TICK_MS
+        : SMOOTH_TICK_MS
+      : res.hasTaskHold
+        ? 250
+        : nextAlignedSecondDelay(Date.now(), res.originMs);
+    armNextTick(nextDelay);
   };
 
   const sync = () => {
     if (timer) {
       window.clearTimeout(timer);
       timer = 0;
-      timerFast = false;
+      timerDue = 0;
     }
     if (document.hidden) return;
     const now = Date.now();
     const jobs = [];
-    let anyChasing = false;
+    let minDelay = Infinity;
+    let anyLive = false;
     const views = document.querySelectorAll('[data-testid="conversation-view"]');
     for (let v = 0; v < views.length; v++) {
       const view = views[v];
@@ -16832,22 +17722,37 @@
         }
         sendSeen.delete(cid);
         blockedPauseByCid.delete(cid);
+        taskHoldByCid.delete(cid);
+        lastStateByCid.delete(cid);
         continue;
       }
-      const res = resolveViewMetaText(view, cid, now);
+      anyLive = true;
+      const sampleHost = live[live.length - 1][0];
+      const res = resolveViewMeta(view, cid, now, sampleHost);
       if (!res) continue;
-      if (res.chasing) anyChasing = true;
+      const delay = res.ramping
+        ? res.isReduced
+          ? REDUCED_TICK_MS
+          : SMOOTH_TICK_MS
+        : res.hasTaskHold
+          ? 250
+          : nextAlignedSecondDelay(now, res.originMs);
+      if (delay < minDelay) minDelay = delay;
       for (let i = 0; i < live.length; i++) {
         const [host, dot] = live[i];
         jobs.push(() => {
-          const meta = ensureMeta(host, dot, cid, res.key);
-          if (meta.textContent !== res.text) meta.textContent = res.text;
+          if (!res.text) {
+            hideMetaOnly(host);
+            return;
+          }
+          const meta = ensureMeta(host, dot, cid, res);
+          setTextDirect(meta, res.text);
         });
       }
     }
     for (let i = 0; i < jobs.length; i++) jobs[i]();
-    if (document.querySelector("[data-cd-run-meta]")) {
-      armNextTick(anyChasing);
+    if (anyLive && Number.isFinite(minDelay)) {
+      armNextTick(minDelay);
     }
   };
 
@@ -16861,10 +17766,28 @@
     });
   };
 
+  const getViewRunState = (view) => {
+    if (!view) return null;
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    return cid ? lastStateByCid.get(cid) || null : null;
+  };
+
+  window.__cdRunMeta = {
+    fmtDur,
+    fmtTokNum,
+    fmtTokLabel,
+    quantizeTok,
+    createTokenSmoother,
+    stateFor: (cid) => lastStateByCid.get((cid || "").trim().toLowerCase()) || null,
+    states: () => Object.fromEntries(lastStateByCid.entries())
+  };
+
   _bus.runMetaKick = kick;
   _bus.runMetaAttach = attachForHost;
+  _bus.runMetaState = getViewRunState;
   _bus.cascadeHandlers.push(kick);
   _bus.visHandlers.push(kick);
+  _bus.langHandlers.push(kick);
   kick();
   const bootTimer = window.setTimeout(kick, 600);
 
@@ -16872,7 +17795,7 @@
     window.clearTimeout(bootTimer);
     if (timer) window.clearTimeout(timer);
     timer = 0;
-    timerFast = false;
+    timerDue = 0;
     for (const rec of provUnsubs.values()) {
       if (rec && typeof rec.unsub === "function") {
         try {
@@ -16883,6 +17806,7 @@
     provUnsubs.clear();
     _bus.runMetaKick = null;
     _bus.runMetaAttach = null;
+    _bus.runMetaState = null;
     document.querySelectorAll("[data-cd-run-meta]").forEach(dropMeta);
     sendSeen.clear();
     shown.clear();
@@ -16891,6 +17815,9 @@
     turnAnchorByKey.clear();
     blockedPauseByCid.clear();
     idleKeyByCid.clear();
+    taskHoldByCid.clear();
+    lastStateByCid.clear();
+    delete window.__cdRunMeta;
   });
 })();
 (function initUiI18n() {
@@ -17029,6 +17956,13 @@
     if ((m = s.match(/^(\d+)\s+files?\s+changed$/i))) return "已更改 " + m[1] + " 个文件";
     if ((m = s.match(/^(\d+)\s+questions?$/i))) return m[1] + " 个问题";
     if ((m = s.match(/^(\d+)\s+tasks?\s+running$/i))) return m[1] + " 个任务运行中";
+    if ((m = s.match(/^(\d+)\s+tasks?\s+finished$/i))) return m[1] + " 个任务已完成";
+    if ((m = s.match(/^(\d+)\s+subagents?\s+working$/i))) return m[1] + " 个子代理运行中";
+    if (/^Stopping(?:\.{3}|…)?$/i.test(s)) return "正在停止…";
+    if (/^Compacting(?:\s+session)?(?:\.{3}|…)?$/i.test(s)) return "正在压缩会话…";
+    if (/^Still\s+thinking(?:\.{3}|…)?$/i.test(s)) return "仍在思考中…";
+    if (/^Working\s+through\s+a\s+complex\s+response(?:\.{3}|…)?$/i.test(s)) return "正在处理复杂回复…";
+    if (/^Needs\s+your\s+input$/i.test(s)) return "等待你的回复";
     if ((m = s.match(/^(\d+)\s+(?:queued\s+messages?|messages?\s+queued)$/i))) return m[1] + " 条排队消息";
     if ((m = s.match(/^(\d+)\s*([smhdw])\s+ago$/i))) return m[1] + (AGO_SHORT_UNIT[m[2].toLowerCase()] || "");
     if ((m = s.match(/^(\d+)\s+(second|minute|hour|day|week|month)s?\s+ago$/i))) {
@@ -17687,6 +18621,17 @@
         }
         if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!tipChanged && (zone & 32)) tipChanged = true;
+        if (_bus.upgradeLargeUserMessagesImmediate && (zone & 64) !== 0 && !inComp) {
+          const umContent =
+            tgt.getAttribute("data-testid") === "user-message-content"
+              ? tgt
+              : tgt.closest && tgt.closest('[data-testid="user-message-content"]');
+          if (umContent) {
+            _bus.upgradeLargeUserMessagesImmediate(umContent);
+          } else if (tgt.getAttribute("data-cd-txt-host") === "1" && !tgt.querySelector(":scope > .cd-txt-doc-card")) {
+            _bus.upgradeLargeUserMessagesImmediate(tgt);
+          }
+        }
         if (
           tgt.tagName === "SPAN" &&
           (zone & (8 | 16 | 32)) === 0
@@ -17856,7 +18801,8 @@
           if (_bus.onCollapsibleShrink) _bus.onCollapsibleShrink(node, true);
         }
         if (tid) {
-          if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble") {
+          if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble" || tid === "user-message-content") {
+            _bus.upgradeLargeUserMessagesImmediate && _bus.upgradeLargeUserMessagesImmediate(node);
             layoutChanged = true;
             needTurnCheck = true;
             if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
@@ -17903,10 +18849,14 @@
             _bus.syncMediaModalGallery();
           }
           if (!inVp && !settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
-          if (!needTurnCheck && node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"]')) {
-            layoutChanged = true;
-            needTurnCheck = true;
-            if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
+          const nestedUm = node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"], [data-testid="user-message-content"]');
+          if (nestedUm) {
+            _bus.upgradeLargeUserMessagesImmediate && _bus.upgradeLargeUserMessagesImmediate(node);
+            if (!needTurnCheck) {
+              layoutChanged = true;
+              needTurnCheck = true;
+              if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
+            }
           }
           if (!inVp && !needTagHome && node.querySelector('[data-testid="home-greeting"]')) {
             layoutChanged = true;

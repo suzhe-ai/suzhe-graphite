@@ -587,13 +587,108 @@
     window.setTimeout(() => checkStep(3), 150);
   };
 
+  const findFiberSendContext = (el) => {
+    if (!el || typeof el !== "object") return null;
+    let fiberKey = "";
+    const keys = Object.keys(el);
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].startsWith("__reactFiber$")) {
+        fiberKey = keys[i];
+        break;
+      }
+    }
+    if (!fiberKey) return null;
+    let f = el[fiberKey];
+    let sendMessage = null;
+    let cascadeId = "";
+    let depth = 0;
+    while (f && depth < 64) {
+      const p = f.memoizedProps;
+      if (p && typeof p === "object") {
+        if (!sendMessage) {
+          if (typeof p.sendMessage === "function") sendMessage = p.sendMessage;
+          else if (p.value && typeof p.value === "object" && typeof p.value.sendMessage === "function") {
+            sendMessage = p.value.sendMessage;
+          }
+        }
+        if (!cascadeId) {
+          if (typeof p.cascadeId === "string" && p.cascadeId) cascadeId = p.cascadeId;
+          else if (p.value && typeof p.value === "object" && typeof p.value.cascadeId === "string" && p.value.cascadeId) {
+            cascadeId = p.value.cascadeId;
+          }
+        }
+        if (sendMessage && cascadeId) break;
+      }
+      f = f.return;
+      depth++;
+    }
+    return sendMessage ? { sendMessage, cascadeId } : null;
+  };
+
+  const sendPromptDirectly = (viewEl, cleanPrompt, fallbackEl) => {
+    if (!cleanPrompt) return null;
+    const view =
+      (viewEl && viewEl.isConnected && viewEl) ||
+      (fallbackEl && fallbackEl.closest && fallbackEl.closest('[data-testid="conversation-view"]')) ||
+      document.querySelector('[data-testid="conversation-view"]');
+    if (!view) return null;
+    const probes = [
+      view.querySelector('[data-testid="autoscroll-viewport"]'),
+      view.querySelector('[data-testid="agent-input-box"]'),
+      view.querySelector(".surface-composer-card"),
+      fallbackEl,
+      view
+    ];
+    let ctx = null;
+    for (let i = 0; i < probes.length; i++) {
+      if (!probes[i]) continue;
+      ctx = findFiberSendContext(probes[i]);
+      if (ctx && typeof ctx.sendMessage === "function") break;
+    }
+    if (!ctx || typeof ctx.sendMessage !== "function") return null;
+    const rawCid =
+      (view.getAttribute("data-cascade-id") || "").trim() ||
+      (ctx.cascadeId || "").trim();
+    if (!rawCid || rawCid === "conversation") return null;
+    const isBusy = !!view.querySelector(
+      '[data-testid="input-cancel-button"], [data-testid="send-button-loading"], [data-testid="send-button-pending"]'
+    );
+    const payload = {
+      type: 1,
+      source: "inlineCard",
+      cascadeId: rawCid,
+      items: [{ $typeName: "exa.codeium_common_pb.TextOrScopeItem", chunk: { case: "text", value: cleanPrompt } }],
+      media: [],
+      deliveryStrategy: isBusy ? 2 : 1
+    };
+    try {
+      return Promise.resolve(ctx.sendMessage(payload));
+    } catch {
+      return null;
+    }
+  };
+
+  const hideComposerDuringAutoSend = (lexEl) => {
+    const card = lexEl && lexEl.closest && lexEl.closest(".surface-composer-card");
+    if (!card) return;
+    card.setAttribute("data-cd-paste-committing", "1");
+    if (card._cdCommitTimer) window.clearTimeout(card._cdCommitTimer);
+    card._cdCommitTimer = window.setTimeout(() => {
+      card._cdCommitTimer = 0;
+      if (card.isConnected) card.removeAttribute("data-cd-paste-committing");
+    }, 240);
+  };
+
   const startInNewConversation = (cleanPrompt, autoSendNew, fallbackLex) => {
     const newBtn = document.querySelector('[data-testid="new-conversation-button"]');
     if (!newBtn) {
-      if (fallbackLex && fillPlainTextIntoLexical(fallbackLex, cleanPrompt, true)) {
-        fallbackLex.__cdLastCardFill = cleanPrompt;
-        ensureComposerSendReady(fallbackLex, autoSendNew);
-        return true;
+      if (fallbackLex) {
+        if (autoSendNew) hideComposerDuringAutoSend(fallbackLex);
+        if (fillPlainTextIntoLexical(fallbackLex, cleanPrompt, true)) {
+          fallbackLex.__cdLastCardFill = cleanPrompt;
+          ensureComposerSendReady(fallbackLex, autoSendNew);
+          return true;
+        }
       }
       return false;
     }
@@ -622,6 +717,7 @@
           !!document.querySelector('[data-testid="home-greeting"]') ||
           (tries >= 8 && readLexicalPlainText(targetLex) === ""));
       if (switched || (tries >= 28 && targetLex)) {
+        if (autoSendNew) hideComposerDuringAutoSend(targetLex);
         if (fillPlainTextIntoLexical(targetLex, cleanPrompt, true)) {
           targetLex.__cdLastCardFill = cleanPrompt;
           const scope =
@@ -979,7 +1075,28 @@
     const planId = plan ? plan._cdPlanSlotId : "sp0";
     const cleanPrompt = spCopy.promptPrefix + rawTitle;
     const wantClickSend = ev.ctrlKey || ev.metaKey;
+    if (wantClickSend) {
+      if (_bus.markSendIntent) _bus.markSendIntent(spView);
+      const directSp = sendPromptDirectly(spView, cleanPrompt, item);
+      if (directSp) {
+        item.setAttribute("data-cd-sp-filled", "1");
+        item.setAttribute("data-cd-sp-cta", spCopy.filled);
+        if (item._cdSpTimer) window.clearTimeout(item._cdSpTimer);
+        item._cdSpTimer = window.setTimeout(() => {
+          if (!item.isConnected) return;
+          item.removeAttribute("data-cd-sp-filled");
+          const curSt = item.getAttribute("data-status") || "";
+          if (curSt === "pending" || curSt === "failed") {
+            item.setAttribute("data-cd-sp-cta", getStepPlanCopy().cta);
+          } else {
+            item.removeAttribute("data-cd-sp-cta");
+          }
+        }, 1300);
+        return;
+      }
+    }
     const fillPlan = computeMultiCardComposerFill(lexEl, spCid, planId, "item" + itemIdx, cleanPrompt, null, 2, wantClickSend, false);
+    if (wantClickSend) hideComposerDuringAutoSend(lexEl);
     const applied =
       fillPlan.action === "toggled-off" && !fillPlan.text
         ? clearLexicalComposer(lexEl)
@@ -1179,18 +1296,17 @@
       return;
     }
     const isExecAction = data.mode === "send" || data.mode === "new-conversation";
+    const shouldDismissWholeCard = !!(hostEmbed && (isTurnWrapUpOnlyHtml(rawDoc) || data.id === "chip" || data.id === "start-all"));
     if (isExecAction) {
       const pref = normPromptPrefix(cleanPrompt);
       if (pref) {
         executedEmbedPrompts.add(pref);
         recordHandledKey(cid + "|row|" + pref);
       }
-      if (hostEmbed && (isTurnWrapUpOnlyHtml(rawDoc) || data.id === "chip" || data.id === "start-all")) {
+      if (data.mode === "send" && hostEmbed && isTurnWrapUpOnlyHtml(rawDoc) && isTerminalNoOpChoice(cleanPrompt)) {
         hostEmbed._cdForceHidden = true;
         setEmbedHidden(hostEmbed, true);
         if (embedSig) recordHandledKey(embedSig);
-      }
-      if (data.mode === "send" && hostEmbed && isTurnWrapUpOnlyHtml(rawDoc) && isTerminalNoOpChoice(cleanPrompt)) {
         if (replyTargetWin) {
           try {
             replyTargetWin.postMessage(
@@ -1210,6 +1326,11 @@
           } catch {}
         }
         return;
+      }
+      if (hostEmbed && data.mode === "new-conversation" && shouldDismissWholeCard) {
+        hostEmbed._cdForceHidden = true;
+        setEmbedHidden(hostEmbed, true);
+        if (embedSig) recordHandledKey(embedSig);
       }
     }
     if (data.mode === "new-conversation") {
@@ -1231,11 +1352,101 @@
       }
       return;
     }
+    if (data.mode === "send") {
+      if (hostEmbed) {
+        const holdUntil = performance.now() + 380;
+        hostEmbed._cdPendingSendDismissUntil = holdUntil;
+        if (hostEmbed._cdTailEmbed) hostEmbed._cdTailEmbed._cdPendingSendDismissUntil = holdUntil;
+        if (shouldDismissWholeCard) {
+          armTailCardSendDismiss(viewEl, hostEmbed);
+        } else if (embedSig && isTurnWrapUpOnlyHtml(rawDoc)) {
+          recordHandledKey(embedSig);
+        }
+      }
+      if (_bus.markSendIntent) {
+        _bus.markSendIntent(viewEl, { skipArmTail: !shouldDismissWholeCard, targetEmbed: shouldDismissWholeCard ? hostEmbed : null });
+      }
+      const scopeCid = cid || "global";
+      const slotsToClear = composerCardSlotsByCid.get(scopeCid);
+      if (slotsToClear) slotsToClear.clear();
+      const sendFallbackViaComposer = () => {
+        if (!lexEl || !lexEl.isConnected) return false;
+        bindCardDraftEditTracker(lexEl);
+        hideComposerDuringAutoSend(lexEl);
+        internalCardFilling = true;
+        let okFb = false;
+        try {
+          okFb = fillPlainTextIntoLexical(lexEl, cleanPrompt, true);
+        } finally {
+          internalCardFilling = false;
+        }
+        if (okFb) {
+          if (cid && cid !== "global") {
+            lexEl._cdRestoredForCid = cid;
+            cardComposerDraftsByCid.delete(cid);
+          }
+          const scopeFb = (lexEl.closest && lexEl.closest(".surface-composer-card")) || viewEl || document;
+          ensureComposerSendReady(lexEl, true, scopeFb);
+        }
+        return okFb;
+      };
+      const directPromise = sendPromptDirectly(viewEl, cleanPrompt, frameEl);
+      if (directPromise) {
+        directPromise.then(
+          (res) => {
+            if (res && (res.status === "failed" || res.status === "empty")) {
+              sendFallbackViaComposer();
+            }
+          },
+          () => {
+            sendFallbackViaComposer();
+          }
+        );
+        if (replyTargetWin) {
+          try {
+            replyTargetWin.postMessage(
+              {
+                type: "cd-fill-composer-ack",
+                ok: true,
+                mode: "send",
+                id: data.id || "",
+                subGroup,
+                activeSubGroups: [],
+                activeSlots: [],
+                composerText: "",
+                promptPrefix: normPromptPrefix(cleanPrompt)
+              },
+              "*"
+            );
+          } catch {}
+        }
+        return;
+      }
+      if (sendFallbackViaComposer() && replyTargetWin) {
+        try {
+          replyTargetWin.postMessage(
+            {
+              type: "cd-fill-composer-ack",
+              ok: true,
+              mode: "send",
+              id: data.id || "",
+              subGroup,
+              activeSubGroups: [],
+              activeSlots: [],
+              composerText: "",
+              promptPrefix: normPromptPrefix(cleanPrompt)
+            },
+            "*"
+          );
+        } catch {}
+      }
+      return;
+    }
     if (!lexEl) return;
     bindCardDraftEditTracker(lexEl);
     const isClearSub = cleanPrompt === "__CLEAR_SUBGROUP__";
     const isClearCard = data.mode === "clear-card" || cleanPrompt === "__CLEAR__";
-    const wantSend = !isClearCard && !isClearSub && data.mode === "send";
+    const wantSend = false;
     const wantToggleOff = !wantSend && (isClearSub || data.toggleOff === true || frameEl._cdLastWasSelected === true);
     const grpCandidates = Array.isArray(data.groupCandidates) ? data.groupCandidates : frameEl._cdLastGroupCandidates;
     frameEl._cdLastWasSelected = false;
@@ -1325,6 +1536,7 @@
       const rEmbed = (rFrame && rFrame._cdOrigEmbed) || (rFrame && rFrame.closest && rFrame.closest('[data-testid="agent-embed"]'));
       const tailHost = rFrame && rFrame.closest && rFrame.closest(".cd-turn-tail-embed");
       if (rEmbed && rEmbed.getAttribute("data-cd-embed-docked") === "1" && !tailHost) return;
+      if (rEmbed && rEmbed._cdPendingSendDismissUntil && performance.now() < rEmbed._cdPendingSendDismissUntil) return;
       if (
         rFrame &&
         rEmbed &&
@@ -1403,13 +1615,18 @@
       if (visTarget && data.hidden === true) {
         const rawVis = visEmbed ? getCanonicalEmbedRaw(visEmbed) : "";
         if (rawVis && isDecisionOrPatrolCardHtml(rawVis)) return;
-        if (visEmbed) visEmbed._cdForceHidden = true;
-        setEmbedHidden(visTarget, true);
+        const hostView = resolveHostViewForEmbed(visFrame);
         const sig =
           (typeof data.sig === "string" && /^h[0-9a-f]{8}$/.test(data.sig) ? data.sig : "") ||
           (visTail && visTail._cdEmbedSig) ||
-          getEmbedSigHash(getCascadeScopeId(resolveHostViewForEmbed(visFrame) || visTarget), rawVis);
+          getEmbedSigHash(getCascadeScopeId(hostView || visTarget), rawVis);
         if (sig) recordHandledKey(sig);
+        if (visEmbed && visEmbed._cdPendingSendDismissUntil && performance.now() < visEmbed._cdPendingSendDismissUntil) {
+          armTailCardSendDismiss(hostView || visEmbed, visEmbed);
+          return;
+        }
+        if (visEmbed) visEmbed._cdForceHidden = true;
+        setEmbedHidden(visTarget, true);
       }
       return;
     }

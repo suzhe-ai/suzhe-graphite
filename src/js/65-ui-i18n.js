@@ -134,6 +134,13 @@
     if ((m = s.match(/^(\d+)\s+files?\s+changed$/i))) return "已更改 " + m[1] + " 个文件";
     if ((m = s.match(/^(\d+)\s+questions?$/i))) return m[1] + " 个问题";
     if ((m = s.match(/^(\d+)\s+tasks?\s+running$/i))) return m[1] + " 个任务运行中";
+    if ((m = s.match(/^(\d+)\s+tasks?\s+finished$/i))) return m[1] + " 个任务已完成";
+    if ((m = s.match(/^(\d+)\s+subagents?\s+working$/i))) return m[1] + " 个子代理运行中";
+    if (/^Stopping(?:\.{3}|…)?$/i.test(s)) return "正在停止…";
+    if (/^Compacting(?:\s+session)?(?:\.{3}|…)?$/i.test(s)) return "正在压缩会话…";
+    if (/^Still\s+thinking(?:\.{3}|…)?$/i.test(s)) return "仍在思考中…";
+    if (/^Working\s+through\s+a\s+complex\s+response(?:\.{3}|…)?$/i.test(s)) return "正在处理复杂回复…";
+    if (/^Needs\s+your\s+input$/i.test(s)) return "等待你的回复";
     if ((m = s.match(/^(\d+)\s+(?:queued\s+messages?|messages?\s+queued)$/i))) return m[1] + " 条排队消息";
     if ((m = s.match(/^(\d+)\s*([smhdw])\s+ago$/i))) return m[1] + (AGO_SHORT_UNIT[m[2].toLowerCase()] || "");
     if ((m = s.match(/^(\d+)\s+(second|minute|hour|day|week|month)s?\s+ago$/i))) {

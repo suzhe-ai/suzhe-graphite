@@ -127,7 +127,7 @@ test("Graphite surface palette, split-pane top-right header reserve, and right-a
   assert.match(css, /\[data-tiling-pane="top"\]\[data-edge-right\]\) \[data-testid="pane-titlebar-toolbar"\]/);
   assert.match(css, /\[data-markdown-root\] :is\(td, th\) :not\(pre\):not\(\.code-block\) > code/);
   assert.match(css, /--cd-overshoot-ease:\s*cubic-bezier\(0\.34,\s*1\.3,\s*0\.64,\s*1\)/);
-  assert.match(css, /@keyframes cd-bubble-enter\s*\{[\s\S]*?translateY\(6px\)\s*scale\(0\.985\)/);
+  assert.match(css, /@keyframes cd-bubble-enter\s*\{\s*0%\s*\{\s*opacity:\s*0\.92;\s*\}\s*100%\s*\{\s*opacity:\s*1;\s*\}\s*\}/);
   assert.doesNotMatch(css, /cd-imessage/);
   assert.match(css, /\[data-testid="agent-embed-iframe"\]/);
   assert.match(css, /body\.dark \[data-markdown-root\] :not\(pre\):not\(\.code-block\) > code[\s\S]*?border:\s*0\s*!important/);
@@ -753,7 +753,7 @@ test("integer-pixel column centering, grayscale font antialiasing, 14/13/12px pr
   assert.match(css, /\.scroll-mt-4:is\(:hover,\s*:focus-within\) :is\(\[data-testid="cascade-system-message-toolbar"\],\s*\[data-testid="message-actions"\]\)/);
   assert.match(js, /const paintOptimisticRow = \(row\) => \{[\s\S]{0,420}row\.setAttribute\("data-cd-opt-sel", "1"\);/);
   assert.match(js, /commitRowNav\(row, anchor, targetCid\);/);
-  assert.match(js, /fmtDur\(sec\) \+ \(tok > 0 \? " · " \+ fmtTok\(tok\) \+ " tokens" : ""\)/);
+  assert.match(js, /if \(showClock\) segs\.push\(fmtDur\(sec\)\);\s*if \(showTokens\) segs\.push\(fmtTokLabel\(rec\.dispTok\)\);/);
   assert.match(css, /@keyframes cd-step-box-converge\s*\{/);
 });
 
@@ -1307,7 +1307,7 @@ test("zero :last-child descendant table/receipt invalidation, partial selector-o
 test("v1.7.28-v1.7.29 Claude parity finish: O(1) sync run-meta, OS-aware folder menu, zero-jank native attachment bar, and 220ms crisp bubble enter", () => {
   assert.match(js, /const stepTokCache = new WeakMap\(\);/);
   assert.match(js, /_bus\.runMetaAttach = attachForHost;/);
-  assert.match(js, /animShownKeyByCid\.get\(cid\) !== key/);
+  assert.match(js, /animShownKeyByCid\.get\(cid\) !== res\.key/);
   assert.match(js, /meta\.setAttribute\("data-cd-run-meta-in", "1"\)/);
   assert.match(js, /if \(_bus\.runMetaAttach\) _bus\.runMetaAttach\(host, dot\);/);
   assert.doesNotMatch(js, /host\.offsetParent !== null/);
@@ -1316,7 +1316,7 @@ test("v1.7.28-v1.7.29 Claude parity finish: O(1) sync run-meta, OS-aware folder 
   assert.match(css, /\.cd-env-menu-item\s*\{[^}]*cursor:\s*default;/);
   assert.doesNotMatch(css, /interpolate-size:\s*allow-keywords/);
   assert.doesNotMatch(css, /@starting-style\s*\{[\s\S]{0,420}\[data-testid="input-attachment"\]/);
-  assert.match(css, /animation:\s*cd-bubble-enter 220ms var\(--cd-arrive-ease\) both\s*!important;/);
+  assert.match(css, /animation:\s*cd-bubble-enter 90ms ease-out both\s*!important;/);
   assert.match(css, /\.cd-run-meta\[data-cd-run-meta-in="1"\]\s*\{\s*animation:\s*cd-run-meta-in 180ms/);
 });
 
@@ -1347,7 +1347,7 @@ test("v1.7.28-v1.7.29 craftsmanship: calm #EFEFEF bold, atomic pre-reveal wavy N
   assert.match(css, /\[data-testid="user-message-content"\] \.context-scope-mention \.inline-pill > span:not\(\.select-text\)/);
   assert.match(js, /paintOptimisticRow\(row\);/);
   assert.match(js, /if \(pendingSw && performance\.now\(\) - pendingSw\.at < 600\) \{/);
-  assert.match(js, /const advanceDisplayTok = \(prevDisp, targetTok, dtMs\) =>/);
+  assert.match(js, /const createTokenSmoother = \(\) =>/);
   assert.match(js, /const bindProviderLive = \(cid, prov\) =>/);
   assert.match(js, /SHIMMER_GAP_CLS_RE/);
 });
@@ -1394,7 +1394,7 @@ test("v1.7.29 zero-reappear tail-embed moveBefore pooling and permanent 1:1 Clau
 
 test("zero-jank composer image paste (contain:strict leaf floor spacer, zero --cd-composer-h ancestor invalidation, isolated composerChanged) and zero double-border wrap-up cards", () => {
   assert.doesNotMatch(js, /style\.setProperty\("--cd-composer-h"/);
-  assert.match(js, /const applyComposerReserve = \(view, st, h\) =>/);
+  assert.match(js, /const applyComposerReserve = \(view, st, h(?:, holdFloorShrink)?\) =>/);
   assert.match(js, /floor\.className = "cd-composer-floor";/);
   assert.match(css, /\.cd-composer-floor\s*\{[^}]*contain:\s*strict;/);
   assert.match(css, /\[data-cd-floor="1"\]\s*\{\s*padding-bottom:\s*0\s*!important;/);
@@ -1784,6 +1784,75 @@ test("zero whole-subtree invalidation on conversation-view switching/hydrating a
   assert.match(daemonSrc, /const checkIsAgyApp = \(\) =>/);
   assert.match(daemonSrc, /skipped:\s*"non-antigravity"/);
 });
+
+test("zero-flash Frame-0 TXT card upgrade on send & switch without layout reads or switching-guard stall", () => {
+  assert.match(js, /upgradeLargeUserMessagesImmediate:\s*null/);
+  assert.match(js, /_bus\.upgradeLargeUserMessagesImmediate = \(root\) => upgradeLargeUserMessages\(root, true\)/);
+  assert.match(js, /const upgradeLargeUserMessages = \(root, txtOnlyArg\) =>/);
+  assert.match(js, /if \(txtOnly\) continue;/);
+  assert.match(js, /if \(firstForCid\) \{\s*upgradeLargeUserMessages\(view, true\);/);
+  assert.match(js, /syncEmbedLifecycleForView\(view\);\s*scheduleIdleUmSweep\(\);/);
+  assert.match(js, /_bus\.upgradeLargeUserMessagesImmediate && _bus\.upgradeLargeUserMessagesImmediate\(node\)/);
+  assert.match(js, /data-cd-paste-committing/);
+  assert.match(css, /\.surface-composer-card\[data-cd-paste-committing="1"\] \[data-lexical-editor="true"\]\s*\{[^}]*opacity:\s*0\s*!important;/);
+});
+
+test("Claude 19.39161.4.0 crisp Enter-send zero-bounce, monotonic send cushion, and direct card send without composer prefill flash", () => {
+  assert.match(css, /@keyframes cd-bubble-enter\s*\{\s*0%\s*\{\s*opacity:\s*0\.92;\s*\}\s*100%\s*\{\s*opacity:\s*1;\s*\}\s*\}/);
+  assert.match(css, /\.agy-user-bubble-frame\.cd-bubble-enter\s*\{\s*animation:\s*cd-bubble-enter 90ms ease-out both\s*!important;\s*\}/);
+  assert.match(css, /\[data-testid="pending-bubble-pulse"\]\s*\{\s*display:\s*none\s*!important;\s*animation:\s*none\s*!important;\s*\}/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-testid="pending-user-messages"\]\s*\{\s*margin-top:\s*20px\s*!important;\s*\}/);
+  assert.match(css, /\[data-testid="autoscroll-viewport"\]\[data-cd-pinned="1"\] > \.mx-auto > div\s*\{\s*min-height:\s*0\s*!important;\s*\}/);
+  assert.match(css, /:is\(\[data-testid="agent-embed"\], \.cd-turn-tail-embed\)\[data-cd-embed-dismissing="1"\]\s*\{\s*pointer-events:\s*none\s*!important;\s*\}/);
+  assert.match(js, /const markSendIntent = \(hostView, opts\) =>/);
+  assert.match(js, /const holdSendFloor = \(view\) =>/);
+  assert.match(js, /const flushSendFloor = \(view\) =>/);
+  assert.match(js, /const clearSendCushion = \(view\) =>/);
+  assert.match(js, /vst\.sendCushionPx = deficit/);
+  assert.match(js, /absorbedDh = Math\.min\(vst\.sendCushionPx, dh\)/);
+  assert.match(js, /behavior:\s*"instant"/);
+  assert.match(js, /const wasPendingSwap =/);
+  assert.match(js, /if \(_bus\.statusSyncNow\) _bus\.statusSyncNow\(hostView\);/);
+  assert.match(js, /const armTailCardSendDismiss = \(scope, targetEmbed\) =>/);
+  assert.match(js, /const flushTailCardSendDismiss = \(scope\) =>/);
+  assert.match(js, /const pinViewportBottomOnSend = \(view, message\) =>/);
+  assert.doesNotMatch(js, /message\.scrollIntoView\(\{\s*block:\s*"nearest",\s*behavior:\s*"instant"\s*\}\)/);
+  assert.match(js, /const findFiberSendContext = \(el\) =>/);
+  assert.match(js, /const sendPromptDirectly = \(viewEl, cleanPrompt, fallbackEl\) =>/);
+  assert.match(js, /source:\s*"inlineCard"/);
+  assert.match(js, /\$typeName:\s*"exa\.codeium_common_pb\.TextOrScopeItem"/);
+  assert.match(js, /visEmbed\._cdPendingSendDismissUntil && performance\.now\(\) < visEmbed\._cdPendingSendDismissUntil/);
+});
+
+test("1:1 Claude Desktop 19.39161.4.0 running-status, 2s quiet threshold, ut() adaptive token smoother, Fq/uB/nW formatters, and all states parity", () => {
+  assert.match(css, /\.cd-dot-ind\s*\{\s*order:\s*-2;/);
+  assert.match(css, /\.cd-run-meta\[data-cd-meta-pos="after"\]\s*\{\s*order:\s*1;/);
+  assert.match(css, /\[data-cd-run-meta="1"\] > svg:last-of-type\s*\{\s*order:\s*2;/);
+  assert.match(js, /const CLOCK_SHOW_MIN_SEC = 2;/);
+  assert.match(js, /const SMOOTH_FIRST_RAMP_MS = 1200;/);
+  assert.match(js, /const SMOOTH_MIN_WINDOW_MS = 300;/);
+  assert.match(js, /const SMOOTH_MAX_WINDOW_MS = 3000;/);
+  assert.match(js, /const SMOOTH_SNAP_AGE_MS = 5000;/);
+  assert.match(js, /const SMOOTH_TICK_MS = 100;/);
+  assert.match(js, /const STALL_STILL_SEC = 30;/);
+  assert.match(js, /const STALL_COMPLEX_SEC = 60;/);
+  assert.match(js, /const FINISHED_HOLD_MS = 1500;/);
+  assert.match(js, /const quantizeTok = \(n\) => \{\s*const step = n < 999\.5 \? 1 : n < 999950 \? 100 : n < 999950000 \? 1e5 : 1e8;/);
+  assert.match(js, /q === 1 \? "1 token" : fmtTokNum\(q\) \+ " tokens"/);
+  assert.match(js, /style:\s*"unit"/);
+  assert.match(js, /unitDisplay:\s*"narrow"/);
+  assert.match(js, /Stopping…/);
+  assert.match(js, /Compacting session…/);
+  assert.match(js, /Still thinking…/);
+  assert.match(js, /Working through a complex response…/);
+  assert.match(js, /1 task running/);
+  assert.match(js, /1 task finished/);
+  assert.match(js, /nextAlignedSecondDelay/);
+  assert.match(js, /setTextDirect/);
+  assert.match(js, /_bus\.runMetaState = getViewRunState;/);
+  assert.match(js, /rm && rm\.overrideLabel/);
+});
+
 
 
 

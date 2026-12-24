@@ -1,5 +1,5 @@
   let lastKnownComposerH = 88;
-  const applyComposerReserve = (view, st, h) => {
+  const applyComposerReserve = (view, st, h, holdFloorShrink) => {
     if (!view || !(h > 0)) return;
     lastKnownComposerH = h;
     const scrim =
@@ -15,7 +15,8 @@
     const content = (st && st.content && st.content.isConnected && st.content) || getScrollContentEl(vp);
     const floorHost = mx || content;
     if (floorHost) {
-      const fh = h + 64 + "px";
+      const cushion = st && st.sendCushionPx > 0 ? st.sendCushionPx : 0;
+      const fh = h + 64 + cushion + "px";
       if (content && floorHost !== content) {
         const oldIn = content.querySelector(":scope > .cd-composer-floor");
         if (oldIn) oldIn.remove();
@@ -33,7 +34,7 @@
         floorHost.appendChild(floor);
       } else {
         if (floor.nextElementSibling) floorHost.appendChild(floor);
-        if (floor.style.height !== fh) floor.style.height = fh;
+        if (!holdFloorShrink && floor.style.height !== fh) floor.style.height = fh;
       }
       if (content && content.getAttribute("data-cd-floor") !== "1") content.setAttribute("data-cd-floor", "1");
       if (st) st.floor = floor;
@@ -52,8 +53,50 @@
       }
     }
     if (st) {
-      st.h = h;
+      if (holdFloorShrink) {
+        st.pendingFloorH = h;
+      } else {
+        st.pendingFloorH = 0;
+        st.h = h;
+      }
       if (ovHost) st.ovHost = ovHost;
+    }
+  };
+  const clearSendCushion = (view) => {
+    const st = view ? viewState.get(view) : null;
+    if (!st || !(st.sendCushionPx > 0)) return;
+    st.sendCushionPx = 0;
+    if (st.floor && st.floor.isConnected && st.h > 0) {
+      const fh = st.h + 64 + "px";
+      if (st.floor.style.height !== fh) st.floor.style.height = fh;
+    }
+  };
+  const holdSendFloor = (view) => {
+    if (!view || !view.isConnected) return;
+    const now = performance.now();
+    const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    view._cdSendPreScrollH = vp ? vp.scrollHeight : 0;
+    view._cdSendPreAtBottom = !!(vp && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 24);
+    view._cdSendUntil = now + 900;
+    view._cdSendHoldUntil = now + 360;
+    if (view._cdSendHoldTimer) window.clearTimeout(view._cdSendHoldTimer);
+    view._cdSendHoldTimer = window.setTimeout(() => {
+      view._cdSendHoldTimer = 0;
+      if (view.isConnected) flushSendFloor(view);
+    }, 380);
+  };
+  const flushSendFloor = (view) => {
+    if (!view) return;
+    view._cdSendHoldUntil = 0;
+    if (view._cdSendHoldTimer) {
+      window.clearTimeout(view._cdSendHoldTimer);
+      view._cdSendHoldTimer = 0;
+    }
+    const st = viewState.get(view);
+    if (st && st.pendingFloorH > 0) {
+      const nextH = st.pendingFloorH;
+      st.pendingFloorH = 0;
+      applyComposerReserve(view, st, nextH, false);
     }
   };
   const regionObserver = new ResizeObserver((entries) => {
@@ -64,14 +107,15 @@
       const box = entry.borderBoxSize && entry.borderBoxSize[0];
       const h = Math.round(box ? box.blockSize : region.getBoundingClientRect().height);
       const st = viewState.get(view);
-      if (!st || st.h === h) continue;
+      if (!st || (st.h === h && !st.pendingFloorH)) continue;
       const prevH = st.h;
       const vp = (st.vp && st.vp.isConnected && st.vp) || view.querySelector('[data-testid="autoscroll-viewport"]');
       const now = performance.now();
+      const deferFloorShrink = !!(prevH > 0 && h < prevH && now < (view._cdSendHoldUntil || 0));
       const navLocked = !!(view._cdNavDetached || now < (view._cdNavGuardUntil || 0));
       const wasAtBottom =
         !navLocked && vp && prevH > 0 && h > prevH && vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 24;
-      applyComposerReserve(view, st, h);
+      applyComposerReserve(view, st, h, deferFloorShrink);
       if (wasAtBottom && !isVpScrollCooling(vp, now)) {
         const nextMax = Math.max(0, vp.scrollHeight - vp.clientHeight);
         if (nextMax > vp.scrollTop + 1.5) {
@@ -423,10 +467,76 @@
     syncVpPinned(vp, true);
     return needSnap;
   };
+  const pinViewportBottomOnSend = (view, message) => {
+    const hostView =
+      (view && view.isConnected && view) ||
+      (message && message.closest && message.closest('[data-testid="conversation-view"]')) ||
+      null;
+    const turnRow = message && message.closest ? message.closest("[data-turn-content]")?.parentElement : null;
+    if (turnRow && typeof turnRow.getAnimations === "function") {
+      try {
+        for (const anim of turnRow.getAnimations()) {
+          const kfs = anim.effect && typeof anim.effect.getKeyframes === "function" ? anim.effect.getKeyframes() : [];
+          if (kfs.some((k) => k && Object.prototype.hasOwnProperty.call(k, "minHeight"))) anim.cancel();
+        }
+      } catch {}
+    }
+    const preScrollH = hostView ? hostView._cdSendPreScrollH || 0 : 0;
+    const preAtBottom = !!(hostView && hostView._cdSendPreAtBottom);
+    if (hostView) {
+      hostView._cdSendPreScrollH = 0;
+      hostView._cdSendPreAtBottom = false;
+      hostView._cdNavDetached = false;
+      hostView._cdNavGuardUntil = 0;
+      clearSendCushion(hostView);
+      flushTailCardSendDismiss(hostView);
+      flushSendFloor(hostView);
+      if (_bus.statusSyncNow) _bus.statusSyncNow(hostView);
+    }
+    const vp =
+      (message && message.closest && message.closest('[data-testid="autoscroll-viewport"]')) ||
+      (hostView && hostView.querySelector('[data-testid="autoscroll-viewport"]')) ||
+      null;
+    if (!vp || !vp.isConnected) return 0;
+    resetVpScrollGuard(vp);
+    const contentHost = vp.querySelector(":scope > .mx-auto > div");
+    if (contentHost && contentHost.style.minHeight) contentHost.style.minHeight = "";
+    const content = getScrollContentEl(vp);
+    const meta = content ? contentState.get(content) : null;
+    const now = performance.now();
+    vp._cdLastDomShiftAt = now;
+    if (preAtBottom && preScrollH > vp.clientHeight && hostView) {
+      const vst = viewState.get(hostView);
+      const curScrollH = vp.scrollHeight;
+      if (curScrollH < preScrollH - 1 && vst && vst.floor && vst.floor.isConnected && vst.h > 0) {
+        const deficit = Math.min(Math.round(vp.clientHeight * 0.65), Math.round(preScrollH - curScrollH));
+        if (deficit > 1) {
+          vst.sendCushionPx = deficit;
+          vst.floor.style.height = vst.h + 64 + deficit + "px";
+        }
+      }
+    }
+    syncVpPinned(vp, true);
+    const prevTop = vp.scrollTop;
+    const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    if (Math.abs(maxTop - prevTop) > 1.5) {
+      vp._cdLastOwnWriteAt = now;
+      vp.scrollTop = maxTop;
+      vp._cdLastScrollTop = vp.scrollTop;
+    } else {
+      vp._cdLastScrollTop = vp.scrollTop;
+    }
+    if (meta) {
+      if (content) meta.h = Math.round(content.offsetHeight);
+      meta.atBottom = true;
+    }
+    return Math.max(0, Math.round(vp.scrollTop - prevTop));
+  };
   const detachViewAutoFollow = (view, vp, meta) => {
     if (!view) return;
     view._cdNavDetached = true;
     settlingViews.delete(view);
+    clearSendCushion(view);
     syncOlderUnderfillPad(view, vp);
     if (meta) meta.atBottom = false;
     syncVpPinned(vp, false);
@@ -437,6 +547,19 @@
   const bindViewportTracker = (vp, view, meta, initScrollTop) => {
     const prev = vpCleanups.get(vp);
     if (prev) prev();
+    const origScrollTo = typeof vp.scrollTo === "function" ? vp.scrollTo : null;
+    const patchedScrollTo = origScrollTo
+      ? function (arg0) {
+          if (arg0 && typeof arg0 === "object" && arg0.behavior === "smooth") {
+            const nowTs = performance.now();
+            if (vp.getAttribute("data-cd-pinned") === "1" || nowTs < (view._cdSendUntil || 0)) {
+              return origScrollTo.call(this, Object.assign({}, arg0, { behavior: "instant" }));
+            }
+          }
+          return origScrollTo.apply(this, arguments);
+        }
+      : null;
+    if (patchedScrollTo) vp.scrollTo = patchedScrollTo;
     vp._cdLastScrollTop = typeof initScrollTop === "number" ? initScrollTop : vp.scrollTop;
     const onVpScroll = () => {
       const now = performance.now();
@@ -535,6 +658,11 @@
       vp.removeEventListener("load", onVpMediaLoad, true);
       vp.removeEventListener("touchstart", onVpTouchStart);
       vp.removeEventListener("touchmove", onVpTouchMove);
+      if (patchedScrollTo && vp.scrollTo === patchedScrollTo) {
+        try {
+          delete vp.scrollTo;
+        } catch {}
+      }
       if (vp._cdResnapResetRaf) {
         cancelAnimationFrame(vp._cdResnapResetRaf);
         vp._cdResnapResetRaf = 0;
@@ -870,7 +998,15 @@
         syncVpPinned(vp, false);
         continue;
       }
-      const prevScrollH = vp.scrollHeight - dh;
+      const vst = viewState.get(view);
+      let absorbedDh = 0;
+      if (vst && vst.sendCushionPx > 0 && vst.floor && vst.floor.isConnected && vst.h > 0) {
+        absorbedDh = Math.min(vst.sendCushionPx, dh);
+        vst.sendCushionPx = Math.max(0, vst.sendCushionPx - absorbedDh);
+        vst.floor.style.height = vst.h + 64 + vst.sendCushionPx + "px";
+      }
+      const effDh = dh - absorbedDh;
+      const prevScrollH = vp.scrollHeight - effDh;
       const prevDist = prevScrollH - vp.scrollTop - vp.clientHeight;
       if (isSettling || (meta.atBottom && prevDist >= -16 && prevDist <= 28)) {
         const targetTop = Math.max(0, vp.scrollHeight - vp.clientHeight);

@@ -320,6 +320,17 @@
         }
         if (!railChanged && tgt.getAttribute("data-testid") === "overview-panel-host") railChanged = true;
         if (!tipChanged && (zone & 32)) tipChanged = true;
+        if (_bus.upgradeLargeUserMessagesImmediate && (zone & 64) !== 0 && !inComp) {
+          const umContent =
+            tgt.getAttribute("data-testid") === "user-message-content"
+              ? tgt
+              : tgt.closest && tgt.closest('[data-testid="user-message-content"]');
+          if (umContent) {
+            _bus.upgradeLargeUserMessagesImmediate(umContent);
+          } else if (tgt.getAttribute("data-cd-txt-host") === "1" && !tgt.querySelector(":scope > .cd-txt-doc-card")) {
+            _bus.upgradeLargeUserMessagesImmediate(tgt);
+          }
+        }
         if (
           tgt.tagName === "SPAN" &&
           (zone & (8 | 16 | 32)) === 0
@@ -489,7 +500,8 @@
           if (_bus.onCollapsibleShrink) _bus.onCollapsibleShrink(node, true);
         }
         if (tid) {
-          if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble") {
+          if (tid === "user-message" || tid === "user-input-step" || tid === "user-message-bubble" || tid === "user-message-content") {
+            _bus.upgradeLargeUserMessagesImmediate && _bus.upgradeLargeUserMessagesImmediate(node);
             layoutChanged = true;
             needTurnCheck = true;
             if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
@@ -536,10 +548,14 @@
             _bus.syncMediaModalGallery();
           }
           if (!inVp && !settingsChanged && node.querySelector(".settings-modal-container")) settingsChanged = true;
-          if (!needTurnCheck && node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"]')) {
-            layoutChanged = true;
-            needTurnCheck = true;
-            if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
+          const nestedUm = node.querySelector('[data-testid="user-message"], [data-testid="user-input-step"], [data-testid="user-message-bubble"], [data-testid="user-message-content"]');
+          if (nestedUm) {
+            _bus.upgradeLargeUserMessagesImmediate && _bus.upgradeLargeUserMessagesImmediate(node);
+            if (!needTurnCheck) {
+              layoutChanged = true;
+              needTurnCheck = true;
+              if (document.body.hasAttribute("data-cd-page")) needTagHome = true;
+            }
           }
           if (!inVp && !needTagHome && node.querySelector('[data-testid="home-greeting"]')) {
             layoutChanged = true;

@@ -13,16 +13,166 @@
     }
     return 0;
   };
-  const fmtDur = (sec) => {
-    if (sec < 60) return sec + "s";
-    if (sec < 3600) return Math.floor(sec / 60) + "m " + (sec % 60) + "s";
-    return Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
+
+  const UNIT_MONTH = 2592000;
+  const UNIT_WEEK = 604800;
+  const unitFmtCache = new Map();
+  const fmtUnit = (val, unit, pad2) => {
+    const key = unit + "|" + (pad2 ? "2" : "1");
+    let nf = unitFmtCache.get(key);
+    if (nf === undefined) {
+      try {
+        nf = new Intl.NumberFormat("en-US", {
+          style: "unit",
+          unit,
+          unitDisplay: "narrow",
+          minimumIntegerDigits: pad2 ? 2 : 1
+        });
+      } catch {
+        nf = null;
+      }
+      unitFmtCache.set(key, nf);
+    }
+    const fallback = String(val).padStart(pad2 ? 2 : 1, "0") + (unit === "month" ? "mo" : unit[0]);
+    if (!nf) return fallback;
+    try {
+      const out = nf.format(val);
+      if (unit === "month" && out === fmtUnit(val, "minute", false)) return val + "mo";
+      return out;
+    } catch {
+      return fallback;
+    }
   };
-  const fmtTok = (n) => {
-    if (n < 1000) return String(n);
-    if (n < 100000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
-    return Math.round(n / 1000) + "k";
+  const fmtDur = (sec, opts) => {
+    const i = Number.isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0;
+    const omitSeconds = !!(opts && opts.omitSeconds);
+    const padTrailing = !!(opts && opts.padTrailingUnits);
+    const parts = [
+      [Math.floor(i / UNIT_MONTH), "month"],
+      [Math.floor((i % UNIT_MONTH) / UNIT_WEEK), "week"],
+      [Math.floor(((i % UNIT_MONTH) % UNIT_WEEK) / 86400), "day"],
+      [Math.floor((i % 86400) / 3600), "hour"],
+      [Math.floor((i % 3600) / 60), "minute"],
+      [i % 60, "second"]
+    ];
+    const sliced = omitSeconds ? parts.slice(0, -1) : parts;
+    const firstPos = sliced.findIndex((p) => p[0] > 0);
+    const picked = firstPos === -1 ? sliced.slice(-1) : sliced.slice(firstPos, firstPos + 3);
+    let out = "";
+    for (let k = 0; k < picked.length; k++) {
+      if (k > 0) out += " ";
+      const unit = picked[k][1];
+      out += fmtUnit(picked[k][0], unit, padTrailing && k > 0 && unit !== "week" && unit !== "day");
+    }
+    return out;
   };
+
+  const quantizeTok = (n) => {
+    const step = n < 999.5 ? 1 : n < 999950 ? 100 : n < 999950000 ? 1e5 : 1e8;
+    return Math.round(n / step) * step;
+  };
+  let nfCompact0 = null;
+  let nfCompact1 = null;
+  try {
+    nfCompact0 = new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+      useGrouping: true,
+      minimumFractionDigits: 0
+    });
+    nfCompact1 = new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+      useGrouping: true,
+      minimumFractionDigits: 1
+    });
+  } catch {}
+  const fmtTokNum = (raw) => {
+    const q = quantizeTok(Math.max(0, raw));
+    if (nfCompact0 && nfCompact1) {
+      try {
+        const hasCompact = nfCompact0.formatToParts(q).some((p) => p.type === "compact");
+        return (hasCompact ? nfCompact1 : nfCompact0).format(q);
+      } catch {}
+    }
+    if (q < 1000) return String(q);
+    if (q < 1000000) return (q / 1000).toFixed(1) + "K";
+    return (q / 1000000).toFixed(1) + "M";
+  };
+  const fmtTokLabel = (raw) => {
+    const q = quantizeTok(Math.max(0, raw));
+    return q === 1 ? "1 token" : fmtTokNum(q) + " tokens";
+  };
+
+  const SMOOTH_MAX_WINDOW_MS = 3000;
+  const SMOOTH_MIN_WINDOW_MS = 300;
+  const SMOOTH_FIRST_RAMP_MS = 1200;
+  const SMOOTH_SNAP_AGE_MS = 5000;
+  const SMOOTH_TICK_MS = 100;
+  const REDUCED_TICK_MS = 1000;
+  const CLOCK_SHOW_MIN_SEC = 2;
+  const STALL_STILL_SEC = 30;
+  const STALL_COMPLEX_SEC = 60;
+  const FINISHED_HOLD_MS = 1500;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const createTokenSmoother = () => {
+    let target;
+    let from = 0;
+    let startAt = 0;
+    let dur = 0;
+    let lastUpdateAt;
+    const valueAt = (now) => {
+      if (target === undefined) return 0;
+      if (dur <= 0) return target;
+      const frac = Math.min(1, Math.max(0, (now - startAt) / dur));
+      return Math.floor(from + (target - from) * frac);
+    };
+    const update = (next, now) => {
+      if (next === undefined || next <= 0) {
+        target = undefined;
+        dur = 0;
+        lastUpdateAt = undefined;
+        return;
+      }
+      if (next === target) return;
+      if (target === undefined) {
+        from = 0;
+        startAt = now;
+        dur = SMOOTH_FIRST_RAMP_MS;
+        target = next;
+        lastUpdateAt = now;
+        return;
+      }
+      if (next < target) {
+        target = next;
+        from = next;
+        dur = 0;
+        lastUpdateAt = now;
+        return;
+      }
+      const cadence = lastUpdateAt === undefined ? SMOOTH_MAX_WINDOW_MS : now - lastUpdateAt;
+      from = valueAt(now);
+      startAt = now;
+      dur = Math.min(SMOOTH_MAX_WINDOW_MS, Math.max(SMOOTH_MIN_WINDOW_MS, cadence));
+      target = next;
+      lastUpdateAt = now;
+    };
+    const snapTo = (next, now) => {
+      target = next;
+      from = next;
+      startAt = now;
+      dur = 0;
+      lastUpdateAt = now;
+    };
+    const isRamping = (now) => {
+      if (target === undefined || dur <= 0) return false;
+      if (now >= startAt + dur) return false;
+      return quantizeTok(valueAt(now)) !== quantizeTok(target);
+    };
+    return { update, snapTo, valueAt, isRamping };
+  };
+
   const estTok = (s) => {
     if (typeof s !== "string" || !s) return 0;
     let a = 0;
@@ -44,7 +194,6 @@
     return t;
   };
 
-  const CHASE_TICK_MS = 60;
   const stepTokCache = new WeakMap();
   const provUnsubs = new Map();
   const sendSeen = new Map();
@@ -54,8 +203,10 @@
   const turnAnchorByKey = new Map();
   const blockedPauseByCid = new Map();
   const idleKeyByCid = new Map();
+  const taskHoldByCid = new Map();
+  const lastStateByCid = new Map();
   let timer = 0;
-  let timerFast = false;
+  let timerDue = 0;
 
   const isHostVisible = (host) =>
     !!(host && host.isConnected && !host.hidden && !(host.closest && host.closest('[hidden], [style*="display: none"], [style*="display:none"]')));
@@ -102,6 +253,7 @@
 
   const USER_WAIT_TOOL_RE = /^(?:ask_question|ask_user|request_user|confirm)/i;
   const USER_WAIT_CASE_RE = /askquestion|ask_question|userinteraction|interactiontakeover|permission|approval|waitforuser/i;
+  const TASK_STEP_CASE_RE = /subagent|background|invoke_subagent|run_workflow|task/i;
   const stepHasUserWaitToolCall = (s) => {
     const calls = s && s.step && s.step.case === "plannerResponse" && s.step.value && s.step.value.toolCalls;
     if (!Array.isArray(calls)) return false;
@@ -123,6 +275,10 @@
     }
     return false;
   };
+  const isStepRunningStatus = (status) =>
+    status === 2 || status === 8 || status === "RUNNING" || status === "GENERATING" || status === "CORTEX_STEP_STATUS_RUNNING" || status === "CORTEX_STEP_STATUS_GENERATING";
+  const isStepWaitingStatus = (status) =>
+    status === 5 || status === "WAITING" || status === "CORTEX_STEP_STATUS_WAITING";
 
   const readTurn = (view, cid, now) => {
     let st = null;
@@ -140,6 +296,12 @@
       }
     }
     if (!turn) return null;
+    const runStatus = st.status;
+    const isCanceling = runStatus === 3 || runStatus === "CANCELING" || runStatus === "CASCADE_RUN_STATUS_CANCELING";
+    const activeHookName = (st.activeHook && st.activeHook.hookName) || "";
+    const isCompactingHook = activeHookName === "context_summary" || /compact/i.test(activeHookName);
+    const hookStartMs = isCompactingHook && st.activeHook ? tsMs(st.activeHook.startedAt) : 0;
+
     let startIdx = num(turn.startStepIndex);
     let turnStartMs = num(turn.startTimeMs);
     const steps = st.trajectorySlice && Array.isArray(st.trajectorySlice.stepsInSlice) ? st.trajectorySlice.stepsInSlice : [];
@@ -169,6 +331,9 @@
     let tok = 0;
     let prevEndMs = 0;
     let prevScan = 0;
+    let runningSubagents = 0;
+    let hasWaitingStep = false;
+    let hasActiveToolStep = false;
     const execSteps = [];
     for (let i = lastIdx; i >= 0; i--) {
       const s = steps[i];
@@ -193,7 +358,14 @@
         }
       }
       const sc = s && s.step ? s.step.case : "";
+      if (isStepWaitingStatus(s && s.status)) hasWaitingStep = true;
       if (sc !== "userInput" && sc !== "systemMessage") {
+        if (isStepRunningStatus(s && s.status)) {
+          if (sc !== "plannerResponse") hasActiveToolStep = true;
+          if (TASK_STEP_CASE_RE.test(sc) || (s && s.taskDetails && !s.taskDetails.completedAt)) {
+            runningSubagents++;
+          }
+        }
         if (isUserWaitStepInSlice(steps, i)) {
           if (execSteps.length > 0) execSteps[execSteps.length - 1].afterUserWait = true;
           continue;
@@ -217,7 +389,11 @@
     let elapsedMs = -1;
     let latestMs = 0;
     let liveSegStartMs = 0;
-    if (sliceHasTurnStart && execSteps.length > 0) {
+    if (isCompactingHook && hookStartMs > 0 && hookStartMs <= now + 5000) {
+      liveSegStartMs = hookStartMs;
+      latestMs = hookStartMs;
+      elapsedMs = Math.max(0, now - hookStartMs);
+    } else if (sliceHasTurnStart && execSteps.length > 0) {
       let priorWorkMs = 0;
       let segExecId = "";
       let segStart = 0;
@@ -299,21 +475,78 @@
       latestMs,
       liveSegStartMs,
       tok: Math.round(tok),
-      key: startIdx + ":" + turnStartMs
+      key: startIdx + ":" + turnStartMs,
+      isCanceling,
+      isCompactingHook,
+      runningSubagents,
+      hasWaitingStep,
+      hasActiveToolStep
     };
   };
 
-  const advanceDisplayTok = (prevDisp, targetTok, dtMs) => {
-    if (prevDisp >= targetTok) return targetTok;
-    if (dtMs < 32) return prevDisp;
-    const gap = targetTok - prevDisp;
-    const ticks = Math.min(4, dtMs / CHASE_TICK_MS);
-    const frac = 1 - Math.pow(0.84, ticks);
-    const step = Math.max(1, Math.ceil(gap * frac));
-    return Math.min(targetTok, prevDisp + step);
+  const STOPPING_TEXT_RE = /^(?:Stopping|Canceling|Cancelling|正在停止|正在取消)/i;
+  const COMPACTING_TEXT_RE = /^(?:Compacting|Summarizing conversation|正在压缩)/i;
+  const RETRYING_TEXT_RE = /(?:Retrying|Trying again|Taking longer than usual|正在重试|重新尝试)/i;
+  const PURE_THINK_TEXT_RE = /^(?:Thinking|Working|Still thinking|Working through a complex response|思考中|仍在思考中|正在思考|正在处理复杂回复|正在处理)(?:\s+for\b.*)?[.…\s]*$/i;
+
+  const readHostLabelText = (host) => {
+    if (!host) return "";
+    const sh = host.querySelector(":scope > .animate-shimmer-text, :scope > [data-cd-shimmer-host]");
+    if (sh) {
+      const base = sh.querySelector(":scope > .cd-shimmer-base");
+      if (base && base.textContent) return base.textContent.trim();
+      const content = sh.querySelector(".shimmer-text-content");
+      if (content && content.textContent) return content.textContent.trim();
+      return (sh.textContent || "").trim();
+    }
+    let out = "";
+    for (let n = host.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 1 && n.classList && (n.classList.contains("cd-dot-ind") || n.classList.contains("cd-run-meta"))) {
+        continue;
+      }
+      out += n.textContent || "";
+    }
+    return out.trim();
   };
 
-  const resolveViewMetaText = (view, cid, now) => {
+  const isPureThinkingHost = (host, labelTxt, mode) => {
+    if (mode !== "stats") return false;
+    if (!host) return true;
+    if (host.closest && host.closest("[data-cd-instant-loading]")) return true;
+    const tid = host.getAttribute("data-testid") || "";
+    if (tid === "thought-collapsible" || tid === "thinking-collapsible-trigger") return true;
+    if (tid === "agent-loading" || host.getAttribute("data-cd-status-row") === "1") {
+      return !labelTxt || PURE_THINK_TEXT_RE.test(labelTxt);
+    }
+    return false;
+  };
+
+  const resolveTaskBadge = (cid, runningCount, now, isZh) => {
+    let rec = taskHoldByCid.get(cid);
+    if (runningCount > 0) {
+      taskHoldByCid.set(cid, { lastRunning: runningCount, finishedUntil: 0 });
+      return isZh
+        ? runningCount + " 个任务运行中"
+        : runningCount === 1
+          ? "1 task running"
+          : runningCount + " tasks running";
+    }
+    if (rec && rec.lastRunning > 0) {
+      if (!rec.finishedUntil) rec.finishedUntil = now + FINISHED_HOLD_MS;
+      if (now < rec.finishedUntil) {
+        const cnt = rec.lastRunning;
+        return isZh
+          ? cnt + " 个任务已完成"
+          : cnt === 1
+            ? "1 task finished"
+            : cnt + " tasks finished";
+      }
+      taskHoldByCid.delete(cid);
+    }
+    return "";
+  };
+
+  const resolveViewMeta = (view, cid, now, sampleHost) => {
     const isInstant = !!view.querySelector("[data-cd-instant-loading]");
     if (isInstant && !sendSeen.has(cid)) sendSeen.set(cid, now);
     const turn = readTurn(view, cid, now);
@@ -321,6 +554,7 @@
     let elapsedMs = turn ? turn.elapsedMs : -1;
     let rawTok = turn ? turn.tok : 0;
     let key = turn ? turn.key : "";
+    let originMs = turn && turn.liveSegStartMs > 0 ? turn.liveSegStartMs : sent || now;
     const idleKey = idleKeyByCid.get(cid) || "";
     const sameIdleTurn = !!(turn && idleKey && turn.key === idleKey && turn.liveSegStartMs < sent - 1500);
     const isStalePreSendTurn = !!(
@@ -331,6 +565,7 @@
     );
     if (isStalePreSendTurn) {
       elapsedMs = Math.max(0, now - sent);
+      originMs = sent;
       rawTok = 0;
       key = "s:" + sent;
     } else if (sent && !isInstant) {
@@ -338,9 +573,16 @@
     }
     if (turn && idleKey && turn.key !== idleKey) idleKeyByCid.delete(cid);
     if (elapsedMs < 0) return null;
+
+    const hostLabel = readHostLabelText(sampleHost);
     const isBlockedHold =
-      !!view.querySelector('.cd-dot-ind[data-cd-wm-held="1"]:not([data-cd-dot-stage="depart"])') &&
-      !view.querySelector('.cd-dot-ind:not([data-cd-wm-held="1"]):not([data-cd-dot-stage="depart"])');
+      (!!view.querySelector('.cd-dot-ind[data-cd-wm-held="1"]:not([data-cd-dot-stage="depart"])') &&
+        !view.querySelector('.cd-dot-ind:not([data-cd-wm-held="1"]):not([data-cd-dot-stage="depart"])')) ||
+      !!view.querySelector('[data-cd-wait-row="1"]');
+    const isStopping = !!((turn && turn.isCanceling) || STOPPING_TEXT_RE.test(hostLabel));
+    const isCompacting = !!(!isStopping && ((turn && turn.isCompactingHook) || COMPACTING_TEXT_RE.test(hostLabel)));
+    const isRetrying = !!(!isStopping && !isCompacting && RETRYING_TEXT_RE.test(hostLabel));
+
     if (isBlockedHold) {
       let frozen = blockedPauseByCid.get(cid);
       if (!frozen || frozen.key !== key) {
@@ -351,33 +593,119 @@
     } else {
       blockedPauseByCid.delete(cid);
     }
-    const prev = shown.get(cid);
-    const sameTurn = !!(prev && prev.key === key);
-    const targetTok = sameTurn ? Math.max(prev.targetTok, rawTok) : rawTok;
-    let dispTok = targetTok;
-    let chaseAt = now;
-    if (sameTurn) {
-      if (prev.dispTok < targetTok) {
-        const nextDisp = advanceDisplayTok(prev.dispTok, targetTok, now - prev.chaseAt);
-        dispTok = nextDisp;
-        chaseAt = nextDisp !== prev.dispTok ? now : prev.chaseAt;
-      } else {
-        dispTok = targetTok;
-      }
-    } else if (sent && now - sent < 4000 && targetTok > 12) {
-      dispTok = advanceDisplayTok(0, targetTok, CHASE_TICK_MS);
+
+    const mode = isStopping
+      ? "stopping"
+      : isBlockedHold
+        ? "blocked"
+        : isCompacting
+          ? "compacting"
+          : isRetrying
+            ? "retrying"
+            : "stats";
+
+    let rec = shown.get(cid);
+    const sameTurn = !!(rec && rec.key === key);
+    if (!sameTurn) {
+      rec = {
+        key,
+        smoother: createTokenSmoother(),
+        targetTok: 0,
+        dispTok: 0,
+        firstPositiveAt: 0
+      };
+      shown.set(cid, rec);
     }
-    shown.set(cid, { key, targetTok, dispTok, chaseAt });
-    const tok = dispTok;
+    const nextTarget = Math.max(rec.targetTok, rawTok);
+    const perfNow = performance.now();
+    const isReduced = reduceMotion.matches;
+    if (nextTarget > 0) {
+      if (!rec.firstPositiveAt) {
+        const shouldSnapOnMount = isReduced || elapsedMs > SMOOTH_SNAP_AGE_MS;
+        rec.firstPositiveAt = perfNow - (shouldSnapOnMount ? SMOOTH_SNAP_AGE_MS + 1 : 0);
+        if (shouldSnapOnMount) rec.smoother.snapTo(nextTarget, perfNow);
+        else rec.smoother.update(nextTarget, perfNow);
+      } else if (nextTarget !== rec.targetTok) {
+        if (isReduced) rec.smoother.snapTo(nextTarget, perfNow);
+        else rec.smoother.update(nextTarget, perfNow);
+      }
+      rec.targetTok = nextTarget;
+      rec.dispTok = isReduced ? nextTarget : rec.smoother.valueAt(perfNow);
+    } else {
+      rec.targetTok = 0;
+      rec.dispTok = 0;
+    }
+
     const sec = Math.max(0, Math.floor(elapsedMs / 1000));
-    return {
-      text: fmtDur(sec) + (tok > 0 ? " · " + fmtTok(tok) + " tokens" : "") + " ·",
+    const showClock = mode !== "stopping" && mode !== "blocked" && sec >= CLOCK_SHOW_MIN_SEC;
+    const showTokens = mode === "stats" && showClock && rec.dispTok > 0;
+    const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
+    const runningTasks = turn ? turn.runningSubagents : 0;
+    const taskBadge = mode === "stats" || mode === "stopping" ? resolveTaskBadge(cid, runningTasks, now, isZh) : "";
+
+    let overrideLabel = "";
+    if (mode === "stopping") {
+      overrideLabel = isZh ? "正在停止…" : "Stopping…";
+    } else if (mode === "compacting") {
+      overrideLabel = isZh ? "正在压缩会话…" : "Compacting session…";
+    } else if (mode === "stats" && nextTarget === 0 && !(turn && turn.hasActiveToolStep) && isPureThinkingHost(sampleHost, hostLabel, mode)) {
+      if (sec >= STALL_COMPLEX_SEC) {
+        overrideLabel = isZh ? "正在处理复杂回复…" : "Working through a complex response…";
+      } else if (sec >= STALL_STILL_SEC) {
+        overrideLabel = isZh ? "仍在思考中…" : "Still thinking…";
+      }
+    }
+
+    const pos = !overrideLabel && isPureThinkingHost(sampleHost, hostLabel, mode) ? "before" : "after";
+    const segs = [];
+    if (showClock) segs.push(fmtDur(sec));
+    if (showTokens) segs.push(fmtTokLabel(rec.dispTok));
+    if (taskBadge) segs.push(taskBadge);
+
+    let text = "";
+    if (segs.length > 0) {
+      const joined = segs.join(" · ");
+      text = pos === "before" ? joined + " ·" : "· " + joined;
+    }
+
+    const ramping = showTokens && !isReduced && rec.smoother.isRamping(perfNow);
+    const hasTaskHold = !!(taskHoldByCid.get(cid) && taskHoldByCid.get(cid).finishedUntil > now);
+    const prevState = lastStateByCid.get(cid);
+    const labelChanged = (prevState ? prevState.overrideLabel : "") !== overrideLabel;
+    const stateObj = {
+      mode,
+      pos,
+      text,
       key,
-      chasing: dispTok < targetTok
+      sec,
+      originMs,
+      rawTok: nextTarget,
+      dispTok: rec.dispTok,
+      quantTok: quantizeTok(rec.dispTok),
+      showClock,
+      showTokens,
+      runningTasks,
+      taskBadge,
+      overrideLabel,
+      ramping,
+      hasTaskHold,
+      isReduced
     };
+    lastStateByCid.set(cid, stateObj);
+    if (labelChanged && _bus.statusKick) _bus.statusKick();
+    return stateObj;
   };
 
-  const ensureMeta = (host, dot, cid, key) => {
+  const setTextDirect = (el, txt) => {
+    const fc = el.firstChild;
+    if (fc && fc.nodeType === 3 && fc === el.lastChild) {
+      if (fc.nodeValue !== txt) fc.nodeValue = txt;
+    } else if (el.textContent !== txt) {
+      el.textContent = txt;
+    }
+  };
+
+  const ensureMeta = (host, dot, cid, res) => {
     let meta = host.querySelector(":scope > .cd-run-meta");
     if (!meta) {
       meta = document.createElement("span");
@@ -387,13 +715,16 @@
       meta.setAttribute("aria-hidden", "true");
       const mView = host.closest && host.closest('[data-testid="conversation-view"]');
       const allowMetaIn = !mView || !_bus.isViewReadyForLiveAnims || _bus.isViewReadyForLiveAnims(mView);
-      if (cid && key && animShownKeyByCid.get(cid) !== key) {
-        animShownKeyByCid.set(cid, key);
+      if (cid && res.key && animShownKeyByCid.get(cid) !== res.key) {
+        animShownKeyByCid.set(cid, res.key);
         if (allowMetaIn) meta.setAttribute("data-cd-run-meta-in", "1");
       }
       dot.after(meta);
-    } else if (meta.previousElementSibling !== dot) {
+    } else if (res.pos === "before" && meta.previousElementSibling !== dot) {
       dot.after(meta);
+    }
+    if (meta.getAttribute("data-cd-meta-pos") !== res.pos) {
+      meta.setAttribute("data-cd-meta-pos", res.pos);
     }
     if (host.getAttribute("data-cd-run-meta") !== "1") {
       host.setAttribute("data-cd-run-meta", "1");
@@ -402,25 +733,37 @@
     return meta;
   };
 
+  const hideMetaOnly = (host) => {
+    const meta = host.querySelector(":scope > .cd-run-meta");
+    if (meta) meta.remove();
+    if (host.getAttribute("data-cd-run-meta") !== "1") host.setAttribute("data-cd-run-meta", "1");
+  };
+
   const dropMeta = (host) => {
     const meta = host.querySelector(":scope > .cd-run-meta");
     if (meta) meta.remove();
     if (host.hasAttribute("data-cd-run-meta")) host.removeAttribute("data-cd-run-meta");
   };
 
-  const armNextTick = (fast) => {
+  const nextAlignedSecondDelay = (now, originMs) => {
+    const rem = (((now - originMs) % 1000) + 1000) % 1000;
+    return Math.max(24, Math.ceil(1000 - rem) + 6);
+  };
+
+  const armNextTick = (delayMs) => {
     if (document.hidden) return;
+    const ms = Math.max(24, Math.round(delayMs));
+    const due = Date.now() + ms;
     if (timer) {
-      if (fast && !timerFast) {
+      if (due + 8 < timerDue) {
         window.clearTimeout(timer);
         timer = 0;
       } else {
         return;
       }
     }
-    timerFast = !!fast;
-    const delay = fast ? CHASE_TICK_MS : 1000 - (Date.now() % 1000) + 8;
-    timer = window.setTimeout(sync, delay);
+    timerDue = due;
+    timer = window.setTimeout(sync, ms);
   };
 
   const attachForHost = (host, dot) => {
@@ -428,23 +771,35 @@
     const view = host.closest && host.closest('[data-testid="conversation-view"]');
     if (!view) return;
     const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
-    const res = resolveViewMetaText(view, cid, Date.now());
+    const res = resolveViewMeta(view, cid, Date.now(), host);
     if (!res) return;
-    const meta = ensureMeta(host, dot, cid, res.key);
-    if (meta.textContent !== res.text) meta.textContent = res.text;
-    armNextTick(res.chasing);
+    if (!res.text) {
+      hideMetaOnly(host);
+    } else {
+      const meta = ensureMeta(host, dot, cid, res);
+      setTextDirect(meta, res.text);
+    }
+    const nextDelay = res.ramping
+      ? res.isReduced
+        ? REDUCED_TICK_MS
+        : SMOOTH_TICK_MS
+      : res.hasTaskHold
+        ? 250
+        : nextAlignedSecondDelay(Date.now(), res.originMs);
+    armNextTick(nextDelay);
   };
 
   const sync = () => {
     if (timer) {
       window.clearTimeout(timer);
       timer = 0;
-      timerFast = false;
+      timerDue = 0;
     }
     if (document.hidden) return;
     const now = Date.now();
     const jobs = [];
-    let anyChasing = false;
+    let minDelay = Infinity;
+    let anyLive = false;
     const views = document.querySelectorAll('[data-testid="conversation-view"]');
     for (let v = 0; v < views.length; v++) {
       const view = views[v];
@@ -466,22 +821,37 @@
         }
         sendSeen.delete(cid);
         blockedPauseByCid.delete(cid);
+        taskHoldByCid.delete(cid);
+        lastStateByCid.delete(cid);
         continue;
       }
-      const res = resolveViewMetaText(view, cid, now);
+      anyLive = true;
+      const sampleHost = live[live.length - 1][0];
+      const res = resolveViewMeta(view, cid, now, sampleHost);
       if (!res) continue;
-      if (res.chasing) anyChasing = true;
+      const delay = res.ramping
+        ? res.isReduced
+          ? REDUCED_TICK_MS
+          : SMOOTH_TICK_MS
+        : res.hasTaskHold
+          ? 250
+          : nextAlignedSecondDelay(now, res.originMs);
+      if (delay < minDelay) minDelay = delay;
       for (let i = 0; i < live.length; i++) {
         const [host, dot] = live[i];
         jobs.push(() => {
-          const meta = ensureMeta(host, dot, cid, res.key);
-          if (meta.textContent !== res.text) meta.textContent = res.text;
+          if (!res.text) {
+            hideMetaOnly(host);
+            return;
+          }
+          const meta = ensureMeta(host, dot, cid, res);
+          setTextDirect(meta, res.text);
         });
       }
     }
     for (let i = 0; i < jobs.length; i++) jobs[i]();
-    if (document.querySelector("[data-cd-run-meta]")) {
-      armNextTick(anyChasing);
+    if (anyLive && Number.isFinite(minDelay)) {
+      armNextTick(minDelay);
     }
   };
 
@@ -495,10 +865,28 @@
     });
   };
 
+  const getViewRunState = (view) => {
+    if (!view) return null;
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    return cid ? lastStateByCid.get(cid) || null : null;
+  };
+
+  window.__cdRunMeta = {
+    fmtDur,
+    fmtTokNum,
+    fmtTokLabel,
+    quantizeTok,
+    createTokenSmoother,
+    stateFor: (cid) => lastStateByCid.get((cid || "").trim().toLowerCase()) || null,
+    states: () => Object.fromEntries(lastStateByCid.entries())
+  };
+
   _bus.runMetaKick = kick;
   _bus.runMetaAttach = attachForHost;
+  _bus.runMetaState = getViewRunState;
   _bus.cascadeHandlers.push(kick);
   _bus.visHandlers.push(kick);
+  _bus.langHandlers.push(kick);
   kick();
   const bootTimer = window.setTimeout(kick, 600);
 
@@ -506,7 +894,7 @@
     window.clearTimeout(bootTimer);
     if (timer) window.clearTimeout(timer);
     timer = 0;
-    timerFast = false;
+    timerDue = 0;
     for (const rec of provUnsubs.values()) {
       if (rec && typeof rec.unsub === "function") {
         try {
@@ -517,6 +905,7 @@
     provUnsubs.clear();
     _bus.runMetaKick = null;
     _bus.runMetaAttach = null;
+    _bus.runMetaState = null;
     document.querySelectorAll("[data-cd-run-meta]").forEach(dropMeta);
     sendSeen.clear();
     shown.clear();
@@ -525,5 +914,8 @@
     turnAnchorByKey.clear();
     blockedPauseByCid.clear();
     idleKeyByCid.clear();
+    taskHoldByCid.clear();
+    lastStateByCid.clear();
+    delete window.__cdRunMeta;
   });
 })();

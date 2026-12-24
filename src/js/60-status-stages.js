@@ -92,6 +92,13 @@
   };
 
   const classifyActivity = (rawText, hostEl) => {
+    const view = hostEl && hostEl.closest && hostEl.closest('[data-testid="conversation-view"]');
+    const rm = view && _bus.runMetaState ? _bus.runMetaState(view) : null;
+    if (rm) {
+      if (rm.mode === "blocked") return "blocked";
+      if (rm.mode === "stopping" || rm.mode === "retrying") return "default";
+      if (rm.mode === "compacting") return "think";
+    }
     if (hostEl && hostEl.closest && hostEl.closest('[data-testid="thought-collapsible"], [data-testid="thinking-collapsible-trigger"]')) return "think";
     const t = (rawText || "").trim();
     const direct = classifyTextOnly(t);
@@ -1001,6 +1008,9 @@
   const ACTIVE_WAIT_USER_RE = /^(?:Waiting for user|Needs your input|Awaiting approval|等待用户|等待确认)/i;
   const ACTIVE_TRAILING_FOR_DUR_RE = /\s+for\s+(?:\d+\s*h\s*)?(?:\d+\s*m\s*)?<?\d+(?:\.\d+)?\s*(?:ms|s|m|h)[.…\s]*$/i;
   const formatActiveShimmerText = (rawTxt, hostEl) => {
+    const view = hostEl && hostEl.closest && hostEl.closest('[data-testid="conversation-view"]');
+    const rm = view && _bus.runMetaState ? _bus.runMetaState(view) : null;
+    if (rm && rm.overrideLabel) return rm.overrideLabel;
     const t = (rawTxt || "").trim();
     if (!t) return t;
     const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
@@ -1579,8 +1589,10 @@
           !isSwitchingView &&
           !!view.querySelector('.surface-composer [data-testid="send-button"], .surface-composer [data-testid="voice-start-button"]');
         const allowSideSpinFallback = !turnDone && !hasSettledIdleComposer;
+        const hasPendingSend = !!(now < (view._cdSendUntil || 0) && view.querySelector('[data-testid="pending-user-messages"]'));
         const isRunning =
           hasComposerBusy ||
+          hasPendingSend ||
           (allowSideSpinFallback && !!(sideRow && sideRow.querySelector('[data-testid="status-loading-spinner"]')));
         const hasNative = !!(
           foundShimmers.length > 0 ||
@@ -1621,6 +1633,12 @@
             if (iRow && iDot && _bus.runMetaAttach) _bus.runMetaAttach(iRow, iDot);
           } else {
             touchShimmerClock(cid, now);
+            const rmInst = _bus.runMetaState ? _bus.runMetaState(view) : null;
+            const instLbl = (rmInst && rmInst.overrideLabel) || readWorkingLabel();
+            const instTxtEl = existing.querySelector(".cd-instant-text");
+            if (instTxtEl && instTxtEl.textContent !== instLbl) instTxtEl.textContent = instLbl;
+            const instShim = existing.querySelector(".animate-shimmer-text");
+            if (instShim) syncShimmerClone(instShim, instLbl, cid, now, false);
             if (floorSp) {
               if (existing.nextElementSibling !== floorSp) instantHost.insertBefore(existing, floorSp);
             } else if (existing.nextElementSibling) {
@@ -1640,7 +1658,11 @@
           lastStatusByCid.delete(cid);
         }
         const instDot = need ? instantHost.querySelector(":scope > [data-cd-instant-loading] .cd-dot-ind") : null;
-        if (instDot) trackDot(instDot, "think", false);
+        if (instDot) {
+          const rmDot = _bus.runMetaState ? _bus.runMetaState(view) : null;
+          const instActivity = rmDot && (rmDot.mode === "stopping" || rmDot.mode === "retrying") ? "default" : "think";
+          trackDot(instDot, instActivity, !!(rmDot && rmDot.mode === "blocked"));
+        }
       });
       pruneTracked();
       if (anyInstantLive || tracked.size > 0 || gapHoldByCid.size > 0) {
@@ -1672,6 +1694,7 @@
   };
 
   _bus.statusKick = schedule;
+  _bus.statusSyncNow = sync;
   _bus.syncShimmerImmediate = syncShimmerImmediate;
   _bus.onApprovalCardMount = onApprovalCardMount;
   _bus.onLiveTurnNode = onLiveTurnNode;
@@ -1695,6 +1718,7 @@
   sync();
 
   onClean(() => {
+    _bus.statusSyncNow = null;
     for (const id of timers) window.clearTimeout(id);
     timers.clear();
     document.querySelectorAll("[data-cd-instant-loading]").forEach((el) => el.remove());

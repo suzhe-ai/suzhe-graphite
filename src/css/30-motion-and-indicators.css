@@ -277,7 +277,9 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="hi
   display: flex;
   align-items: center;
   min-height: 30px;
-  padding: 4px 6px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  padding: 4px 6px 4px 0;
   box-sizing: border-box;
   font-family: var(--cd-sans);
   font-size: 15px;
@@ -322,15 +324,10 @@ body:not(.dark) [data-testid="conversation-view"] :is(.animate-shimmer-text, [da
 
 @keyframes cd-bubble-enter {
   0% {
-    opacity: 0;
-    transform: translateY(6px) scale(0.985);
-  }
-  45% {
-    opacity: 1;
+    opacity: 0.92;
   }
   100% {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -355,9 +352,12 @@ body:not(.dark) [data-testid="conversation-view"] :is(.animate-shimmer-text, [da
 }
 
 html:is(#cd#cd#cd, *) body .agy-user-bubble-frame.cd-bubble-enter {
-  transform-origin: 100% 100% !important;
-  will-change: transform, opacity !important;
-  animation: cd-bubble-enter 220ms var(--cd-arrive-ease) both !important;
+  animation: cd-bubble-enter 90ms ease-out both !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="pending-bubble-pulse"] {
+  display: none !important;
+  animation: none !important;
 }
 
 html:is(#cd#cd#cd, *) body [data-testid="queued-messages-card"] {
@@ -521,7 +521,7 @@ html:is(#cd#cd#cd#cd, *) body [data-testid="conversation-view"] [data-markdown-r
 }
 
 .cd-dot-ind {
-  order: -1;
+  order: -2;
   position: relative;
   display: inline-block;
   align-self: center;
@@ -1208,9 +1208,25 @@ html:is(#cd#cd#cd#cd, *) body .cd-run-meta {
   order: -1;
   flex: 0 0 auto;
   margin-right: 4px;
-  color: var(--cd-fg-3, var(--muted-foreground));
+  color: #666666;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  user-select: none;
+}
+
+html:is(#cd#cd#cd#cd, *) body.dark .cd-run-meta {
+  color: #9C9C9C;
+}
+
+html:is(#cd#cd#cd#cd, *) body .cd-run-meta[data-cd-meta-pos="after"] {
+  order: 1;
+  margin-right: 2px;
+  margin-left: 4px;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-cd-run-meta="1"] > svg:last-of-type {
+  order: 2;
+  flex-shrink: 0;
 }
 
 html:is(#cd#cd#cd#cd, *) body .cd-run-meta[data-cd-run-meta-in="1"] {

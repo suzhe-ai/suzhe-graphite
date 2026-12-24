@@ -107,6 +107,14 @@ html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="user-
   margin-bottom: 0 !important;
 }
 
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="pending-user-messages"] {
+  margin-top: 20px !important;
+}
+
+html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="pending-user-messages"].mt-3\.5 {
+  margin-top: 14px !important;
+}
+
 html:is(#cd#cd#cd, *) body [data-testid="conversation-view"] [data-testid="user-input-step"] {
   padding-top: 12px !important;
   gap: 2px !important;
@@ -1945,6 +1953,12 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"] {
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"][data-cd-txt-collapsed="1"] > [data-testid="user-message-content"] {
   display: none !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body .surface-composer-card[data-cd-paste-committing="1"] [data-lexical-editor="true"] {
+  max-height: 42px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
 }
 
 html:is(#cd#cd#cd#cd, *) body [data-cd-txt-host="1"][data-cd-txt-collapsed="0"] > [data-testid="user-message-content"] {
