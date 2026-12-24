@@ -5,6 +5,16 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.42] - 2026-12-24
+
+Hotfix for **`v1.7.41` false `Compacting session…` status lock-in** on normal turns: aligns `context_summary` hook detection with Antigravity's native `5s` quiet gate, eliminates self-poisoning feedback loops in `readHostLabelText`, fixes `CortexStepStatus.WAITING` (`9`), and restores `before`-slot alignment for pure `Thinking` rows inside `tool-group-collapsible` (`102 / 102` tests passing).
+
+### Fixed
+- **False `Compacting session…` lock-in on every normal message (`src/js/61-run-meta.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added the `5s` quiet threshold (`COMPACT_HOOK_MIN_MS = 5000`) on `activeHook.hookName === "context_summary"` matching Antigravity's native `Xsd()` logic (Antigravity briefly runs `context_summary` at the start of every normal turn for a few hundred milliseconds to evaluate context size), plus active `checkpoint` step detection (`PENDING`/`RUNNING`/`GENERATING`/`WAITING`).
+  - Fixed a self-poisoning feedback loop in `readHostLabelText(host)` where reading back Graphite's own overridden `.cd-shimmer-base` / `.cd-instant-text` permanently locked the entire turn onto `Compacting session…` (masking real thinking/tool labels and hiding live tokens even after the hook cleared). `readHostLabelText` now strictly reads Antigravity's untouched `.shimmer-text-content` / native child nodes via `isPluginUiNode` + `readNativeChildText` and returns `""` inside `[data-cd-instant-loading]`.
+  - Corrected `isStepWaitingStatus` to `CortexStepStatus.WAITING` (`9`, previously `5` / `CLEARED`), guarded stale pre-send turn steps during optimistic handoff, and included `tool-group-collapsible` in `isPureThinkingHost` when its native label is pure `Thinking` (`102 / 102` tests passing).
+
 ## [1.7.41] - 2026-12-23
 
 Delivers **zero-flash Frame-0 `.txt` paste-card upgrade**, **zero-bounce crisp Enter/card sending** (native React Fiber direct send without composer prefill flash, monotonic send-floor cushion, optimistic-to-committed `20px` spacing parity, zero bubble overshoot, and atomic Frame-0 working-row mount), and a **complete live execution status, elapsed timer, adaptive token smoother, and multi-state display engine** (`102 / 102` tests passing).

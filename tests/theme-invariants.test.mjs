@@ -1829,6 +1829,16 @@ test("1:1 Claude Desktop 19.39161.4.0 running-status, 2s quiet threshold, ut() a
   assert.match(css, /\.cd-run-meta\[data-cd-meta-pos="after"\]\s*\{\s*order:\s*1;/);
   assert.match(css, /\[data-cd-run-meta="1"\] > svg:last-of-type\s*\{\s*order:\s*2;/);
   assert.match(js, /const CLOCK_SHOW_MIN_SEC = 2;/);
+  assert.match(js, /const COMPACT_HOOK_MIN_MS = 5000;/);
+  assert.match(js, /activeHookName === "context_summary" && hookStartMs > 0 && now - hookStartMs >= COMPACT_HOOK_MIN_MS/);
+  assert.match(js, /status === 9 \|\| status === "WAITING"/);
+  assert.match(js, /lastStep\.step\.case === "checkpoint"/);
+  assert.match(js, /if \(host\.closest && host\.closest\("\[data-cd-instant-loading\]"\)\) return "";/);
+  const readHostMatch = js.match(/const readHostLabelText = \(host\) => \{[\s\S]*?\n  \};/);
+  assert.ok(readHostMatch, "readHostLabelText must exist");
+  assert.doesNotMatch(readHostMatch[0], /cd-shimmer-base|cd-shimmer-clone|cd-instant-text/);
+  assert.match(js, /const isPluginUiNode = \(n\) =>/);
+  assert.match(js, /const readNativeChildText = \(root\) =>/);
   assert.match(js, /const SMOOTH_FIRST_RAMP_MS = 1200;/);
   assert.match(js, /const SMOOTH_MIN_WINDOW_MS = 300;/);
   assert.match(js, /const SMOOTH_MAX_WINDOW_MS = 3000;/);

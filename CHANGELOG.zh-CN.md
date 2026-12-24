@@ -4,6 +4,16 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.42] - 2026-12-24
+
+紧急修复 **`v1.7.41` 正常发消息被误判并整轮死锁为 `Compacting session…`（正在压缩会话）** 的线上缺陷：对齐 Antigravity 原生 `context_summary` 5 秒静默门槛、根除 `readHostLabelText` 读回插件自绘文案的自锁死循环、修正 `CortexStepStatus.WAITING` 枚举值（`9`）并对齐 `tool-group-collapsible` 纯思考排版位置（`102 / 102` 单测全绿）。
+
+### 修复
+- **正常发消息误报并整轮死锁在 `Compacting session…`（`src/js/61-run-meta.js`、`tests/theme-invariants.test.mjs`）**：
+  - 对齐 Antigravity `main.js` 原生 `Xsd()` 逻辑，为 `activeHook.hookName === "context_summary"` 补齐 `5 秒`静默门槛（`COMPACT_HOOK_MIN_MS = 5000`），不再把每轮开场几百毫秒的常规上下文检查误判为压缩态，同时补齐进行中 `checkpoint` 步骤（`PENDING`/`RUNNING`/`GENERATING`/`WAITING`）的真实压缩识别。
+  - 修复 `readHostLabelText(host)` 优先读回插件自绘 `.cd-shimmer-base` / `.cd-instant-text` 导致一旦触发一次压缩提示便整轮死锁、遮盖真实思考/工具进度与 token 计数的反馈环：改为经 `isPluginUiNode` + `readNativeChildText` 严格只读宿主原始 `.shimmer-text-content` 与原生文本节点，并在 `[data-cd-instant-loading]` 内直接返回空串。
+  - 修正 `isStepWaitingStatus` 对应 `CortexStepStatus.WAITING` 的枚举值（`9`，原误写为 `5` / `CLEARED`），在刚发送尚未切换回合时隔离上一轮遗留步骤状态，并让原生文案为纯 `Thinking` 的 `tool-group-collapsible` 同样对齐前置指标排布（`102 / 102` 单测全绿）。
+
 ## [1.7.41] - 2026-12-23
 
 落地**长粘贴 `.txt` 卡片第 0 帧零闪现直出**、**普通文本/带图回车发送与尾卡一键直发零弹跳**（直调宿主原生 React Fiber `sendMessage` 零输入框回显、单调发送缓冲垫高、乐观转正式 `20px` 零像素跳差、去气泡回弹过冲与首帧同步挂载运行行），并**1:1 完整升级执行中计时、自适应线性平滑 token 计数与全状态显示引擎**（`102 / 102` 单测全绿）。

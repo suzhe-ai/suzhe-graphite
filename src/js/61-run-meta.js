@@ -111,6 +111,7 @@
   const SMOOTH_TICK_MS = 100;
   const REDUCED_TICK_MS = 1000;
   const CLOCK_SHOW_MIN_SEC = 2;
+  const COMPACT_HOOK_MIN_MS = 5000;
   const STALL_STILL_SEC = 30;
   const STALL_COMPLEX_SEC = 60;
   const FINISHED_HOLD_MS = 1500;
@@ -278,7 +279,9 @@
   const isStepRunningStatus = (status) =>
     status === 2 || status === 8 || status === "RUNNING" || status === "GENERATING" || status === "CORTEX_STEP_STATUS_RUNNING" || status === "CORTEX_STEP_STATUS_GENERATING";
   const isStepWaitingStatus = (status) =>
-    status === 5 || status === "WAITING" || status === "CORTEX_STEP_STATUS_WAITING";
+    status === 9 || status === "WAITING" || status === "CORTEX_STEP_STATUS_WAITING";
+  const isStepPendingOrActiveStatus = (status) =>
+    status === 1 || status === 2 || status === 8 || status === 9 || status === "PENDING" || status === "RUNNING" || status === "GENERATING" || status === "WAITING" || status === "CORTEX_STEP_STATUS_PENDING" || status === "CORTEX_STEP_STATUS_RUNNING" || status === "CORTEX_STEP_STATUS_GENERATING" || status === "CORTEX_STEP_STATUS_WAITING";
 
   const readTurn = (view, cid, now) => {
     let st = null;
@@ -299,13 +302,21 @@
     const runStatus = st.status;
     const isCanceling = runStatus === 3 || runStatus === "CANCELING" || runStatus === "CASCADE_RUN_STATUS_CANCELING";
     const activeHookName = (st.activeHook && st.activeHook.hookName) || "";
-    const isCompactingHook = activeHookName === "context_summary" || /compact/i.test(activeHookName);
-    const hookStartMs = isCompactingHook && st.activeHook ? tsMs(st.activeHook.startedAt) : 0;
+    const hookStartMs = activeHookName === "context_summary" && st.activeHook ? tsMs(st.activeHook.startedAt) : 0;
+    const isCompactingHook =
+      activeHookName === "context_summary" && hookStartMs > 0 && now - hookStartMs >= COMPACT_HOOK_MIN_MS;
 
     let startIdx = num(turn.startStepIndex);
     let turnStartMs = num(turn.startTimeMs);
     const steps = st.trajectorySlice && Array.isArray(st.trajectorySlice.stepsInSlice) ? st.trajectorySlice.stepsInSlice : [];
     const lastIdx = steps.length - 1;
+    const lastStep = lastIdx >= 0 ? steps[lastIdx] : null;
+    const isCompactingCheckpoint = !!(
+      lastStep &&
+      lastStep.step &&
+      lastStep.step.case === "checkpoint" &&
+      isStepPendingOrActiveStatus(lastStep.status)
+    );
     let firstSliceIdx = -1;
     for (let i = 0; i <= lastIdx; i++) {
       const si0 = steps[i] && steps[i].metadata && steps[i].metadata.sourceTrajectoryStepInfo;
@@ -478,6 +489,7 @@
       key: startIdx + ":" + turnStartMs,
       isCanceling,
       isCompactingHook,
+      isCompactingCheckpoint,
       runningSubagents,
       hasWaitingStep,
       hasActiveToolStep
@@ -489,24 +501,45 @@
   const RETRYING_TEXT_RE = /(?:Retrying|Trying again|Taking longer than usual|正在重试|重新尝试)/i;
   const PURE_THINK_TEXT_RE = /^(?:Thinking|Working|Still thinking|Working through a complex response|思考中|仍在思考中|正在思考|正在处理复杂回复|正在处理)(?:\s+for\b.*)?[.…\s]*$/i;
 
+  const isPluginUiNode = (n) =>
+    !!(
+      n &&
+      n.nodeType === 1 &&
+      (n.hasAttribute("data-ag-plugin-ui") ||
+        n.getAttribute("aria-hidden") === "true" ||
+        n.hasAttribute("data-slot-out") ||
+        (n.classList &&
+          (n.classList.contains("cd-dot-ind") ||
+            n.classList.contains("cd-run-meta") ||
+            n.classList.contains("cd-shimmer-clone") ||
+            n.classList.contains("cd-shimmer-base") ||
+            n.classList.contains("cd-morph-ghost") ||
+            n.classList.contains("cd-instant-text"))))
+    );
+
+  const readNativeChildText = (root) => {
+    if (!root) return "";
+    let out = "";
+    for (let n = root.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3) {
+        out += n.nodeValue || "";
+      } else if (n.nodeType === 1 && !isPluginUiNode(n)) {
+        out += readNativeChildText(n);
+      }
+    }
+    return out;
+  };
+
   const readHostLabelText = (host) => {
     if (!host) return "";
+    if (host.closest && host.closest("[data-cd-instant-loading]")) return "";
     const sh = host.querySelector(":scope > .animate-shimmer-text, :scope > [data-cd-shimmer-host]");
     if (sh) {
-      const base = sh.querySelector(":scope > .cd-shimmer-base");
-      if (base && base.textContent) return base.textContent.trim();
       const content = sh.querySelector(".shimmer-text-content");
-      if (content && content.textContent) return content.textContent.trim();
-      return (sh.textContent || "").trim();
+      if (content && !isPluginUiNode(content)) return readNativeChildText(content).trim();
+      return readNativeChildText(sh).trim();
     }
-    let out = "";
-    for (let n = host.firstChild; n; n = n.nextSibling) {
-      if (n.nodeType === 1 && n.classList && (n.classList.contains("cd-dot-ind") || n.classList.contains("cd-run-meta"))) {
-        continue;
-      }
-      out += n.textContent || "";
-    }
-    return out.trim();
+    return readNativeChildText(host).trim();
   };
 
   const isPureThinkingHost = (host, labelTxt, mode) => {
@@ -515,7 +548,7 @@
     if (host.closest && host.closest("[data-cd-instant-loading]")) return true;
     const tid = host.getAttribute("data-testid") || "";
     if (tid === "thought-collapsible" || tid === "thinking-collapsible-trigger") return true;
-    if (tid === "agent-loading" || host.getAttribute("data-cd-status-row") === "1") {
+    if (tid === "agent-loading" || tid === "tool-group-collapsible" || host.getAttribute("data-cd-status-row") === "1") {
       return !labelTxt || PURE_THINK_TEXT_RE.test(labelTxt);
     }
     return false;
@@ -580,7 +613,10 @@
         !view.querySelector('.cd-dot-ind:not([data-cd-wm-held="1"]):not([data-cd-dot-stage="depart"])')) ||
       !!view.querySelector('[data-cd-wait-row="1"]');
     const isStopping = !!((turn && turn.isCanceling) || STOPPING_TEXT_RE.test(hostLabel));
-    const isCompacting = !!(!isStopping && ((turn && turn.isCompactingHook) || COMPACTING_TEXT_RE.test(hostLabel)));
+    const isCompacting = !!(
+      !isStopping &&
+      ((turn && (turn.isCompactingHook || (!isStalePreSendTurn && turn.isCompactingCheckpoint))) || COMPACTING_TEXT_RE.test(hostLabel))
+    );
     const isRetrying = !!(!isStopping && !isCompacting && RETRYING_TEXT_RE.test(hostLabel));
 
     if (isBlockedHold) {
@@ -640,7 +676,7 @@
     const showClock = mode !== "stopping" && mode !== "blocked" && sec >= CLOCK_SHOW_MIN_SEC;
     const showTokens = mode === "stats" && showClock && rec.dispTok > 0;
     const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
-    const runningTasks = turn ? turn.runningSubagents : 0;
+    const runningTasks = !isStalePreSendTurn && turn ? turn.runningSubagents : 0;
     const taskBadge = mode === "stats" || mode === "stopping" ? resolveTaskBadge(cid, runningTasks, now, isZh) : "";
 
     let overrideLabel = "";
@@ -648,7 +684,12 @@
       overrideLabel = isZh ? "正在停止…" : "Stopping…";
     } else if (mode === "compacting") {
       overrideLabel = isZh ? "正在压缩会话…" : "Compacting session…";
-    } else if (mode === "stats" && nextTarget === 0 && !(turn && turn.hasActiveToolStep) && isPureThinkingHost(sampleHost, hostLabel, mode)) {
+    } else if (
+      mode === "stats" &&
+      nextTarget === 0 &&
+      !(!isStalePreSendTurn && turn && turn.hasActiveToolStep) &&
+      isPureThinkingHost(sampleHost, hostLabel, mode)
+    ) {
       if (sec >= STALL_COMPLEX_SEC) {
         overrideLabel = isZh ? "正在处理复杂回复…" : "Working through a complex response…";
       } else if (sec >= STALL_STILL_SEC) {
