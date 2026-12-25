@@ -5,6 +5,17 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.44] - 2026-12-25
+
+Eliminates intermittent **solid `#121212` black-box rendering on inline `<agent-embed>` decision &amp; patrol cards** in Antigravity `2.43.1` (Chrome 152 / Electron 44) via **synchronous single-navigation `srcdoc` interception**, an **anti-throttle non-empty loading viewport**, **unloaded-frame reveal guards with self-healing retry**, and **safe last-`</head>` style cascade alignment** (`103 / 103` tests passing).
+
+### Fixed
+- **Solid `#121212` black `<agent-embed>` iframe box on live/streaming decision cards (`src/js/30-layout-embed-cards.js`, `src/js/31-layout-embed-lifecycle.js`, `src/js/39-layout-media-modal-and-scan.js`, `src/css/00-base-and-settings.css`, `tests/theme-invariants.test.mjs`)**:
+  - Installed a generation-guarded, cleanly restorable `HTMLIFrameElement.prototype.srcdoc` synchronous interceptor (`installProtoSrcdocHook` / `interceptEmbedSrcdocSet`) so Antigravity `B9b`'s `srcdoc` assignment transforms directly into the patched Graphite card document on the **single** initial navigation (`loads = 1`, verified `20 / 20` on live Electron Chrome 152, median `32ms` ready) — eliminating the Chromium double-`srcdoc` navigation race that previously dropped patches or stalled paint and triggered Antigravity's `H.state.navigated = true` bridge lockout (while safely bypassing `offlineSandbox` frames).
+  - Replaced zero-height loading collapse on actively loading `[srcdoc]` iframes with a zero-flow-impact, non-empty anti-throttle viewport (`position: absolute; height: 2px; opacity: 0.001; pointer-events: none`) and hid `[data-testid="agent-embed-open-button"]` until `data-cd-embed-ready="1"`, preventing Blink cross-origin `IsRenderThrottled()` stalls on opaque-origin `sandbox="allow-scripts"` frames.
+  - Hardened `armEmbedSizeWatch` to stop blindly revealing unloaded iframes at `280ms` with estimated provisional height: now reveals only upon real `cd-embed-size` / `RESIZE` (`>= 40px`) or confirmed `load` (`>= 650ms`), with up to `2` single-navigation self-healing retries at `1300ms` / `2400ms` if an `about:srcdoc` commit genuinely stalls.
+  - Bumped `EMBED_ALIGN_REV` to `19` (`EMBED_SCHEME_REV` to `5`), moved `<style id="cd-embed-align-v1">` / `<style id="cd-embed-scheme-v1">` insertion to `findSafeCloseHeadIndex` (last `</head>` outside `<script>`, landing after both Antigravity's `data-host-theme` and the artifact's own `<style>`), and synchronized `html`/`body` `color-scheme` and `dark`/`light` classes on theme switches (`103 / 103` tests passing).
+
 ## [1.7.43] - 2026-12-24
 
 Removes the redundant **DOM Chinese localization engine, `547 KB` UI dictionary, and bottom-right `UI Language` switcher** now that Google Antigravity officially supports all UI languages natively — cutting `572.6 KB` of runtime/bundle weight while keeping Graphite's own widgets auto-synced to Antigravity's official locale across 5 languages (`102 / 102` tests passing).

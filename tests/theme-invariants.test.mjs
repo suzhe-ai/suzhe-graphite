@@ -622,7 +622,7 @@ test("pure white caret & send arrow, unified Graphite hover cards, pure white st
   assert.match(js, /hasVisibleCardNodes/);
   assert.match(js, /postHideToParent/);
   assert.match(js, /data-cd-turn-outer/);
-  assert.match(js, /const EMBED_ALIGN_REV = "18";/);
+  assert.match(js, /const EMBED_ALIGN_REV = "19";/);
   assert.doesNotMatch(js, /data-cd-align-rev="\d+"/);
   assert.match(js, /"srcdoc"/);
   assert.match(js, /EMBED_ACTION_TYPE_RE/);
@@ -1839,6 +1839,28 @@ test("1:1 Claude Desktop 19.39161.4.0 running-status, 2s quiet threshold, ut() a
   assert.match(js, /setTextDirect/);
   assert.match(js, /_bus\.runMetaState = getViewRunState;/);
   assert.match(js, /rm && rm\.overrideLabel/);
+});
+
+test("single-navigation sync srcdoc interception, anti-throttle loading viewport, safe last-</head> cascade order, and unloaded-frame reveal guard (anti-#121212 black embed box)", () => {
+  assert.match(js, /window\.__cdNativeSrcdocDesc/);
+  assert.match(js, /const installProtoSrcdocHook = \(\) =>/);
+  assert.match(js, /Object\.defineProperty\(HTMLIFrameElement\.prototype, "srcdoc"/);
+  assert.match(js, /window\.__cdProtoSrcdocHookGen === _bus\.gen[\s\S]*?Object\.defineProperty\(HTMLIFrameElement\.prototype, "srcdoc", SRC_DOC_DESC\)/);
+  assert.match(js, /const findSafeCloseHeadIndex = \(html\) =>/);
+  assert.match(js, /const buildPatchedCardSrcdoc = \(baseRaw, ownerEmbed, frame, afterAnswer\) =>/);
+  assert.match(js, /const buildPatchedPassiveSrcdoc = \(baseRaw, ownerEmbed, frame\) =>/);
+  assert.match(js, /interceptEmbedSrcdocSet = \(frame, rawVal\) =>/);
+  assert.match(js, /const isOfflineSandboxFrame = \(frame\) =>/);
+  assert.match(js, /frame\._cdLoaded = true;/);
+  assert.match(js, /if \(!isProvisional\) frame\._cdHasMeasured = true;/);
+  assert.match(js, /!frame\._cdLoaded &&[\s\S]*?!frame\._cdHasMeasured &&[\s\S]*?\(frame\._cdHealCount \|\| 0\) < 2/);
+  assert.match(js, /if \(nativeH >= 40 && ms >= 280\)/);
+  assert.match(js, /else if \(frame\._cdLoaded && ms >= 650\)/);
+  assert.match(js, /'html\[data-cd-theme="dark"\],html\.dark,html\[data-cd-theme="dark"\] body\{'\s*\+\s*"color-scheme:dark!important;"/);
+  assert.match(js, /root\.classList\.toggle\('dark',d\.theme==='dark'\)/);
+  assert.match(css, /:is\(\[data-testid="agent-embed"\], \.cd-turn-tail-embed\):not\(\[data-cd-embed-ready="1"\]\):not\(\[data-cd-embed-hidden="1"\]\):not\(\[data-cd-embed-docked="1"\]\)\s*\{\s*position:\s*relative\s*!important;\s*overflow:\s*visible\s*!important;\s*\}/);
+  assert.match(css, /\[srcdoc\]:not\(\[srcdoc=""\]\):not\(\[src\]\)\s*\{[\s\S]*?height:\s*2px\s*!important;[\s\S]*?opacity:\s*0\.001\s*!important;/);
+  assert.match(css, /\[data-testid="agent-embed"\]:not\(\[data-cd-embed-ready="1"\]\) \[data-testid="agent-embed-open-button"\]\s*\{\s*opacity:\s*0\s*!important;\s*pointer-events:\s*none\s*!important;\s*\}/);
 });
 
 

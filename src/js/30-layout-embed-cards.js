@@ -351,8 +351,37 @@
 
   const SRC_DOC_DESC =
     typeof HTMLIFrameElement !== "undefined"
-      ? Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "srcdoc")
+      ? window.__cdNativeSrcdocDesc ||
+        (window.__cdNativeSrcdocDesc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "srcdoc"))
       : null;
+
+  let interceptEmbedSrcdocSet = null;
+
+  const installProtoSrcdocHook = () => {
+    if (typeof HTMLIFrameElement === "undefined" || !SRC_DOC_DESC || typeof SRC_DOC_DESC.get !== "function" || typeof SRC_DOC_DESC.set !== "function") {
+      return;
+    }
+    try {
+      Object.defineProperty(HTMLIFrameElement.prototype, "srcdoc", {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return SRC_DOC_DESC.get.call(this);
+        },
+        set(val) {
+          if (typeof val === "string" && typeof interceptEmbedSrcdocSet === "function") {
+            const res = interceptEmbedSrcdocSet(this, val);
+            if (res && res.skip) return;
+            SRC_DOC_DESC.set.call(this, res ? res.val : val);
+            return;
+          }
+          SRC_DOC_DESC.set.call(this, val);
+        }
+      });
+      window.__cdProtoSrcdocHookGen = _bus.gen;
+    } catch {}
+  };
+  installProtoSrcdocHook();
 
   const installEmbedSrcdocGuard = (frame) => {
     if (!frame || frame.nodeType !== 1 || frame._cdSrcdocGuardGen === _bus.gen) return;
@@ -369,6 +398,12 @@
           if (typeof val === "string") {
             const m = /data-cd-align-rev="(\d+)"/.exec(val);
             if (m && Number(m[1]) < minRev) return;
+            if (typeof interceptEmbedSrcdocSet === "function") {
+              const res = interceptEmbedSrcdocSet(this, val);
+              if (res && res.skip) return;
+              SRC_DOC_DESC.set.call(this, res ? res.val : val);
+              return;
+            }
           }
           SRC_DOC_DESC.set.call(this, val);
         }
@@ -807,7 +842,29 @@
     return out;
   };
 
-  const EMBED_ALIGN_REV = "18";
+  const EMBED_ALIGN_REV = "19";
+  const EMBED_SCHEME_REV = "5";
+
+  const findSafeCloseHeadIndex = (html) => {
+    if (!html) return -1;
+    const lower = html.toLowerCase();
+    let pos = 0;
+    let best = -1;
+    while (pos < lower.length) {
+      const scOpen = lower.indexOf("<script", pos);
+      const hdClose = lower.indexOf("</head>", pos);
+      if (hdClose === -1) break;
+      if (scOpen !== -1 && scOpen < hdClose) {
+        const scClose = lower.indexOf("</script>", scOpen + 7);
+        if (scClose === -1) break;
+        pos = scClose + 9;
+        continue;
+      }
+      best = hdClose;
+      pos = hdClose + 7;
+    }
+    return best;
+  };
 
   const buildEmbedAlignStyle = (themeMode) =>
     '<style id="cd-embed-align-v1" data-cd-align-rev="' +
@@ -816,10 +873,12 @@
     themeMode +
     '">' +
     (typeof window.__suzheGraphiteFontCss === "string" ? window.__suzheGraphiteFontCss : "") +
-    ":root{" +
+    ":root,html,body{" +
     "color-scheme:" +
     (themeMode === "light" ? "light" : "dark") +
     "!important;" +
+    "}" +
+    ":root{" +
     "--cd-tw-ring:rgba(255,255,255,0.10);" +
     "--cd-tw-pri:rgba(255,255,255,0.93);" +
     "--cd-tw-sec:rgba(255,255,255,0.57);" +
@@ -837,10 +896,10 @@
     "--cd-dc-badge:rgba(255,255,255,0.10);" +
     "--cd-dc-ph:rgba(255,255,255,0.38);" +
     "}" +
-    'html[data-cd-theme="dark"],html.dark{' +
+    'html[data-cd-theme="dark"],html.dark,html[data-cd-theme="dark"] body{' +
     "color-scheme:dark!important;" +
     "}" +
-    'html[data-cd-theme="light"],html.light,html.is-light{' +
+    'html[data-cd-theme="light"],html.light,html.is-light,html[data-cd-theme="light"] body{' +
     "color-scheme:light!important;" +
     "--cd-tw-ring:rgba(0,0,0,0.10);" +
     "--cd-tw-pri:rgba(0,0,0,0.90);" +
@@ -1732,7 +1791,7 @@
     "return;" +
     "}" +
     "if(d.type!=='cd-embed-sync-state')return;" +
-    "if(d.theme&&root)root.setAttribute('data-cd-theme',d.theme);" +
+    "if(d.theme&&root){root.setAttribute('data-cd-theme',d.theme);if(root.classList){root.classList.toggle('dark',d.theme==='dark');root.classList.toggle('light',d.theme==='light');}}" +
     "if(d.afterAnswer&&root&&root.getAttribute('data-cd-after-answer')!=='1'){" +
     "root.setAttribute('data-cd-after-answer','1');" +
     "var rc=document.querySelector('[data-cd-turn-recap=\"1\"]');" +

@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.43+" src="https://img.shields.io/badge/Antigravity-2.34--2.43%2B-1d1d1f">
-  <img alt="Version 1.7.43" src="https://img.shields.io/badge/version-1.7.43-6e6e73">
+  <img alt="Version 1.7.44" src="https://img.shields.io/badge/version-1.7.44-6e6e73">
   <img alt="5 语种本地化" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -39,7 +39,7 @@
 
 <p align="center">
   <img src="docs/compare.png" alt="同一个应用、同一段对话。左：Antigravity 默认；右：装了苏哲 Graphite。" width="100%">
-  <br><sub>同一个应用、同一段对话（左：Antigravity 默认；右：苏哲 Graphite v1.7.43 Windows 深色实装——单行 44px 顶栏、左下角账户套餐与额度圆环、6×6px 侧栏同频锁相呼吸圆点与纯净实心蓝点、同会话多图滚轮与四向键盘连续预览、自动配齐可变 Inter + Noto Sans SC + Google Sans Code 高定排印含 0.9em 跟随粗体行内代码与 24px 中文行高、Antigravity 2.43.0 外链图与工作区信任新表面适配、0.1ms 零整树失效侧栏与主页秒切含温热首帧直出与守护进程预览页隔离、长文本第 0 帧零闪现 .txt 卡片、回车与尾卡一键直发零弹跳、2s 门控自适应平滑 token 计数与全运行状态栏、Invalid embed 零闪现门禁、零重载池化尾卡、步进汇聚步骤清单、3s S 曲线双层合成层 GPU 扫光、保持现状自动止停与剔除等待计时器、首页防撞底栏与齐平 Ask 占位、左下角目录菜单与高对比度单行 Usage 用量栏）。</sub>
+  <br><sub>同一个应用、同一段对话（左：Antigravity 默认；右：苏哲 Graphite v1.7.44 Windows 深色实装——单行 44px 顶栏、左下角账户套餐与额度圆环、6×6px 侧栏同频锁相呼吸圆点与纯净实心蓝点、同会话多图滚轮与四向键盘连续预览、自动配齐可变 Inter + Noto Sans SC + Google Sans Code 高定排印含 0.9em 跟随粗体行内代码与 24px 中文行高、Antigravity 2.43+ 外链图与工作区信任新表面适配、0.1ms 零整树失效侧栏与主页秒切含温热首帧直出与守护进程预览页隔离、长文本第 0 帧零闪现 .txt 卡片、回车与尾卡一键直发零弹跳、2s 门控自适应平滑 token 计数与全运行状态栏、单次同步拦截零黑框内嵌决策卡、Invalid embed 零闪现门禁、零重载池化尾卡、步进汇聚步骤清单、3s S 曲线双层合成层 GPU 扫光、保持现状自动止停与剔除等待计时器、首页防撞底栏与齐平 Ask 占位、左下角目录菜单与高对比度单行 Usage 用量栏）。</sub>
 </p>
 
 > [!NOTE]
@@ -53,19 +53,19 @@
 |---|---|---|
 | **顶栏高度与对齐** | **单行 `44px` · `cy = 22.0px`** | 平台自适应（`data-cd-os` / `data-cd-win-controls`）：Win/Linux 统一 5 轨折叠原生菜单行（全部 15 个控件 `±0.0px`）；macOS 保留原生红绿灯安全区与画布底色 |
 | **Windows ClearType 覆盖** | **`76.3% – 91.4%` 全五区命中** | 输入框从 `14.1%` 提升至 `90.6%`（占位符 `91.4%`、输入文字 `80.5%`、模型栏 `87.4%–91.8%`） |
-| **静态 CSS 硬门禁** | **`0` `:has()` · `0` `blur()` · `0` `.5px` 字号 · `0` 死覆写** | `13,161` 行（`495.8 KB`，拆自 `src/css/` 9 个模块），零 `font-weight: 450`、`0` 条死覆写声明（`scripts/css-parse.mjs`）、`0` 条全局 `:last-child` / `:not([data-cd-switching])` 整树失效规则、`0` 条 `:is(*` 通用通配符 |
+| **静态 CSS 硬门禁** | **`0` `:has()` · `0` `blur()` · `0` `.5px` 字号 · `0` 死覆写** | `13,183` 行（`496.8 KB`，拆自 `src/css/` 9 个模块），零 `font-weight: 450`、`0` 条死覆写声明（`scripts/css-parse.mjs`）、`0` 条全局 `:last-child` / `:not([data-cd-switching])` 整树失效规则、`0` 条 `:is(*` 通用通配符 |
 | **DOM 插入与切页重排** | **全 7 区 `0.0 – 0.4 ms` · 切页属性 `0.1 ms`** | 活体 Antigravity `2.43.0` 实测：`view[data-cd-switching]` `0.1ms / 0.0ms`、`vp[data-cd-vp-hydrating]` `0.1ms / 0.1ms`、`body[data-cd-page="home"]` `3.8ms / 4.1ms`（较此前降幅 `97.9% – 99.9%`） |
 | **状态与扫光流畅度** | **`0%` 静止帧 · `3s` S 曲线扫光 · `0ms` 锁相侧栏呼吸点** | 双层 `3000ms` S 曲线纯 GPU 扫光（扫光 CPU `-94%`）+ `1.2s` 同频锁相 `6×6px` 侧栏呼吸圆点（执行中与后台挂起统一）+ `2s` 静默门槛 `100ms` 自适应平滑 token 计数与等待隔离计时 |
-| **运行时调度开销** | **`1` Observer + `1` 定时任务** | `19,181` 行（`1,006.5 KB`，拆自 `src/js/` 24 个模块），**8 个子系统**统一挂在单总线 `_bus`（含 `__cdPatchGen` 代际防重互斥）；全链路 FastDOM 读写分离 |
+| **运行时调度开销** | **`1` Observer + `1` 定时任务** | `19,394` 行（`1,015.6 KB`，拆自 `src/js/` 24 个模块），**8 个子系统**统一挂在单总线 `_bus`（含 `__cdPatchGen` 代际防重互斥）；全链路 FastDOM 读写分离 |
 | **原生多语言自动跟随** | **5 语种（`69` 键）· 零 DOM 汉化负担** | 皮肤自有组件（用量栏、状态文案、卡片）自动跟随 Antigravity 官方界面语言（`chrome.i18n.getUILanguage()` / `<html lang>`），覆盖 **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**，零外置词典与语言切换按钮负担 |
-| **自动化质量保障** | **102 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性门禁）、80 项主题不变量与 22 项裸机安装/热注入/离线升级回归测试在 `ubuntu-latest`、`macos-15-intel`、`windows-latest`（Node 22）并行验证 |
-| **无源码注入透明计数** | **`5,526` `!important` · `10` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `2,263` 处 3 级 / `997` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `10` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
+| **自动化质量保障** | **103 项 `node:test` · 三系统 CI** | `build:check`、`lint`（含 5 语种一致性门禁）、81 项主题不变量与 22 项裸机安装/热注入/离线升级回归测试在 `ubuntu-latest`、`macos-15-intel`、`windows-latest`（Node 22）并行验证 |
+| **无源码注入透明计数** | **`5,539` `!important` · `10` 处非字号 `.5px`** | 为压过上游带 ID 加权的样式，使用 `2,266` 处 3 级 / `1,000` 处 4 级 `#cd` 优先级前缀；边框/遮罩保留 `10` 处 `.5px` 细线（均由 `npm run lint` 持续追踪） |
 
 ## 为什么选择 suzhe-graphite？
 
 常见桌面端皮肤往往只改背景色与圆角，容易带来字体发糊、样式重算飙升或滚动异常。`suzhe-graphite` 聚焦日常高频使用中的 **8 个具体工程问题**：
 
-| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.7.43` |
+| 场景 / 痛点 | 原版 Antigravity 或普通 CSS 皮肤 | `suzhe-graphite 1.7.44` |
 |---|---|---|
 | **顶部“双额头”与 macOS 黑条** | 菜单行 + 标题栏叠两层；粗暴折叠会导致 macOS 顶部出现黑条 | **平台自适应 `44px` 顶栏**：Win/Linux 统一 5 轨合并为单行拖动区（`cy = 22.0px`，`±0.0px`）并停靠三键；macOS 保留原生安全区、衔接 `var(--cd-surface-0)`，无自定义三键时不留 `104px` 右侧空位 |
 | **离线 / 网络受限时模型图标消失** | 远端 `gstatic.com` 图标失败时 React `onError` 静默卸载 `<img>` 变空白 | **离线几何 SVG 回退**：仅当原生 `<img>` 缺失或 `naturalWidth === 0` 时渲染原创内联四角星（`data:image/svg+xml`），正常加载时零干预 |

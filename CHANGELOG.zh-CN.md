@@ -4,6 +4,17 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.44] - 2026-12-25
+
+彻底修复 Antigravity `2.43.1`（Chrome 152 / Electron 44）下**内嵌 `<agent-embed>` 决策与巡检卡片偶发渲染成整块 `#121212` 纯黑框**的根因：落地**单次同步 `srcdoc` 拦截**、**反 Blink 跨域节流的非零高度加载视口**、**未加载防盲显与卡死自愈重试**，以及**脚本外最后一个 `</head>` 安全级联注入**（`103 / 103` 单测全绿）。
+
+### 修复
+- **内嵌 `<agent-embed>` 决策卡偶发整块 `#121212` 纯黑框（`src/js/30-layout-embed-cards.js`、`src/js/31-layout-embed-lifecycle.js`、`src/js/39-layout-media-modal-and-scan.js`、`src/css/00-base-and-settings.css`、`tests/theme-invariants.test.mjs`）**：
+  - 在 `HTMLIFrameElement.prototype.srcdoc` 原生 setter 层安装带代际守卫且卸载自动还原的同步拦截器（`installProtoSrcdocHook` / `interceptEmbedSrcdocSet`），使 Antigravity `B9b` 写入 `srcdoc` 时一步直达补丁版本、全程仅触发**单次** `about:srcdoc` 导航（活体 Electron Chrome 152 20 轮压测 `20 / 20` 全过、`loads = 1`、中位就绪 `32ms`），彻底消除二次覆写导致的 Chromium 双导航竞态与 Antigravity `H.state.navigated = true` 桥接失活，并安全跳过 `offlineSandbox` 只读沙箱帧。
+  - 将已带 `[srcdoc]` 但尚未就绪的 `iframe` 改为零文档流占位的非空反节流加载视口（`position: absolute; height: 2px; opacity: 0.001; pointer-events: none`），并在未就绪期间隐藏右上角 `agent-embed-open-button`，杜绝 `sandbox="allow-scripts"` 不透明源帧因 0px 视口触发 Blink 跨域节流。
+  - 强化 `armEmbedSizeWatch`：移除 `280ms` 未加载盲目按估算高度亮显逻辑，仅在收到真实 `cd-embed-size` / `RESIZE`（`>= 40px`）或确认 `load` 满 `650ms` 后亮显，并在 `1300ms` / `2400ms` 仍未触发 `load` 且未测高时自动执行最多 2 次单次导航自愈重试。
+  - 升级 `EMBED_ALIGN_REV` 至 `19`（`EMBED_SCHEME_REV` 至 `5`），通过 `findSafeCloseHeadIndex` 将 `cd-embed-align-v1` / `cd-embed-scheme-v1` 精准插在脚本外最后一个 `</head>`（晚于 Antigravity `data-host-theme` 与产物自带 `<style>`），并同步切齐 `html`/`body` 的 `color-scheme` 与 `dark`/`light` 类（`103 / 103` 单测全绿）。
+
 ## [1.7.43] - 2026-12-24
 
 鉴于 Antigravity 官方已原生支持多语言界面，彻底**移除皮肤自带的 DOM 汉化引擎、`547 KB` 词典与右下角「界面语言」切换开关**，整包直接减负 **`572.6 KB`** 且消除 `rootObserver` 翻译遍历开销，同时保留皮肤自有组件自动跟随官方界面语言（`102 / 102` 单测全绿）。

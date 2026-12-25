@@ -698,6 +698,7 @@
       }
     }
     if (frame && frame.nodeType === 1) {
+      if (!isProvisional) frame._cdHasMeasured = true;
       const curH = parseFloat(frame.style.height || "0") || 0;
       if (Math.abs(curH - clamped) > 1 || frame.style.minHeight !== "0px") {
         frame.style.height = px;
@@ -740,6 +741,12 @@
     } catch {}
   };
 
+  const isOfflineSandboxFrame = (frame) => {
+    if (!frame || !frame.getAttribute) return false;
+    const sb = frame.getAttribute("sandbox") || "";
+    return !!sb && sb.indexOf("allow-scripts") !== -1 && sb.indexOf("allow-popups") === -1;
+  };
+
   const armEmbedSizeWatch = (frame, embed, tailHost) => {
     if (!frame) return;
     const host = tailHost || embed;
@@ -758,21 +765,45 @@
         }
         pingFrameForSize(frame, host);
         if (
-          ms >= 280 &&
-          host &&
-          host.isConnected &&
-          !host.hasAttribute("data-cd-embed-hidden") &&
-          host.getAttribute("data-cd-embed-sized") !== "1" &&
-          host.getAttribute("data-cd-embed-ready") !== "1"
+          !host ||
+          !host.isConnected ||
+          host.hasAttribute("data-cd-embed-hidden") ||
+          host.getAttribute("data-cd-embed-sized") === "1"
         ) {
-          let sLen = 0;
+          return;
+        }
+        const ownerRef = embed || (host && host._cdOrigEmbed) || host;
+        const nativeH = (host._cdNativeResizeH || (ownerRef && ownerRef._cdNativeResizeH) || 0);
+        let curSrcdoc = "";
+        try {
+          curSrcdoc = frame.srcdoc || frame.getAttribute("srcdoc") || "";
+        } catch {}
+        if (curSrcdoc.length <= 160) return;
+        if (
+          !frame._cdLoaded &&
+          !frame._cdHasMeasured &&
+          nativeH < 40 &&
+          (ms === 1300 || ms === 2400) &&
+          (frame._cdHealCount || 0) < 2 &&
+          !frame.getAttribute("src") &&
+          !isOfflineSandboxFrame(frame) &&
+          SRC_DOC_DESC &&
+          typeof SRC_DOC_DESC.set === "function"
+        ) {
+          frame._cdHealCount = (frame._cdHealCount || 0) + 1;
           try {
-            sLen = (frame.srcdoc || frame.getAttribute("srcdoc") || "").length;
+            SRC_DOC_DESC.set.call(frame, curSrcdoc);
           } catch {}
-          if (sLen > 160) {
-            const ownerRef = embed || (host && host._cdOrigEmbed) || host;
-            const nativeH = (host._cdNativeResizeH || (ownerRef && ownerRef._cdNativeResizeH) || 0);
-            const fbH = nativeH >= 40 ? nativeH : estimateEmbedFallbackHeight(ownerRef);
+          return;
+        }
+        if (host.getAttribute("data-cd-embed-ready") !== "1") {
+          if (nativeH >= 40 && ms >= 280) {
+            applyEmbedMeasuredHeight(embed, tailHost, frame, nativeH, frame._cdStableId || "", true);
+          } else if (frame._cdLoaded && ms >= 650) {
+            const fbH = estimateEmbedFallbackHeight(ownerRef);
+            applyEmbedMeasuredHeight(embed, tailHost, frame, fbH, frame._cdStableId || "", true);
+          } else if (ms >= 4200) {
+            const fbH = estimateEmbedFallbackHeight(ownerRef);
             applyEmbedMeasuredHeight(embed, tailHost, frame, fbH, frame._cdStableId || "", true);
           }
         }
@@ -804,6 +835,7 @@
     }
     const wrapped = () => {
       if (_bus.gen !== window.__cdPatchGen) return;
+      frame._cdLoaded = true;
       handler();
     };
     frame._cdAlignLoadGen = _bus.gen;
@@ -1002,6 +1034,140 @@
     }
   };
 
+  const buildPatchedPassiveSrcdoc = (baseRaw, ownerEmbed, frame) => {
+    if (!baseRaw) return null;
+    const themeMode = getEmbedThemeMode();
+    const cidScope = getCascadeScopeId(ownerEmbed || frame);
+    const embedSig = getEmbedSigHash(cidScope, baseRaw);
+    const styleBlock =
+      '<style id="cd-embed-scheme-v1" data-cd-scheme-rev="' +
+      EMBED_SCHEME_REV +
+      '" data-cd-embed-theme="' +
+      themeMode +
+      '">:root,html,body{color-scheme:' +
+      (themeMode === "light" ? "light" : "dark") +
+      "!important;}html,body{height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;}</style>";
+    const resizeScript =
+      '<script id="cd-embed-resize-v1">(function(){var SIG=' +
+      JSON.stringify(embedSig || "") +
+      ',lastH=0,ra=false;function mh(){if(!document.body)return 0;var b=document.body,br=b.getBoundingClientRect?b.getBoundingClientRect():null;var maxB=br?Math.ceil(br.height):0;var bTop=br?br.top:0;var kids=b.children;for(var i=0;i<kids.length;i++){var ch=kids[i],tg=ch.tagName;if(tg==="SCRIPT"||tg==="STYLE"||tg==="LINK"||ch.hidden)continue;var cs=window.getComputedStyle?window.getComputedStyle(ch):null;if(cs&&cs.display==="none")continue;var cr=ch.getBoundingClientRect?ch.getBoundingClientRect():null;if(cr&&cr.height>0){var mb=cs?parseFloat(cs.marginBottom)||0:0;var endY=Math.ceil(cr.bottom-bTop+mb);if(endY>maxB)maxB=endY;}}var sh=Math.ceil(b.scrollHeight||0),oh=Math.ceil(b.offsetHeight||0);var raw=Math.max(maxB,oh);if(sh>raw&&sh-raw<=48)raw=sh;return raw;}function retry0(){if(ra)return;ra=true;var ds=[80,240,650,1500,3000];for(var i=0;i<ds.length;i++){(function(ms,last){window.setTimeout(function(){if(last)ra=false;if(lastH<16)r(true);},ms);})(ds[i],i===ds.length-1);}}function r(force){if(!document.body)return;var h=mh();if(h>=16){if(force===true||Math.abs(h-lastH)>1){lastH=h;try{window.parent.postMessage({type:"cd-embed-size",height:h,sig:SIG},"*");}catch(e){}}}else{retry0();}}function boot(){r(true);if(typeof ResizeObserver==="function"&&document.body){try{new ResizeObserver(function(){r(false);}).observe(document.body);}catch(e){}}if(typeof IntersectionObserver==="function"&&document.body){try{new IntersectionObserver(function(es){for(var i=0;i<es.length;i++){if(es[i].isIntersecting){r(true);break;}}}).observe(document.body);}catch(e){}}window.setTimeout(function(){r(false);},30);window.setTimeout(function(){r(false);},140);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();window.addEventListener("load",function(){r(true);});window.addEventListener("focus",function(){r(true);});window.addEventListener("pageshow",function(){r(true);});document.addEventListener("visibilitychange",function(){if(!document.hidden)r(true);});window.addEventListener("message",function(ev){var d=ev&&ev.data;if(d&&d.type==="cd-embed-ping-size"){r(true);if(typeof requestAnimationFrame==="function")requestAnimationFrame(function(){r(false);});}});})();<' +
+      "/script>";
+    const closeHead = findSafeCloseHeadIndex(baseRaw);
+    let patched =
+      closeHead !== -1
+        ? baseRaw.slice(0, closeHead) + styleBlock + baseRaw.slice(closeHead)
+        : styleBlock + baseRaw;
+    const closeBody = patched.lastIndexOf("</body>");
+    patched =
+      closeBody !== -1
+        ? patched.slice(0, closeBody) + resizeScript + patched.slice(closeBody)
+        : patched + resizeScript;
+    return { patched, embedSig, themeMode };
+  };
+
+  const buildPatchedCardSrcdoc = (baseRaw, ownerEmbed, frame, afterAnswer) => {
+    if (!baseRaw || !isInteractiveActionCardHtml(baseRaw)) return null;
+    const sanitizedRaw = baseRaw.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"'\s)]+/g, "data:text/css,");
+    const themeMode = getEmbedThemeMode();
+    const cidScope = getCascadeScopeId(ownerEmbed || frame);
+    const embedSig = getEmbedSigHash(cidScope, sanitizedRaw);
+    const styleBlock = buildEmbedAlignStyle(themeMode);
+    const scriptBlock = buildEmbedLifecycleScript(themeMode, cidScope, embedSig, !!afterAnswer);
+    const closeHead = findSafeCloseHeadIndex(sanitizedRaw);
+    let patched =
+      closeHead !== -1
+        ? sanitizedRaw.slice(0, closeHead) + styleBlock + sanitizedRaw.slice(closeHead)
+        : styleBlock + sanitizedRaw;
+    const closeBody = patched.lastIndexOf("</body>");
+    patched =
+      closeBody !== -1
+        ? patched.slice(0, closeBody) + scriptBlock + patched.slice(closeBody)
+        : patched + scriptBlock;
+    return { patched, embedSig, themeMode, sanitizedRaw };
+  };
+
+  interceptEmbedSrcdocSet = (frame, rawVal) => {
+    if (_bus.gen !== window.__cdPatchGen || !frame || frame.nodeType !== 1 || typeof rawVal !== "string" || !rawVal) {
+      return { skip: false, val: rawVal };
+    }
+    const tid = frame.getAttribute ? frame.getAttribute("data-testid") || "" : "";
+    const isTailFrame = !!(frame.classList && frame.classList.contains("cd-turn-tail-iframe"));
+    const isTargetEmbedFrame =
+      tid === "agent-embed-iframe" ||
+      tid === "artifact-dynamic-ui-iframe" ||
+      isTailFrame ||
+      !!(frame.parentElement && frame.parentElement.getAttribute && frame.parentElement.getAttribute("data-testid") === "agent-embed");
+    if (!isTargetEmbedFrame) return { skip: false, val: rawVal };
+    const minRev = Number(EMBED_ALIGN_REV) || 0;
+    const mRev = /data-cd-align-rev="(\d+)"/.exec(rawVal);
+    if (mRev) {
+      if (Number(mRev[1]) < minRev) return { skip: true, val: rawVal };
+      return { skip: false, val: rawVal };
+    }
+    if (rawVal.indexOf('id="cd-embed-scheme-v1" data-cd-scheme-rev="' + EMBED_SCHEME_REV + '"') !== -1) {
+      return { skip: false, val: rawVal };
+    }
+    if (isTailFrame || isOfflineSandboxFrame(frame)) return { skip: false, val: rawVal };
+    const ownerEmbed =
+      frame._cdOrigEmbed ||
+      (frame.closest && frame.closest('[data-testid="agent-embed"]')) ||
+      null;
+    if (!ownerEmbed) return { skip: false, val: rawVal };
+    const clean = stripInjectedEmbedPatches(rawVal);
+    if (!clean) return { skip: false, val: rawVal };
+    const sb = frame.getAttribute("sandbox");
+    if (sb) ownerEmbed._cdOrigSandbox = sb;
+    if (isInteractiveActionCardHtml(clean)) {
+      if (shouldDockCardToTurnTail(ownerEmbed, clean)) {
+        ownerEmbed._cdRawCache = { rawKey: rawVal, clean };
+        return { skip: false, val: rawVal };
+      }
+      const agentResp = ownerEmbed.closest && ownerEmbed.closest('[data-testid="agent-response"]');
+      const afterAnswer = !!(agentResp && isTurnWrapUpOnlyHtml(clean) && detectPrecedingProse(agentResp, ownerEmbed));
+      const built = buildPatchedCardSrcdoc(clean, ownerEmbed, frame, afterAnswer);
+      if (built && built.patched) {
+        ownerEmbed._cdRawCache = { rawKey: built.patched, clean };
+        if (built.embedSig) frame._cdStableId = built.embedSig;
+        frame._cdLoaded = false;
+        frame._cdHasMeasured = false;
+        frame._cdHealCount = 0;
+        registerEmbedFrame(frame, ownerEmbed);
+        bindFrameLoadAlign(frame, () => {
+          registerEmbedFrame(frame, ownerEmbed);
+          pingFrameForSize(frame, ownerEmbed);
+          const v = ownerEmbed.closest && ownerEmbed.closest('[data-testid="conversation-view"]');
+          if (v) syncEmbedLifecycleForView(v, ownerEmbed.isConnected ? ownerEmbed : null);
+        });
+        const alreadyHandled = !!(built.embedSig && hasHandledKey(built.embedSig));
+        if (!alreadyHandled) {
+          const cachedH = built.embedSig ? embedHeightCacheBySig.get(built.embedSig) : 0;
+          if (cachedH >= 24) holdEmbedRoom(ownerEmbed, null, cachedH);
+          armEmbedSizeWatch(frame, ownerEmbed, null);
+        }
+        return { skip: false, val: built.patched };
+      }
+      return { skip: false, val: rawVal };
+    }
+    const builtPassive = buildPatchedPassiveSrcdoc(clean, ownerEmbed, frame);
+    if (builtPassive && builtPassive.patched) {
+      ownerEmbed._cdRawCache = { rawKey: builtPassive.patched, clean };
+      if (builtPassive.embedSig) frame._cdStableId = builtPassive.embedSig;
+      frame._cdLoaded = false;
+      frame._cdHasMeasured = false;
+      frame._cdHealCount = 0;
+      registerEmbedFrame(frame, ownerEmbed);
+      bindFrameLoadAlign(frame, () => {
+        registerEmbedFrame(frame, ownerEmbed);
+        pingFrameForSize(frame, ownerEmbed);
+      });
+      const cachedP = builtPassive.embedSig ? embedHeightCacheBySig.get(builtPassive.embedSig) : 0;
+      if (cachedP >= 24) holdEmbedRoom(ownerEmbed, null, cachedP);
+      armEmbedSizeWatch(frame, ownerEmbed, null);
+      return { skip: false, val: builtPassive.patched };
+    }
+    return { skip: false, val: rawVal };
+  };
+
   const patchPassiveFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed) => {
     if (!frame || frame.nodeType !== 1) return;
     if (frame.getAttribute("src")) {
@@ -1010,8 +1176,15 @@
       }
       return;
     }
+    if (isOfflineSandboxFrame(frame)) {
+      if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-sized") !== "1") {
+        armEmbedSizeWatch(frame, ownerEmbed, null);
+      }
+      return;
+    }
     const themeMode = getEmbedThemeMode();
-    const expectedTag = 'id="cd-embed-scheme-v1" data-cd-scheme-rev="4" data-cd-embed-theme="' + themeMode + '"';
+    const expectedTag =
+      'id="cd-embed-scheme-v1" data-cd-scheme-rev="' + EMBED_SCHEME_REV + '" data-cd-embed-theme="' + themeMode + '"';
     let curFrameRaw = "";
     try {
       curFrameRaw = frame.srcdoc || frame.getAttribute("srcdoc") || "";
@@ -1025,37 +1198,19 @@
     const raw = explicitBaseRaw || curFrameRaw;
     if (!raw) return;
     const baseRaw = stripInjectedEmbedPatches(raw);
-    const cidScope = getCascadeScopeId(ownerEmbed || frame);
-    const embedSig = getEmbedSigHash(cidScope, baseRaw);
-    if (embedSig) frame._cdStableId = embedSig;
-    if (ownerEmbed) resetEmbedReadyIfUnsized(ownerEmbed, embedSig);
-    const cachedPassiveH = embedSig ? embedHeightCacheBySig.get(embedSig) : 0;
+    const built = buildPatchedPassiveSrcdoc(baseRaw, ownerEmbed, frame);
+    if (!built) return;
+    if (built.embedSig) frame._cdStableId = built.embedSig;
+    if (ownerEmbed) resetEmbedReadyIfUnsized(ownerEmbed, built.embedSig);
+    const cachedPassiveH = built.embedSig ? embedHeightCacheBySig.get(built.embedSig) : 0;
     if (cachedPassiveH >= 24) {
       holdEmbedRoom(ownerEmbed, null, cachedPassiveH);
     }
-    const styleBlock =
-      '<style id="cd-embed-scheme-v1" data-cd-scheme-rev="4" data-cd-embed-theme="' +
-      themeMode +
-      '">:root,html,body{color-scheme:' +
-      (themeMode === "light" ? "light" : "dark") +
-      "!important;}html,body{height:auto!important;min-height:0!important;background:transparent!important;background-color:transparent!important;}</style>";
-    const resizeScript =
-      '<script id="cd-embed-resize-v1">(function(){var SIG=' +
-      JSON.stringify(embedSig || "") +
-      ',lastH=0,ra=false;function mh(){if(!document.body)return 0;var b=document.body,br=b.getBoundingClientRect?b.getBoundingClientRect():null;var maxB=br?Math.ceil(br.height):0;var bTop=br?br.top:0;var kids=b.children;for(var i=0;i<kids.length;i++){var ch=kids[i],tg=ch.tagName;if(tg==="SCRIPT"||tg==="STYLE"||tg==="LINK"||ch.hidden)continue;var cs=window.getComputedStyle?window.getComputedStyle(ch):null;if(cs&&cs.display==="none")continue;var cr=ch.getBoundingClientRect?ch.getBoundingClientRect():null;if(cr&&cr.height>0){var mb=cs?parseFloat(cs.marginBottom)||0:0;var endY=Math.ceil(cr.bottom-bTop+mb);if(endY>maxB)maxB=endY;}}var sh=Math.ceil(b.scrollHeight||0),oh=Math.ceil(b.offsetHeight||0);var raw=Math.max(maxB,oh);if(sh>raw&&sh-raw<=48)raw=sh;return raw;}function retry0(){if(ra)return;ra=true;var ds=[80,240,650,1500,3000];for(var i=0;i<ds.length;i++){(function(ms,last){window.setTimeout(function(){if(last)ra=false;if(lastH<16)r(true);},ms);})(ds[i],i===ds.length-1);}}function r(force){if(!document.body)return;var h=mh();if(h>=16){if(force===true||Math.abs(h-lastH)>1){lastH=h;try{window.parent.postMessage({type:"cd-embed-size",height:h,sig:SIG},"*");}catch(e){}}}else{retry0();}}function boot(){r(true);if(typeof ResizeObserver==="function"&&document.body){try{new ResizeObserver(function(){r(false);}).observe(document.body);}catch(e){}}if(typeof IntersectionObserver==="function"&&document.body){try{new IntersectionObserver(function(es){for(var i=0;i<es.length;i++){if(es[i].isIntersecting){r(true);break;}}}).observe(document.body);}catch(e){}}window.setTimeout(function(){r(false);},30);window.setTimeout(function(){r(false);},140);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();window.addEventListener("load",function(){r(true);});window.addEventListener("focus",function(){r(true);});window.addEventListener("pageshow",function(){r(true);});document.addEventListener("visibilitychange",function(){if(!document.hidden)r(true);});window.addEventListener("message",function(ev){var d=ev&&ev.data;if(d&&d.type==="cd-embed-ping-size"){r(true);if(typeof requestAnimationFrame==="function")requestAnimationFrame(function(){r(false);});}});})();<' +
-      "/script>";
-    const closeHead = baseRaw.indexOf("</head>");
-    let patched =
-      closeHead !== -1
-        ? baseRaw.slice(0, closeHead) + styleBlock + baseRaw.slice(closeHead)
-        : styleBlock + baseRaw;
-    const closeBody = patched.lastIndexOf("</body>");
-    patched =
-      closeBody !== -1
-        ? patched.slice(0, closeBody) + resizeScript + patched.slice(closeBody)
-        : patched + resizeScript;
+    frame._cdLoaded = false;
+    frame._cdHasMeasured = false;
+    frame._cdHealCount = 0;
     try {
-      frame.srcdoc = patched;
+      frame.srcdoc = built.patched;
     } catch {}
     armEmbedSizeWatch(frame, ownerEmbed, null);
   };
@@ -1065,6 +1220,13 @@
     if (frame.getAttribute("src")) {
       if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
         ownerEmbed.setAttribute("data-cd-embed-ready", "1");
+      }
+      return;
+    }
+    if (isOfflineSandboxFrame(frame)) {
+      const activeOff = tailHost || ownerEmbed;
+      if (activeOff && activeOff.getAttribute("data-cd-embed-sized") !== "1") {
+        armEmbedSizeWatch(frame, ownerEmbed, tailHost);
       }
       return;
     }
@@ -1087,37 +1249,23 @@
     const raw = explicitBaseRaw || curFrameRaw;
     if (!raw) return;
     const baseRaw = raw.indexOf("cd-embed-align-v1") !== -1 ? stripInjectedEmbedPatches(raw) : raw;
-    if (!isInteractiveActionCardHtml(baseRaw)) {
-      return;
-    }
-    const sanitizedRaw = baseRaw.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"'\s)]+/g, "data:text/css,");
-    const themeMode = getEmbedThemeMode();
-    const cidScope = getCascadeScopeId(ownerEmbed || frame);
-    const embedSig = getEmbedSigHash(cidScope, sanitizedRaw);
-    if (embedSig) frame._cdStableId = embedSig;
-    if (ownerEmbed) resetEmbedReadyIfUnsized(ownerEmbed, embedSig);
-    if (tailHost) resetEmbedReadyIfUnsized(tailHost, embedSig);
-    const cachedCardH = embedSig ? embedHeightCacheBySig.get(embedSig) : 0;
+    const built = buildPatchedCardSrcdoc(baseRaw, ownerEmbed, frame, !!afterAnswer);
+    if (!built) return;
+    if (built.embedSig) frame._cdStableId = built.embedSig;
+    if (ownerEmbed) resetEmbedReadyIfUnsized(ownerEmbed, built.embedSig);
+    if (tailHost) resetEmbedReadyIfUnsized(tailHost, built.embedSig);
+    const cachedCardH = built.embedSig ? embedHeightCacheBySig.get(built.embedSig) : 0;
     if (cachedCardH >= 24) {
       holdEmbedRoom(ownerEmbed, tailHost, cachedCardH);
-    } else if (isTurnWrapUpOnlyHtml(sanitizedRaw) || hasProposedTasksHtml(sanitizedRaw)) {
+    } else if (isTurnWrapUpOnlyHtml(built.sanitizedRaw) || hasProposedTasksHtml(built.sanitizedRaw)) {
       const estH = estimateEmbedFallbackHeight(ownerEmbed, !!afterAnswer);
       if (estH >= 24) holdEmbedRoom(ownerEmbed, tailHost, estH);
     }
-    const styleBlock = buildEmbedAlignStyle(themeMode);
-    const scriptBlock = buildEmbedLifecycleScript(themeMode, cidScope, embedSig, !!afterAnswer);
-    const closeHead = sanitizedRaw.indexOf("</head>");
-    let patched =
-      closeHead !== -1
-        ? sanitizedRaw.slice(0, closeHead) + styleBlock + sanitizedRaw.slice(closeHead)
-        : styleBlock + sanitizedRaw;
-    const closeBody = patched.lastIndexOf("</body>");
-    patched =
-      closeBody !== -1
-        ? patched.slice(0, closeBody) + scriptBlock + patched.slice(closeBody)
-        : patched + scriptBlock;
+    frame._cdLoaded = false;
+    frame._cdHasMeasured = false;
+    frame._cdHealCount = 0;
     try {
-      frame.srcdoc = patched;
+      frame.srcdoc = built.patched;
     } catch {}
     armEmbedSizeWatch(frame, ownerEmbed, tailHost);
   };

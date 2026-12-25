@@ -1709,6 +1709,12 @@
         delete fr._cdSrcdocGuardGen;
       }
     });
+    if (window.__cdProtoSrcdocHookGen === _bus.gen && typeof HTMLIFrameElement !== "undefined" && SRC_DOC_DESC) {
+      try {
+        Object.defineProperty(HTMLIFrameElement.prototype, "srcdoc", SRC_DOC_DESC);
+      } catch {}
+      delete window.__cdProtoSrcdocHookGen;
+    }
     document.querySelectorAll('[data-testid="agent-embed"][data-cd-embed-docked="1"]').forEach((el) => {
       delete el._cdRawCache;
       delete el._cdOrigSandbox;

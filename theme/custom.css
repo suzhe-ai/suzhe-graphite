@@ -321,6 +321,28 @@ html:is(#cd#cd#cd#cd, *) body .cd-turn-tail-embed:not([data-cd-embed-ready="1"])
   pointer-events: none !important;
 }
 
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], .cd-turn-tail-embed):not([data-cd-embed-ready="1"]):not([data-cd-embed-hidden="1"]):not([data-cd-embed-docked="1"]) {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body :is([data-testid="agent-embed"], .cd-turn-tail-embed):not([data-cd-embed-ready="1"]):not([data-cd-embed-hidden="1"]):not([data-cd-embed-docked="1"]) :is(iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], .cd-turn-tail-iframe, iframe)[srcdoc]:not([srcdoc=""]):not([src]) {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 2px !important;
+  min-height: 2px !important;
+  opacity: 0.001 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"]:not([data-cd-embed-ready="1"]) [data-testid="agent-embed-open-button"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe[data-testid="agent-embed-iframe"]:not([src]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe[data-testid="artifact-dynamic-ui-iframe"]:not([src]),
 html:is(#cd#cd#cd#cd, *) body [data-testid="agent-embed"][data-cd-embed-sized="1"][data-cd-embed-ready="1"] iframe:not([src]),
