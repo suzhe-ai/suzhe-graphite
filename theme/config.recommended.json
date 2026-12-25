@@ -2,7 +2,6 @@
   "preset": "absolutely",
   "darkPreset": "forest-night",
   "metricsMode": "full",
-  "uiLang": "auto",
   "themeVars": {},
   "darkThemeVars": {},
   "modules": {

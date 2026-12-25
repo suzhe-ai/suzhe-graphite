@@ -1,15 +1,4 @@
-  const buildFootHtml = (metaText) => {
-    const isZhUi = lang === "zh-CN";
-    const metaRow = metaText ? `<div class="cd-foot-meta"><span>${esc(metaText)}</span></div>` : "";
-    const seg =
-      `<div class="cd-lang-bar" title="${esc(T.switchTitle)}">` +
-      `<span class="cd-lang-lbl">${svg("globe", 13)}<span>${esc(T.uiLangLabel)}</span></span>` +
-      `<div class="cd-lang-seg" role="group" aria-label="${esc(T.uiLangLabel)}">` +
-      `<button type="button" class="cd-lang-opt" data-cd-lang="zh-CN" aria-pressed="${isZhUi ? "true" : "false"}">中文</button>` +
-      `<button type="button" class="cd-lang-opt" data-cd-lang="en" aria-pressed="${isZhUi ? "false" : "true"}">EN</button>` +
-      `</div></div>`;
-    return `<div class="cd-foot">${metaRow}${seg}</div>`;
-  };
+  const buildFootHtml = (metaText) => (metaText ? `<div class="cd-foot"><span>${esc(metaText)}</span></div>` : "");
 
   const buildHtml = (info) => {
     const { res, model, live } = info;
@@ -123,36 +112,6 @@
 
   const rails = new Map();
   const onRailClick = (event) => {
-    const langBtn = event.target.closest && event.target.closest("[data-cd-lang]");
-    if (langBtn) {
-      const targetLoc = langBtn.getAttribute("data-cd-lang") || "";
-      if (targetLoc && targetLoc === lang && langBtn.getAttribute("aria-pressed") === "true") return;
-      if (_bus.setUiLang && (targetLoc === "zh-CN" || targetLoc === "en")) {
-        const nextLoc = _bus.setUiLang(targetLoc);
-        lastHostLocale = nextLoc;
-        lang = DICT[nextLoc] ? nextLoc : "en";
-      } else if (_bus.toggleUiLang) {
-        const nextLoc = _bus.toggleUiLang();
-        lastHostLocale = nextLoc;
-        lang = DICT[nextLoc] ? nextLoc : "en";
-      } else {
-        lang = nextToggleLocale();
-      }
-      T = DICT[lang] || DICT.en;
-      try {
-        localStorage.setItem(LS_LANG, lang);
-      } catch {}
-      toolbarButtons.forEach((b) => {
-        b.setAttribute("aria-label", T.toggle);
-        b.setAttribute("title", T.toggle);
-      });
-      for (const [host, state] of rails) {
-        state.rail.setAttribute("aria-label", T.toggle);
-        state.key = "";
-        if (open && !state.narrow && !state.overviewOpen) renderRail(host, state);
-      }
-      return;
-    }
     const btn = event.target.closest && event.target.closest("[data-cd-toggle]");
     if (!btn) return;
     const key = btn.getAttribute("data-cd-toggle");

@@ -1569,7 +1569,7 @@ test("continuous shimmer phase across 1Hz mutations, single active thinking time
   assert.match(js, /const active = ct - delay;/);
   assert.doesNotMatch(js, /clone\.style\.setProperty\("--cd-shimmer-delay", delayCss\);\s*el\.appendChild\(clone\);/);
   assert.match(js, /const formatActiveShimmerText = \(rawTxt, hostEl\) =>/);
-  assert.match(js, /ACTIVE_THINK_EN_RE\.test\(t\)\) return isZh \? "思考中…" : "Thinking…";/);
+  assert.match(js, /ACTIVE_THINK_EN_RE\.test\(t\)\) return WORKING_LABELS\[loc\] \|\| "Thinking…";/);
   assert.match(js, /ACTIVE_THINK_ZH_RE\.test\(t\)\) return "思考中…";/);
   assert.match(css, /\[data-cd-shimmer-ready="1"\]\[data-cd-shimmer-compact="1"\]:not\(\[data-cd-shimmer-muted="1"\]\) \.shimmer-text-content\s*\{[\s\S]{0,180}position:\s*absolute\s*!important;[\s\S]{0,180}width:\s*0\s*!important;/);
   assert.match(css, /\[data-testid="conversation-view"\] \.cd-shimmer-base\s*\{\s*display:\s*block\s*!important;/);
@@ -1697,45 +1697,23 @@ test("zero-flash invalid-embed pre-classification gate & stationary press-switch
   assert.doesNotMatch(cancelMatch[0], /subtree:\s*true/);
 });
 
-test("single-observer zero-reflow UI i18n engine, strict content exclusion guards, dynamic status templates, and MIT attribution", () => {
-  const dictPath = path.join(repoRoot, "theme", "i18n.zh-CN.json");
-  assert.equal(fs.existsSync(dictPath), true, "theme/i18n.zh-CN.json must exist");
-  const zhDict = JSON.parse(fs.readFileSync(dictPath, "utf8"));
-  const keys = Object.keys(zhDict);
-  assert.ok(keys.length >= 5000, `expected >= 5000 clean zh-CN entries, got ${keys.length}`);
-  assert.equal(zhDict["New Conversation"], "新建对话");
-  assert.equal(zhDict["Workspace Trust"], "工作区信任");
-  assert.equal(zhDict["External image"], "外部图片");
-  assert.equal(zhDict["Load image"], "加载图片");
-  assert.equal(zhDict["Open IDE"], "打开 IDE");
-  assert.equal(zhDict["Queued Messages"], "排队消息");
-  assert.doesNotMatch(JSON.stringify(zhDict), /chuanban|船板|powertools|aabbwei/i);
+test("skin removes redundant DOM localization engine and language switcher while auto-following Antigravity official UI language", () => {
+  assert.equal(fs.existsSync(path.join(repoRoot, "theme", "i18n.zh-CN.json")), false, "theme/i18n.zh-CN.json must be removed");
+  assert.equal(fs.existsSync(path.join(repoRoot, "src", "js", "65-ui-i18n.js")), false, "src/js/65-ui-i18n.js must be removed");
+  assert.equal(fs.existsSync(path.join(repoRoot, "scripts", "sync-i18n.mjs")), false, "scripts/sync-i18n.mjs must be removed");
 
-  const notices = fs.readFileSync(path.join(repoRoot, "THIRD_PARTY_NOTICES.md"), "utf8");
-  assert.match(notices, /Anarcadia\/chuanban-antigravity-theme-patch/);
-  assert.match(notices, /antigravity-cn-community\/Antigravity-Chinese-Localization/);
-  assert.match(notices, /MIT License/);
+  assert.doesNotMatch(js, /\(function initUiI18n\(\)/);
+  assert.doesNotMatch(js, /_bus\.i18nActive|_bus\.setUiLang|_bus\.translateStatusText|cd-lang-seg|cd-lang-bar|cd-lang-opt|cd-lang-btn|cd-lang-lbl/);
+  assert.doesNotMatch(css, /\.cd-lang-seg|\.cd-lang-bar|\.cd-lang-opt|\.cd-lang-lbl/);
+  assert.match(js, /chrome\.i18n\.getUILanguage/);
 
-  assert.match(js, /\(function initUiI18n\(\)/);
-  assert.match(js, /const origTextMap = new WeakMap\(\);/);
-  assert.match(js, /const origAttrMap = new WeakMap\(\);/);
-  assert.match(js, /"conversation-row-sidebar"/);
-  assert.match(js, /"project-header-name"/);
-  assert.match(js, /"breadcrumb-segment"/);
-  assert.match(js, /"model-selector-trigger-label"/);
-  assert.match(js, /el\.hasAttribute\("data-markdown-root"\)/);
-  assert.match(js, /if \(isSwitchingNow\(\)\) \{/);
-  assert.match(js, /if \(_bus\.setUiLang && \(targetLoc === "zh-CN" \|\| targetLoc === "en"\)\)/);
-  assert.match(js, /class="cd-lang-seg"/);
-  assert.match(js, /if \(isZh && _bus\.translateStatusText\)/);
-  assert.match(js, /const moCount|new MutationObserver/);
   const moMatches = js.match(/\bnew\s+MutationObserver\s*\(/g) || [];
-  assert.equal(moMatches.length, 1, "i18n must reuse the single rootObserver without creating a second MutationObserver");
+  assert.equal(moMatches.length, 1, "must keep a single rootObserver");
   const ivMatches = js.match(/\bsetInterval\s*\(/g) || [];
-  assert.equal(ivMatches.length, 1, "i18n must reuse the single slowTicks timer without creating a second setInterval");
+  assert.equal(ivMatches.length, 1, "must keep a single slowTicks timer");
 
   const recCfg = JSON.parse(fs.readFileSync(path.join(repoRoot, "theme", "config.recommended.json"), "utf8"));
-  assert.equal(recCfg.uiLang, "auto");
+  assert.equal("uiLang" in recCfg, false);
   assert.equal(recCfg.modules.i18n, false);
 });
 

@@ -651,21 +651,18 @@ const readUserBundle = (overrideFontPort = 0) => {
   const cfgPath = path.join(userDir, "config.json");
   const cssPath = path.join(userDir, "custom.css");
   const jsPath = path.join(userDir, "custom.js");
-  const i18nZhPath = path.join(userDir, "i18n.zh-CN.json");
-  const i18nOverridePath = path.join(userDir, "i18n.override.json");
   let config = {};
   try {
     if (fs.existsSync(cfgPath)) config = JSON.parse(fs.readFileSync(cfgPath, "utf8")) || {};
   } catch {}
   if (config && config.enabled === false) {
-    return { enabled: false, css: "", js: "", fontCss: "", fontFamilies: [], i18nZhRaw: "", osLocale: "", config, rev: "disabled" };
+    return { enabled: false, css: "", js: "", fontCss: "", fontFamilies: [], config, rev: "disabled" };
   }
   const modules = (config && typeof config.modules === "object" && config.modules) || {};
   const cssEnabled = modules.customCss !== false;
   const jsEnabled = modules.customJs !== false;
   let css = "";
   let js = "";
-  let i18nZhRaw = "";
   try {
     if (cssEnabled && fs.existsSync(cssPath)) css = fs.readFileSync(cssPath, "utf8");
   } catch {}
@@ -678,26 +675,6 @@ const readUserBundle = (overrideFontPort = 0) => {
   } catch (err) {
     log(`Skipped invalid custom.js syntax: ${err.message}`);
   }
-  try {
-    let dictObj = null;
-    if (fs.existsSync(i18nZhPath)) {
-      const parsed = JSON.parse(fs.readFileSync(i18nZhPath, "utf8"));
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) dictObj = parsed;
-    }
-    if (fs.existsSync(i18nOverridePath)) {
-      const ov = JSON.parse(fs.readFileSync(i18nOverridePath, "utf8"));
-      if (ov && typeof ov === "object" && !Array.isArray(ov)) {
-        dictObj = { ...(dictObj || {}), ...ov };
-      }
-    }
-    if (dictObj) i18nZhRaw = JSON.stringify(dictObj);
-  } catch (err) {
-    log(`Skipped invalid i18n JSON: ${err.message}`);
-  }
-  let osLocale = "";
-  try {
-    osLocale = Intl.DateTimeFormat().resolvedOptions().locale || "";
-  } catch {}
   const availFonts = listAvailableLocalFonts();
   const activeFontPort = overrideFontPort > 0 ? overrideFontPort : fontServerPort;
   const fontCss = buildFontFaceCss(availFonts, activeFontPort);
@@ -710,12 +687,10 @@ const readUserBundle = (overrideFontPort = 0) => {
     .update("\0")
     .update(fontCss)
     .update("\0")
-    .update(i18nZhRaw)
-    .update("\0")
     .update(JSON.stringify(config))
     .digest("hex")
     .slice(0, 16);
-  return { enabled: true, css, js, fontCss, fontFamilies, i18nZhRaw, osLocale, config, rev };
+  return { enabled: true, css, js, fontCss, fontFamilies, config, rev };
 };
 
 const buildCleanupExpression = () => `(() => {
@@ -738,7 +713,7 @@ const buildCleanupExpression = () => `(() => {
   }
   window.__suzheGraphiteRev = "";
   window.__suzheGraphiteFontCss = "";
-  window.__suzheGraphiteI18nZhRaw = "";
+  if ("__suzheGraphiteI18nZhRaw" in window) delete window.__suzheGraphiteI18nZhRaw;
   const ids = ["suzhe-graphite-fonts", "suzhe-graphite-style", "antigravity-user-custom-style", "cd-md-shared"];
   for (let i = 0; i < ids.length; i++) {
     const el = document.getElementById(ids[i]);
@@ -749,6 +724,7 @@ const buildCleanupExpression = () => `(() => {
     root.removeAttribute("data-ag-os");
     root.removeAttribute("data-ag-theme-mode");
     root.removeAttribute("data-ag-window-hidden");
+    root.removeAttribute("data-cd-ui-lang");
   }
   return { cleaned: true };
 })()`;
@@ -758,8 +734,6 @@ const buildInjectExpression = (bundle, waitForFonts = false) => {
   const cssLit = JSON.stringify(bundle.css);
   const fontCssLit = JSON.stringify(bundle.fontCss || "");
   const fontFamsLit = JSON.stringify(bundle.fontFamilies || []);
-  const i18nZhRawLit = JSON.stringify(bundle.i18nZhRaw || "");
-  const osLocaleLit = JSON.stringify(bundle.osLocale || "");
   const cfgLit = JSON.stringify(bundle.config || {});
   const revLit = JSON.stringify(bundle.rev);
   const hasJs = Boolean(bundle.js && bundle.js.trim());
@@ -771,12 +745,10 @@ const buildInjectExpression = (bundle, waitForFonts = false) => {
     }
     if (window.__suzheGraphiteJsRev === REV) return;
     window.__suzheGraphiteJsRev = REV;
-    window.__suzheGraphiteI18nZhRaw = I18N_ZH_RAW;
+    if ("__suzheGraphiteI18nZhRaw" in window) delete window.__suzheGraphiteI18nZhRaw;
     const ctx = {
       config: CFG,
       modules: (CFG && CFG.modules) || {},
-      i18nZhRaw: I18N_ZH_RAW,
-      osLocale: OS_LOCALE,
       onCleanup: (fn) => {
         if (typeof fn === "function") window.__suzheGraphiteCleanups.push(fn);
       }
@@ -815,8 +787,6 @@ ${bundle.js}
   const CSS_TEXT = ${cssLit};
   const FONT_CSS = ${fontCssLit};
   const FONT_FAMS = ${fontFamsLit};
-  const I18N_ZH_RAW = ${i18nZhRawLit};
-  const OS_LOCALE = ${osLocaleLit};
   const CFG = ${cfgLit};
   const STYLE_ID = "suzhe-graphite-style";
   const FONT_STYLE_ID = "suzhe-graphite-fonts";

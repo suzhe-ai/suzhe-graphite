@@ -1013,18 +1013,13 @@
     if (rm && rm.overrideLabel) return rm.overrideLabel;
     const t = (rawTxt || "").trim();
     if (!t) return t;
-    const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
-    if (ACTIVE_THINK_EN_RE.test(t)) return isZh ? "思考中…" : "Thinking…";
+    const loc = _bus.getLocale ? _bus.getLocale() : "en";
+    if (ACTIVE_THINK_EN_RE.test(t)) return WORKING_LABELS[loc] || "Thinking…";
     if (ACTIVE_THINK_ZH_RE.test(t)) return "思考中…";
-    let base = t;
     if (hostEl && hostEl.getAttribute("data-cd-run-meta") === "1" && !ACTIVE_WAIT_USER_RE.test(t) && ACTIVE_TRAILING_FOR_DUR_RE.test(t)) {
-      base = t.replace(ACTIVE_TRAILING_FOR_DUR_RE, "").trim() + "…";
+      return t.replace(ACTIVE_TRAILING_FOR_DUR_RE, "").trim() + "…";
     }
-    if (isZh && _bus.translateStatusText) {
-      const tr = _bus.translateStatusText(base);
-      if (tr) return tr;
-    }
-    return base;
+    return t;
   };
 
   const triggerStatusMorph = (el, rawTxt, cid, now) => {

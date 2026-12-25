@@ -147,8 +147,7 @@ html body .cd-rail .cd-sec-meta span {
 }
 
 html body .cd-rail .cd-foot,
-html body .cd-rail .cd-foot span,
-html body .cd-rail .cd-foot button {
+html body .cd-rail .cd-foot span {
   font-size: 12px !important;
   line-height: 16px !important;
 }

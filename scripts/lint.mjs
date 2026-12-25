@@ -12,7 +12,7 @@ const fail = (msg) => errors.push(msg);
 
 const readUtf8 = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
-for (const rel of ["package.json", "src/manifest.json", "theme/config.recommended.json", "theme/i18n.zh-CN.json", "src/i18n/overrides.zh-CN.json"]) {
+for (const rel of ["package.json", "src/manifest.json", "theme/config.recommended.json"]) {
   try {
     JSON.parse(readUtf8(rel));
   } catch (err) {
@@ -33,7 +33,6 @@ const jsTargets = [
   "theme/custom.js",
   "scripts/build.mjs",
   "scripts/lint.mjs",
-  "scripts/sync-i18n.mjs",
   "scripts/daemon.mjs",
   "scripts/launch-antigravity.mjs",
   "scripts/install.mjs",
@@ -218,23 +217,9 @@ try {
   fail(`L10n parity check error: ${err.message}`);
 }
 
-let i18nZhEntries = 0;
-try {
-  const zhDict = JSON.parse(readUtf8("theme/i18n.zh-CN.json"));
-  const zhKeys = Object.keys(zhDict);
-  i18nZhEntries = zhKeys.length;
-  if (i18nZhEntries < 1000) fail(`theme/i18n.zh-CN.json: expected >= 1000 UI entries (found ${i18nZhEntries})`);
-  const noticesPath = path.join(repoRoot, "THIRD_PARTY_NOTICES.md");
-  if (!fs.existsSync(noticesPath)) {
-    fail("THIRD_PARTY_NOTICES.md: missing MIT attribution file for theme/i18n.zh-CN.json");
-  } else {
-    const notices = readUtf8("THIRD_PARTY_NOTICES.md");
-    if (!notices.includes("Anarcadia/chuanban-antigravity-theme-patch") || !notices.includes("antigravity-cn-community/Antigravity-Chinese-Localization")) {
-      fail("THIRD_PARTY_NOTICES.md: must retain MIT attribution for both upstream dictionary sources");
-    }
-  }
-} catch (err) {
-  fail(`i18n dictionary check error: ${err.message}`);
+const noticesPath = path.join(repoRoot, "THIRD_PARTY_NOTICES.md");
+if (!fs.existsSync(noticesPath)) {
+  fail("THIRD_PARTY_NOTICES.md: missing SIL-OFL font attribution file");
 }
 
 const binaryExt = /\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|zip|gz)$/i;
@@ -305,8 +290,7 @@ console.log(
       jsBytes: Buffer.byteLength(jsRaw, "utf8"),
       l10n: {
         locales,
-        dictKeysPerLocale,
-        i18nZhEntries
+        dictKeysPerLocale
       },
       invariants: {
         hasSelectors: hasCount,

@@ -826,17 +826,19 @@ test("installer auto-provisions SIL-OFL variable fonts via --font-dir, daemon se
   });
 });
 
-test("installer deploys i18n.zh-CN.json, honors --ui-lang auto|zh|en, daemon injects i18nZhRaw & osLocale, and uninstall cleans up", async () => {
+test("installer cleans legacy i18n.zh-CN.json & uiLang on upgrade (with rollback), and daemon skips i18n payload injection", async () => {
   await withSandbox(async ({ home, userDir }) => {
     const i18nTarget = path.join(userDir, "i18n.zh-CN.json");
     const cfgPath = path.join(userDir, "config.json");
-    const expectedDict = fs.readFileSync(path.join(repoRoot, "theme", "i18n.zh-CN.json"), "utf8");
+    fs.mkdirSync(userDir, { recursive: true });
+    fs.writeFileSync(i18nTarget, JSON.stringify({ "New Conversation": "新建对话" }), "utf8");
+    fs.writeFileSync(cfgPath, JSON.stringify({ enabled: true, uiLang: "zh-CN", modules: { i18n: false } }), "utf8");
 
-    runNode(installScript, ["--home", home, "--skip-fonts", "--ui-lang", "zh"]);
-    assert.equal(fs.existsSync(i18nTarget), true);
-    assert.equal(fs.readFileSync(i18nTarget, "utf8"), expectedDict);
-    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf8")).uiLang, "zh-CN");
-    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf8")).modules.i18n, false);
+    runNode(installScript, ["--home", home, "--skip-fonts"]);
+    assert.equal(fs.existsSync(i18nTarget), false, "upgrade removes legacy i18n.zh-CN.json");
+    const nextCfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    assert.equal("uiLang" in nextCfg, false, "upgrade strips legacy uiLang key");
+    assert.equal(nextCfg.modules.i18n, false);
 
     const evaluated = [];
     const openSockets = new Set();
@@ -915,14 +917,12 @@ test("installer deploys i18n.zh-CN.json, honors --ui-lang auto|zh|en, daemon inj
     const { port } = cdpServer.address();
     try {
       const portFile = path.join(home, "DevToolsActivePort");
-      fs.writeFileSync(portFile, `${port}\n/devtools/browser/mock-i18n-ag\n`);
+      fs.writeFileSync(portFile, `${port}\n/devtools/browser/mock-no-i18n-ag\n`);
       const injOut = await runNodeAsync(daemonScript, ["--home", home, "--port-file", portFile, "--once"]);
       assert.equal(injOut.status, 0, injOut.stderr);
       assert.equal(evaluated.length, 1);
-      assert.match(evaluated[0], /I18N_ZH_RAW/);
-      assert.match(evaluated[0], /OS_LOCALE/);
-      assert.match(evaluated[0], /New Conversation/);
-      assert.match(evaluated[0], /新建对话/);
+      assert.doesNotMatch(evaluated[0], /I18N_ZH_RAW/);
+      assert.doesNotMatch(evaluated[0], /OS_LOCALE/);
     } finally {
       for (const s of openSockets) {
         try {
@@ -932,18 +932,7 @@ test("installer deploys i18n.zh-CN.json, honors --ui-lang auto|zh|en, daemon inj
       await new Promise((resolve) => cdpServer.close(resolve));
     }
 
-    runNode(installScript, ["--home", home, "--skip-fonts", "--ui-lang", "en"]);
-    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf8")).uiLang, "en");
-
     runNode(uninstallScript, ["--home", home]);
-    assert.equal(fs.existsSync(i18nTarget), true, "uninstall from second install restores prior i18n.zh-CN.json");
-  });
-
-  await withSandbox(({ home, userDir }) => {
-    const i18nTarget = path.join(userDir, "i18n.zh-CN.json");
-    runNode(installScript, ["--home", home, "--skip-fonts"]);
-    assert.equal(fs.existsSync(i18nTarget), true);
-    runNode(uninstallScript, ["--home", home]);
-    assert.equal(fs.existsSync(i18nTarget), false, "uninstall from fresh install removes i18n.zh-CN.json");
+    assert.equal(fs.existsSync(i18nTarget), true, "uninstall restores backed-up pre-existing i18n.zh-CN.json");
   });
 });

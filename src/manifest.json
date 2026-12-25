@@ -32,7 +32,6 @@
     "js/50-focus-modality.js",
     "js/60-status-stages.js",
     "js/61-run-meta.js",
-    "js/65-ui-i18n.js",
     "js/70-tooltip-and-observer.js",
     "js/80-new-divider.js",
     "js/90-cleanup.js"

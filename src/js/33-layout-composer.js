@@ -127,7 +127,7 @@
       if (card.getAttribute("data-cd-comp-perm") !== permVal) card.setAttribute("data-cd-comp-perm", permVal);
       if (card.getAttribute("data-cd-comp-ctx") !== ctxVal) card.setAttribute("data-cd-comp-ctx", ctxVal);
       if (permEl) {
-        const permHint = (permEl.getAttribute("data-ag-orig-aria-label") || permEl.getAttribute("aria-label") || "") + " " + (permEl.textContent || "");
+        const permHint = (permEl.getAttribute("aria-label") || "") + " " + (permEl.textContent || "");
         const isTurbo = /\b(turbo|bypass|always\s*proceed|auto\s*approve)\b|极速|始终执行|自动批准/i.test(permHint);
         if (isTurbo) {
           if (permEl.getAttribute("data-cd-perm-turbo") !== "1") permEl.setAttribute("data-cd-perm-turbo", "1");

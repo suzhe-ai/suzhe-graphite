@@ -40,14 +40,6 @@
     armTailCardSendDismiss: null,
     flushTailCardSendDismiss: null,
     pinViewportBottomOnSend: null,
-    i18nActive: false,
-    i18nQueue: null,
-    translateText: null,
-    translateStatusText: null,
-    setUiLang: null,
-    toggleUiLang: null,
-    i18nFullSync: null,
-    resolveAutoUiLang: null,
     cleanups: []
   };
   const onClean = (fn) => _bus.cleanups.push(fn);
@@ -166,59 +158,21 @@
     if (s.startsWith("en")) return "en";
     return "en";
   };
-  const _LS_UI_LANG = "graphite.uiLang.v1";
-  const _LS_UI_LANG_CFG = "graphite.uiLang.cfg.v1";
-  const _detectSystemZh = () => {
-    const osLoc = typeof ctx !== "undefined" && ctx && typeof ctx.osLocale === "string" ? ctx.osLocale : "";
-    if (/^zh(?:[-_](?:cn|hans|sg))?(?:[-_]|$)/i.test(osLoc)) return true;
-    const navLangs = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language || ""];
-    for (let i = 0; i < navLangs.length; i++) {
-      const l = String(navLangs[i] || "").trim().toLowerCase().replace(/_/g, "-");
-      if (l === "zh" || l === "zh-cn" || l === "zh-sg" || l.startsWith("zh-hans")) return true;
-    }
-    return false;
-  };
-  const _readCfgUiLang = () => {
-    const raw = typeof ctx !== "undefined" && ctx && ctx.config && typeof ctx.config.uiLang === "string" ? ctx.config.uiLang.trim().toLowerCase() : "auto";
-    if (raw === "en") return "en";
-    if (raw === "zh" || raw === "zh-cn" || raw === "zh-hans") return "zh-CN";
-    return "auto";
-  };
-  const _resolveAutoUiLang = () => {
-    const cfgLang = _readCfgUiLang();
-    if (cfgLang === "en" || cfgLang === "zh-CN") return cfgLang;
-    return _detectSystemZh() ? "zh-CN" : "en";
-  };
-  const _resolveInitialUiLang = () => {
-    const cfgLang = _readCfgUiLang();
-    try {
-      const prevCfg = window.localStorage && window.localStorage.getItem(_LS_UI_LANG_CFG);
-      if (prevCfg !== null && prevCfg !== cfgLang) {
-        window.localStorage.removeItem(_LS_UI_LANG);
-      }
-      if (window.localStorage) window.localStorage.setItem(_LS_UI_LANG_CFG, cfgLang);
-      const saved = window.localStorage && window.localStorage.getItem(_LS_UI_LANG);
-      if (saved === "zh-CN" || saved === "en") return saved;
-    } catch {}
-    return _resolveAutoUiLang();
-  };
-  _bus.resolveAutoUiLang = _resolveAutoUiLang;
-  const _bootUiLang = _resolveInitialUiLang();
-  if (_bootUiLang) {
-    if (_rootEl.getAttribute("data-ag-lang") !== _bootUiLang) _rootEl.setAttribute("data-ag-lang", _bootUiLang);
-    if (_rootEl.getAttribute("data-cd-ui-lang") !== _bootUiLang) _rootEl.setAttribute("data-cd-ui-lang", _bootUiLang);
-    window.__ag_runtime_ui_lang = _bootUiLang;
-  }
+  if (_rootEl.hasAttribute("data-cd-ui-lang")) _rootEl.removeAttribute("data-cd-ui-lang");
   _bus.getLocale = () => {
-    const cdLang = _rootEl.getAttribute("data-cd-ui-lang");
-    if (cdLang && cdLang.trim()) return _normLocale(cdLang);
+    try {
+      const ui =
+        typeof chrome !== "undefined" && chrome && chrome.i18n && typeof chrome.i18n.getUILanguage === "function"
+          ? chrome.i18n.getUILanguage()
+          : "";
+      if (ui && ui.trim()) return _normLocale(ui);
+    } catch {}
+    if (_rootEl.lang && _rootEl.lang.trim()) return _normLocale(_rootEl.lang);
     const agLang = _rootEl.getAttribute("data-ag-lang");
     if (agLang && agLang.trim()) return _normLocale(agLang);
     if (typeof window.__ag_runtime_ui_lang === "string" && window.__ag_runtime_ui_lang.trim()) {
       return _normLocale(window.__ag_runtime_ui_lang);
     }
-    if (_rootEl.lang && _rootEl.lang.trim()) return _normLocale(_rootEl.lang);
-    if (typeof ctx !== "undefined" && ctx && ctx.modules && ctx.modules.i18n) return "zh-CN";
     return "en";
   };
   _bus.normLocale = _normLocale;

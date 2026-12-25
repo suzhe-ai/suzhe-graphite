@@ -392,103 +392,12 @@ html body .cd-rail .cd-empty {
 
 html body .cd-rail .cd-foot {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 6px 8px 0;
   color: var(--cdr-fg-4);
   font-variant-numeric: tabular-nums;
-}
-
-html body .cd-rail .cd-foot-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--cdr-fg-4);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-html body .cd-rail .cd-lang-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 9px;
-  border-top: 1px solid var(--cdr-line);
-}
-
-html body .cd-rail .cd-lang-lbl {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--cdr-fg-3);
-  font-size: 12px;
-  line-height: 16px;
-  user-select: none;
-}
-
-html body .cd-rail .cd-lang-lbl svg {
-  flex-shrink: 0;
-  opacity: 0.78;
-}
-
-html body .cd-rail .cd-lang-seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 7px;
-  background-color: rgba(20, 20, 20, 0.045);
-  box-shadow: inset 0 0 0 1px rgba(20, 20, 20, 0.06);
-}
-
-html body.dark .cd-rail .cd-lang-seg {
-  background-color: rgba(255, 255, 255, 0.045);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.065);
-}
-
-html body .cd-rail .cd-lang-opt {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 22px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--cdr-fg-3);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  cursor: default;
-  user-select: none;
-  transition: background-color 110ms ease, color 110ms ease;
-}
-
-html body .cd-rail .cd-lang-opt:hover {
-  color: var(--cdr-fg);
-  background-color: rgba(20, 20, 20, 0.05);
-}
-
-html body.dark .cd-rail .cd-lang-opt:hover {
-  color: var(--cdr-fg);
-  background-color: rgba(255, 255, 255, 0.06);
-}
-
-html body .cd-rail .cd-lang-opt[aria-pressed="true"] {
-  background-color: #FFFFFF;
-  color: #191919;
-  font-weight: 500;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(20, 20, 20, 0.06);
-}
-
-html body.dark .cd-rail .cd-lang-opt[aria-pressed="true"] {
-  background-color: #323232;
-  color: #F2F2F2;
-  font-weight: 500;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 html body .cd-rail-btn .cd-rail-ring-wrap {

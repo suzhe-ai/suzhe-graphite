@@ -383,9 +383,6 @@
     const nextLocale = readHostLocale();
     if (nextLocale === lastHostLocale) return;
     lastHostLocale = nextLocale;
-    try {
-      localStorage.removeItem(LS_LANG);
-    } catch {}
     lang = DICT[nextLocale] ? nextLocale : "en";
     T = DICT[lang] || DICT.en;
     toolbarButtons.forEach((b) => {
@@ -423,7 +420,7 @@
   _bus.splitHandlers.push(kick);
   _bus.langHandlers.push(syncUiLang);
   _bus.visHandlers.push(tick);
-  _bus.slowTicks.push(() => { wrapRender(); tick(); });
+  _bus.slowTicks.push(() => { syncUiLang(); wrapRender(); tick(); });
 
   onClean(() => {
     if (switchDeferTimer) {

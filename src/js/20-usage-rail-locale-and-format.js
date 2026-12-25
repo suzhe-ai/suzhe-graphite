@@ -1,11 +1,9 @@
 (function initUsageRail() {
   const LS_OPEN = "cd.rail.open.v2";
   const LS_COLLAPSED = "cd.rail.collapsed";
-  const LS_LANG = "cd.rail.lang";
   const RAIL_W = 320;
   const MIN_CHAT_W = 600;
   const sx = (pct) => (Math.max(0, Math.min(100, Number(pct) || 0)) / 100).toFixed(4);
-  const LOCALE_BADGE = { en: "EN", "zh-CN": "中文", "zh-TW": "繁中", ja: "日本語", ko: "한국어" };
   const readHostLocale = () => (_bus.getLocale ? _bus.getLocale() : "en");
   let lastHostLocale = readHostLocale();
   const DICT = {
@@ -17,7 +15,7 @@
       tokens: "Tokens", inputLast: "Input (last call)", outLast: "Output (last call)", outTurn: "Output (this turn)", inSession: "New input (session)", outSession: "Output (session)", subagents: "Subagents",
       think: "think", resp: "resp", merged: "think + resp merged", steps: "steps", outUnit: "out",
       empty: "No usage data for this conversation yet. It appears after the next reply.", waiting: "Loading usage data…",
-      updated: "Updated", gen: "Call #{n}", toggle: "Usage panel (Ctrl+Shift+U)", switchTitle: "Switch entire interface language (中文 / EN)", uiLangLabel: "UI Language",
+      updated: "Updated", gen: "Call #{n}", toggle: "Usage panel (Ctrl+Shift+U)",
       rawNote: "Raw mode (data format changed)",
       usageKicker: "Usage", kpiCtx: "Context", kpiSpeed: "Speed", kpiCache: "Cache",
       collapseAll: "Collapse all", expandAll: "Expand all",
@@ -37,7 +35,7 @@
       tokens: "Token 用量", inputLast: "本次输入", outLast: "本次输出", outTurn: "本轮输出", inSession: "会话新增输入", outSession: "会话总输出", subagents: "子 Agent",
       think: "思考", resp: "正文", merged: "思考与正文合并计数", steps: "步", outUnit: "输出",
       empty: "当前会话暂无用量数据，发送消息后会自动显示。", waiting: "正在读取用量数据…",
-      updated: "更新于", gen: "第 {n} 次调用", toggle: "用量与额度面板 (Ctrl+Shift+U)", switchTitle: "切换整个 Antigravity 界面语言（中文 / EN）", uiLangLabel: "界面语言",
+      updated: "更新于", gen: "第 {n} 次调用", toggle: "用量与额度面板 (Ctrl+Shift+U)",
       rawNote: "原始数据模式（数据格式已变更）",
       usageKicker: "实时用量", kpiCtx: "上下文", kpiSpeed: "速度", kpiCache: "缓存",
       collapseAll: "全部折叠", expandAll: "全部展开",
@@ -57,7 +55,7 @@
       tokens: "Token 用量", inputLast: "本次輸入", outLast: "本次輸出", outTurn: "本輪輸出", inSession: "工作階段新增輸入", outSession: "工作階段總輸出", subagents: "子 Agent",
       think: "思考", resp: "本文", merged: "思考與本文合併計數", steps: "步", outUnit: "輸出",
       empty: "目前對話尚無用量資料，傳送訊息後將自動顯示。", waiting: "正在讀取用量資料…",
-      updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量與額度面板 (Ctrl+Shift+U)", switchTitle: "切換整個 Antigravity 介面語言（中文 / EN）", uiLangLabel: "介面語言",
+      updated: "更新於", gen: "第 {n} 次呼叫", toggle: "用量與額度面板 (Ctrl+Shift+U)",
       rawNote: "原始資料模式（資料格式已變更）",
       usageKicker: "即時用量", kpiCtx: "內容視窗", kpiSpeed: "速度", kpiCache: "快取",
       collapseAll: "全部摺疊", expandAll: "全部展開",
@@ -77,7 +75,7 @@
       tokens: "トークン", inputLast: "入力（直近）", outLast: "出力（直近）", outTurn: "出力（今ターン）", inSession: "新規入力（累計）", outSession: "総出力（累計）", subagents: "サブエージェント",
       think: "思考", resp: "応答", merged: "思考・応答合算", steps: "ステップ", outUnit: "出力",
       empty: "この会話の使用量データはまだありません。次の返信後に表示されます。", waiting: "使用量を読み込み中…",
-      updated: "更新", gen: "呼出 #{n}", toggle: "使用量・利用枠パネル (Ctrl+Shift+U)", switchTitle: "アプリ全体の表示言語を切替 (中文 / EN)", uiLangLabel: "表示言語",
+      updated: "更新", gen: "呼出 #{n}", toggle: "使用量・利用枠パネル (Ctrl+Shift+U)",
       rawNote: "生データ表示（形式変更のため）",
       usageKicker: "使用量", kpiCtx: "コンテキスト", kpiSpeed: "速度", kpiCache: "キャッシュ",
       collapseAll: "すべて折りたたむ", expandAll: "すべて展開",
@@ -97,7 +95,7 @@
       tokens: "토큰", inputLast: "입력 (최근)", outLast: "출력 (최근)", outTurn: "출력 (이번 턴)", inSession: "신규 입력 (세션)", outSession: "총 출력 (세션)", subagents: "하위 에이전트",
       think: "추론", resp: "응답", merged: "추론·응답 합산", steps: "단계", outUnit: "출력",
       empty: "이 대화의 사용량 데이터가 아직 없습니다. 다음 응답 후 표시됩니다.", waiting: "사용량 데이터 불러오는 중…",
-      updated: "업데이트", gen: "호출 #{n}", toggle: "사용량 및 한도 패널 (Ctrl+Shift+U)", switchTitle: "전체 인터페이스 언어 전환 (中文 / EN)", uiLangLabel: "화면 언어",
+      updated: "업데이트", gen: "호출 #{n}", toggle: "사용량 및 한도 패널 (Ctrl+Shift+U)",
       rawNote: "원본 데이터 모드 (형식 변경)",
       usageKicker: "사용량", kpiCtx: "컨텍스트", kpiSpeed: "속도", kpiCache: "캐시",
       collapseAll: "모두 접기", expandAll: "모두 펼치기",
@@ -127,21 +125,9 @@
     [/^(Total Output|累计输出量)$/i, "outSession"],
     [/^(Subagents|子\s*Agent)$/i, "subagents"]
   ];
-  const detectLocale = () => {
-    if (document.documentElement.hasAttribute("data-cd-ui-lang") && DICT[lastHostLocale]) return lastHostLocale;
-    try {
-      const saved = localStorage.getItem(LS_LANG);
-      if (saved) {
-        const norm = _bus.normLocale ? _bus.normLocale(saved) : saved === "zh" ? "zh-CN" : saved;
-        if (DICT[norm]) return norm;
-      }
-    } catch {}
-    return DICT[lastHostLocale] ? lastHostLocale : "en";
-  };
+  const detectLocale = () => (DICT[lastHostLocale] ? lastHostLocale : "en");
   let lang = detectLocale();
   let T = DICT[lang] || DICT.en;
-  const nextToggleLocale = () => (lang === "en" ? (lastHostLocale !== "en" && DICT[lastHostLocale] ? lastHostLocale : "zh-CN") : "en");
-  const toggleBadge = () => LOCALE_BADGE[nextToggleLocale()] || "EN";
   const locSub = (s) => {
     if (!s) return s;
     const m = SUB_TERMS[lang] || SUB_TERMS.en;
@@ -185,8 +171,7 @@
     chev: '<path d="m9 6 6 6-6 6"/>',
     fold: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
     unfold: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
-    panel: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18a13.5 13.5 0 0 1 0-18"/>'
+    panel: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'
   };
   const svg = (name, size = 16) =>
     `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;

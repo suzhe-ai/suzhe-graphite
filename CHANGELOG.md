@@ -5,6 +5,20 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.43] - 2026-12-24
+
+Removes the redundant **DOM Chinese localization engine, `547 KB` UI dictionary, and bottom-right `UI Language` switcher** now that Google Antigravity officially supports all UI languages natively — cutting `572.6 KB` of runtime/bundle weight while keeping Graphite's own widgets auto-synced to Antigravity's official locale across 5 languages (`102 / 102` tests passing).
+
+### Removed
+- **Redundant DOM UI localization engine &amp; manual language switcher (`src/js/65-ui-i18n.js`, `theme/i18n.zh-CN.json`, `src/i18n/overrides.zh-CN.json`, `scripts/sync-i18n.mjs`, `src/js/23-usage-rail-render.js`, `src/js/20-usage-rail-locale-and-format.js`, `src/css/10-usage-rail.css`, `src/js/70-tooltip-and-observer.js`)**:
+  - Deleted the `472`-line DOM translation module, `547.4 KB` `theme/i18n.zh-CN.json` dictionary (`7,801` entries), override table, dictionary sync script, and every `rootObserver` DOM-translation hook (`25` → `24` JS modules; `1,029.7 KB` → `1,006.5 KB` JS; `497.9 KB` → `495.8 KB` CSS; `572.6 KB` total weight removed).
+  - Removed the bottom-right `UI Language [中文 | EN]` segmented switcher from the Usage Rail footer so the footer renders only the clean single-line timestamp.
+  - Removed `--ui-lang` from `scripts/install.mjs` / `scripts/update.mjs`, removed `i18n.zh-CN.json` loading from `scripts/daemon.mjs`, stripped `uiLang` from `theme/config.recommended.json`, and cleaned legacy MIT dictionary sections from `THIRD_PARTY_NOTICES.md`. Upgrading automatically backs up and removes any leftover `user/i18n.zh-CN.json` and `uiLang` config key.
+
+### Improved
+- **Direct native official locale following (`src/js/00-bus.js`, `src/js/24-usage-rail-toolbar-and-loop.js`, `src/js/60-status-stages.js`, `src/js/61-run-meta.js`)**:
+  - `_bus.getLocale()` now reads Antigravity's official `chrome.i18n.getUILanguage()` and `<html lang>` directly (cleaning any stale `data-cd-ui-lang` attribute on hot-reload), so Graphite's own Usage Rail (`69` keys × 5 locales), running status labels, `.txt` cards, `/compact` receipt, and `New` divider stay automatically aligned with Antigravity's official language with zero extra UI controls (`102 / 102` tests passing).
+
 ## [1.7.42] - 2026-12-24
 
 Hotfix for **`v1.7.41` false `Compacting session…` status lock-in** on normal turns: aligns `context_summary` hook detection with Antigravity's native `5s` quiet gate, eliminates self-poisoning feedback loops in `readHostLabelText`, fixes `CortexStepStatus.WAITING` (`9`), and restores `before`-slot alignment for pure `Thinking` rows inside `tool-group-collapsible` (`102 / 102` tests passing).

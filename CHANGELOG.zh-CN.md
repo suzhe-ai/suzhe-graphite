@@ -4,6 +4,20 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.43] - 2026-12-24
+
+鉴于 Antigravity 官方已原生支持多语言界面，彻底**移除皮肤自带的 DOM 汉化引擎、`547 KB` 词典与右下角「界面语言」切换开关**，整包直接减负 **`572.6 KB`** 且消除 `rootObserver` 翻译遍历开销，同时保留皮肤自有组件自动跟随官方界面语言（`102 / 102` 单测全绿）。
+
+### 移除
+- **冗余 DOM 汉化引擎、词典与语言切换栏（`src/js/65-ui-i18n.js`、`theme/i18n.zh-CN.json`、`src/i18n/overrides.zh-CN.json`、`scripts/sync-i18n.mjs`、`src/js/23-usage-rail-render.js`、`src/js/20-usage-rail-locale-and-format.js`、`src/css/10-usage-rail.css`、`src/js/70-tooltip-and-observer.js`）**：
+  - 删除 `472` 行 DOM 翻译模块、`547.4 KB` 简体中文 UI 词典（`7,801` 条）、覆写表、词典同步脚本及 `rootObserver` 中的全部翻译节点入队钩子（JS 模块 `25` → `24`，体积 `1,029.7 KB` → `1,006.5 KB`；CSS `497.9 KB` → `495.8 KB`；总计减负 `572.6 KB`）。
+  - 移除右侧用量栏底角的「界面语言 `[ 中文 | EN ]`」分段切换栏，底栏回归纯净单行更新时间戳。
+  - 从 `scripts/install.mjs` / `scripts/update.mjs` 移除 `--ui-lang`，从 `scripts/daemon.mjs` 移除词典读取与注入，从 `theme/config.recommended.json` 移除 `uiLang`，精简 `THIRD_PARTY_NOTICES.md` 仅保留 SIL OFL-1.1 字体声明；老用户升级时会自动备份并清理遗留的 `user/i18n.zh-CN.json` 与 `uiLang` 键。
+
+### 优化
+- **自有组件直读官方语言自动跟随（`src/js/00-bus.js`、`src/js/24-usage-rail-toolbar-and-loop.js`、`src/js/60-status-stages.js`、`src/js/61-run-meta.js`）**：
+  - `_bus.getLocale()` 改为直接读取 Antigravity 官方 `chrome.i18n.getUILanguage()` 与 `<html lang>`（并在热加载时清掉旧版 `data-cd-ui-lang` 属性），让用量栏（5 语种 `69` 键）、运行状态文案、`.txt` 卡片、`/compact` 回执与未读线自动跟随客户端语言，零额外切换控件（`102 / 102` 单测全绿）。
+
 ## [1.7.42] - 2026-12-24
 
 紧急修复 **`v1.7.41` 正常发消息被误判并整轮死锁为 `Compacting session…`（正在压缩会话）** 的线上缺陷：对齐 Antigravity 原生 `context_summary` 5 秒静默门槛、根除 `readHostLabelText` 读回插件自绘文案的自锁死循环、修正 `CortexStepStatus.WAITING` 枚举值（`9`）并对齐 `tool-group-collapsible` 纯思考排版位置（`102 / 102` 单测全绿）。

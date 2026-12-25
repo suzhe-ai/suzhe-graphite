@@ -10,7 +10,7 @@
   <a href="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suzhe-ai/suzhe-graphite/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-0071e3"></a>
   <img alt="Google Antigravity 2.34–2.43+" src="https://img.shields.io/badge/Antigravity-2.34--2.43%2B-1d1d1f">
-  <img alt="Version 1.7.42" src="https://img.shields.io/badge/version-1.7.42-6e6e73">
+  <img alt="Version 1.7.43" src="https://img.shields.io/badge/version-1.7.43-6e6e73">
   <img alt="5 Locales" src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20%E7%AE%80%20%C2%B7%20%E7%B9%81%20%C2%B7%20JA%20%C2%B7%20KO-4c8bf5">
   <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%3E%3D22-3c873a">
   <img alt="Dark & Light" src="https://img.shields.io/badge/theme-Dark%20%26%20Light-303030">
@@ -30,7 +30,6 @@
   <a href="#why-suzhe-graphite">Comparison</a> ·
   <a href="#core-engineering-details">Engineering Details</a> ·
   <a href="#platform-support">Platform Matrix</a> ·
-  <a href="#localization--ui-language">Localization</a> ·
   <a href="#architecture--safety">Architecture</a> ·
   <a href="#updating">Updating</a> ·
   <a href="#uninstall">Uninstall</a>
@@ -40,7 +39,7 @@
 
 <p align="center">
   <img src="docs/compare.png" alt="Same app, same conversation. Left: Antigravity default. Right: with suzhe-graphite." width="100%">
-  <br><sub>Same app, same conversation (left: Antigravity default; right: suzhe-graphite v1.7.42 Windows dark showcase — single-row 44px title bar, bottom-left account &amp; circular quota ring, 6×6px phase-locked sidebar breathing dots &amp; halo-free solid unread blue dots, multi-image conversation lightbox with wheel &amp; 4-way keyboard browsing, auto-provisioned variable Inter + Noto Sans SC + Google Sans Code typography with 0.9em weight-inheriting inline code &amp; 24px CJK leading, single-observer zero-reflow Simplified Chinese UI localization with bottom-right UI Language [中文 | EN] segmented switcher, Antigravity 2.43.0 external-image &amp; workspace-trust surfaces, 0.1ms zero-subtree-invalidation instant thread &amp; Home switching with warm Frame-0 reveal &amp; Antigravity-only daemon filtering, zero-flash Frame-0 .txt cards, zero-bounce Enter &amp; direct card sending, 2s-gated adaptive linear token smoothing &amp; full live execution status states, zero-flash Invalid embed gate, zero-reload pooled tail cards, stepped step-plan convergence, 3s S-curve composited GPU shimmer, terminal ask auto-stop &amp; wait-isolated thinking timer, non-overlapping home toolbar &amp; flush Ask placeholder, workspace folder menu, and high-contrast single-row Usage &amp; Context rail).</sub>
+  <br><sub>Same app, same conversation (left: Antigravity default; right: suzhe-graphite v1.7.43 Windows dark showcase — single-row 44px title bar, bottom-left account &amp; circular quota ring, 6×6px phase-locked sidebar breathing dots &amp; halo-free solid unread blue dots, multi-image conversation lightbox with wheel &amp; 4-way keyboard browsing, auto-provisioned variable Inter + Noto Sans SC + Google Sans Code typography with 0.9em weight-inheriting inline code &amp; 24px CJK leading, Antigravity 2.43.0 external-image &amp; workspace-trust surfaces, 0.1ms zero-subtree-invalidation instant thread &amp; Home switching with warm Frame-0 reveal &amp; Antigravity-only daemon filtering, zero-flash Frame-0 .txt cards, zero-bounce Enter &amp; direct card sending, 2s-gated adaptive linear token smoothing &amp; full live execution status states, zero-flash Invalid embed gate, zero-reload pooled tail cards, stepped step-plan convergence, 3s S-curve composited GPU shimmer, terminal ask auto-stop &amp; wait-isolated thinking timer, non-overlapping home toolbar &amp; flush Ask placeholder, workspace folder menu, and high-contrast single-row Usage &amp; Context rail).</sub>
 </p>
 
 > [!NOTE]
@@ -54,19 +53,19 @@ Runtime metrics captured on Windows 11 (`1920×1080`, 96 DPI / 1× scale, Antigr
 |---|---|---|
 | **Title bar geometry** | **Single-row `44px` · `cy = 22.0px`** | Platform-aware (`data-cd-os` / `data-cd-win-controls`): collapses menu row on Win/Linux across all 5 shell tracks (`±0.0px` across 15 controls); preserves native traffic-light safe-area and surface fill on macOS |
 | **Windows ClearType coverage** | **`76.3% – 91.4%` across 5 regions** | Composer lifted from `14.1%` to `90.6%` (placeholder `91.4%`, typed text `80.5%`, model bar `87.4%–91.8%`) |
-| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size · `0` dead overrides** | `13,253` lines (`497.9 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, `0` overridden declarations (`scripts/css-parse.mjs`), `0` global `:last-child` / `:not([data-cd-switching])` subtree invalidators, `0` `:is(*` universal wildcards |
+| **Hard static CSS gates** | **`0` `:has()` · `0` `blur()` · `0` `.5px` font-size · `0` dead overrides** | `13,161` lines (`495.8 KB`, 9 modules in `src/css/`), zero `font-weight: 450`, `0` overridden declarations (`scripts/css-parse.mjs`), `0` global `:last-child` / `:not([data-cd-switching])` subtree invalidators, `0` `:is(*` universal wildcards |
 | **DOM insertion &amp; switch reflow** | **`0.0 – 0.4 ms` insert · `0.1 ms` switch attr** | `view[data-cd-switching]` `0.1ms / 0.0ms`, `vp[data-cd-vp-hydrating]` `0.1ms / 0.1ms`, `body[data-cd-page="home"]` `3.8ms / 4.1ms` (down `-97.9%` to `-99.9%` on live Antigravity `2.43.0`) |
 | **Status &amp; shimmer fluidity** | **`0%` still frames · `3s` S-curve shimmer · `0ms` phase-locked sidebar dots** | Dual-layer `3000ms` S-curve GPU shimmer (`-94%` shimmer CPU) + `1.2s` phase-locked `6×6px` sidebar breathing dots (running &amp; background tasks) + `2s`-gated `100ms` adaptive linear token smoothing &amp; wait-isolated work timer |
-| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `19,777` lines (`1,029.7 KB`, 25 modules in `src/js/`) housing **9 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); FastDOM batched read→write pipelines |
-| **Localization &amp; Chinese UI** | **5 locales (`71` keys) + `7,801` zh-CN UI entries** | Auto-enables Simplified Chinese UI on `zh` systems (`uiLang: "auto"`) via single-observer zero-reflow DOM translation (`1.9ms` lossless EN restore) + bottom-right `UI Language [中文 \| EN]` switcher — parity &amp; MIT attribution checked by CI |
-| **Automated verification** | **102 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. L10n parity &amp; MIT dictionary gate), 80 theme-invariant &amp; 22 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
+| **Runtime scheduling footprint** | **`1` Observer + `1` Timer** | `19,181` lines (`1,006.5 KB`, 24 modules in `src/js/`) housing **8 subsystems** on one `_bus` dispatcher (`__cdPatchGen` hot-reload mutex); FastDOM batched read→write pipelines |
+| **Native locale following** | **5 locales (`69` keys) · zero DOM translation overhead** | Follows Antigravity's official UI language (`chrome.i18n.getUILanguage()` / `<html lang>`) automatically across **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`** for Graphite's own widgets — zero bundled dictionary or switcher bloat |
+| **Automated verification** | **102 `node:test` cases · 3-OS CI** | `build:check`, `lint` (incl. 5-locale parity gate), 80 theme-invariant &amp; 22 installer/daemon/updater tests run on `ubuntu-latest`, `macos-15-intel`, and `windows-latest` (Node 22) |
 | **Injection tradeoff (transparent)** | **`5,526` `!important` · `10` non-font `.5px` values** | Zero-source runtime injection over upstream ID-weighted rules uses `2,263` 3-tier &amp; `997` 4-tier `#cd` specificity prefixes and `10` hairline border/mask `.5px` values — all tracked by `npm run lint` |
 
 ## Why suzhe-graphite?
 
 Typical theme snippets only swap colours and corner radii — often degrading font clarity, triggering style-recalculation spikes, or breaking virtualized scroll containers. `suzhe-graphite` addresses **8 recurring practical issues**:
 
-| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.42` |
+| Pain Point | Default Antigravity / Typical CSS Skins | `suzhe-graphite 1.7.43` |
 |---|---|---|
 | **"Double-forehead" header &amp; macOS bar** | Stacked menu bar + title bar; naïve collapse causes a top black strip on macOS | **Platform-aware `44px` header**: Win/Linux unified 5-track drag row (`cy = 22.0px`, `±0.0px`) with docked `min / max / close`; macOS keeps native safe-area, blends `var(--cd-surface-0)`, and drops the `104px` right reserve when no custom controls exist |
 | **Missing model icon offline / blocked network** | Remote `gstatic.com` icon silently unmounts on React `onError`, leaving blank text | **Offline geometric SVG fallback**: original inline 4-point star (`data:image/svg+xml`) activates only when the native `<img>` fails to load or is missing (`naturalWidth === 0`) |
@@ -159,18 +158,6 @@ Installing the theme **never modifies `~/.gemini/config/GEMINI.md` by default**.
 - **Verify before claiming done**: validates builds, endpoints, or rendered output before declaring completion
 - **Autonomous official skill & native tool orchestration**: automatically matches task complexity to built-in skills, subagents (`research`, `image-generator`, `self`), `run_workflow` multi-agent fan-out, Chrome DevTools specialist skills, and scheduled automations — with dynamic discovery of newly added official skills and plugins without manual `/` mode switching
 
-## Localization & UI Language
-
-`suzhe-graphite` ships a **single-observer, zero-reflow Simplified Chinese UI localization engine** (`src/js/65-ui-i18n.js` + `theme/i18n.zh-CN.json`, 7,801 curated UI entries derived from MIT-licensed community dictionaries — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) that requires **zero `app.asar` modifications**:
-
-| Control | How it works | Notes |
-|---|---|---|
-| **Auto OS detection (`uiLang: "auto"`)** | Automatically activates Simplified Chinese on `zh` systems and keeps native English elsewhere | Zero `JSON.parse` overhead when inactive (`en`); skips Markdown prose, code blocks, user prompts, project folder names, conversation titles, model names, and active switch frames (`data-cd-switching="1"`). |
-| **One-click `UI Language [中文 \| EN]` switcher** | Bottom-right segmented toggle in the right-side Usage Rail | Switches the **entire Antigravity interface + Usage Rail** in one click with zero reload (`1.9ms` lossless `WeakMap` restore back to native English) and persists across restarts. |
-| **CLI &amp; config override** | `--ui-lang <auto\|zh\|en>` or `"uiLang"` in `user/config.json` (plus optional `user/i18n.override.json`) | Full Graphite UI elements (usage rail `71` keys, `/compact` receipt, wave unread divider, `.txt` cards, step-plan &amp; status labels) stay synced across **`en` · `zh-CN` · `zh-TW` · `ja` · `ko`**. |
-
-<sub>*CI (`npm run lint`) verifies 5-locale `71`-key parity, `{n}` placeholder integrity, clean `theme/i18n.zh-CN.json` entries, and MIT attribution in `THIRD_PARTY_NOTICES.md` on every push.*</sub>
-
 ## Platform Support
 
 | Platform / Display | Installer &amp; CI | Live UI Status | Notes |
@@ -256,7 +243,6 @@ Please install the latest release of https://github.com/suzhe-ai/suzhe-graphite 
 | `node scripts/install.mjs --with-prompt` | Also install Chinese `prompts/GEMINI.md` to `~/.gemini/config/GEMINI.md` (with automatic backup; alias: `npm run install-full`) |
 | `node scripts/install.mjs --with-prompt --prompt-lang en` | Also install English `prompts/GEMINI.en.md` to `~/.gemini/config/GEMINI.md` (alias: `npm run install-full:en`) |
 | `node scripts/install.mjs --lang zh` | Display installer CLI output in Simplified Chinese (default: `en`) |
-| `node scripts/install.mjs --ui-lang <auto\|zh\|en>` | Set default UI localization mode: `auto` (follow OS locale, default), `zh` (Simplified Chinese), or `en` (English) |
 | `node scripts/install.mjs --skip-prompt` | Backwards-compatible alias to keep `GEMINI.md` untouched (overrides `--with-prompt`) |
 | `node scripts/install.mjs --dry-run` | Preview merged config keys and target paths with **zero disk writes** |
 | `node scripts/install.mjs --home <dir>` | Target a custom home directory (useful for sandbox testing) |
@@ -305,9 +291,8 @@ The uninstaller reads `manifest.json` from the backup folder and performs a **by
 ## Architecture & Safety
 
 ```text
-src/ (9 CSS modules + 25 JS modules + i18n overrides + manifest.json)
+src/ (9 CSS modules + 24 JS modules + manifest.json)
   └─ node scripts/build.mjs  ──►  theme/custom.css & theme/custom.js (committed)
-  └─ node scripts/sync-i18n.mjs ──► theme/i18n.zh-CN.json (7,801 MIT entries)
 
 Google Antigravity (Electron · React · Tailwind · unmodified app.asar)
 ├── ~/.gemini/antigravity/graphite/
@@ -315,8 +300,7 @@ Google Antigravity (Electron · React · Tailwind · unmodified app.asar)
 │   └── launch-antigravity.mjs   Seamless loopback launcher & post-update --restart helper
 ├── ~/.gemini/antigravity/theme-patch/user/
 │   ├── custom.css           Dark & light Graphite design layer
-│   ├── i18n.zh-CN.json      Curated MIT Simplified Chinese UI shell dictionary (optional i18n.override.json)
-│   ├── custom.js            7 runtime subsystems · 5 locales · native telemetry
+│   ├── custom.js            8 runtime subsystems · 5 locales (follows official UI language) · native telemetry
 │   └── config.json          Additive merge; preserves unrelated user keys
 ├── ~/.gemini/config/
 │   └── GEMINI.md            Optional companion prompt (only written with --with-prompt)

@@ -675,7 +675,7 @@
     const sec = Math.max(0, Math.floor(elapsedMs / 1000));
     const showClock = mode !== "stopping" && mode !== "blocked" && sec >= CLOCK_SHOW_MIN_SEC;
     const showTokens = mode === "stats" && showClock && rec.dispTok > 0;
-    const isZh = !!(_bus.i18nActive || (_bus.getLocale && _bus.getLocale() === "zh-CN"));
+    const isZh = !!(_bus.getLocale && _bus.getLocale().startsWith("zh"));
     const runningTasks = !isStalePreSendTurn && turn ? turn.runningSubagents : 0;
     const taskBadge = mode === "stats" || mode === "stopping" ? resolveTaskBadge(cid, runningTasks, now, isZh) : "";
 
