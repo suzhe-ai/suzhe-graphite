@@ -792,6 +792,7 @@
       (savedAnchor && savedAnchor.isConnected ? savedAnchor : null) ||
       document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}" i] a[href^="/c/"]`);
     if (!anchor || !anchor.isConnected) return;
+    if (_bus.snapshotLeaveScrollState) _bus.snapshotLeaveScrollState();
     if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(cid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
@@ -831,6 +832,7 @@
     cancelPendingRowNav();
     if (optSelTimer) window.clearTimeout(optSelTimer);
     optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+    if (_bus.snapshotLeaveScrollState) _bus.snapshotLeaveScrollState();
     if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
@@ -1179,6 +1181,7 @@
       const m = (histLink.getAttribute("href") || "").match(/^\/c\/([0-9a-f-]{36})/i);
       const targetCid = m ? m[1].toLowerCase() : "";
       if (targetCid) {
+        if (_bus.snapshotLeaveScrollState) _bus.snapshotLeaveScrollState();
         if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
         if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
         if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();

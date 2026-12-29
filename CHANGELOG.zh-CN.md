@@ -4,6 +4,17 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.45] - 2026-12-29
+
+彻底根治**左侧点击切换长对话后的正文反跳与上下拉锯问题**：通过 React Fiber 原生句柄一步移交 Antigravity `AutoScroll` / `V4b` 滚动恢复状态机（彻底消灭 `392–800px` 反向回弹与 `2000ms` 幽灵定时器）、将初始地板基准对齐至真实单行 `88px`（消除每会话 `+6px` 差值）、为最新轮异步 `changed-files-card` 落地第 0 帧精准预占位，并升级为对标桌面端高稳态架构的**因果上滚防误脱锚状态机 + `3.5s` 静置补锚窗 + 绘制前双微任务校准**（`104 / 104` 单测全绿）。
+
+### 修复
+- **左侧切换长对话正文反跳、`V4b` 双向拉锯与 `2000ms` 延迟回弹（`src/js/00-bus.js`、`src/js/10-graphite-core.js`、`src/js/32-layout-viewport-and-images.js`、`src/js/38-layout-view-switch.js`、`src/js/39-layout-media-modal-and-scan.js`、`src/css/20-composer-and-scroll.css`、`src/css/40-typography-and-markdown.css`、`tests/theme-invariants.test.mjs`）**：
+  - **原生 `AutoScroll` / `V4b` 句柄移交与阅读意图分离**：离开对话前精准记录真实阅读位置状态（`leaveScrollIntentByCid`）。离开时处于底部的会话（含运行中会话及切走期间后台新增步骤的会话）在切回绘制前同微任务直接调用 `vp` 上第 2 层 Fiber 暴露的原生 `AutoScroll.forceScrollToBottom()`（`findAutoScrollHandle` / `handOverNativeAutoScrollToBottom`），一步销毁 `V4b` 全部 `setInterval`、`ResizeObserver`、`scroll` 反跳监听与 `2000ms` 定时器，同时清空 `EAd` 地板并重新激活原生跟底；对用户离开前主动滚离底部停在历史中间的会话则进入 `_cdRestoreMode` 尊重原阅读位置，不再与 `V4b` 互殴。
+  - **消除每次切换必发的 `+6px` 初始地板差值**：将 `:root` `--cd-composer-h` 与 `20-composer-and-scroll.css` 兜底值从历史遗留 `82px` 统一对齐至实测单行高度 `88px`（`152px` 零误差），避免首次挂载触发 `scrollHeight` 跳变引发二次写入与 `V4b` 重算。
+  - **最新轮异步 `changed-files-card` 第 0 帧精准预占位**：新增按 `cid + 最新轮正文指纹` 索引的轻量持久化缓存 `turnCardHeightByKey`（`localStorage["graphite.turnCardH.v1"]`）与 `syncLatestTurnCardHold` / `recordLatestTurnCardHeight`（`data-cd-tcc-hold="1"`），第 0 帧即为空 `[data-testid="turn-cards-container"]` 预留精确高度并在异步卡片落位瞬间无缝释放，根除揭幕后 `-66px` 至 `-198px` 的肉眼正文顶跳。
+  - **因果上滚防误脱锚、`3.5s` 静置补锚窗与首帧防闪门控**：严格隔离真实用户向上意图（`vp._cdLastUpIntentAt`：负向滚轮、手指下滑、滚动条拖动/中键、`PageUp`/`Home`/`ArrowUp`/`Shift+Space`、导航跳转）与非用户布局位移（TanStack Virtual 块重测、顶部历史切片补拉、异步卡片/图片加载），杜绝无用户输入时误脱锚；补齐绘制前双微任务 `schedulePrePaintRepin`、单调加载增长写预算放宽与 `isSwitchFastReady` 对 `hidden-slice-loading` / 欠满 `older` 补拉 / 未缓存图片的门控，活体 11 项高危长对话场景压测全部 `0` 视觉跳动、`0` 抢滚（`104 / 104` 单测全绿）。
+
 ## [1.7.44] - 2026-12-25
 
 彻底修复 Antigravity `2.43.1`（Chrome 152 / Electron 44）下**内嵌 `<agent-embed>` 决策与巡检卡片偶发渲染成整块 `#121212` 纯黑框**的根因：落地**单次同步 `srcdoc` 拦截**、**反 Blink 跨域节流的非零高度加载视口**、**未加载防盲显与卡死自愈重试**，以及**脚本外最后一个 `</head>` 安全级联注入**（`103 / 103` 单测全绿）。

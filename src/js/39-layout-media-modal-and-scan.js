@@ -1289,8 +1289,12 @@
         if (!isSwitchingView) syncViewAuxTags(view);
         if (willSwitch) {
           const hadPrevCid = !!(st && prevCid);
-          view._cdNavDetached = false;
-          view._cdNavGuardUntil = 0;
+          const keepRestore = !!(view._cdRestoreMode && view.hasAttribute("data-cd-switching"));
+          if (!keepRestore) {
+            view._cdNavDetached = false;
+            view._cdRestoreMode = false;
+            view._cdNavGuardUntil = 0;
+          }
           if ((hadPrevCid || freshMountedSwitch) && !view.hasAttribute("data-cd-switching")) {
             armViewSwitch(view, cid);
           } else if (view.hasAttribute("data-cd-switching")) {
@@ -1326,6 +1330,7 @@
           });
           syncEmbedLifecycleForView(view);
           if (!isSwitchingView && vp) {
+            recordLatestTurnCardHeight(view);
             const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
             const hadPad = !!(gapEl && (gapEl._cdUnderfillPad || 0) > 0);
             const stillUnder = syncOlderUnderfillPad(view, vp);
@@ -1512,6 +1517,7 @@
     if (st && st.h > 0) applyComposerReserve(view, st, st.h);
   };
   _bus.pinSettlingViews = pinSettlingViews;
+  _bus.snapshotLeaveScrollState = snapshotLeaveScrollState;
   _bus.syncPendingTailRoomHold = syncPendingTailRoomHold;
   _bus.pinViewToBottomIfAtBottom = (view) => {
     if (!view || !view.isConnected) return;
@@ -1771,6 +1777,8 @@
       delete view._cdAutoScrollDelta;
       delete view._cdAutoScrollAt;
       delete view._cdNavDetached;
+      delete view._cdRestoreMode;
+      delete view._cdOpenAnchorUntil;
       delete view._cdNavGuardUntil;
       delete view._cdSwitchingUntil;
       delete view._cdSettleGuardUntil;
@@ -1808,6 +1816,13 @@
       window.clearTimeout(imgDimSaveTimer);
       flushImgDimCache();
     }
+    if (turnCardHSaveTimer) {
+      window.clearTimeout(turnCardHSaveTimer);
+      flushTurnCardHeightCache();
+    }
+    leaveScrollIntentByCid.clear();
+    turnCardHeightByKey.clear();
+    document.querySelectorAll('[data-cd-tcc-hold="1"]').forEach((el) => releaseTurnCardHold(el));
     if (prewarmSbScrollTimer) {
       window.clearTimeout(prewarmSbScrollTimer);
       prewarmSbScrollTimer = 0;
@@ -1853,7 +1868,7 @@
       if (v._cdTailDismissTimer) window.clearTimeout(v._cdTailDismissTimer);
       v._cdTailDismissTimer = 0;
     });
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-paste-committing","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-embed-dismissing","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-paste-committing","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-embed-dismissing","data-cd-room-hold","data-cd-tail-fade","data-cd-tcc-hold"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });

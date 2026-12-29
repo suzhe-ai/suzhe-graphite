@@ -1049,7 +1049,7 @@ test("hover & pinned UEb trajectory pre-warm, cached artifact image aspect-ratio
   assert.match(js, /applyImgDimFromCache/);
   assert.match(js, /\[data-overlay-scrollbar-track\]/);
   assert.match(js, /ev\.deltaY < 0/);
-  assert.match(js, /explainedDomShift/);
+  assert.match(js, /hasUpIntent/);
   assert.match(js, /tid === "autoscroll-viewport"\)\s*flags \|= 64/);
 });
 
@@ -1081,11 +1081,11 @@ test("zero-oscillation scroll floor alignment, circuit-breaker, non-latching ifr
   );
   assert.match(
     css,
-    /\[data-testid="autoscroll-viewport"\] > \.mx-auto > div > div\s*\{[^}]*padding-bottom:\s*calc\(var\(--cd-composer-h,\s*82px\) \+ 64px\)\s*!important/
+    /\[data-testid="autoscroll-viewport"\] > \.mx-auto > div > div\s*\{[^}]*padding-bottom:\s*calc\(var\(--cd-composer-h,\s*88px\) \+ 64px\)\s*!important/
   );
   assert.match(js, /const getScrollContentEl = \(vp\) =>/);
   assert.match(js, /const isVpScrollCooling = \(vp, now\)/);
-  assert.match(js, /const recordVpScrollWrite = \(vp, view, now\)/);
+  assert.match(js, /const recordVpScrollWrite = \(vp, view, now, isMonotonicGrow\)/);
   assert.match(js, /const recordVpResizeOsc = \(vp, view, dh, now\)/);
   assert.match(js, /dh <= -400/);
   assert.doesNotMatch(
@@ -1118,10 +1118,10 @@ test("1:1 Claude Desktop first-visit cold-switch parity: pinned overflow-anchor 
   assert.match(js, /schedulePostSwitchPolish/);
   assert.match(js, /hasRealTurnSteps/);
   assert.match(js, /bindSidebarPrewarmScroll/);
-  assert.match(js, /const COLD_SETTLE_STABLE_MS = 16;/);
-  assert.match(js, /const COLD_SETTLE_CAP_MS = 64;/);
-  assert.match(js, /const COLD_EMBED_CAP_MS = 120;/);
-  assert.match(js, /const COLD_OLDER_FILL_CAP_MS = 110;/);
+  assert.match(js, /const COLD_SETTLE_STABLE_MS = 24;/);
+  assert.match(js, /const COLD_SETTLE_CAP_MS = 120;/);
+  assert.match(js, /const COLD_EMBED_CAP_MS = 220;/);
+  assert.match(js, /const COLD_OLDER_FILL_CAP_MS = 220;/);
   assert.match(js, /hasPendingColdAssets/);
   assert.match(js, /prepareSwitchSilent/);
   assert.match(js, /!isHome && !view\._cdNavDetached && wasHydrating && waitMs >= 100/);
@@ -1861,6 +1861,30 @@ test("single-navigation sync srcdoc interception, anti-throttle loading viewport
   assert.match(css, /:is\(\[data-testid="agent-embed"\], \.cd-turn-tail-embed\):not\(\[data-cd-embed-ready="1"\]\):not\(\[data-cd-embed-hidden="1"\]\):not\(\[data-cd-embed-docked="1"\]\)\s*\{\s*position:\s*relative\s*!important;\s*overflow:\s*visible\s*!important;\s*\}/);
   assert.match(css, /\[srcdoc\]:not\(\[srcdoc=""\]\):not\(\[src\]\)\s*\{[\s\S]*?height:\s*2px\s*!important;[\s\S]*?opacity:\s*0\.001\s*!important;/);
   assert.match(css, /\[data-testid="agent-embed"\]:not\(\[data-cd-embed-ready="1"\]\) \[data-testid="agent-embed-open-button"\]\s*\{\s*opacity:\s*0\s*!important;\s*pointer-events:\s*none\s*!important;\s*\}/);
+});
+
+test("zero-bounce long-conversation switch: native AutoScroll/V4b handover, 88px floor parity, causal up-intent anti-detach, open-anchor window, and latest turn-cards-container height hold", () => {
+  assert.match(css, /--cd-composer-h:\s*88px;/);
+  assert.match(css, /padding-bottom:\s*calc\(var\(--cd-composer-h,\s*88px\)\s*\+\s*64px\)\s*!important;/);
+  assert.match(css, /\[data-testid="conversation-view"\] \[data-testid="turn-cards-container"\]\[data-cd-tcc-hold="1"\]\s*\{[\s\S]*?min-height:\s*var\(--cd-tcc-h,\s*0px\)\s*!important;/);
+  assert.match(js, /snapshotLeaveScrollState:\s*null/);
+  assert.match(js, /const findAutoScrollHandle = \(viewOrVp\) =>/);
+  assert.match(js, /typeof curVal\.forceScrollToBottom === "function"/);
+  assert.match(js, /const handOverNativeAutoScrollToBottom = \(view, vp\) =>/);
+  assert.match(js, /handle\.forceScrollToBottom\(\);/);
+  assert.match(js, /const leaveScrollIntentByCid = new Map\(\);/);
+  assert.match(js, /const snapshotLeaveScrollState = \(viewArg\) =>/);
+  assert.match(js, /const isTargetRestoreMidScroll = \(rawCid\) =>/);
+  assert.match(js, /const turnCardHeightByKey = new Map\(\);/);
+  assert.match(js, /const syncLatestTurnCardHold = \(view\) =>/);
+  assert.match(js, /const recordLatestTurnCardHeight = \(view\) =>/);
+  assert.match(js, /const schedulePrePaintRepin = \(view, vp\) =>/);
+  assert.match(js, /const hasUpIntent = now - \(vp\._cdLastUpIntentAt \|\| 0\) < 450;/);
+  assert.match(js, /const inOpenAnchor = now < \(view\._cdOpenAnchorUntil \|\| 0\);/);
+  assert.match(js, /view\._cdOpenAnchorUntil = now \+ 3500;/);
+  assert.match(js, /const restoreMid = isTargetRestoreMidScroll\(normTarget \|\| curCid\);/);
+  assert.match(js, /if \(view\.querySelector\('\[data-testid="hidden-slice-loading"\]'\)\) return false;/);
+  assert.match(js, /const isMonoGrow = curSh > \(vp\._cdLastWriteSh \|\| 0\) && maxTop > vp\.scrollTop;/);
 });
 
 

@@ -3876,11 +3876,16 @@ body.dark:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole=
 
 [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div {
   box-sizing: border-box !important;
-  padding-bottom: calc(var(--cd-composer-h, 82px) + 64px) !important;
+  padding-bottom: calc(var(--cd-composer-h, 88px) + 64px) !important;
 }
 
 [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > .mx-auto > div > div[data-cd-floor="1"] {
   padding-bottom: 0 !important;
+}
+
+[data-testid="conversation-view"] [data-testid="turn-cards-container"][data-cd-tcc-hold="1"] {
+  min-height: var(--cd-tcc-h, 0px) !important;
+  box-sizing: border-box !important;
 }
 
 .cd-composer-floor {
@@ -5401,7 +5406,7 @@ html:is(#cd#cd#cd#cd, *) body [data-cd-run-meta="1"] > span.shrink-0.tabular-num
   --cd-dur-instant: 50ms;
   --cd-dur-ui: 95ms;
   --cd-dur-enter: 150ms;
-  --cd-composer-h: 82px;
+  --cd-composer-h: 88px;
   --cd-sidebar-w: 256px;
 }
 

@@ -30,6 +30,7 @@
     tagCodeHosts: null,
     syncNewDividerImmediate: null,
     snapshotNewDividerBeforeLeave: null,
+    snapshotLeaveScrollState: null,
     captureTargetUnread: null,
     parkTailEmbeds: null,
     syncMediaModalGallery: null,

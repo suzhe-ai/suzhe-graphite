@@ -30,6 +30,7 @@
     tagCodeHosts: null,
     syncNewDividerImmediate: null,
     snapshotNewDividerBeforeLeave: null,
+    snapshotLeaveScrollState: null,
     captureTargetUnread: null,
     parkTailEmbeds: null,
     syncMediaModalGallery: null,
@@ -1016,6 +1017,7 @@
       (savedAnchor && savedAnchor.isConnected ? savedAnchor : null) ||
       document.querySelector(`[data-testid="conversation-row-sidebar"][data-cascade-id="${cid}" i] a[href^="/c/"]`);
     if (!anchor || !anchor.isConnected) return;
+    if (_bus.snapshotLeaveScrollState) _bus.snapshotLeaveScrollState();
     if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(cid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
@@ -1055,6 +1057,7 @@
     cancelPendingRowNav();
     if (optSelTimer) window.clearTimeout(optSelTimer);
     optSelTimer = window.setTimeout(clearOptimisticOnly, 520);
+    if (_bus.snapshotLeaveScrollState) _bus.snapshotLeaveScrollState();
     if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
     if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
     if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
@@ -1403,6 +1406,7 @@
       const m = (histLink.getAttribute("href") || "").match(/^\/c\/([0-9a-f-]{36})/i);
       const targetCid = m ? m[1].toLowerCase() : "";
       if (targetCid) {
+        if (_bus.snapshotLeaveScrollState) _bus.snapshotLeaveScrollState();
         if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave();
         if (_bus.captureTargetUnread) _bus.captureTargetUnread(targetCid);
         if (_bus.parkTailEmbeds) _bus.parkTailEmbeds();
@@ -6964,21 +6968,246 @@
     vp._cdWriteCount = 0;
     if (view) settlingViews.delete(view);
   };
-  const recordVpScrollWrite = (vp, view, now) => {
+  const recordVpScrollWrite = (vp, view, now, isMonotonicGrow) => {
     if (!vp) return false;
     const ts = now || performance.now();
     if (ts < (vp._cdScrollCooldownUntil || 0)) return false;
     if (!vp._cdWriteWindowAt || ts - vp._cdWriteWindowAt > 500) {
       vp._cdWriteWindowAt = ts;
       vp._cdWriteCount = 1;
+      vp._cdMonoWriteCount = isMonotonicGrow ? 1 : 0;
     } else {
       vp._cdWriteCount = (vp._cdWriteCount || 0) + 1;
+      if (isMonotonicGrow) vp._cdMonoWriteCount = (vp._cdMonoWriteCount || 0) + 1;
     }
-    if (vp._cdWriteCount >= 6) {
+    const nonMono = (vp._cdWriteCount || 0) - (vp._cdMonoWriteCount || 0);
+    if (nonMono >= 6 || (vp._cdWriteCount || 0) >= 18) {
       tripVpScrollCooldown(vp, view, ts);
       return false;
     }
     return true;
+  };
+  const findAutoScrollHandle = (viewOrVp) => {
+    if (!viewOrVp || !viewOrVp.isConnected) return null;
+    const vp =
+      viewOrVp.getAttribute && viewOrVp.getAttribute("data-testid") === "autoscroll-viewport"
+        ? viewOrVp
+        : viewOrVp.querySelector && viewOrVp.querySelector('[data-testid="autoscroll-viewport"]');
+    if (!vp || !vp.isConnected) return null;
+    const cached = vp._cdAsHandle;
+    if (cached && typeof cached.forceScrollToBottom === "function" && (!cached.viewportRef || cached.viewportRef.current === vp)) {
+      return cached;
+    }
+    const fk = Object.keys(vp).find((k) => k.startsWith("__reactFiber$"));
+    let cur = fk ? vp[fk] : null;
+    for (let i = 0; cur && i < 12; i++, cur = cur.return) {
+      const refObj = cur.ref;
+      const curVal = refObj && typeof refObj === "object" ? refObj.current : null;
+      if (
+        curVal &&
+        typeof curVal === "object" &&
+        typeof curVal.forceScrollToBottom === "function" &&
+        (!curVal.viewportRef || curVal.viewportRef.current === vp)
+      ) {
+        vp._cdAsHandle = curVal;
+        return curVal;
+      }
+      const pRef = cur.memoizedProps && cur.memoizedProps.autoScrollRef && cur.memoizedProps.autoScrollRef.current;
+      if (
+        pRef &&
+        typeof pRef === "object" &&
+        typeof pRef.forceScrollToBottom === "function" &&
+        (!pRef.viewportRef || pRef.viewportRef.current === vp)
+      ) {
+        vp._cdAsHandle = pRef;
+        return pRef;
+      }
+    }
+    return null;
+  };
+  const handOverNativeAutoScrollToBottom = (view, vp) => {
+    if (!view || !vp || !vp.isConnected || view._cdNavDetached || view._cdRestoreMode) return false;
+    const handle = findAutoScrollHandle(vp);
+    if (!handle) return false;
+    const now = performance.now();
+    vp._cdLastOwnWriteAt = now;
+    vp._cdNativeHandedOverAt = now;
+    try {
+      handle.forceScrollToBottom();
+    } catch {
+      return false;
+    }
+    vp._cdLastOwnWriteAt = performance.now();
+    vp._cdLastScrollTop = vp.scrollTop;
+    vp._cdLastWriteSh = vp.scrollHeight;
+    return true;
+  };
+  const leaveScrollIntentByCid = new Map();
+  const LEAVE_SCROLL_INTENT_MAX = 120;
+  const snapshotLeaveScrollState = (viewArg) => {
+    const view =
+      (viewArg && viewArg.isConnected && viewArg) ||
+      (typeof getActiveSwitchView === "function" ? getActiveSwitchView() : document.querySelector('[data-testid="conversation-view"]'));
+    if (!view || !view.isConnected) return;
+    if (view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating")) return;
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    if (!cid || cid === "conversation") return;
+    const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    if (!vp || !vp.isConnected || vp.clientHeight <= 0) return;
+    const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+    const curTop = Math.max(0, vp.scrollTop);
+    const dist = Math.max(0, maxTop - curTop);
+    const pinned = !view._cdNavDetached && dist <= 64;
+    const userDetached = !pinned && (!!view._cdNavDetached || dist > 80);
+    if (leaveScrollIntentByCid.has(cid)) leaveScrollIntentByCid.delete(cid);
+    leaveScrollIntentByCid.set(cid, {
+      pinned,
+      userDetached,
+      scrollTop: curTop,
+      dist,
+      at: performance.now()
+    });
+    if (leaveScrollIntentByCid.size > LEAVE_SCROLL_INTENT_MAX) {
+      const oldest = leaveScrollIntentByCid.keys().next().value;
+      if (oldest !== undefined) leaveScrollIntentByCid.delete(oldest);
+    }
+  };
+  const isTargetRestoreMidScroll = (rawCid) => {
+    const cid = String(rawCid || "").trim().toLowerCase();
+    if (!cid || cid === "conversation") return false;
+    const rec = leaveScrollIntentByCid.get(cid);
+    return !!(rec && rec.userDetached && !rec.pinned && rec.dist > 80);
+  };
+  const TURN_CARD_H_STORE_KEY = "graphite.turnCardH.v1";
+  const turnCardHeightByKey = new Map();
+  const TURN_CARD_H_MAX = 120;
+  let turnCardHSaveTimer = 0;
+  const loadTurnCardHeightCache = () => {
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(TURN_CARD_H_STORE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      for (let i = 0; i < parsed.length; i++) {
+        const e = parsed[i];
+        if (Array.isArray(e) && typeof e[0] === "string" && e[0] && typeof e[1] === "number" && e[1] >= 32 && e[1] <= 420) {
+          turnCardHeightByKey.set(e[0], Math.round(e[1]));
+        }
+      }
+    } catch {}
+  };
+  const flushTurnCardHeightCache = () => {
+    turnCardHSaveTimer = 0;
+    try {
+      if (!window.localStorage) return;
+      const out = Array.from(turnCardHeightByKey.entries()).slice(-TURN_CARD_H_MAX);
+      window.localStorage.setItem(TURN_CARD_H_STORE_KEY, JSON.stringify(out));
+    } catch {}
+  };
+  const saveTurnCardHeightCache = () => {
+    if (turnCardHSaveTimer) return;
+    turnCardHSaveTimer = window.setTimeout(flushTurnCardHeightCache, 220);
+  };
+  loadTurnCardHeightCache();
+  const getLatestTurnCardKey = (view) => {
+    if (!view) return "";
+    const cid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
+    if (!cid || cid === "conversation") return "";
+    const latestTurn = view.querySelector('[data-turn-content="latest"]');
+    if (!latestTurn) return "";
+    const resps = latestTurn.querySelectorAll('[data-testid="agent-response"] [data-markdown-root]');
+    let head = "";
+    if (resps.length) {
+      head = String(resps[resps.length - 1].textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    }
+    if (!head) {
+      const um = latestTurn.querySelector('[data-testid="user-message-content"]');
+      head = um ? String(um.textContent || "").replace(/\s+/g, " ").trim().slice(0, 32) : "";
+    }
+    return head ? cid + "|" + head : "";
+  };
+  const releaseTurnCardHold = (tcc) => {
+    if (!tcc || tcc.nodeType !== 1) return;
+    if (tcc._cdTccHoldTimer) {
+      window.clearTimeout(tcc._cdTccHoldTimer);
+      tcc._cdTccHoldTimer = 0;
+    }
+    if (tcc.hasAttribute("data-cd-tcc-hold")) tcc.removeAttribute("data-cd-tcc-hold");
+    tcc.style.removeProperty("--cd-tcc-h");
+  };
+  const recordLatestTurnCardHeight = (view) => {
+    if (!view || !view.isConnected) return false;
+    const latestTurn = view.querySelector('[data-turn-content="latest"]');
+    if (!latestTurn) return false;
+    const tcc = latestTurn.querySelector('[data-testid="turn-cards-container"]');
+    if (!tcc) return false;
+    if (tcc.childElementCount === 0) return false;
+    const hadHold = tcc.hasAttribute("data-cd-tcc-hold");
+    releaseTurnCardHold(tcc);
+    if (!tcc.querySelector('[data-testid="changed-files-card"]')) return hadHold;
+    const h = Math.round(tcc.offsetHeight || 0);
+    if (h < 32 || h > 420) return hadHold;
+    const key = getLatestTurnCardKey(view);
+    if (!key) return hadHold;
+    const prev = turnCardHeightByKey.get(key);
+    if (prev !== h) {
+      if (turnCardHeightByKey.has(key)) turnCardHeightByKey.delete(key);
+      turnCardHeightByKey.set(key, h);
+      if (turnCardHeightByKey.size > TURN_CARD_H_MAX) {
+        const oldest = turnCardHeightByKey.keys().next().value;
+        if (oldest !== undefined) turnCardHeightByKey.delete(oldest);
+      }
+      saveTurnCardHeightCache();
+    }
+    return hadHold;
+  };
+  const syncLatestTurnCardHold = (view) => {
+    if (!view || !view.isConnected) return false;
+    const latestTurn = view.querySelector('[data-turn-content="latest"]');
+    if (!latestTurn) return false;
+    const tcc = latestTurn.querySelector('[data-testid="turn-cards-container"]');
+    if (!tcc) return false;
+    if (tcc.childElementCount > 0) {
+      recordLatestTurnCardHeight(view);
+      return false;
+    }
+    const key = getLatestTurnCardKey(view);
+    if (!key) return false;
+    const cachedH = turnCardHeightByKey.get(key) || 0;
+    if (cachedH < 32 || cachedH > 420) return false;
+    const px = cachedH + "px";
+    if (tcc.style.getPropertyValue("--cd-tcc-h") !== px) tcc.style.setProperty("--cd-tcc-h", px);
+    if (tcc.getAttribute("data-cd-tcc-hold") !== "1") tcc.setAttribute("data-cd-tcc-hold", "1");
+    if (tcc._cdTccHoldTimer) window.clearTimeout(tcc._cdTccHoldTimer);
+    tcc._cdTccHoldTimer = window.setTimeout(() => {
+      tcc._cdTccHoldTimer = 0;
+      if (tcc.isConnected && tcc.hasAttribute("data-cd-tcc-hold")) {
+        releaseTurnCardHold(tcc);
+      }
+    }, 520);
+    return true;
+  };
+  const schedulePrePaintRepin = (view, vp) => {
+    if (!view || !vp || !vp.isConnected || view._cdNavDetached || view._cdRestoreMode) return;
+    if (vp._cdPrePaintQueued) return;
+    vp._cdPrePaintQueued = true;
+    queueMicrotask(() => {
+      queueMicrotask(() => {
+        vp._cdPrePaintQueued = false;
+        if (!view.isConnected || !vp.isConnected || view._cdNavDetached || view._cdRestoreMode) return;
+        const now = performance.now();
+        if (now - (vp._cdLastUpIntentAt || 0) < 450 || isVpScrollCooling(vp, now)) return;
+        recordLatestTurnCardHeight(view);
+        syncOlderUnderfillPad(view, vp);
+        const content = getScrollContentEl(vp);
+        const meta = content ? contentState.get(content) : null;
+        const maxTop = Math.max(0, vp.scrollHeight - vp.clientHeight);
+        if (Math.abs(vp.scrollTop - maxTop) > 1.5) {
+          handOverNativeAutoScrollToBottom(view, vp);
+          pinBottomExact(vp, content, meta, false);
+        }
+      });
+    });
   };
   const recordVpResizeOsc = (vp, view, dh, now) => {
     if (!vp || !dh) return false;
@@ -7224,9 +7453,12 @@
         }
       }
       const view = (meta && meta.view) || (vp.closest && vp.closest('[data-testid="conversation-view"]'));
-      if (!recordVpScrollWrite(vp, view, now)) return false;
+      const curSh = vp.scrollHeight;
+      const isMonoGrow = curSh > (vp._cdLastWriteSh || 0) && maxTop > vp.scrollTop;
+      if (!recordVpScrollWrite(vp, view, now, isMonoGrow)) return false;
       const dprPad = (window.devicePixelRatio || 1) !== 1 ? 8 : 0;
       vp._cdLastOwnWriteAt = now;
+      vp._cdLastWriteSh = curSh;
       vp.scrollTop = maxTop + dprPad;
       vp._cdLastScrollTop = vp.scrollTop;
     }
@@ -7257,6 +7489,8 @@
       hostView._cdSendPreScrollH = 0;
       hostView._cdSendPreAtBottom = false;
       hostView._cdNavDetached = false;
+      hostView._cdRestoreMode = false;
+      hostView._cdOpenAnchorUntil = 0;
       hostView._cdNavGuardUntil = 0;
       clearSendCushion(hostView);
       flushTailCardSendDismiss(hostView);
@@ -7305,6 +7539,8 @@
   const detachViewAutoFollow = (view, vp, meta) => {
     if (!view) return;
     view._cdNavDetached = true;
+    view._cdRestoreMode = false;
+    view._cdOpenAnchorUntil = 0;
     settlingViews.delete(view);
     clearSendCushion(view);
     syncOlderUnderfillPad(view, vp);
@@ -7342,44 +7578,65 @@
         syncVpPinned(vp, meta.atBottom);
         return;
       }
-      if (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)) {
+      if (view._cdNavDetached || view._cdRestoreMode || now < (view._cdNavGuardUntil || 0)) {
         meta.atBottom = false;
         syncVpPinned(vp, false);
         return;
       }
       const scrolledUp = curTop < prevTop - 0.5;
-      const recentUser = now - (vp._cdLastUserInputAt || 0) < 300;
-      const explainedDomShift = !recentUser && now - (vp._cdLastDomShiftAt || 0) <= 120;
+      const hasUpIntent = now - (vp._cdLastUpIntentAt || 0) < 450;
+      const inSettle = settlingViews.has(view) && now <= (view._cdSettleGuardUntil || 0);
+      const inOpenAnchor = now < (view._cdOpenAnchorUntil || 0);
       if (scrolledUp && dist > 2) {
-        if (settlingViews.has(view) && now <= (view._cdSettleGuardUntil || 0) && explainedDomShift && !isVpScrollCooling(vp, now)) {
+        if (hasUpIntent) {
+          detachViewAutoFollow(view, vp, meta);
+          return;
+        }
+        if ((inSettle || inOpenAnchor || meta.atBottom) && !isVpScrollCooling(vp, now)) {
+          if (now - (vp._cdNativeHandedOverAt || 0) > 40) {
+            handOverNativeAutoScrollToBottom(view, vp);
+          }
           const content = getScrollContentEl(vp);
           pinBottomExact(vp, content, meta, true);
-        } else {
-          detachViewAutoFollow(view, vp, meta);
+          return;
         }
+        detachViewAutoFollow(view, vp, meta);
         return;
       }
-      if (dist > 24 && !explainedDomShift) {
-        if (settlingViews.has(view)) {
-          detachViewAutoFollow(view, vp, meta);
-        } else {
-          meta.atBottom = false;
-          syncVpPinned(vp, false);
+      if (dist > 24) {
+        if (hasUpIntent) {
+          if (settlingViews.has(view)) {
+            detachViewAutoFollow(view, vp, meta);
+          } else {
+            meta.atBottom = false;
+            syncVpPinned(vp, false);
+          }
+          return;
         }
+        if ((inSettle || inOpenAnchor || meta.atBottom) && !isVpScrollCooling(vp, now)) {
+          const content = getScrollContentEl(vp);
+          pinBottomExact(vp, content, meta, true);
+          return;
+        }
+        meta.atBottom = false;
+        syncVpPinned(vp, false);
         return;
       }
       meta.atBottom = dist <= 16;
       syncVpPinned(vp, meta.atBottom);
     };
     const onVpWheel = (ev) => {
-      vp._cdLastUserInputAt = performance.now();
+      const now = performance.now();
+      vp._cdLastUserInputAt = now;
       if (ev.deltaY < 0) {
+        vp._cdLastUpIntentAt = now;
         detachViewAutoFollow(view, vp, meta);
       } else if (ev.deltaY > 0) {
         requestAnimationFrame(() => {
           if (!vp.isConnected) return;
           if (vp.scrollHeight - vp.scrollTop - vp.clientHeight <= 4) {
             view._cdNavDetached = false;
+            view._cdRestoreMode = false;
             view._cdNavGuardUntil = 0;
             meta.atBottom = true;
             syncVpPinned(vp, true);
@@ -7393,9 +7650,13 @@
       releaseImgHold(t);
       recordImgDim(t);
       const now = performance.now();
-      if (view._cdNavDetached || now < (view._cdNavGuardUntil || 0)) return;
-      if (now - (vp._cdLastUserInputAt || 0) < 350 || isVpScrollCooling(vp, now)) return;
-      const inSettle = view.hasAttribute("data-cd-switching") || view.hasAttribute("data-cd-hydrating") || settlingViews.has(view);
+      if (view._cdNavDetached || view._cdRestoreMode || now < (view._cdNavGuardUntil || 0)) return;
+      if (now - (vp._cdLastUpIntentAt || 0) < 450 || isVpScrollCooling(vp, now)) return;
+      const inSettle =
+        view.hasAttribute("data-cd-switching") ||
+        view.hasAttribute("data-cd-hydrating") ||
+        settlingViews.has(view) ||
+        now < (view._cdOpenAnchorUntil || 0);
       if (!meta.atBottom && !inSettle) return;
       vp._cdLastDomShiftAt = now;
       const content = getScrollContentEl(vp);
@@ -7410,9 +7671,11 @@
       touchY = ev.touches && ev.touches.length === 1 ? ev.touches[0].clientY : null;
     };
     const onVpTouchMove = (ev) => {
-      vp._cdLastUserInputAt = performance.now();
+      const now = performance.now();
+      vp._cdLastUserInputAt = now;
       if (touchY === null || !ev.touches || ev.touches.length !== 1) return;
       if (ev.touches[0].clientY - touchY > 2) {
+        vp._cdLastUpIntentAt = now;
         touchY = null;
         detachViewAutoFollow(view, vp, meta);
       }
@@ -7494,7 +7757,11 @@
         document.querySelector('[data-testid="conversation-view"]');
       if (view) {
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
-        if (vp) vp._cdLastUserInputAt = performance.now();
+        const now = performance.now();
+        if (vp) {
+          vp._cdLastUserInputAt = now;
+          vp._cdLastUpIntentAt = now;
+        }
         const content = getScrollContentEl(vp);
         const meta = content ? contentState.get(content) : null;
         detachViewAutoFollow(view, vp, meta);
@@ -7504,7 +7771,9 @@
     if (ev.button === 1) {
       const midVp = tgt.closest('[data-testid="autoscroll-viewport"]');
       if (midVp) {
-        midVp._cdLastUserInputAt = performance.now();
+        const now = performance.now();
+        midVp._cdLastUserInputAt = now;
+        midVp._cdLastUpIntentAt = now;
         const view = midVp.closest('[data-testid="conversation-view"]');
         const content = getScrollContentEl(midVp);
         const meta = content ? contentState.get(content) : null;
@@ -7517,6 +7786,7 @@
       const view = toBottomBtn.closest('[data-testid="conversation-view"]');
       if (view) {
         view._cdNavDetached = false;
+        view._cdRestoreMode = false;
         view._cdNavGuardUntil = 0;
         const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
         resetVpScrollGuard(vp);
@@ -7573,8 +7843,10 @@
       document.querySelector('[data-testid="conversation-view"]');
     if (!view) return;
     const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
-    if (vp) vp._cdLastUserInputAt = performance.now();
+    const nowKey = performance.now();
+    if (vp) vp._cdLastUserInputAt = nowKey;
     if (k === "PageUp" || k === "Home" || k === "ArrowUp" || isSpaceUp) {
+      if (vp) vp._cdLastUpIntentAt = nowKey;
       const content = getScrollContentEl(vp);
       const meta = content ? contentState.get(content) : null;
       detachViewAutoFollow(view, vp, meta);
@@ -7583,6 +7855,7 @@
         const vp2 = view.querySelector('[data-testid="autoscroll-viewport"]');
         if (vp2 && vp2.scrollHeight - vp2.scrollTop - vp2.clientHeight <= 4) {
           view._cdNavDetached = false;
+          view._cdRestoreMode = false;
           view._cdNavGuardUntil = 0;
           resetVpScrollGuard(vp2);
           const content = getScrollContentEl(vp2);
@@ -7666,7 +7939,8 @@
     if (!settlingViews.size) return;
     const now = performance.now();
     for (const view of settlingViews) {
-      if (!view || !view.isConnected || view._cdNavDetached || now > (view._cdSettleGuardUntil || 0)) {
+      const guardUntil = Math.max(view._cdSettleGuardUntil || 0, view._cdOpenAnchorUntil || 0);
+      if (!view || !view.isConnected || view._cdNavDetached || view._cdRestoreMode || now > guardUntil) {
         settlingViews.delete(view);
         continue;
       }
@@ -7674,18 +7948,19 @@
       if (target && (view.getAttribute("data-cascade-id") || "").trim().toLowerCase() !== target) continue;
       const vp = view.querySelector('[data-testid="autoscroll-viewport"]');
       if (!vp || !vp.isConnected) continue;
-      if (now - (vp._cdLastUserInputAt || 0) < 350 || isVpScrollCooling(vp, now)) {
+      if (now - (vp._cdLastUpIntentAt || 0) < 450 || isVpScrollCooling(vp, now)) {
         settlingViews.delete(view);
         continue;
       }
       vp._cdLastDomShiftAt = now;
+      recordLatestTurnCardHeight(view);
       syncViewAuxTags(view);
       upgradeLargeUserMessages(view);
       markAsyncImages(vp);
       const content = getScrollContentEl(vp);
       const meta = content ? contentState.get(content) : null;
       syncOlderUnderfillPad(view, vp);
-      pinBottomExact(vp, content, meta, true);
+      pinBottomExact(vp, content, meta, false);
     }
   }
 
@@ -7702,12 +7977,12 @@
       meta.h = newH;
       if (prevH <= 0 || newH === prevH) continue;
       const now = performance.now();
-      const navLocked = !!(view._cdNavDetached || now < (view._cdNavGuardUntil || 0));
-      const recentUser = now - (vp._cdLastUserInputAt || 0) < 350;
+      const navLocked = !!(view._cdNavDetached || view._cdRestoreMode || now < (view._cdNavGuardUntil || 0));
+      const recentUp = now - (vp._cdLastUpIntentAt || 0) < 450;
       const widthResizing = now < (vp._cdWidthResizingUntil || 0);
       const dh = newH - prevH;
       if (widthResizing) {
-        if (!navLocked && !recentUser && meta.atBottom) {
+        if (!navLocked && !recentUp && meta.atBottom) {
           vp._cdLastDomShiftAt = now;
           const nextMax = Math.max(0, vp.scrollHeight - vp.clientHeight);
           if (Math.abs(vp.scrollTop - nextMax) > 1.5) {
@@ -7718,14 +7993,15 @@
         }
         continue;
       }
-      if (!navLocked && !recentUser) {
+      if (!navLocked && !recentUp) {
+        recordLatestTurnCardHeight(view);
         const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
         const hadPad = !!(gapEl && (gapEl._cdUnderfillPad || 0) > 0);
         const stillUnderfill = syncOlderUnderfillPad(view, vp);
         if (hadPad && !stillUnderfill) {
           meta.h = Math.round(content.offsetHeight);
           vp._cdLastDomShiftAt = now;
-          if (settlingViews.has(view) || meta.atBottom) {
+          if (settlingViews.has(view) || now < (view._cdOpenAnchorUntil || 0) || meta.atBottom) {
             pinBottomExact(vp, content, meta, false);
           }
           continue;
@@ -7733,22 +8009,23 @@
       }
       const cooling = recordVpResizeOsc(vp, view, dh, now);
       if (cooling) {
-        if (navLocked || recentUser) {
+        if (navLocked || recentUp) {
           meta.atBottom = false;
           syncVpPinned(vp, false);
         }
         continue;
       }
-      if (!recentUser) vp._cdLastDomShiftAt = now;
-      const isSettling = !navLocked && !recentUser && settlingViews.has(view) && now <= (view._cdSettleGuardUntil || 0);
+      if (!recentUp) vp._cdLastDomShiftAt = now;
+      const inOpenAnchor = now < (view._cdOpenAnchorUntil || 0);
+      const isSettling = !navLocked && !recentUp && ((settlingViews.has(view) && now <= (view._cdSettleGuardUntil || 0)) || inOpenAnchor);
       if (dh <= 0) {
-        if (navLocked || recentUser) {
+        if (navLocked || recentUp) {
           meta.atBottom = false;
           syncVpPinned(vp, false);
         }
         if (dh < 0) {
           const maxTopAfter = Math.max(0, vp.scrollHeight - vp.clientHeight);
-          const clampedAtBottom = !navLocked && !recentUser && (isSettling || meta.atBottom || maxTopAfter - vp.scrollTop <= 40);
+          const clampedAtBottom = !navLocked && !recentUp && (isSettling || meta.atBottom || maxTopAfter - vp.scrollTop <= 40);
           if (clampedAtBottom) {
             if (isSettling) pinBottomExact(vp, content, meta, false);
             else {
@@ -7763,7 +8040,7 @@
         }
         continue;
       }
-      if (navLocked || recentUser) {
+      if (navLocked || recentUp) {
         meta.atBottom = false;
         syncVpPinned(vp, false);
         continue;
@@ -12445,13 +12722,16 @@
     if (!view._cdCidEnteredAt) view._cdCidEnteredAt = finNow;
     setViewHydrating(view, false);
     if (view.hasAttribute("data-cd-switching")) view.removeAttribute("data-cd-switching");
-    if (view.isConnected) syncEmbedLifecycleForView(view);
+    if (view.isConnected) {
+      recordLatestTurnCardHeight(view);
+      syncEmbedLifecycleForView(view);
+    }
   };
 
-  const COLD_SETTLE_STABLE_MS = 16;
-  const COLD_SETTLE_CAP_MS = 64;
-  const COLD_EMBED_CAP_MS = 120;
-  const COLD_OLDER_FILL_CAP_MS = 110;
+  const COLD_SETTLE_STABLE_MS = 24;
+  const COLD_SETTLE_CAP_MS = 120;
+  const COLD_EMBED_CAP_MS = 220;
+  const COLD_OLDER_FILL_CAP_MS = 220;
   const hasRealTurnSteps = (view) => {
     if (!view) return false;
     if (
@@ -12628,25 +12908,53 @@
     }
     if (firstForCid) {
       upgradeLargeUserMessages(view, true);
+      syncLatestTurnCardHold(view);
       syncStepPlans(view);
       cancelSwitchBounceAnims(view);
+    } else {
+      recordLatestTurnCardHeight(view);
     }
-    if (vp && !view._cdNavDetached) {
+    if (vp && !view._cdNavDetached && !view._cdRestoreMode) {
       vp._cdLastDomShiftAt = performance.now();
+      handOverNativeAutoScrollToBottom(view, vp);
       syncOlderUnderfillPad(view, vp);
       const content = getScrollContentEl(vp);
       const meta = content ? contentState.get(content) : null;
       pinBottomExact(vp, content, meta, false);
+      schedulePrePaintRepin(view, vp);
     }
     return vp;
   };
 
-  const isSwitchFastReady = (view, curCid) => {
+  const isSwitchFastReady = (view, curCid, vp) => {
+    if (view && view._cdRestoreMode) return true;
     if (!curCid || !isCascadeWarmInPool(curCid)) return false;
+    if (view.querySelector('[data-testid="hidden-slice-loading"]')) return false;
+    if (vp && !view._cdNavDetached && hasOlderMessagesAvailable(view)) {
+      const vpH = vp.clientHeight || 0;
+      if (vpH > 120) {
+        const nowNat = performance.now();
+        const useCachedNat =
+          view._cdLastNaturalAt > 0 &&
+          nowNat - view._cdLastNaturalAt < 24 &&
+          typeof view._cdLastNaturalH === "number";
+        const natH = useCachedNat ? view._cdLastNaturalH : measureVpNaturalContentH(view, vp);
+        if (natH <= vpH + 80) return false;
+      }
+    }
     const latestTurn = view.querySelector('[data-turn-content="latest"]');
-    if (latestTurn && latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) {
-      const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
-      if (!hasReadyTail) return false;
+    if (latestTurn) {
+      if (latestTurn.querySelector(EMBED_LOADING_PLACEHOLDER_SEL)) {
+        const hasReadyTail = !!latestTurn.querySelector('.cd-turn-tail-embed[data-cd-embed-ready="1"]:not([data-cd-embed-hidden="1"])');
+        if (!hasReadyTail) return false;
+      }
+      const imgs = latestTurn.querySelectorAll("img");
+      for (let i = 0; i < imgs.length; i++) {
+        const im = imgs[i];
+        if (!im.complete && !im.hasAttribute("data-cd-img-hold") && !im.getAttribute("height") && !(im.offsetHeight > 0)) {
+          return false;
+        }
+      }
     }
     return true;
   };
@@ -12704,13 +13012,15 @@
     }
     schedulePostSwitchPolish(view, curCid);
     if (view._cdSwitchEndTimer) window.clearTimeout(view._cdSwitchEndTimer);
-    if (view._cdNavDetached) {
+    if (view._cdNavDetached || view._cdRestoreMode) {
       finishViewSwitch(view);
       return;
     }
     view._cdSwitchingUntil = now + 260;
-    view._cdSettleGuardUntil = now + 1400;
+    view._cdSettleGuardUntil = now + 2200;
+    view._cdOpenAnchorUntil = now + 3500;
     settlingViews.add(view);
+    if (vp) schedulePrePaintRepin(view, vp);
     view._cdSwitchEndTimer = window.setTimeout(() => {
       view._cdSwitchEndTimer = 0;
       if (!view.isConnected) return;
@@ -12718,6 +13028,7 @@
       setViewHydrating(view, false);
       view._cdSwitchingUntil = 0;
       view._cdSwitchSettled = false;
+      recordLatestTurnCardHeight(view);
       syncEmbedLifecycleForView(view);
       scheduleIdleUmSweep();
     }, 260);
@@ -12817,30 +13128,6 @@
       pendingSw && now - pendingSw.at < 1500 && (!pendingSw.cid || !normTarget || pendingSw.cid === normTarget)
         ? pendingSw.at
         : now;
-    view._cdNavDetached = false;
-    view._cdNavGuardUntil = 0;
-    const prevVp = view.querySelector('[data-testid="autoscroll-viewport"]');
-    if (prevVp) {
-      prevVp._cdLastUserInputAt = 0;
-      resetVpScrollGuard(prevVp);
-      syncVpPinned(prevVp, true);
-    }
-    view._cdSwitchedAt = now;
-    view._cdAnimCid = normTarget || (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
-    view._cdCidEnteredAt = now;
-    view._cdSwitchPressAt = pressAt;
-    view._cdSwitchSettled = false;
-    view._cdSwitchingUntil = now + 1800;
-    view._cdSettleGuardUntil = now + 1800;
-    view._cdSwitchTargetCid = normTarget;
-    view._cdBodySeenAt = 0;
-    view._cdStableSince = 0;
-    view._cdLastSettleH = -1;
-    view._cdColdGated = false;
-    view._cdPreparedCid = "";
-    view._cdPostSwitchCid = "";
-    settlingViews.add(view);
-    if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     const curCid = (view.getAttribute("data-cascade-id") || "").trim().toLowerCase();
     const targetMatched = !normTarget || curCid === normTarget;
     const leaveAlreadyDone = !!(
@@ -12850,10 +13137,39 @@
       (!pendingSw.cid || !normTarget || pendingSw.cid === normTarget)
     );
     if (curCid && normTarget && curCid !== normTarget && !leaveAlreadyDone) {
+      snapshotLeaveScrollState(view);
       if (_bus.snapshotNewDividerBeforeLeave) _bus.snapshotNewDividerBeforeLeave(view);
       if (_bus.captureTargetUnread) _bus.captureTargetUnread(normTarget);
       parkTailEmbeds(view);
     }
+    const restoreMid = isTargetRestoreMidScroll(normTarget || curCid);
+    view._cdNavDetached = restoreMid;
+    view._cdRestoreMode = restoreMid;
+    view._cdNavGuardUntil = restoreMid ? now + 2200 : 0;
+    view._cdOpenAnchorUntil = 0;
+    const prevVp = view.querySelector('[data-testid="autoscroll-viewport"]');
+    if (prevVp) {
+      prevVp._cdLastUserInputAt = 0;
+      prevVp._cdLastUpIntentAt = 0;
+      resetVpScrollGuard(prevVp);
+      syncVpPinned(prevVp, !restoreMid);
+    }
+    view._cdSwitchedAt = now;
+    view._cdAnimCid = normTarget || curCid;
+    view._cdCidEnteredAt = now;
+    view._cdSwitchPressAt = pressAt;
+    view._cdSwitchSettled = false;
+    view._cdSwitchingUntil = now + 1800;
+    view._cdSettleGuardUntil = restoreMid ? 0 : now + 2200;
+    view._cdSwitchTargetCid = normTarget;
+    view._cdBodySeenAt = 0;
+    view._cdStableSince = 0;
+    view._cdLastSettleH = -1;
+    view._cdColdGated = false;
+    view._cdPreparedCid = "";
+    view._cdPostSwitchCid = "";
+    if (!restoreMid) settlingViews.add(view);
+    if (view.getAttribute("data-cd-switching") !== "1") view.setAttribute("data-cd-switching", "1");
     if (targetMatched) {
       const isHome = !!view.querySelector('[data-testid="home-greeting"]');
       if (isHome) {
@@ -14235,8 +14551,12 @@
         if (!isSwitchingView) syncViewAuxTags(view);
         if (willSwitch) {
           const hadPrevCid = !!(st && prevCid);
-          view._cdNavDetached = false;
-          view._cdNavGuardUntil = 0;
+          const keepRestore = !!(view._cdRestoreMode && view.hasAttribute("data-cd-switching"));
+          if (!keepRestore) {
+            view._cdNavDetached = false;
+            view._cdRestoreMode = false;
+            view._cdNavGuardUntil = 0;
+          }
           if ((hadPrevCid || freshMountedSwitch) && !view.hasAttribute("data-cd-switching")) {
             armViewSwitch(view, cid);
           } else if (view.hasAttribute("data-cd-switching")) {
@@ -14272,6 +14592,7 @@
           });
           syncEmbedLifecycleForView(view);
           if (!isSwitchingView && vp) {
+            recordLatestTurnCardHeight(view);
             const gapEl = view.querySelector('[data-quotable-root="true"] > .gap-y-3');
             const hadPad = !!(gapEl && (gapEl._cdUnderfillPad || 0) > 0);
             const stillUnder = syncOlderUnderfillPad(view, vp);
@@ -14458,6 +14779,7 @@
     if (st && st.h > 0) applyComposerReserve(view, st, st.h);
   };
   _bus.pinSettlingViews = pinSettlingViews;
+  _bus.snapshotLeaveScrollState = snapshotLeaveScrollState;
   _bus.syncPendingTailRoomHold = syncPendingTailRoomHold;
   _bus.pinViewToBottomIfAtBottom = (view) => {
     if (!view || !view.isConnected) return;
@@ -14717,6 +15039,8 @@
       delete view._cdAutoScrollDelta;
       delete view._cdAutoScrollAt;
       delete view._cdNavDetached;
+      delete view._cdRestoreMode;
+      delete view._cdOpenAnchorUntil;
       delete view._cdNavGuardUntil;
       delete view._cdSwitchingUntil;
       delete view._cdSettleGuardUntil;
@@ -14754,6 +15078,13 @@
       window.clearTimeout(imgDimSaveTimer);
       flushImgDimCache();
     }
+    if (turnCardHSaveTimer) {
+      window.clearTimeout(turnCardHSaveTimer);
+      flushTurnCardHeightCache();
+    }
+    leaveScrollIntentByCid.clear();
+    turnCardHeightByKey.clear();
+    document.querySelectorAll('[data-cd-tcc-hold="1"]').forEach((el) => releaseTurnCardHold(el));
     if (prewarmSbScrollTimer) {
       window.clearTimeout(prewarmSbScrollTimer);
       prewarmSbScrollTimer = 0;
@@ -14799,7 +15130,7 @@
       if (v._cdTailDismissTimer) window.clearTimeout(v._cdTailDismissTimer);
       v._cdTailDismissTimer = 0;
     });
-    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-paste-committing","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-embed-dismissing","data-cd-room-hold","data-cd-tail-fade"].forEach((a) => {
+    ["data-cd-comp-shell","data-cd-has-toolbar","data-cd-comp-toolbar","data-cd-comp-card","data-cd-comp-editor","data-cd-comp-lex","data-cd-comp-att","data-cd-comp-flat","data-cd-comp-add","data-cd-comp-model","data-cd-comp-actions","data-cd-voice-slot","data-cd-comp-perm","data-cd-perm-turbo","data-cd-comp-ctx","data-cd-model-fallback","data-cd-tail-spacer","data-cd-exp-rail","data-cd-txt-host","data-cd-txt-collapsed","data-cd-um-host","data-cd-um-folded","data-cd-has-paste-docs","data-cd-has-unrecognized-text","data-cd-paste-committing","data-cd-hover-card","data-cd-hover-shell","data-cd-ask-frame","data-cd-ask-card","data-cd-ask-inner","data-cd-ask-kind","data-cd-ask-multi","data-cd-ask-head","data-cd-ask-head-wrap","data-cd-ask-body","data-cd-ask-list","data-cd-ask-opt-item","data-cd-ask-sel","data-cd-ask-bottom","data-cd-ask-writein-sel","data-cd-ask-writein-row","data-cd-writein-active","data-cd-rec-upgraded","data-cd-ask-footer","data-cd-ask-primary","data-cd-ask-receipt-inline","data-cd-ask-receipt-wrap","data-cd-ask-toggle","data-cd-sp-item-in","data-cd-sp-snap","data-cd-switching","data-cd-hydrating","data-cd-vp-hydrating","data-cd-dock-enter","data-cd-stop-enter","data-cd-rows-enter","data-cd-pinned","data-cd-img-hold","data-cd-has-tail-slot","data-cd-embed-ready","data-cd-embed-provisional","data-cd-embed-sized","data-cd-embed-holding","data-cd-embed-dismissing","data-cd-room-hold","data-cd-tail-fade","data-cd-tcc-hold"].forEach((a) => {
       document.querySelectorAll("[" + a + "]").forEach((el) => el.removeAttribute(a));
     });
   });
