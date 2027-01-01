@@ -4,6 +4,25 @@
 
 本文件按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范记录 `suzhe-graphite` 的全部重要变更，版本号遵循 [语义化版本（SemVer）](https://semver.org/lang/zh-CN/)。
 
+## [1.7.46] - 2026-12-31
+
+彻底修复 Antigravity `2.43.1` `TrustedHTML` 下**首次点进带内嵌卡片对话偶发 `#121212` 纯黑框**的根因，新增**离屏传图画布编码快路径**将大图与多图上传/粘贴主线程耗时最高压缩 **10.1 倍**（4 张 4K PNG 批传阻塞直降 **60.5%**），并将配套 `<agent-embed>` 卡片规范升级为**桌面 / 手机网页 / 原生 iOS App 三端兼容协议**（`105 / 105` 单测全绿）。
+
+### 修复
+- **首次点进带内嵌 `<agent-embed>` 卡片对话偶发 `#121212` 纯黑框（`src/js/30-layout-embed-cards.js`、`src/js/31-layout-embed-lifecycle.js`、`src/js/36-layout-card-actions.js`、`tests/theme-invariants.test.mjs`）**：
+  - 查明 Antigravity `2.43.1` 对 `iframe.srcdoc` 传入的是 `TrustedHTML` 对象而非原生 `string`，导致 `installProtoSrcdocHook` 中 `typeof val === "string"` 漏拦首次同步写入、退回挂载后二次覆写并触发 Chromium OOPIF 首次渲染黑屏（再次切入才恢复）；新增 `unwrapSrcdocValue`（识别 `window.trustedTypes.isHTML(val)` 与 `TrustedHTML`）及 `writeNativeSrcdoc` 安全回退，确保首次赋值即单次导航一步命中。
+  - 强化 `armEmbedSizeWatch`（新增 `isPatchedWithOwnSizer`、`_cdSizeWatchKey` 去重与双 `rAF` `removeAttribute("srcdoc")` → `writeNativeSrcdoc` 最多 2 次自愈重建），根治不透明源 `about:srcdoc` 偶发卡死并杜绝未加载帧盲显黑框（无界面 Chrome 35 轮压测 `35 / 35` 全过）。
+- **上传 / 粘贴 / 拖入图片偶发主线程卡顿与响应慢（`src/js/35-layout-paste-docs.js`、`src/js/39-layout-media-modal-and-scan.js`、`tests/theme-invariants.test.mjs`）**：
+  - 针对 Antigravity 原生 `e5b` / `g5b` 主线程同步 `canvas.toDataURL` 重编与 6 轮 JPEG 二分压缩，新增仅作用于离屏传图 `<canvas>`（`!this.isConnected`）的编码快路径（`patchedCanvasDrawImage` + `patchedCanvasToDataURL` + `uploadCanvasMeta` `WeakMap`，卸载与热重载时在 `onClean` 完整还原原生原型）：
+    - 2000px 且 3.93 MB 以内的 1:1 JPEG/WebP 零损耗 `0ms` 直通，跳过无意义画布重编；
+    - 320px 缩略图跳过必败的 PNG 编码与 6 轮二分搜索，直接单次 JPEG 输出；
+    - 超过 2000px 的高噪 PNG（`> 3.93 MB`）与慢速软编 WebP 直接高画质 JPEG 输出，清晰 UI 截图仍保留无损 PNG。
+  - 活体 Antigravity Electron 实测：`1920×1080` UI 截图 PNG `4ms → 2ms`（无损 PNG 保留）、`1600×1000` JPEG `31ms → 6ms`（`5.2×`）、`2560×1440` WebP `292ms → 29ms`（`10.1×`）、`3840×2160` 高噪 PNG `322ms → 104ms`（`3.1×`），连续 4 张 4K PNG 批传 `860ms → 340ms`（主线程阻塞降 `60.5%`）。
+
+### 优化
+- **桌面 Graphite / 手机网页 / 原生 iOS App 三端 `<agent-embed>` 卡片交互协议（`prompts/GEMINI.md`、`prompts/GEMINI.en.md`）**：
+  - 明确 Google 原生 iOS / Android App 使用独立 `WKWebView` 沙箱渲染内嵌 HTML 且不桥接 `PROMPT` 到原生聊天框的架构边界，升级双语配套提示词卡片规范：非桌面端点击事件在同步调用栈内立即执行同步复制（修复 `setTimeout` 在 iOS 失去手势权限必败问题），并在卡片行内原位展开状态条 + 只读可点选指令框 +「复制指令」按钮（取代易滑出视口的 `fixed bottom` 提示）；卡片 C 次级「保持现状」按钮非桌面端就地折叠为浅灰单行态，补齐 `cursor: pointer; -webkit-tap-highlight-color: transparent` 与 `touch-action: manipulation`（`105 / 105` 单测全绿）。
+
 ## [1.7.45] - 2026-12-29
 
 彻底根治**左侧点击切换长对话后的正文反跳与上下拉锯问题**：通过 React Fiber 原生句柄一步移交 Antigravity `AutoScroll` / `V4b` 滚动恢复状态机（彻底消灭 `392–800px` 反向回弹与 `2000ms` 幽灵定时器）、将初始地板基准对齐至真实单行 `88px`（消除每会话 `+6px` 差值）、为最新轮异步 `changed-files-card` 落地第 0 帧精准预占位，并升级为对标桌面端高稳态架构的**因果上滚防误脱锚状态机 + `3.5s` 静置补锚窗 + 绘制前双微任务校准**（`104 / 104` 单测全绿）。

@@ -3986,6 +3986,37 @@
 
   let interceptEmbedSrcdocSet = null;
 
+  const unwrapSrcdocValue = (val) => {
+    if (typeof val === "string") return val;
+    if (val && typeof val === "object") {
+      const tt = window.trustedTypes;
+      if (tt && typeof tt.isHTML === "function") {
+        try {
+          if (tt.isHTML(val)) return String(val);
+        } catch {}
+      }
+      if (val.constructor && val.constructor.name === "TrustedHTML") {
+        try {
+          return String(val);
+        } catch {}
+      }
+    }
+    return null;
+  };
+
+  const writeNativeSrcdoc = (frame, nextVal, origVal) => {
+    if (!SRC_DOC_DESC || typeof SRC_DOC_DESC.set !== "function") return;
+    try {
+      SRC_DOC_DESC.set.call(frame, nextVal);
+    } catch {
+      if (origVal !== undefined && origVal !== nextVal) {
+        try {
+          SRC_DOC_DESC.set.call(frame, origVal);
+        } catch {}
+      }
+    }
+  };
+
   const installProtoSrcdocHook = () => {
     if (typeof HTMLIFrameElement === "undefined" || !SRC_DOC_DESC || typeof SRC_DOC_DESC.get !== "function" || typeof SRC_DOC_DESC.set !== "function") {
       return;
@@ -3998,10 +4029,11 @@
           return SRC_DOC_DESC.get.call(this);
         },
         set(val) {
-          if (typeof val === "string" && typeof interceptEmbedSrcdocSet === "function") {
-            const res = interceptEmbedSrcdocSet(this, val);
+          const rawStr = unwrapSrcdocValue(val);
+          if (rawStr !== null && typeof interceptEmbedSrcdocSet === "function") {
+            const res = interceptEmbedSrcdocSet(this, rawStr);
             if (res && res.skip) return;
-            SRC_DOC_DESC.set.call(this, res ? res.val : val);
+            writeNativeSrcdoc(this, res && res.val !== rawStr ? res.val : val, val);
             return;
           }
           SRC_DOC_DESC.set.call(this, val);
@@ -4024,13 +4056,14 @@
           return SRC_DOC_DESC.get.call(this);
         },
         set(val) {
-          if (typeof val === "string") {
-            const m = /data-cd-align-rev="(\d+)"/.exec(val);
+          const rawStr = unwrapSrcdocValue(val);
+          if (rawStr !== null) {
+            const m = /data-cd-align-rev="(\d+)"/.exec(rawStr);
             if (m && Number(m[1]) < minRev) return;
             if (typeof interceptEmbedSrcdocSet === "function") {
-              const res = interceptEmbedSrcdocSet(this, val);
+              const res = interceptEmbedSrcdocSet(this, rawStr);
               if (res && res.skip) return;
-              SRC_DOC_DESC.set.call(this, res ? res.val : val);
+              writeNativeSrcdoc(this, res && res.val !== rawStr ? res.val : val, val);
               return;
             }
           }
@@ -6196,19 +6229,36 @@
     return !!sb && sb.indexOf("allow-scripts") !== -1 && sb.indexOf("allow-popups") === -1;
   };
 
-  const armEmbedSizeWatch = (frame, embed, tailHost) => {
+  const isPatchedWithOwnSizer = (html) =>
+    typeof html === "string" &&
+    (html.indexOf('id="cd-embed-lifecycle-v1"') !== -1 || html.indexOf('id="cd-embed-resize-v1"') !== -1);
+
+  const armEmbedSizeWatch = (frame, embed, tailHost, forceRearm) => {
     if (!frame) return;
     const host = tailHost || embed;
     pingFrameForSize(frame, host);
+    const nowArm = performance.now();
+    const watchKey = (frame._cdStableId || "") + ":" + (frame.getAttribute("srcdoc") || "").length;
+    if (
+      !forceRearm &&
+      frame._cdSizeWatchTimers &&
+      frame._cdSizeWatchTimers.length > 0 &&
+      frame._cdSizeWatchKey === watchKey &&
+      nowArm - (frame._cdSizeWatchArmedAt || 0) < 4400
+    ) {
+      return;
+    }
     if (frame._cdSizeWatchTimers) {
       for (let i = 0; i < frame._cdSizeWatchTimers.length; i++) {
         window.clearTimeout(frame._cdSizeWatchTimers[i]);
       }
     }
-    const delays = [35, 110, 280, 650, 1300, 2400, 4200];
+    frame._cdSizeWatchKey = watchKey;
+    frame._cdSizeWatchArmedAt = nowArm;
+    const delays = [35, 110, 280, 550, 1100, 1600, 2600, 4200];
     frame._cdSizeWatchTimers = delays.map((ms) =>
       window.setTimeout(() => {
-        if (!frame.isConnected) return;
+        if (!frame.isConnected || frame._cdHealing) return;
         if (host && host.getAttribute && host.getAttribute("data-cd-embed-sized") === "1" && (host._cdMeasuredH || 0) >= 24) {
           return;
         }
@@ -6228,11 +6278,12 @@
           curSrcdoc = frame.srcdoc || frame.getAttribute("srcdoc") || "";
         } catch {}
         if (curSrcdoc.length <= 160) return;
+        const hasOwnSizerScript = isPatchedWithOwnSizer(curSrcdoc);
+        const deadOrUnloaded = !frame._cdLoaded || (hasOwnSizerScript && !frame._cdHasOwnSizer);
         if (
-          !frame._cdLoaded &&
+          deadOrUnloaded &&
           !frame._cdHasMeasured &&
-          nativeH < 40 &&
-          (ms === 1300 || ms === 2400) &&
+          (ms === 550 || ms === 1600) &&
           (frame._cdHealCount || 0) < 2 &&
           !frame.getAttribute("src") &&
           !isOfflineSandboxFrame(frame) &&
@@ -6240,18 +6291,31 @@
           typeof SRC_DOC_DESC.set === "function"
         ) {
           frame._cdHealCount = (frame._cdHealCount || 0) + 1;
+          frame._cdLoaded = false;
+          frame._cdHasMeasured = false;
+          frame._cdHasOwnSizer = false;
+          frame._cdHealing = true;
           try {
-            SRC_DOC_DESC.set.call(frame, curSrcdoc);
+            frame.removeAttribute("srcdoc");
           } catch {}
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              frame._cdHealing = false;
+              if (!frame.isConnected) return;
+              if (host.hasAttribute("data-cd-embed-hidden") || host.getAttribute("data-cd-embed-sized") === "1") return;
+              writeNativeSrcdoc(frame, curSrcdoc);
+              pingFrameForSize(frame, host);
+            });
+          });
           return;
         }
         if (host.getAttribute("data-cd-embed-ready") !== "1") {
-          if (nativeH >= 40 && ms >= 280) {
+          if (nativeH >= 40 && ms >= 280 && (!hasOwnSizerScript || frame._cdHealCount >= 1)) {
             applyEmbedMeasuredHeight(embed, tailHost, frame, nativeH, frame._cdStableId || "", true);
-          } else if (frame._cdLoaded && ms >= 650) {
+          } else if (frame._cdLoaded && ms >= 650 && !hasOwnSizerScript) {
             const fbH = estimateEmbedFallbackHeight(ownerRef);
             applyEmbedMeasuredHeight(embed, tailHost, frame, fbH, frame._cdStableId || "", true);
-          } else if (ms >= 4200) {
+          } else if (ms >= 2600 && (frame._cdLoaded || ms >= 4200)) {
             const fbH = estimateEmbedFallbackHeight(ownerRef);
             applyEmbedMeasuredHeight(embed, tailHost, frame, fbH, frame._cdStableId || "", true);
           }
@@ -6367,6 +6431,7 @@
       const origFrame = embed.querySelector(
         'iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe'
       );
+      if (origFrame && origFrame._cdHealing) continue;
       if (origFrame) {
         registerEmbedFrame(origFrame, embed);
         bindFrameLoadAlign(origFrame, () => {
@@ -6575,10 +6640,24 @@
       const afterAnswer = !!(agentResp && isTurnWrapUpOnlyHtml(clean) && detectPrecedingProse(agentResp, ownerEmbed));
       const built = buildPatchedCardSrcdoc(clean, ownerEmbed, frame, afterAnswer);
       if (built && built.patched) {
+        const prevAttr = frame.getAttribute ? frame.getAttribute("srcdoc") || "" : "";
+        if (
+          prevAttr === built.patched &&
+          frame._cdHasOwnSizer &&
+          ownerEmbed.getAttribute("data-cd-embed-sized") === "1"
+        ) {
+          ownerEmbed._cdRawCache = { rawKey: built.patched, clean };
+          return { skip: true, val: rawVal };
+        }
         ownerEmbed._cdRawCache = { rawKey: built.patched, clean };
+        if (built.embedSig && frame._cdStableId && frame._cdStableId !== built.embedSig) {
+          resetEmbedReadyIfUnsized(ownerEmbed, built.embedSig);
+        }
         if (built.embedSig) frame._cdStableId = built.embedSig;
         frame._cdLoaded = false;
         frame._cdHasMeasured = false;
+        frame._cdHasOwnSizer = false;
+        frame._cdHealing = false;
         frame._cdHealCount = 0;
         registerEmbedFrame(frame, ownerEmbed);
         bindFrameLoadAlign(frame, () => {
@@ -6591,7 +6670,7 @@
         if (!alreadyHandled) {
           const cachedH = built.embedSig ? embedHeightCacheBySig.get(built.embedSig) : 0;
           if (cachedH >= 24) holdEmbedRoom(ownerEmbed, null, cachedH);
-          armEmbedSizeWatch(frame, ownerEmbed, null);
+          armEmbedSizeWatch(frame, ownerEmbed, null, true);
         }
         return { skip: false, val: built.patched };
       }
@@ -6599,10 +6678,24 @@
     }
     const builtPassive = buildPatchedPassiveSrcdoc(clean, ownerEmbed, frame);
     if (builtPassive && builtPassive.patched) {
+      const prevAttrP = frame.getAttribute ? frame.getAttribute("srcdoc") || "" : "";
+      if (
+        prevAttrP === builtPassive.patched &&
+        frame._cdHasOwnSizer &&
+        ownerEmbed.getAttribute("data-cd-embed-sized") === "1"
+      ) {
+        ownerEmbed._cdRawCache = { rawKey: builtPassive.patched, clean };
+        return { skip: true, val: rawVal };
+      }
       ownerEmbed._cdRawCache = { rawKey: builtPassive.patched, clean };
+      if (builtPassive.embedSig && frame._cdStableId && frame._cdStableId !== builtPassive.embedSig) {
+        resetEmbedReadyIfUnsized(ownerEmbed, builtPassive.embedSig);
+      }
       if (builtPassive.embedSig) frame._cdStableId = builtPassive.embedSig;
       frame._cdLoaded = false;
       frame._cdHasMeasured = false;
+      frame._cdHasOwnSizer = false;
+      frame._cdHealing = false;
       frame._cdHealCount = 0;
       registerEmbedFrame(frame, ownerEmbed);
       bindFrameLoadAlign(frame, () => {
@@ -6611,14 +6704,14 @@
       });
       const cachedP = builtPassive.embedSig ? embedHeightCacheBySig.get(builtPassive.embedSig) : 0;
       if (cachedP >= 24) holdEmbedRoom(ownerEmbed, null, cachedP);
-      armEmbedSizeWatch(frame, ownerEmbed, null);
+      armEmbedSizeWatch(frame, ownerEmbed, null, true);
       return { skip: false, val: builtPassive.patched };
     }
     return { skip: false, val: rawVal };
   };
 
   const patchPassiveFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed) => {
-    if (!frame || frame.nodeType !== 1) return;
+    if (!frame || frame.nodeType !== 1 || frame._cdHealing) return;
     if (frame.getAttribute("src")) {
       if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
         ownerEmbed.setAttribute("data-cd-embed-ready", "1");
@@ -6657,15 +6750,16 @@
     }
     frame._cdLoaded = false;
     frame._cdHasMeasured = false;
+    frame._cdHasOwnSizer = false;
     frame._cdHealCount = 0;
     try {
       frame.srcdoc = built.patched;
     } catch {}
-    armEmbedSizeWatch(frame, ownerEmbed, null);
+    armEmbedSizeWatch(frame, ownerEmbed, null, true);
   };
 
   const patchCardFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed, afterAnswer, tailHost) => {
-    if (_bus.gen !== window.__cdPatchGen || !frame || frame.nodeType !== 1) return;
+    if (_bus.gen !== window.__cdPatchGen || !frame || frame.nodeType !== 1 || frame._cdHealing) return;
     if (frame.getAttribute("src")) {
       if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
         ownerEmbed.setAttribute("data-cd-embed-ready", "1");
@@ -6712,11 +6806,12 @@
     }
     frame._cdLoaded = false;
     frame._cdHasMeasured = false;
+    frame._cdHasOwnSizer = false;
     frame._cdHealCount = 0;
     try {
       frame.srcdoc = built.patched;
     } catch {}
-    armEmbedSizeWatch(frame, ownerEmbed, tailHost);
+    armEmbedSizeWatch(frame, ownerEmbed, tailHost, true);
   };
 
   const normalizeGraphiteCardEmbed = (embed) => {
@@ -9177,6 +9272,117 @@
     patchedUint8From._cdOrigFrom = origUint8From;
     try {
       Uint8Array.from = patchedUint8From;
+    } catch {}
+  }
+
+  const UPLOAD_MAIN_B64_MAX = 5242880;
+  const UPLOAD_THUMB_B64_MAX = 13650;
+  const canvasCtxProto = typeof CanvasRenderingContext2D !== "undefined" ? CanvasRenderingContext2D.prototype : null;
+  const canvasElProto = typeof HTMLCanvasElement !== "undefined" ? HTMLCanvasElement.prototype : null;
+  const origCanvasDrawImage =
+    canvasCtxProto && typeof canvasCtxProto.drawImage === "function"
+      ? typeof canvasCtxProto.drawImage._cdOrigDraw === "function"
+        ? canvasCtxProto.drawImage._cdOrigDraw
+        : canvasCtxProto.drawImage
+      : null;
+  const origCanvasToDataURL =
+    canvasElProto && typeof canvasElProto.toDataURL === "function"
+      ? typeof canvasElProto.toDataURL._cdOrigToDataURL === "function"
+        ? canvasElProto.toDataURL._cdOrigToDataURL
+        : canvasElProto.toDataURL
+      : null;
+  const uploadCanvasMeta = new WeakMap();
+  let patchedCanvasDrawImage = null;
+  let patchedCanvasToDataURL = null;
+  if (origCanvasDrawImage && origCanvasToDataURL) {
+    patchedCanvasDrawImage = function (img) {
+      const c = this && this.canvas;
+      if (c && !c.isConnected) {
+        if (
+          img &&
+          img.tagName === "IMG" &&
+          typeof img.src === "string" &&
+          img.src.startsWith("data:image/") &&
+          c.width > 0 &&
+          c.height > 0
+        ) {
+          const argLen = arguments.length;
+          const dx = argLen >= 3 ? Number(arguments[1]) : 0;
+          const dy = argLen >= 3 ? Number(arguments[2]) : 0;
+          const dw = argLen >= 5 ? Number(arguments[3]) : c.width;
+          const dh = argLen >= 5 ? Number(arguments[4]) : c.height;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(dw - c.width) < 2 && Math.abs(dh - c.height) < 2) {
+            uploadCanvasMeta.set(c, {
+              src: img.src,
+              nw: img.naturalWidth || 0,
+              nh: img.naturalHeight || 0,
+              w: c.width,
+              h: c.height
+            });
+          } else {
+            uploadCanvasMeta.delete(c);
+          }
+        } else {
+          uploadCanvasMeta.delete(c);
+        }
+      }
+      return origCanvasDrawImage.apply(this, arguments);
+    };
+    patchedCanvasDrawImage._cdOrigDraw = origCanvasDrawImage;
+    patchedCanvasToDataURL = function (type, quality) {
+      const meta = !this.isConnected ? uploadCanvasMeta.get(this) : null;
+      if (meta && quality === undefined) {
+        const t = String(type || "image/png").toLowerCase();
+        const maxSide = Math.max(meta.w, meta.h);
+        const origMax = Math.max(meta.nw, meta.nh);
+        if (
+          (t === "image/jpeg" || t === "image/webp") &&
+          meta.w === meta.nw &&
+          meta.h === meta.nh &&
+          meta.src.length <= UPLOAD_MAIN_B64_MAX &&
+          meta.src.slice(0, 24).toLowerCase().startsWith("data:" + t + ";base64,")
+        ) {
+          return meta.src;
+        }
+        if (maxSide === 320 && origMax > 320 && t !== "image/svg+xml") {
+          let out = origCanvasToDataURL.call(this, "image/jpeg", 0.62);
+          if (out.length > UPLOAD_THUMB_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.4);
+          if (out.length > UPLOAD_THUMB_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.22);
+          return out;
+        }
+        if (maxSide === 2000 && origMax > 2000) {
+          if (t === "image/webp") {
+            let out = origCanvasToDataURL.call(this, "image/jpeg", 0.9);
+            if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.78);
+            return out;
+          }
+          if (t === "image/png") {
+            if (meta.src.length > UPLOAD_MAIN_B64_MAX) {
+              let out = origCanvasToDataURL.call(this, "image/jpeg", 0.9);
+              if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.78);
+              return out;
+            }
+            const pngOut = origCanvasToDataURL.call(this, "image/png");
+            if (pngOut.length > UPLOAD_MAIN_B64_MAX) {
+              let out = origCanvasToDataURL.call(this, "image/jpeg", 0.88);
+              if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.76);
+              return out;
+            }
+            return pngOut;
+          }
+          if (t === "image/jpeg") {
+            let out = origCanvasToDataURL.call(this, "image/jpeg");
+            if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.78);
+            return out;
+          }
+        }
+      }
+      return origCanvasToDataURL.apply(this, arguments);
+    };
+    patchedCanvasToDataURL._cdOrigToDataURL = origCanvasToDataURL;
+    try {
+      canvasCtxProto.drawImage = patchedCanvasDrawImage;
+      canvasElProto.toDataURL = patchedCanvasToDataURL;
     } catch {}
   }
 
@@ -11656,6 +11862,7 @@
       Number.isFinite(data.height)
     ) {
       const rFrame = resolveEmbedFrame(ev.source, data.sig);
+      if (rFrame && rFrame._cdHealing) return;
       const rEmbed = (rFrame && rFrame._cdOrigEmbed) || (rFrame && rFrame.closest && rFrame.closest('[data-testid="agent-embed"]'));
       const tailHost = rFrame && rFrame.closest && rFrame.closest(".cd-turn-tail-embed");
       if (rEmbed && rEmbed.getAttribute("data-cd-embed-docked") === "1" && !tailHost) return;
@@ -14884,6 +15091,12 @@
     safeRun(() => {
       if (patchedUint8From && origUint8From && Uint8Array.from === patchedUint8From) {
         Uint8Array.from = origUint8From;
+      }
+      if (patchedCanvasDrawImage && origCanvasDrawImage && canvasCtxProto && canvasCtxProto.drawImage === patchedCanvasDrawImage) {
+        canvasCtxProto.drawImage = origCanvasDrawImage;
+      }
+      if (patchedCanvasToDataURL && origCanvasToDataURL && canvasElProto && canvasElProto.toDataURL === patchedCanvasToDataURL) {
+        canvasElProto.toDataURL = origCanvasToDataURL;
       }
       closePastePreview();
       pastedDocsByScope.clear();

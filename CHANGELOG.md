@@ -5,6 +5,25 @@
 All notable changes to `suzhe-graphite` are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.46] - 2026-12-31
+
+Eliminates **first-click `#121212` black `<agent-embed>` OOPIF cards** under Antigravity `2.43.1`'s `TrustedHTML` CSP (`unwrapSrcdocValue` + `writeNativeSrcdoc` + 2-rAF `removeAttribute("srcdoc")` auto-heal), accelerates **image upload / paste / drop main-thread encoding by up to 10.1×** (detached upload canvas fast-path cutting 4× 4K PNG batch stalls by `60.5%`), and upgrades the companion **`<agent-embed>` card protocol to Desktop / Mobile Web / Native iOS App tri-surface compatibility** (`105 / 105` tests passing).
+
+### Fixed
+- **First-click `#121212` solid black `<agent-embed>` cards under `TrustedHTML` (`src/js/30-layout-embed-cards.js`, `src/js/31-layout-embed-lifecycle.js`, `src/js/36-layout-card-actions.js`, `tests/theme-invariants.test.mjs`)**:
+  - Antigravity `2.43.1` assigns a `TrustedHTML` object (not a primitive `string`) to `iframe.srcdoc`, causing `typeof val === "string"` inside `installProtoSrcdocHook` to miss the initial synchronous assignment and fall back to a post-mount double-`srcdoc` rewrite that poisoned Chromium's OOPIF paint until re-entering the conversation. Added `unwrapSrcdocValue` (`window.trustedTypes.isHTML(val)` / `TrustedHTML` constructor guard) and `writeNativeSrcdoc` fallback so the single-navigation interceptor catches every initial assignment synchronously.
+  - Hardened `armEmbedSizeWatch` with `isPatchedWithOwnSizer` and a two-rAF `removeAttribute("srcdoc")` → `writeNativeSrcdoc` auto-heal sequence (`_cdHealing`, up to `2` attempts) plus deduplicated watch keys (`_cdSizeWatchKey`) so any genuinely stalled opaque-origin `about:srcdoc` commit self-recovers cleanly without ever revealing an unloaded black box (`35 / 35` headless stress trials passing).
+- **Intermittent image upload / paste / drop main-thread stalls (`src/js/35-layout-paste-docs.js`, `src/js/39-layout-media-modal-and-scan.js`, `tests/theme-invariants.test.mjs`)**:
+  - Added a surgical detached-canvas (`!this.isConnected`) upload encoder fast-path (`patchedCanvasDrawImage` + `patchedCanvasToDataURL` tracked via `uploadCanvasMeta` `WeakMap`, cleanly restored on reload/uninstall in `onClean`) targeting Antigravity's synchronous `e5b` / `g5b` main-thread compression loop:
+    - Zero-loss `0ms` passthrough for `<= 2000px` &amp; `<= 3.93 MB` `1:1` JPEG/WebP images (skipping redundant canvas re-encode).
+    - Single-encode `320px` JPEG thumbnail fast-path (eliminating the doomed `toDataURL("image/png")` + 6-round JPEG binary-search loop run on every attachment).
+    - Direct high-quality JPEG encoding for `> 2000px` noisy PNG (`> 3.93 MB`) and slow software-encoded WebP uploads while preserving lossless PNG for crisp UI screenshots.
+  - Verified on live Antigravity Electron: `1920×1080` UI PNG `4ms → 2ms` (lossless PNG kept), `1600×1000` JPEG `31ms → 6ms` (`5.2×`), `2560×1440` WebP `292ms → 29ms` (`10.1×`), `3840×2160` noisy PNG `322ms → 104ms` (`3.1×`), and `4× 4K` PNG batch `860ms → 340ms` (`-60.5%`).
+
+### Improved
+- **Desktop / Mobile Web / Native iOS App tri-surface `<agent-embed>` card protocol (`prompts/GEMINI.md`, `prompts/GEMINI.en.md`)**:
+  - Documented the Google Antigravity native iOS/Android App `WKWebView` isolation boundary (`PROMPT` / `cd-fill-composer` messages are not bridged into the native mobile composer) and upgraded the companion prompt card contract: non-desktop embeds now run synchronous-gesture clipboard copy inside the `click` stack (fixing iOS `setTimeout` activation loss), reveal an inline status bar + selectable readonly command tray + explicit Copy button directly inside the card (replacing off-screen `fixed bottom` toasts), collapse no-op Card C dismiss chips in place, and add `cursor: pointer; -webkit-tap-highlight-color: transparent` alongside `touch-action: manipulation` (`105 / 105` tests passing).
+
 ## [1.7.45] - 2026-12-29
 
 Eliminates **long-conversation sidebar switch rebound / content bounce** by handing over Antigravity's native `AutoScroll` / `V4b` scroll-restoration state machine via React Fiber (`forceScrollToBottom`), aligning the baseline composer floor to `88px` (`0px` initial delta), caching and pre-holding latest-turn `turn-cards-container` height on Frame 0, and upgrading scroll tracking to causal up-intent anti-detach with a `3.5s` open-anchor window and double-microtask pre-paint repin (`104 / 104` tests passing).

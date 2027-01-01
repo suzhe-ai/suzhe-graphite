@@ -1623,6 +1623,12 @@
       if (patchedUint8From && origUint8From && Uint8Array.from === patchedUint8From) {
         Uint8Array.from = origUint8From;
       }
+      if (patchedCanvasDrawImage && origCanvasDrawImage && canvasCtxProto && canvasCtxProto.drawImage === patchedCanvasDrawImage) {
+        canvasCtxProto.drawImage = origCanvasDrawImage;
+      }
+      if (patchedCanvasToDataURL && origCanvasToDataURL && canvasElProto && canvasElProto.toDataURL === patchedCanvasToDataURL) {
+        canvasElProto.toDataURL = origCanvasToDataURL;
+      }
       closePastePreview();
       pastedDocsByScope.clear();
       composerCardSlotsByCid.clear();

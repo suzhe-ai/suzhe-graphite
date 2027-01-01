@@ -98,6 +98,117 @@
     } catch {}
   }
 
+  const UPLOAD_MAIN_B64_MAX = 5242880;
+  const UPLOAD_THUMB_B64_MAX = 13650;
+  const canvasCtxProto = typeof CanvasRenderingContext2D !== "undefined" ? CanvasRenderingContext2D.prototype : null;
+  const canvasElProto = typeof HTMLCanvasElement !== "undefined" ? HTMLCanvasElement.prototype : null;
+  const origCanvasDrawImage =
+    canvasCtxProto && typeof canvasCtxProto.drawImage === "function"
+      ? typeof canvasCtxProto.drawImage._cdOrigDraw === "function"
+        ? canvasCtxProto.drawImage._cdOrigDraw
+        : canvasCtxProto.drawImage
+      : null;
+  const origCanvasToDataURL =
+    canvasElProto && typeof canvasElProto.toDataURL === "function"
+      ? typeof canvasElProto.toDataURL._cdOrigToDataURL === "function"
+        ? canvasElProto.toDataURL._cdOrigToDataURL
+        : canvasElProto.toDataURL
+      : null;
+  const uploadCanvasMeta = new WeakMap();
+  let patchedCanvasDrawImage = null;
+  let patchedCanvasToDataURL = null;
+  if (origCanvasDrawImage && origCanvasToDataURL) {
+    patchedCanvasDrawImage = function (img) {
+      const c = this && this.canvas;
+      if (c && !c.isConnected) {
+        if (
+          img &&
+          img.tagName === "IMG" &&
+          typeof img.src === "string" &&
+          img.src.startsWith("data:image/") &&
+          c.width > 0 &&
+          c.height > 0
+        ) {
+          const argLen = arguments.length;
+          const dx = argLen >= 3 ? Number(arguments[1]) : 0;
+          const dy = argLen >= 3 ? Number(arguments[2]) : 0;
+          const dw = argLen >= 5 ? Number(arguments[3]) : c.width;
+          const dh = argLen >= 5 ? Number(arguments[4]) : c.height;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(dw - c.width) < 2 && Math.abs(dh - c.height) < 2) {
+            uploadCanvasMeta.set(c, {
+              src: img.src,
+              nw: img.naturalWidth || 0,
+              nh: img.naturalHeight || 0,
+              w: c.width,
+              h: c.height
+            });
+          } else {
+            uploadCanvasMeta.delete(c);
+          }
+        } else {
+          uploadCanvasMeta.delete(c);
+        }
+      }
+      return origCanvasDrawImage.apply(this, arguments);
+    };
+    patchedCanvasDrawImage._cdOrigDraw = origCanvasDrawImage;
+    patchedCanvasToDataURL = function (type, quality) {
+      const meta = !this.isConnected ? uploadCanvasMeta.get(this) : null;
+      if (meta && quality === undefined) {
+        const t = String(type || "image/png").toLowerCase();
+        const maxSide = Math.max(meta.w, meta.h);
+        const origMax = Math.max(meta.nw, meta.nh);
+        if (
+          (t === "image/jpeg" || t === "image/webp") &&
+          meta.w === meta.nw &&
+          meta.h === meta.nh &&
+          meta.src.length <= UPLOAD_MAIN_B64_MAX &&
+          meta.src.slice(0, 24).toLowerCase().startsWith("data:" + t + ";base64,")
+        ) {
+          return meta.src;
+        }
+        if (maxSide === 320 && origMax > 320 && t !== "image/svg+xml") {
+          let out = origCanvasToDataURL.call(this, "image/jpeg", 0.62);
+          if (out.length > UPLOAD_THUMB_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.4);
+          if (out.length > UPLOAD_THUMB_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.22);
+          return out;
+        }
+        if (maxSide === 2000 && origMax > 2000) {
+          if (t === "image/webp") {
+            let out = origCanvasToDataURL.call(this, "image/jpeg", 0.9);
+            if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.78);
+            return out;
+          }
+          if (t === "image/png") {
+            if (meta.src.length > UPLOAD_MAIN_B64_MAX) {
+              let out = origCanvasToDataURL.call(this, "image/jpeg", 0.9);
+              if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.78);
+              return out;
+            }
+            const pngOut = origCanvasToDataURL.call(this, "image/png");
+            if (pngOut.length > UPLOAD_MAIN_B64_MAX) {
+              let out = origCanvasToDataURL.call(this, "image/jpeg", 0.88);
+              if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.76);
+              return out;
+            }
+            return pngOut;
+          }
+          if (t === "image/jpeg") {
+            let out = origCanvasToDataURL.call(this, "image/jpeg");
+            if (out.length > UPLOAD_MAIN_B64_MAX) out = origCanvasToDataURL.call(this, "image/jpeg", 0.78);
+            return out;
+          }
+        }
+      }
+      return origCanvasToDataURL.apply(this, arguments);
+    };
+    patchedCanvasToDataURL._cdOrigToDataURL = origCanvasToDataURL;
+    try {
+      canvasCtxProto.drawImage = patchedCanvasDrawImage;
+      canvasElProto.toDataURL = patchedCanvasToDataURL;
+    } catch {}
+  }
+
   const pastedDocsByScope = new Map();
   const fallbackCardIds = new WeakMap();
   let nextPasteDocSeq = 1;

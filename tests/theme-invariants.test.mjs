@@ -1853,9 +1853,15 @@ test("single-navigation sync srcdoc interception, anti-throttle loading viewport
   assert.match(js, /const isOfflineSandboxFrame = \(frame\) =>/);
   assert.match(js, /frame\._cdLoaded = true;/);
   assert.match(js, /if \(!isProvisional\) frame\._cdHasMeasured = true;/);
-  assert.match(js, /!frame\._cdLoaded &&[\s\S]*?!frame\._cdHasMeasured &&[\s\S]*?\(frame\._cdHealCount \|\| 0\) < 2/);
-  assert.match(js, /if \(nativeH >= 40 && ms >= 280\)/);
-  assert.match(js, /else if \(frame\._cdLoaded && ms >= 650\)/);
+  assert.match(js, /const unwrapSrcdocValue = \(val\) =>/);
+  assert.match(js, /tt\.isHTML\(val\)/);
+  assert.match(js, /const writeNativeSrcdoc = \(frame, nextVal, origVal\) =>/);
+  assert.match(js, /const isPatchedWithOwnSizer = \(html\) =>/);
+  assert.match(js, /const deadOrUnloaded = !frame\._cdLoaded \|\| \(hasOwnSizerScript && !frame\._cdHasOwnSizer\);/);
+  assert.match(js, /deadOrUnloaded &&[\s\S]*?!frame\._cdHasMeasured &&[\s\S]*?\(frame\._cdHealCount \|\| 0\) < 2/);
+  assert.match(js, /frame\._cdHealing = true;[\s\S]*?frame\.removeAttribute\("srcdoc"\);[\s\S]*?writeNativeSrcdoc\(frame, curSrcdoc\);/);
+  assert.match(js, /if \(nativeH >= 40 && ms >= 280 && \(!hasOwnSizerScript \|\| frame\._cdHealCount >= 1\)\)/);
+  assert.match(js, /else if \(frame\._cdLoaded && ms >= 650 && !hasOwnSizerScript\)/);
   assert.match(js, /'html\[data-cd-theme="dark"\],html\.dark,html\[data-cd-theme="dark"\] body\{'\s*\+\s*"color-scheme:dark!important;"/);
   assert.match(js, /root\.classList\.toggle\('dark',d\.theme==='dark'\)/);
   assert.match(css, /:is\(\[data-testid="agent-embed"\], \.cd-turn-tail-embed\):not\(\[data-cd-embed-ready="1"\]\):not\(\[data-cd-embed-hidden="1"\]\):not\(\[data-cd-embed-docked="1"\]\)\s*\{\s*position:\s*relative\s*!important;\s*overflow:\s*visible\s*!important;\s*\}/);
@@ -1885,6 +1891,19 @@ test("zero-bounce long-conversation switch: native AutoScroll/V4b handover, 88px
   assert.match(js, /const restoreMid = isTargetRestoreMidScroll\(normTarget \|\| curCid\);/);
   assert.match(js, /if \(view\.querySelector\('\[data-testid="hidden-slice-loading"\]'\)\) return false;/);
   assert.match(js, /const isMonoGrow = curSh > \(vp\._cdLastWriteSh \|\| 0\) && maxTop > vp\.scrollTop;/);
+});
+
+test("detached upload canvas fast-path accelerates PNG/JPEG/WebP compression and restores native prototypes on cleanup", () => {
+  assert.match(js, /const UPLOAD_MAIN_B64_MAX = 5242880;/);
+  assert.match(js, /const UPLOAD_THUMB_B64_MAX = 13650;/);
+  assert.match(js, /const uploadCanvasMeta = new WeakMap\(\);/);
+  assert.match(js, /patchedCanvasDrawImage\._cdOrigDraw = origCanvasDrawImage;/);
+  assert.match(js, /patchedCanvasToDataURL\._cdOrigToDataURL = origCanvasToDataURL;/);
+  assert.match(js, /const meta = !this\.isConnected \? uploadCanvasMeta\.get\(this\) : null;/);
+  assert.match(js, /if \(maxSide === 320 && origMax > 320 && t !== "image\/svg\+xml"\)/);
+  assert.match(js, /if \(maxSide === 2000 && origMax > 2000\)/);
+  assert.match(js, /canvasCtxProto\.drawImage === patchedCanvasDrawImage[\s\S]*?canvasCtxProto\.drawImage = origCanvasDrawImage/);
+  assert.match(js, /canvasElProto\.toDataURL === patchedCanvasToDataURL[\s\S]*?canvasElProto\.toDataURL = origCanvasToDataURL/);
 });
 
 

@@ -1533,6 +1533,7 @@
       Number.isFinite(data.height)
     ) {
       const rFrame = resolveEmbedFrame(ev.source, data.sig);
+      if (rFrame && rFrame._cdHealing) return;
       const rEmbed = (rFrame && rFrame._cdOrigEmbed) || (rFrame && rFrame.closest && rFrame.closest('[data-testid="agent-embed"]'));
       const tailHost = rFrame && rFrame.closest && rFrame.closest(".cd-turn-tail-embed");
       if (rEmbed && rEmbed.getAttribute("data-cd-embed-docked") === "1" && !tailHost) return;

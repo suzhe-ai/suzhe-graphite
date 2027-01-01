@@ -747,19 +747,36 @@
     return !!sb && sb.indexOf("allow-scripts") !== -1 && sb.indexOf("allow-popups") === -1;
   };
 
-  const armEmbedSizeWatch = (frame, embed, tailHost) => {
+  const isPatchedWithOwnSizer = (html) =>
+    typeof html === "string" &&
+    (html.indexOf('id="cd-embed-lifecycle-v1"') !== -1 || html.indexOf('id="cd-embed-resize-v1"') !== -1);
+
+  const armEmbedSizeWatch = (frame, embed, tailHost, forceRearm) => {
     if (!frame) return;
     const host = tailHost || embed;
     pingFrameForSize(frame, host);
+    const nowArm = performance.now();
+    const watchKey = (frame._cdStableId || "") + ":" + (frame.getAttribute("srcdoc") || "").length;
+    if (
+      !forceRearm &&
+      frame._cdSizeWatchTimers &&
+      frame._cdSizeWatchTimers.length > 0 &&
+      frame._cdSizeWatchKey === watchKey &&
+      nowArm - (frame._cdSizeWatchArmedAt || 0) < 4400
+    ) {
+      return;
+    }
     if (frame._cdSizeWatchTimers) {
       for (let i = 0; i < frame._cdSizeWatchTimers.length; i++) {
         window.clearTimeout(frame._cdSizeWatchTimers[i]);
       }
     }
-    const delays = [35, 110, 280, 650, 1300, 2400, 4200];
+    frame._cdSizeWatchKey = watchKey;
+    frame._cdSizeWatchArmedAt = nowArm;
+    const delays = [35, 110, 280, 550, 1100, 1600, 2600, 4200];
     frame._cdSizeWatchTimers = delays.map((ms) =>
       window.setTimeout(() => {
-        if (!frame.isConnected) return;
+        if (!frame.isConnected || frame._cdHealing) return;
         if (host && host.getAttribute && host.getAttribute("data-cd-embed-sized") === "1" && (host._cdMeasuredH || 0) >= 24) {
           return;
         }
@@ -779,11 +796,12 @@
           curSrcdoc = frame.srcdoc || frame.getAttribute("srcdoc") || "";
         } catch {}
         if (curSrcdoc.length <= 160) return;
+        const hasOwnSizerScript = isPatchedWithOwnSizer(curSrcdoc);
+        const deadOrUnloaded = !frame._cdLoaded || (hasOwnSizerScript && !frame._cdHasOwnSizer);
         if (
-          !frame._cdLoaded &&
+          deadOrUnloaded &&
           !frame._cdHasMeasured &&
-          nativeH < 40 &&
-          (ms === 1300 || ms === 2400) &&
+          (ms === 550 || ms === 1600) &&
           (frame._cdHealCount || 0) < 2 &&
           !frame.getAttribute("src") &&
           !isOfflineSandboxFrame(frame) &&
@@ -791,18 +809,31 @@
           typeof SRC_DOC_DESC.set === "function"
         ) {
           frame._cdHealCount = (frame._cdHealCount || 0) + 1;
+          frame._cdLoaded = false;
+          frame._cdHasMeasured = false;
+          frame._cdHasOwnSizer = false;
+          frame._cdHealing = true;
           try {
-            SRC_DOC_DESC.set.call(frame, curSrcdoc);
+            frame.removeAttribute("srcdoc");
           } catch {}
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              frame._cdHealing = false;
+              if (!frame.isConnected) return;
+              if (host.hasAttribute("data-cd-embed-hidden") || host.getAttribute("data-cd-embed-sized") === "1") return;
+              writeNativeSrcdoc(frame, curSrcdoc);
+              pingFrameForSize(frame, host);
+            });
+          });
           return;
         }
         if (host.getAttribute("data-cd-embed-ready") !== "1") {
-          if (nativeH >= 40 && ms >= 280) {
+          if (nativeH >= 40 && ms >= 280 && (!hasOwnSizerScript || frame._cdHealCount >= 1)) {
             applyEmbedMeasuredHeight(embed, tailHost, frame, nativeH, frame._cdStableId || "", true);
-          } else if (frame._cdLoaded && ms >= 650) {
+          } else if (frame._cdLoaded && ms >= 650 && !hasOwnSizerScript) {
             const fbH = estimateEmbedFallbackHeight(ownerRef);
             applyEmbedMeasuredHeight(embed, tailHost, frame, fbH, frame._cdStableId || "", true);
-          } else if (ms >= 4200) {
+          } else if (ms >= 2600 && (frame._cdLoaded || ms >= 4200)) {
             const fbH = estimateEmbedFallbackHeight(ownerRef);
             applyEmbedMeasuredHeight(embed, tailHost, frame, fbH, frame._cdStableId || "", true);
           }
@@ -918,6 +949,7 @@
       const origFrame = embed.querySelector(
         'iframe[data-testid="agent-embed-iframe"], iframe[data-testid="artifact-dynamic-ui-iframe"], iframe'
       );
+      if (origFrame && origFrame._cdHealing) continue;
       if (origFrame) {
         registerEmbedFrame(origFrame, embed);
         bindFrameLoadAlign(origFrame, () => {
@@ -1126,10 +1158,24 @@
       const afterAnswer = !!(agentResp && isTurnWrapUpOnlyHtml(clean) && detectPrecedingProse(agentResp, ownerEmbed));
       const built = buildPatchedCardSrcdoc(clean, ownerEmbed, frame, afterAnswer);
       if (built && built.patched) {
+        const prevAttr = frame.getAttribute ? frame.getAttribute("srcdoc") || "" : "";
+        if (
+          prevAttr === built.patched &&
+          frame._cdHasOwnSizer &&
+          ownerEmbed.getAttribute("data-cd-embed-sized") === "1"
+        ) {
+          ownerEmbed._cdRawCache = { rawKey: built.patched, clean };
+          return { skip: true, val: rawVal };
+        }
         ownerEmbed._cdRawCache = { rawKey: built.patched, clean };
+        if (built.embedSig && frame._cdStableId && frame._cdStableId !== built.embedSig) {
+          resetEmbedReadyIfUnsized(ownerEmbed, built.embedSig);
+        }
         if (built.embedSig) frame._cdStableId = built.embedSig;
         frame._cdLoaded = false;
         frame._cdHasMeasured = false;
+        frame._cdHasOwnSizer = false;
+        frame._cdHealing = false;
         frame._cdHealCount = 0;
         registerEmbedFrame(frame, ownerEmbed);
         bindFrameLoadAlign(frame, () => {
@@ -1142,7 +1188,7 @@
         if (!alreadyHandled) {
           const cachedH = built.embedSig ? embedHeightCacheBySig.get(built.embedSig) : 0;
           if (cachedH >= 24) holdEmbedRoom(ownerEmbed, null, cachedH);
-          armEmbedSizeWatch(frame, ownerEmbed, null);
+          armEmbedSizeWatch(frame, ownerEmbed, null, true);
         }
         return { skip: false, val: built.patched };
       }
@@ -1150,10 +1196,24 @@
     }
     const builtPassive = buildPatchedPassiveSrcdoc(clean, ownerEmbed, frame);
     if (builtPassive && builtPassive.patched) {
+      const prevAttrP = frame.getAttribute ? frame.getAttribute("srcdoc") || "" : "";
+      if (
+        prevAttrP === builtPassive.patched &&
+        frame._cdHasOwnSizer &&
+        ownerEmbed.getAttribute("data-cd-embed-sized") === "1"
+      ) {
+        ownerEmbed._cdRawCache = { rawKey: builtPassive.patched, clean };
+        return { skip: true, val: rawVal };
+      }
       ownerEmbed._cdRawCache = { rawKey: builtPassive.patched, clean };
+      if (builtPassive.embedSig && frame._cdStableId && frame._cdStableId !== builtPassive.embedSig) {
+        resetEmbedReadyIfUnsized(ownerEmbed, builtPassive.embedSig);
+      }
       if (builtPassive.embedSig) frame._cdStableId = builtPassive.embedSig;
       frame._cdLoaded = false;
       frame._cdHasMeasured = false;
+      frame._cdHasOwnSizer = false;
+      frame._cdHealing = false;
       frame._cdHealCount = 0;
       registerEmbedFrame(frame, ownerEmbed);
       bindFrameLoadAlign(frame, () => {
@@ -1162,14 +1222,14 @@
       });
       const cachedP = builtPassive.embedSig ? embedHeightCacheBySig.get(builtPassive.embedSig) : 0;
       if (cachedP >= 24) holdEmbedRoom(ownerEmbed, null, cachedP);
-      armEmbedSizeWatch(frame, ownerEmbed, null);
+      armEmbedSizeWatch(frame, ownerEmbed, null, true);
       return { skip: false, val: builtPassive.patched };
     }
     return { skip: false, val: rawVal };
   };
 
   const patchPassiveFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed) => {
-    if (!frame || frame.nodeType !== 1) return;
+    if (!frame || frame.nodeType !== 1 || frame._cdHealing) return;
     if (frame.getAttribute("src")) {
       if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
         ownerEmbed.setAttribute("data-cd-embed-ready", "1");
@@ -1208,15 +1268,16 @@
     }
     frame._cdLoaded = false;
     frame._cdHasMeasured = false;
+    frame._cdHasOwnSizer = false;
     frame._cdHealCount = 0;
     try {
       frame.srcdoc = built.patched;
     } catch {}
-    armEmbedSizeWatch(frame, ownerEmbed, null);
+    armEmbedSizeWatch(frame, ownerEmbed, null, true);
   };
 
   const patchCardFrameSrcdoc = (frame, explicitBaseRaw, ownerEmbed, afterAnswer, tailHost) => {
-    if (_bus.gen !== window.__cdPatchGen || !frame || frame.nodeType !== 1) return;
+    if (_bus.gen !== window.__cdPatchGen || !frame || frame.nodeType !== 1 || frame._cdHealing) return;
     if (frame.getAttribute("src")) {
       if (ownerEmbed && ownerEmbed.getAttribute("data-cd-embed-ready") !== "1") {
         ownerEmbed.setAttribute("data-cd-embed-ready", "1");
@@ -1263,11 +1324,12 @@
     }
     frame._cdLoaded = false;
     frame._cdHasMeasured = false;
+    frame._cdHasOwnSizer = false;
     frame._cdHealCount = 0;
     try {
       frame.srcdoc = built.patched;
     } catch {}
-    armEmbedSizeWatch(frame, ownerEmbed, tailHost);
+    armEmbedSizeWatch(frame, ownerEmbed, tailHost, true);
   };
 
   const normalizeGraphiteCardEmbed = (embed) => {

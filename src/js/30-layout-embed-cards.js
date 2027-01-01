@@ -357,6 +357,37 @@
 
   let interceptEmbedSrcdocSet = null;
 
+  const unwrapSrcdocValue = (val) => {
+    if (typeof val === "string") return val;
+    if (val && typeof val === "object") {
+      const tt = window.trustedTypes;
+      if (tt && typeof tt.isHTML === "function") {
+        try {
+          if (tt.isHTML(val)) return String(val);
+        } catch {}
+      }
+      if (val.constructor && val.constructor.name === "TrustedHTML") {
+        try {
+          return String(val);
+        } catch {}
+      }
+    }
+    return null;
+  };
+
+  const writeNativeSrcdoc = (frame, nextVal, origVal) => {
+    if (!SRC_DOC_DESC || typeof SRC_DOC_DESC.set !== "function") return;
+    try {
+      SRC_DOC_DESC.set.call(frame, nextVal);
+    } catch {
+      if (origVal !== undefined && origVal !== nextVal) {
+        try {
+          SRC_DOC_DESC.set.call(frame, origVal);
+        } catch {}
+      }
+    }
+  };
+
   const installProtoSrcdocHook = () => {
     if (typeof HTMLIFrameElement === "undefined" || !SRC_DOC_DESC || typeof SRC_DOC_DESC.get !== "function" || typeof SRC_DOC_DESC.set !== "function") {
       return;
@@ -369,10 +400,11 @@
           return SRC_DOC_DESC.get.call(this);
         },
         set(val) {
-          if (typeof val === "string" && typeof interceptEmbedSrcdocSet === "function") {
-            const res = interceptEmbedSrcdocSet(this, val);
+          const rawStr = unwrapSrcdocValue(val);
+          if (rawStr !== null && typeof interceptEmbedSrcdocSet === "function") {
+            const res = interceptEmbedSrcdocSet(this, rawStr);
             if (res && res.skip) return;
-            SRC_DOC_DESC.set.call(this, res ? res.val : val);
+            writeNativeSrcdoc(this, res && res.val !== rawStr ? res.val : val, val);
             return;
           }
           SRC_DOC_DESC.set.call(this, val);
@@ -395,13 +427,14 @@
           return SRC_DOC_DESC.get.call(this);
         },
         set(val) {
-          if (typeof val === "string") {
-            const m = /data-cd-align-rev="(\d+)"/.exec(val);
+          const rawStr = unwrapSrcdocValue(val);
+          if (rawStr !== null) {
+            const m = /data-cd-align-rev="(\d+)"/.exec(rawStr);
             if (m && Number(m[1]) < minRev) return;
             if (typeof interceptEmbedSrcdocSet === "function") {
-              const res = interceptEmbedSrcdocSet(this, val);
+              const res = interceptEmbedSrcdocSet(this, rawStr);
               if (res && res.skip) return;
-              SRC_DOC_DESC.set.call(this, res ? res.val : val);
+              writeNativeSrcdoc(this, res && res.val !== rawStr ? res.val : val, val);
               return;
             }
           }
